@@ -234,7 +234,11 @@ export function splitSpecialVariant(
 export interface SpecialFamily {
   family: string; // ファミリー識別子(例: "hadoken")
   /**
-   * 代表表示名。未登録なら null → UI は `family` を表示する。
+   * 系統の**公式の**代表名。未登録なら null(その場合の公式名は `family`)。
+   *
+   * ★★【M44-04 更新・追補で見せ方が変わった】仮想コントローラの系統ボタンは、本値を 1 段目に
+   *   出し、その下に設定の既定のプリセットの表記(`moveLabel.ts` の `resolveFamilyLabel` が
+   *   強度を畳んで作る)を小さく添える。表記が無い・揃わないときは本値だけになる。
    *
    * ★★【M30-06 更新】「plain 変種の最弱強度の `nameJa`」ではない。
    *   - メンバーの名前が**強度語だけ**違うファミリーでは、その強度語を落とした**共通形**になる。

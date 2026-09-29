@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/plexiblinp/tacpendium/internal/aliascollision"
 	"github.com/plexiblinp/tacpendium/internal/aliasindex"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/moveindex"
@@ -32,11 +33,15 @@ type aliasEntryLoader interface {
 type Service struct {
 	index indexLoader
 	alias aliasEntryLoader
+	// collided は当該キャラの「生成で表記が被って落ちた技 × 被った表記」を返す(M48-08)。
+	// 本番は aliascollision.EntriesFor。★テストが合成の辞書を使うときは差し替える
+	// (実データの表が合成の辞書へ混ざらないようにするため)。
+	collided func(characterCode string) []model.AliasEntry
 }
 
 // New は Service を構築する。
 func New(index indexLoader, alias aliasEntryLoader) *Service {
-	return &Service{index: index, alias: alias}
+	return &Service{index: index, alias: alias, collided: aliascollision.EntriesFor}
 }
 
 // Resolve は ① プロンプトの出力(TSV テキスト)を受け、各ステップのトークン列を move マスタへ
@@ -95,6 +100,13 @@ func (s *Service) loadAliasIndex(ctx context.Context, characterCode string) *ali
 			slog.String("characterCode", characterCode),
 			slog.String("err", err.Error()))
 		return aliasindex.Build(nil)
+	}
+	// ★M48-08(CHANGE-256・開発者決定 D-1037 と Plan §9.4-2 (a)): 組み込みプリセットの生成で
+	//   表記が被ると、辞書には優先の 1 行しか残らない。⇒ そのままでは被った表記が残った技へ
+	//   黙って確定する。「落ちた技 × 被った表記」を辞書へ足し、当たりを 2 件以上にして
+	//   今の規則(1 件のときだけ確定)のまま候補として出す。
+	if s.collided != nil {
+		entries = append(entries, s.collided(characterCode)...)
 	}
 	return aliasindex.Build(entries)
 }

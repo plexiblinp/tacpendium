@@ -97,8 +97,12 @@ export function ControllerButton({
       className={cn(base, sizeStyles, colorStyles, heldStyles)}
     >
       <span>{label}</span>
+      {/* ★M44-04 追補: 技ボタンではここに既定のプリセットの表記が入る(`236236P(hold) (SA1)` 等)。
+          ⇒ 半角の連続が 1 語として横へ溢れないよう `overflow-wrap:anywhere` を付ける。 */}
       {subLabel != null && subLabel !== "" && (
-        <span className="text-[0.65rem] font-normal opacity-80">{subLabel}</span>
+        <span className="text-[0.65rem] font-normal opacity-80 [overflow-wrap:anywhere]">
+          {subLabel}
+        </span>
       )}
     </button>
   );

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import React from "react";
 
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
@@ -62,6 +62,15 @@ vi.mock("@/features/navigation-guard/useUnsavedChangesGuard", async (orig) => {
   };
 });
 
+function EditStateProbe() {
+  const location = useLocation();
+  return React.createElement(
+    "div",
+    { "data-testid": "edit-route-state" },
+    JSON.stringify(location.state ?? null),
+  );
+}
+
 function renderPage(state?: Record<string, unknown>) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -85,6 +94,11 @@ function renderPage(state?: Record<string, unknown>) {
                 "data-testid": "combo-list-route",
               }),
             }),
+            // ★M48-03 #7: 編集へ渡った location.state を観測する目印。
+            React.createElement(Route, {
+              path: "/combos/:id/edit",
+              element: React.createElement(EditStateProbe),
+            }),
           ),
         ),
       ),
@@ -93,6 +107,18 @@ function renderPage(state?: Record<string, unknown>) {
 }
 
 afterEach(() => vi.clearAllMocks());
+
+describe("ComboDetailPage — 削除のラベル(M48-02)", () => {
+  // ★★CHANGE-247 d: 上部の削除は「コンボを削除」。★common.delete(一覧の行・確認ダイアログと
+  //   共有)は使わない——値を変えると一覧の行と確認ダイアログまで変わる。
+  it("操作バーの削除は comboDetail.deleteCombo を使う", () => {
+    mockUseCombo.mockReturnValue({ data: mockComboData, isLoading: false, isError: false });
+    mockUseSetupCandidates.mockReturnValue({ data: [], isLoading: false });
+    renderPage();
+    expect(screen.getByRole("button", { name: "comboDetail.deleteCombo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "common.delete" })).toBeNull();
+  });
+});
 
 describe("ComboDetailPage — 候補セクション", () => {
   it("候補あり時にセクションが表示される", () => {
@@ -207,5 +233,37 @@ describe("ComboDetailPage — 戻る の行き先(M27-03)", () => {
     expect(
       screen.getByTestId("combo-detail-back").getAttribute("href"),
     ).toBe("/combos");
+  });
+});
+
+// ★M48-03 #7: 影響コンボの専用画面 →［詳細］→ 編集 で保存したときも専用画面へ戻す。
+//   ⇒ 詳細画面は受け取った戻り先を編集のリンクへ引き継ぐ。専用画面を経由しないときは今のまま。
+describe("ComboDetailPage — 編集への戻り先の引き継ぎ(M48-03 #7)", () => {
+  const openEdit = () => {
+    mockUseCombo.mockReturnValue({ data: mockComboData, isLoading: false, isError: false });
+    mockUseSetupCandidates.mockReturnValue({ data: [], isLoading: false });
+  };
+
+  it("専用画面から来たときは、編集へ returnTo を渡す", () => {
+    openEdit();
+    renderPage({ returnTo: "/game-update/combos" });
+    fireEvent.click(screen.getByText("common.edit"));
+    expect(screen.getByTestId("edit-route-state").textContent).toBe(
+      JSON.stringify({ returnTo: "/game-update/combos" }),
+    );
+  });
+
+  it("専用画面を経由しないときは、編集へ state を渡さない(保存後はコンボ詳細＝今のまま)", () => {
+    openEdit();
+    renderPage();
+    fireEvent.click(screen.getByText("common.edit"));
+    expect(screen.getByTestId("edit-route-state").textContent).toBe("null");
+  });
+
+  it("保存直後の目印(fromSave)や別のパスは引き継がない", () => {
+    openEdit();
+    renderPage({ fromSave: true, returnTo: "/combos" });
+    fireEvent.click(screen.getByText("common.edit"));
+    expect(screen.getByTestId("edit-route-state").textContent).toBe("null");
   });
 });

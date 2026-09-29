@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M44-01 モック：画面名のヘッダ（不満 09）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 6px}
+.hdr{display:flex;align-items:center;gap:16px;background:#fff;border-bottom:1px solid #e2e8f0;padding:8px 12px;font-size:13px}
+.hdr b{font-size:15px}.nav a{margin-right:10px;color:#334155;text-decoration:none}.nav a.cur{color:#2563eb;font-weight:700;border-bottom:2px solid #2563eb}
+.pg{background:#f8fafc;padding:10px 12px;font-size:13px;border:1px solid #e2e8f0}
+.t{font-size:18px;font-weight:700;margin:0 0 6px}
+.crumb{font-size:12px;color:#64748b}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+<h1>画面名のヘッダ（不満 09）</h1>
+<p class="quote">「画面によってヘッダに画面名を付けているところと、そうでない場所があり不自然。縦スクロールも減らせるしなくても良いかもしれない。」</p>
+
+<h2>現況：全ページの表（ルート 23 本＝<code>router.tsx</code> の <code>&lt;Route&gt;</code> 24 行から catch-all <code>*</code> を除いた数。ページ部品は 21 個）</h2>
+<div class="fact">
+<table class="d">
+<tr><th>ルート</th><th>ページ部品</th><th>共通ヘッダ（<code>Header</code>）</th><th>画面名の <code>h1</code></th><th>文言の出所</th></tr>
+<tr><td>/（スマホ幅のみ。PC 幅は /combos へ転送）</td><td>HomePage</td><td>無</td><td>「Tacpendium」</td><td>i18n <code>app.title</code></td></tr>
+<tr><td>/combos</td><td>ComboListPage</td><td>有</td><td><b>無</b>（コード注記：キャラ名の大見出しは置かない＝2026-08-25 開発者判断）</td><td>—</td></tr>
+<tr><td>/combos/new</td><td>ComboEditorPage</td><td><b>無</b></td><td>「コンボ新規登録」</td><td>i18n</td></tr>
+<tr><td>/combos/:id/edit</td><td>ComboEditorPage</td><td><b>無</b></td><td>「コンボ編集」</td><td>i18n</td></tr>
+<tr><td>/combos/:comboId/setups/new</td><td>SetupEditorPage</td><td><b>無</b></td><td>「セットプレイ登録」</td><td>i18n</td></tr>
+<tr><td>/combos/:id</td><td>ComboDetailPage</td><td>有</td><td><b>無</b>（キャラ名を <code>div</code> で表示）</td><td>—</td></tr>
+<tr><td>/setups/:setupId</td><td>SetupEditorPage</td><td><b>無</b></td><td>「セットプレイ編集」</td><td>i18n</td></tr>
+<tr><td>/trash</td><td>TrashPage</td><td>有（sticky）</td><td>「ゴミ箱」</td><td>i18n</td></tr>
+<tr><td>/trash/combos/:id</td><td>TrashComboDetailPage</td><td>有</td><td><b>無</b></td><td>—</td></tr>
+<tr><td>/tags/manage</td><td>TagManagementPage</td><td>有</td><td>「タグ管理」</td><td>i18n</td></tr>
+<tr><td>/mycombo</td><td>MyComboPage</td><td>有</td><td><b>無</b></td><td>—</td></tr>
+<tr><td>/compare</td><td>ComparePage</td><td>有</td><td>「コンボ比較」</td><td>i18n</td></tr>
+<tr><td>/health</td><td>HealthCheckPage</td><td><b>無</b></td><td>「Tacpendium」</td><td>i18n</td></tr>
+<tr><td>/wizard</td><td>WizardPage</td><td><b>無</b></td><td>「初期設定」</td><td>i18n</td></tr>
+<tr><td>/settings</td><td>SettingsPage</td><td>有</td><td><b>無</b>（節の <code>h2</code> のみ）</td><td>—</td></tr>
+<tr><td>/moves/edit</td><td>MovesEditGridPage</td><td>有</td><td>「技マスタ編集」</td><td><b>ハードコード</b></td></tr>
+<tr><td>/import/combo</td><td>ComboImportPage</td><td>有</td><td>「取込(CSV)」</td><td><b>ハードコード</b></td></tr>
+<tr><td>/import/combo/helper</td><td>IntakeHelperPage</td><td>有</td><td>「他から引っ越し(他のアプリ・メモ・表計算から)」</td><td><b>ハードコード</b></td></tr>
+<tr><td>/punish/search</td><td>PunishSearchPage</td><td>有</td><td>「確定反撃サーチ」</td><td><b>ハードコード</b></td></tr>
+<tr><td>/punish/list</td><td>PunishListPage</td><td>有</td><td>「確定反撃マイリスト」</td><td><b>ハードコード</b></td></tr>
+<tr><td>/presets</td><td>PresetListPage</td><td>有</td><td>「プリセット管理」</td><td><b>ハードコード</b></td></tr>
+<tr><td>/presets/:id/edit</td><td>PresetEditPage</td><td>有</td><td>「プリセット編集」</td><td><b>ハードコード</b></td></tr>
+<tr><td>/game-update/combos</td><td>GameUpdateCombosPage</td><td>有</td><td>「ゲーム更新の影響コンボ」</td><td>i18n</td></tr>
+</table>
+<p><b>集計（ルート 23 本）</b></p>
+<ul>
+<li><code>h1</code> が無いルート：5 本（一覧 ／ 詳細 ／ ゴミ箱の詳細 ／ マイコンボ ／ 設定）。ほかに <code>/</code> と <code>/health</code> の <code>h1</code> は画面名ではなくアプリ名「Tacpendium」である</li>
+<li>共通ヘッダが無いルート：7 本（コンボ登録・編集の 2 ／ セットプレイ登録・編集の 2 ／ <code>/</code> ／ ヘルスチェック ／ 初期設定）</li>
+<li><code>h1</code> の文言がハードコードのルート：7 本</li>
+<li><code>h1</code> のクラスは 5 種類が混在している：<code>text-xl font-semibold</code> ／ <code>text-xl font-bold</code> ／ <code>text-lg font-bold</code> ／ <code>text-2xl font-bold</code>（HomePage）／ <code>text-lg font-semibold</code>（WizardPage）</li>
+</ul>
+<p><b>ナビの現在地</b>（<code>Header.tsx</code>）</p>
+<ul>
+<li>ナビのリンクは <code>NAV_LINKS</code> で定義され、文言はハードコードである。</li>
+<li>現在地の判定は <b>完全一致</b>（<code>pathname === link.to</code>）である。<code>/combos/:id</code> や <code>/presets/:id/edit</code> などの下位ルートでは、<b>どのリンクも現在地として光らない</b>。</li>
+<li>幅 640〜1100 ではナビが横にはみ出し、ナビの中の横スクロールになる。1110 以上でははみ出さない。10px 刻みの実測（<code>scrollWidth</code> / <code>clientWidth</code>）：640 で 954 / 487、800 で 954 / 647、1024 で 954 / 871、1100 で 954 / 947、1110・1200・1279 で 954 / 954。</li>
+</ul>
+</div>
+<p><img src="09-now-list.png" alt="現況：一覧（h1 なし）"><br><span class="muted">一覧（h1 なし）</span></p>
+<p><img src="09-now-trash.png" alt="現況：ゴミ箱（h1 あり）"><br><span class="muted">ゴミ箱（h1 あり）</span></p>
+<p><img src="09-now-editor.png" alt="現況：コンボ登録（共通ヘッダなし・h1 あり）"><br><span class="muted">コンボ登録（共通ヘッダなし・h1 あり）</span></p>
+<p><img src="09-now-detail.png" alt="現況：コンボ詳細（h1 なし）"><br><span class="muted">コンボ詳細（h1 なし）</span></p>
+<p><img src="09-now-mycombo.png" alt="現況：マイコンボ（h1 なし）"><br><span class="muted">マイコンボ（h1 なし）</span></p>
+<p><img src="09-now-compare.png" alt="現況：比較（h1 あり・i18n）"><br><span class="muted">コンボ比較（h1 あり・i18n）</span></p>
+<p><img src="09-now-presets.png" alt="現況：プリセット管理（h1 あり・ハードコード）"><br><span class="muted">プリセット管理（h1 あり・ハードコード）</span></p>
+<p><img src="09-now-settings.png" alt="現況：設定（h1 なし）"><br><span class="muted">設定（h1 なし）</span></p>
+
+<h2>案 A：全ページに画面名を付ける（共通の部品で、同じ位置・同じ大きさ）</h2>
+<div class="opt"><h3>案 A</h3>
+<div class="hdr"><b>Tacpendium</b><span class="nav"><a class="cur">コンボ一覧</a><a>マイコンボ</a><a>コンボ比較</a><a>設定</a></span></div>
+<div class="pg"><p class="t">コンボ一覧</p>（以下、ページの中身）</div>
+<p class="muted">・<code>h1</code> が無い 5 ルート（一覧・詳細・ゴミ箱の詳細・マイコンボ・設定）に画面名を足す。縦に約 1 行（見積り 36〜44px）増える。<br>・<code>h1</code> の文言を i18n へ寄せる場合、ハードコードの 7 ルート分のキーが <code>ja</code> ／ <code>en</code> に増える（見積り：各 7）。<br>・一覧の「キャラ名の大見出しは置かない」（2026-08-25 開発者判断）とは別物である（キャラ名ではなく画面名）。</p></div>
+
+<h2>案 B：全ページで画面名を外し、ナビの現在地で示す</h2>
+<div class="opt"><h3>案 B</h3>
+<div class="hdr"><b>Tacpendium</b><span class="nav"><a class="cur">コンボ一覧</a><a>マイコンボ</a><a>コンボ比較</a><a>設定</a></span></div>
+<div class="pg">（ページの中身がすぐ始まる）</div>
+<p class="muted">
+・<b>現在地の出し方</b>：ナビの該当リンクを太字・下線にする。<b>下位ルートでも親のリンクを光らせる</b>には、判定を完全一致から前方一致へ変える必要がある。例：<code>/combos/:id</code> → 「コンボ一覧」。<br>
+・<b>ナビに無いページ</b>（技マスタ編集 <code>/moves/edit</code>、プリセット編集、セットプレイ編集、コンボ登録・編集）は、どのリンクで現在地を示すかを決める必要がある。<br>
+・<b>共通ヘッダの無い 7 ルート</b>（コンボ・セットプレイの登録・編集など）は、画面名を外すと現在地を示すものが無くなる。<br>
+・スマホ幅（〜639）ではナビがメニュー（<code>Sheet</code>）に隠れる。現在地の手がかりは、フッタの 4 ボタンの強調だけになる。
+</p></div>
+
+<h2>案 C：画面名をヘッダの帯の中へ小さく入れる（縦は増やさない）</h2>
+<div class="opt"><h3>案 C</h3>
+<div class="hdr"><b>Tacpendium</b><span class="crumb">／ コンボ一覧 ／ #12 の詳細</span><span class="nav" style="margin-left:auto"><a class="cur">コンボ一覧</a><a>マイコンボ</a><a>設定</a></span></div>
+<div class="pg">（ページの中身がすぐ始まる）</div>
+<p class="muted">・ページ本体の <code>h1</code> を外し、ヘッダの帯の中に画面名（と、下位ルートでは親）を出す。縦の量は案 B と同じく減る。<br>・<code>Header</code> に画面名を渡す口（props）が要る。共通ヘッダの無い 7 ルートにもヘッダを出すかどうかを決める必要がある。</p></div>
+</main></body></html>

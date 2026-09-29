@@ -141,33 +141,6 @@ func TestCreate_RejectsDuplicateName(t *testing.T) {
 	}
 }
 
-// ★§4.5-4 / §9.1-2: 選ばれていないときの既定は users.id の最小値。
-// 既存環境では常に 1 になり、いままでの挙動と変わらない。
-func TestDefaultUserID_ReturnsSmallestID(t *testing.T) {
-	_, svc := newSvc(t)
-	ctx := context.Background()
-
-	id, err := svc.DefaultUserID(ctx)
-	if err != nil {
-		t.Fatalf("default user id: %v", err)
-	}
-	if id != 1 {
-		t.Errorf("既定の利用者 = %d, want 1(migrations/000007 の 'default')", id)
-	}
-
-	// 2 人目を足しても既定は動かない。
-	if _, err := svc.Create(ctx, "あとから来た人"); err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	again, err := svc.DefaultUserID(ctx)
-	if err != nil {
-		t.Fatalf("default user id: %v", err)
-	}
-	if again != id {
-		t.Errorf("2 人目を足したら既定が %d → %d へ動いた", id, again)
-	}
-}
-
 func TestList_ReturnsAllUsersInIDOrder(t *testing.T) {
 	_, svc := newSvc(t)
 	ctx := context.Background()

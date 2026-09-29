@@ -52,7 +52,7 @@ async function openExportDialog(
 ) {
   // ★一覧は既定キャラで絞られる。作った行と同じキャラを明示して開く(段 2)。
   await gotoComboListFor(page, "ryu");
-  await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+  await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
   for (const id of ids) {
     await page.getByRole("checkbox", { name: `コンボ #${id} を選択` }).click();
   }
@@ -96,7 +96,7 @@ test.describe("M17-05c-fix 出力仕様是正", () => {
     await dialog.getByTestId("export-format-csv").click();
     await dialog.getByTestId("export-format-pdf").click();
     const dl = page.waitForEvent("download");
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
     const download = await dl;
 
     // ★M24-06: 自動命名(SM-075)。旧 combomgr-combo.pdf の「単独」を件数 1 で明示する。
@@ -119,7 +119,7 @@ test.describe("M17-05c-fix 出力仕様是正", () => {
     await dialog.getByTestId("export-format-csv").click();
     await dialog.getByTestId("export-format-pdf").click();
     const dl = page.waitForEvent("download");
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
     const download = await dl;
 
     // ★M24-06: 自動命名(SM-075)。旧 combomgr-combos.pdf の「複数」を件数で明示する。

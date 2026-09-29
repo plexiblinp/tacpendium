@@ -2,6 +2,7 @@ package config
 
 import (
 	"net/http"
+	"path/filepath"
 
 	"github.com/labstack/echo/v4"
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
@@ -94,11 +95,12 @@ func toConfigResponse(cfg *appconfig.Config, network configsvc.NetworkInfo, isIn
 			Path: cfg.Database.Path,
 		},
 		Logging: LoggingDTO{
-			Level:      cfg.Logging.Level,
-			File:       cfg.Logging.File,
-			MaxSizeMB:  cfg.Logging.MaxSizeMB,
-			MaxBackups: cfg.Logging.MaxBackups,
-			MaxAgeDays: cfg.Logging.MaxAgeDays,
+			Level:        cfg.Logging.Level,
+			File:         cfg.Logging.File,
+			ResolvedFile: resolveLogFile(cfg.Logging.File),
+			MaxSizeMB:    cfg.Logging.MaxSizeMB,
+			MaxBackups:   cfg.Logging.MaxBackups,
+			MaxAgeDays:   cfg.Logging.MaxAgeDays,
 		},
 		Security: SecurityDTO{
 			PasswordEnabled: cfg.Security.PasswordEnabled,
@@ -114,4 +116,25 @@ func toConfigResponse(cfg *appconfig.Config, network configsvc.NetworkInfo, isIn
 		IsInitialized:   isInitialized,
 		RestartRequired: restartRequired,
 	}
+}
+
+// resolveLogFile はログファイルの設定値を、実際に書き込む先の絶対パスへ解決する(M48-04・CHANGE-251)。
+//
+// ★書き込み側(internal/infra/log の Init)と同じ appconfig.ResolveAppPath を呼ぶ。
+// 別の規則で組み立て直すと、画面に出るパスと実際の書き込み先がずれるため。
+//
+// ★解決した値は cfg へ書き戻さない(ResolveAppPath の注記。PUT /api/config が
+// config.toml へ焼き付けるため)。応答の別の欄で返すだけである。
+//
+// ★ログの書き込み先は起動時に一度だけ決まる。logging.file を PUT で変えた直後(再起動待ち)は、
+// 本関数の結果は新しい設定の値が指す先であり、再起動までは実際の書き込み先と一致しない。
+//
+// 解決に失敗して絶対パスにならなかったとき(実行ファイルの置き場も作業ディレクトリも
+// 取れず "." 基準になった等)は空文字を返す。画面は空のとき設定の値へ戻す。
+func resolveLogFile(file string) string {
+	resolved := appconfig.ResolveAppPath(file)
+	if !filepath.IsAbs(resolved) {
+		return ""
+	}
+	return resolved
 }

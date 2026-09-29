@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useMovesByCharacter } from "@/features/moves/api";
+import { useOrderedMoves } from "@/features/moves/moveOrderDictionary";
 import {
   MOVE_CATEGORY_LABEL_JA,
   MOVE_CATEGORY_ORDER,
@@ -22,11 +23,13 @@ const EXCLUDED_CATEGORY = "system";
 export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
   const { t } = useTranslation();
   const movesQ = useMovesByCharacter(characterId);
+  // ★M48-02(CHANGE-247 h・P-55): 技の並び順の辞書。
+  const orderedMoves = useOrderedMoves(characterId, movesQ.data);
   const [filterCategory, setFilterCategory] = useState<string>("all");
 
   const moves = useMemo(
-    () => (movesQ.data ?? []).filter((m) => m.category !== EXCLUDED_CATEGORY),
-    [movesQ.data],
+    () => (orderedMoves ?? []).filter((m) => m.category !== EXCLUDED_CATEGORY),
+    [orderedMoves],
   );
 
   const grouped = useMemo(() => {

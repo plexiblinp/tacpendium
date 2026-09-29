@@ -89,8 +89,12 @@ export default function CompareTable({
   const characterNameOf = (combo: ComboDetail): string =>
     characters?.find((c) => c.id === combo.characterId)?.nameJa ?? "";
 
+  // ★M44-02(CHANGE-239 e・開発者選択 10 比較 案A): 行見出しの列は、狭い幅(639px 以下)でだけ
+  //   細くして折り返しを許す。★640px 以上(sm:)は従来どおり 1 行(nowrap)で幅は中身なり。
+  //   ★着手前は全幅で nowrap であり、幅 390 で行見出しの列が 267px を取り、コンボの列に
+  //     使えるのが約 89px しか無かった(M44-01 報告 §1.8)。
   const labelCellClass =
-    "sticky left-0 z-[1] bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 whitespace-nowrap border-r border-slate-200";
+    "sticky left-0 z-[1] bg-slate-50 px-2 py-2 text-[11px] leading-tight font-semibold text-slate-600 w-20 min-w-20 max-w-20 whitespace-normal break-words border-r border-slate-200 sm:px-3 sm:text-xs sm:leading-normal sm:w-auto sm:min-w-0 sm:max-w-none sm:whitespace-nowrap";
   const dataCellClass = "px-3 py-2 text-sm text-slate-800 align-top";
   const headerCellClass =
     "px-3 py-2 text-sm font-semibold text-center border-b border-slate-200";

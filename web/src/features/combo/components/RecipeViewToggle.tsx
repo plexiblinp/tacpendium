@@ -5,6 +5,11 @@
 //   (指示書 §4.1・E-76)。★【M24-07 で是正】旧記述「4 面」はマイコンボが漏れていた。
 //   ★面の数を書かず列挙で持つ——数だけを書くと、面が増えたときに同じ失効が起きる。
 //   「面ごとの既定」はトグルとは別の仕組み(useRecipeFullView の surfaceDefault)である。
+//
+// ★★M44-02(CHANGE-239 c・開発者選択 07 案B): トグルの名前は「要約表示」である。
+//   **押された状態(aria-pressed=true)＝要約表示＝横 1 行の省略表示**。
+//   ★保存値 `recipe-full-view-v1` の意味(true ＝ 縦)は変えていない(版上げしない＝開発者の決定)。
+//     ⇒ aria-pressed は保存値の否定になる。旧名「レシピを縦に表示」の時代とは向きが逆である。
 
 import { useTranslation } from "react-i18next";
 import { List, TextQuote } from "lucide-react";
@@ -24,23 +29,24 @@ export default function RecipeViewToggle({
 }: RecipeViewToggleProps) {
   const { t } = useTranslation();
   const { fullView, toggle } = useRecipeFullView(surfaceDefault);
+  const summary = !fullView;
 
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-pressed={fullView}
+      aria-pressed={summary}
       data-testid="recipe-view-toggle"
       title={t("comboCommon.recipeView.hint")}
       className={cn(
         "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition-colors",
-        fullView
+        summary
           ? "border-blue-300 bg-blue-50 font-semibold text-blue-700"
           : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50",
         className,
       )}
     >
-      {fullView ? <List size={14} /> : <TextQuote size={14} />}
+      {summary ? <TextQuote size={14} /> : <List size={14} />}
       {t("comboCommon.recipeView.label")}
     </button>
   );

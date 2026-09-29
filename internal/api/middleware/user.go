@@ -2,64 +2,99 @@ package middleware
 
 import (
 	"context"
-	"strconv"
+	"errors"
+	"log/slog"
+	"net/http"
 
 	"github.com/labstack/echo/v4"
+
+	"github.com/plexiblinp/tacpendium/internal/model"
 )
 
-// UserIDHeader は「誰として操作するか」を運ぶリクエストヘッダ。
+// UserSessionCookieName は「誰として操作するか」のセッション ID を運ぶ Cookie の名前
+// (M48-05・CHANGE-249)。
 //
 // ★これは認証ではない(DES-002 §8)。入場の可否は簡易パスワードが決め、
-// 本ヘッダはタグ・プリセットのスコープと「誰の編集か」の札にすぎない
-// (FR013 / FR501＝誤上書きの防止)。詐称は防げないし、防ぐ設計にもしていない。
-const UserIDHeader = "X-User-Id"
+// 本 Cookie はタグ・プリセットのスコープと「誰の編集か」の札にすぎない。
+// ★簡易パスワードのセッション(tacpendium_session)とは別の Cookie である
+// (M48-05 §9.4-1 の (b))。パスワードの挙動に手を入れないためである。
+const UserSessionCookieName = "tacpendium_user"
 
-// userIDContextKey は echo.Context へ格納するキー。
-const userIDContextKey = "tacpendium_user_id"
+// userContextKey は echo.Context へ格納するキー。
+const userContextKey = "tacpendium_user_ctx"
 
-// DefaultUserIDResolver はヘッダが無いときの既定値を解決する。
-type DefaultUserIDResolver interface {
-	DefaultUserID(ctx context.Context) (int64, error)
+// ErrCurrentUserRequired は、利用者が 2 人以上いてセッションが無い・無効なとき
+// (再起動・リストアの後)に RequireUserID が返す。
+var ErrCurrentUserRequired = errors.New("middleware: current user required")
+
+// errNoUserContext は UserContext を通っていない要求で RequireUserID が呼ばれた場合。
+var errNoUserContext = errors.New("middleware: user context not installed")
+
+// CurrentUserResolver はセッション ID から「誰として操作するか」を決める
+// (internal/service/usersession.Service が実装する)。ok=false は「選択が要る」。
+type CurrentUserResolver interface {
+	Resolve(ctx context.Context, sessionID string) (userID int64, ok bool, err error)
 }
 
-// UserContext は X-User-Id を解決して echo.Context へ載せる。
+type userContext struct {
+	resolver  CurrentUserResolver
+	sessionID string
+}
+
+// UserContext は利用者のセッション Cookie を読み、解決の手段を echo.Context へ載せる。
 //
-// ★ヘッダが無い・壊れている場合は既定値(users.id の最小値)へ倒す。
-// 理由——ヘッダを送らない呼び出し元が実在する(既存の E2E・curl・利用者が
-// 1 人で選択画面を出さない場合)。既定へ倒すことで、いままでの挙動と変わらない
-// (既存環境の users は migrations/000009 が入れる id=1 の 1 行だけである)。
-//
-// ★解決に失敗しても要求は止めない。ここで 500 にすると、利用者の面と無関係な
-// 全 API が巻き添えで落ちる。値が引けなければ 0 のまま下流へ渡し、
-// 下流は FK 制約で弾かれる。
-func UserContext(resolver DefaultUserIDResolver) echo.MiddlewareFunc {
+// ★ここでは要求を止めない。利用者を使わない API(技・セットプレイ・設定等)は
+// 選択の有無と無関係に動く必要がある。止めるのは RequireUserID を呼ぶハンドラだけである。
+// ★X-User-Id ヘッダは読まない(M48-05 §9.4-3＝一度に移す)。古いタブが古い id を
+// ヘッダで送っても、別の利用者として書き込めないようにするためである。
+func UserContext(resolver CurrentUserResolver) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
-			c.Set(userIDContextKey, resolveUserID(c, resolver))
+			c.Set(userContextKey, userContext{resolver: resolver, sessionID: UserSessionIDFrom(c)})
 			return next(c)
 		}
 	}
 }
 
-func resolveUserID(c echo.Context, resolver DefaultUserIDResolver) int64 {
-	if raw := c.Request().Header.Get(UserIDHeader); raw != "" {
-		if id, err := strconv.ParseInt(raw, 10, 64); err == nil && id > 0 {
-			return id
-		}
-	}
-	id, err := resolver.DefaultUserID(c.Request().Context())
+// UserSessionIDFrom は要求の Cookie から利用者のセッション ID を取り出す。無ければ空文字。
+func UserSessionIDFrom(c echo.Context) string {
+	cookie, err := c.Cookie(UserSessionCookieName)
 	if err != nil {
-		return 0
+		return ""
 	}
-	return id
+	return cookie.Value
 }
 
-// UserIDFrom は UserContext が載せた利用者 ID を取り出す。
+// RequireUserID は「誰として操作するか」を返す。決まらなければ ErrCurrentUserRequired。
 //
-// ★ハンドラはこれを使う。定数 1 を書かないこと(M22-02 で供給元を差し替えた)。
-func UserIDFrom(c echo.Context) int64 {
-	if v, ok := c.Get(userIDContextKey).(int64); ok {
-		return v
+// ★利用者のスコープを持つハンドラ(タグ・プリセット・コンボのタグ・CSV)はこれを
+// 副作用より前に呼ぶ。決まらないときに既定の利用者へ倒さないこと(M48-05 §4.2)。
+// 返ったエラーは RespondUserError でそのまま応答へ変える。
+func RequireUserID(c echo.Context) (int64, error) {
+	uc, ok := c.Get(userContextKey).(userContext)
+	if !ok || uc.resolver == nil {
+		return 0, errNoUserContext
 	}
-	return 0
+	id, found, err := uc.resolver.Resolve(c.Request().Context(), uc.sessionID)
+	if err != nil {
+		return 0, err
+	}
+	if !found {
+		return 0, ErrCurrentUserRequired
+	}
+	return id, nil
+}
+
+// RespondUserError は RequireUserID のエラーを応答へ変える。
+//
+// ★決まらないときは 428 current_user_required。画面はこの status だけで
+// 「選択の画面へ戻る」を判断する(本文を読まずに済むよう、他で使っていない status にした)。
+func RespondUserError(c echo.Context, err error) error {
+	if errors.Is(err, ErrCurrentUserRequired) {
+		return c.JSON(http.StatusPreconditionRequired,
+			model.NewAPIError(model.ErrorCodeCurrentUserRequired, "操作する利用者を選んでください"))
+	}
+	slog.ErrorContext(c.Request().Context(), "resolve current user", slog.String("err", err.Error()))
+	return c.JSON(http.StatusInternalServerError,
+		model.NewAPIError("internal_error", "サーバーエラーが発生しました"))
 }

@@ -80,3 +80,34 @@ describe("ColumnVisibilityMenu", () => {
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 });
+
+// ★★M48-02(CHANGE-247 a・`M48-01` 報告 §4.1 の案 A): 既定と違う列があるときだけ
+//   「既定から変更しています(列名)」を出す。★同じときに出ないことも固定する(playbook §4.75)。
+describe("ColumnVisibilityMenu — 既定から変更しています(M48-02)", () => {
+  const renderMenu = (visibility: typeof DEFAULT_COLUMN_VISIBILITY) =>
+    render(
+      <ColumnVisibilityMenu visibility={visibility} onChange={vi.fn()} onReset={vi.fn()} />,
+    );
+
+  it("既定と同じなら出さない", async () => {
+    renderMenu({ ...DEFAULT_COLUMN_VISIBILITY });
+    await userEvent.setup().click(screen.getByRole("button"));
+    expect(screen.queryByTestId("column-visibility-changed")).toBeNull();
+    // ★「既定に戻す」は差分が無くても出す(保存値だけ持つ人が既定の変更を受け取れるように)。
+    expect(screen.getByText("comboList.filter.resetColumns")).toBeTruthy();
+  });
+
+  it("既定と違う列があれば出す(M24-03 より前に触った人＝備考・セットプレイ数が ON)", async () => {
+    renderMenu({ ...DEFAULT_COLUMN_VISIBILITY, memo: true, setupCount: true });
+    await userEvent.setup().click(screen.getByRole("button"));
+    expect(screen.getByTestId("column-visibility-changed").textContent).toBe(
+      "comboList.filter.columnsChangedFromDefault",
+    );
+  });
+
+  it("既定で出す列を消した場合も出す", async () => {
+    renderMenu({ ...DEFAULT_COLUMN_VISIBILITY, damage: false });
+    await userEvent.setup().click(screen.getByRole("button"));
+    expect(screen.getByTestId("column-visibility-changed")).toBeTruthy();
+  });
+});

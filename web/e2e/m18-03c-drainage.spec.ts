@@ -364,7 +364,7 @@ test.describe("M18-03c drainage", () => {
     await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
     const manualRow = page.locator("li").filter({ hasText: label }).last();
     await manualRow
-      .getByRole("button", { name: "手動で確定反撃を登録" })
+      .getByRole("button", { name: "登録して採用" })
       .click();
     await expect(page).toHaveURL(/\/combos\/new\?character=\d+/);
     await expect(

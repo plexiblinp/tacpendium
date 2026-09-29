@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M47-01 弾の説明の置き場</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans JP",sans-serif;margin:0;background:#f1f5f9;color:#0f172a;line-height:1.6}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:22px}h2{font-size:19px;margin-top:36px;border-bottom:2px solid #cbd5e1;padding-bottom:4px}h3{font-size:15px;margin:16px 0 6px}
+.muted{color:#64748b;font-size:13px}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:8px 12px;font-size:13px}
+img.shot{max-width:100%;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+table{border-collapse:collapse;background:#fff;width:100%;font-size:13px}td,th{border:1px solid #cbd5e1;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f8fafc}
+.sec{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:8px 0}
+.info{font-size:12px;color:#64748b;margin-bottom:8px}
+.panel{background:#f8fafc;border:1px solid #f1f5f9;border-radius:4px;padding:12px;font-size:14px}
+.panel>div{margin:10px 0}
+.lbl{color:#475569}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.grp{display:flex;align-items:center;gap:4px}
+.btn{border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;background:#fff;color:#334155}
+.btn.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.num{width:48px;border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;background:#fff;display:inline-block;min-height:22px}
+.num.empty{color:#94a3b8;width:auto;min-width:48px;white-space:nowrap}
+.help{font-size:12px;color:#64748b;margin:2px 0 0}
+.pj{font-size:12px;color:#92400e;margin:2px 0 0}
+.ntc{background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:8px 12px;font-size:12px;color:#78350f}
+.ntc li.new{background:#fef3c7;font-weight:600}
+.res{border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;margin:6px 0;display:flex;justify-content:space-between;font-size:14px;background:#fff}
+.res .lab{color:#1d4ed8;font-size:12px;margin-left:6px}
+.badge{font-size:11px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;border-radius:4px;padding:0 6px;margin-left:6px}
+.cb{margin-right:12px;white-space:nowrap}
+.fig{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:10px}
+</style></head><body><main>
+<p class="muted"><a href="index.html">← モック一覧</a> ／ 報告 §3</p>
+<h1>弾の説明の置き場（開発者の説明 <code>M47-overview</code> §5-4）</h1>
+<div class="note">
+<b>開発者の説明（逐語）</b>：「最大持続が問題となるのは、主に弾属性の技である。弾属性の技は持続が非常に長いのだが、相手が起き上がる時には通り過ぎて画面には残っているだけという状態があるため。この説明をどこかに入れたい」。<br>
+<b>どれも案 A ・ B ・ C のどれにも載せられる。</b> 下の図は案 B の見た目に載せて描いた（案 A ・ C では「最大持続」の語がそれぞれ「右の欄」「重ね位置」になる）。
+</div>
+
+<h2>材料 ― 弾が深い N で並ぶ場面（HEAD）</h2>
+<p class="muted">リュウ KA 40 ・既定の条件で「提案を出す」。既定の並び「持続が深い順」の上位 3 件は波動拳の単発（N 30 ／ 28 ／ 26）。</p>
+<img class="shot" src="02-now-meaty-results.png" alt="持続が深い順の上位に波動拳が並ぶ">
+<div class="fig">
+<p style="margin:0 0 6px"><b>強波動拳（発生 12 ・持続 36）を KA 40 で出したとき</b>（実測 S 12 ・ N 30）</p>
+<pre style="margin:0;font-size:12px;overflow-x:auto">フレーム   1 ……… 11 | 12 ……………………………… 41 ……… 47
+                    |&lt;―― データ上の持続 36F（硬直を持続として数えた値）――&gt;|
+                    ^ 弾が出る              ^ 起き上がり（KA+1 = 41F）＝持続の 30 フレーム目
+                    └ ここから 29F 飛んでから起き上がりに重なる計算</pre>
+<p class="muted" style="margin:6px 0 0">持続の 30 フレーム目は、弾が出てから 29 フレーム後である。★データ上の持続 36F は硬直を持続として数えた値であり、弾が画面から消えるフレームを表してはいない（告知 <code>setplay.limitations.lingeringProjectile</code>）。開発者の言う「通り過ぎて画面に残っているだけ」の状態になりうる。<br>
+実測（同じ条件・407 件）：<b>N が 15 以上の行は 8 件で、8 件すべてが波動拳（弾）</b>。弾でない技の N の最大は 13（かかと落とし）。<code>n_max=5</code> を入れると 407 → 349 件になり、上位は かかと落とし 等（N 5）へ替わる。</p>
+</div>
+<p class="muted">★既に告知（制約の告知パネル）に「画面にしばらく残る弾（例: 波動拳）は硬直を持続として扱っています。実際に弾が画面から消えるフレームは表していません。」の 1 点がある（<code>setplay.limitations.lingeringProjectile</code>）。<b>ただし「最大持続」で除ける、とは書いていない。</b></p>
+
+<h2 id="p1">置き場 P1 ― 「最大持続」の欄の下に常に 1 行（重ねるモードだけ）</h2>
+<div class="sec"><div class="panel">
+<div class="row"><span class="lbl">モード</span><span class="btn on">重ねる</span><span class="btn">汚連携</span></div>
+<div>
+<div class="row"><span class="grp"><span class="lbl">最小持続</span><span class="num">1</span></span><span class="grp"><span class="lbl">最大持続</span><span class="num empty">上限なし</span></span></div>
+<p class="help">持続◯＝起き上がりに重なる、当てる技の持続のフレーム番号（1＝持続の出始め）。最大持続を空欄にすると上限なし。</p>
+<p class="pj">弾（波動拳など）は持続が長く、起き上がりの頃には通り過ぎて画面に残っているだけのことがあります。持続の後ろの方を重ねる提案を外すには、最大持続に数を入れてください。</p>
+</div></div></div>
+<p class="muted">en: “Projectiles (e.g. Hadoken) stay active for a long time, but by wake-up they may have already passed and only remain on screen. To drop suggestions that rely on late active frames, enter a Max active value.”</p>
+<table><tr><th>触る面</th><td><code>SetplaySuggestionSection.tsx</code>（重ねるモードの 2 欄の下）／ <code>ja.json</code> ・ <code>en.json</code></td></tr>
+<tr><th>i18n</th><td>新設 1（ja ・ en それぞれ）</td></tr>
+<tr><th>API の変更</th><td>なし</td></tr>
+<tr><th>弱み</th><td>弾を当てたい技から外している（「必殺技(弾)」を OFF）ときにも出る</td></tr></table>
+
+<h2 id="p2">置き場 P2 ― 制約の告知パネルの既存の 1 点を書き換える</h2>
+<div class="sec"><div class="info">ⓘ 提案の制約について</div>
+<div class="ntc"><div>フレームデータ由来の注意（ゲーム内フレームメーターに出せる情報ベースのため）</div>
+<ul style="margin:4px 0;padding-left:18px">
+<li>当たり判定が複数ある技（例: リュウのかかと落とし）は、…</li>
+<li class="new">画面にしばらく残る弾（例: 波動拳）は硬直を持続として扱っています。持続は長くても、起き上がりの頃には弾が通り過ぎて画面に残っているだけのことがあります。持続の後ろの方を重ねる提案は「最大持続」で外せます。</li>
+<li>画面にしばらく残る設置系の技 …</li>
+</ul></div></div>
+<table><tr><th>触る面</th><td><code>ja.json</code> ・ <code>en.json</code> の <code>setplay.limitations.lingeringProjectile</code>（部品は変えない）</td></tr>
+<tr><th>i18n</th><td>新設 0 ・値の変更 1（ja ・ en それぞれ）。★告知の文面は <code>service.go</code> と対（<code>setplay.limitations._marker</code>）のため、書き換えるときは両方を見る</td></tr>
+<tr><th>API の変更</th><td>なし</td></tr>
+<tr><th>弱み</th><td>告知は初回だけ自動で開き、以降はボタンを押さないと見えない。「最大持続」の欄からは離れている</td></tr></table>
+
+<h2 id="p3">置き場 P3 ― 「必殺技(弾)」の種別が ON のときだけ、欄の下に 1 行</h2>
+<div class="sec"><div class="panel">
+<div><span class="cb">☑ 通常技</span><span class="cb">☑ 特殊技</span><span class="cb"><b>☑ 必殺技(弾)</b></span><span class="cb">☐ 必殺技</span> …</div>
+<div class="row"><span class="lbl">モード</span><span class="btn on">重ねる</span><span class="btn">汚連携</span></div>
+<div>
+<div class="row"><span class="grp"><span class="lbl">最小持続</span><span class="num">1</span></span><span class="grp"><span class="lbl">最大持続</span><span class="num empty">上限なし</span></span></div>
+<p class="pj">（P1 と同じ文）← 「必殺技(弾)」を OFF にすると消える</p>
+</div></div></div>
+<table><tr><th>触る面</th><td><code>SetplaySuggestionSection.tsx</code>（<code>selectedTypes</code> に <code>special_projectile</code> があるときだけ出す）／ <code>ja.json</code> ・ <code>en.json</code></td></tr>
+<tr><th>i18n</th><td>新設 1（P1 と共用）</td></tr>
+<tr><th>API の変更</th><td>なし。<b>★ただし「特定の技から探す」で弾を選んだときは判定できない</b>——技の DTO（<code>web/src/features/moves/types.ts</code> の <code>Move</code>）に <code>isProjectile</code> が無い。そこまで追うなら API に 1 項目足す</td></tr>
+<tr><th>弱み</th><td>「必殺技(弾)」は既定で ON なので、既定では P1 と同じく常に出る</td></tr></table>
+
+<h2 id="p4">置き場 P4 ― 提案の結果の行のうち、弾の行にだけ小さな注記</h2>
+<div class="sec">
+<div class="res"><span>強波動拳<span class="lab">持続30F目ヒット</span><span class="badge" title="弾は起き上がりの頃には通り過ぎていることがあります">弾：実機で届くか確認</span></span><span style="font-size:12px">採用 ・ 不採用</span></div>
+<div class="res"><span>立ち中P &gt; かかと落とし<span class="lab">持続10F目ヒット</span></span><span style="font-size:12px">採用 ・ 不採用</span></div>
+</div>
+<table><tr><th>触る面</th><td><b>API</b>（<code>internal/api/setplay/dto.go</code> の提案の DTO に、当てる技が弾かを足す）／ <code>internal/service/setplay/</code> ／ <code>web/src/features/setplay/types.ts</code> ／ 結果の行の部品 ／ <code>ja.json</code> ・ <code>en.json</code></td></tr>
+<tr><th>i18n</th><td>新設 1〜2（注記 ／ ツールチップ）</td></tr>
+<tr><th>API の変更</th><td><b>あり</b>（今の提案の DTO には弾かどうかが無い）</td></tr>
+<tr><th>弱み</th><td>行ごとの注記は数が多い（KA 40 で波動拳の行は 407 件中 94 件）。「最大持続で除ける」ことは行からは伝わらない</td></tr></table>
+
+<p class="muted" style="margin-top:32px">オフラインで開ける。外部の CDN や素材は読みに行かない。</p>
+</main></body></html>

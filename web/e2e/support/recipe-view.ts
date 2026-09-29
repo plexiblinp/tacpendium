@@ -107,9 +107,13 @@ export async function setRecipeFullView(
 ): Promise<void> {
   const toggle = scope.getByTestId("recipe-view-toggle").first();
   await expect(toggle).toBeVisible();
+  // ★★M44-02(CHANGE-239 c): トグルの名前は「要約表示」になり、**押された状態＝要約表示**
+  //   (＝全文表示ではない)へ向きが反転した。⇒ 目的の押下状態は `!on` である。
+  //   ★引数 on の意味(true ＝ 全文＝縦)は変えていない(保存値 recipe-full-view-v1 と同じ向き)。
+  const wantPressed = !on;
   const pressed = (await toggle.getAttribute("aria-pressed")) === "true";
-  if (pressed !== on) await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", String(on));
+  if (pressed !== wantPressed) await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", String(wantPressed));
 }
 
 /** ページ本体が横へ溢れていないこと(SM-096 の成立確認に使う)。 */

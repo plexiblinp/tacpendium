@@ -4,7 +4,7 @@ description: retrospective-log(源泉)から現役教訓を再蒸留し retrospe
 
 あなたは本プロジェクトの **retrospective-digest 更新担当 Claude** です。
 `retrospective-log.md`(全期間のアーカイブ=源泉)の現役教訓を再蒸留して
-`retrospective-digest.md`(設計担当が指示書執筆時に毎回読む蒸留版=派生)を最新化し、
+digest(設計担当が指示書執筆時に毎回読む蒸留版=派生。**★`M46-04` 以降は索引 `retrospective-digest.md` ＋ 作業の種類ごとのファイル `retrospective-digest-*.md` の群**)を最新化し、
 **retrospective-log 本体と playbook の改訂は「提案」として出力するだけ**で適用しません。
 
 > 本コマンドは現時点では **combomgr プロジェクト固有** のパスを §「設定」に直書きしています。
@@ -14,18 +14,20 @@ description: retrospective-log(源泉)から現役教訓を再蒸留し retrospe
 
 ## 権限境界(最重要・最初に必ず守る)
 
-- **編集してよいのは `docs/handover/retrospective-digest.md` のみ。**
-- **`retrospective-log.md` 本体と `design-instruction-playbook.md`(playbook)は読むだけ。** これらへの改訂(§1 構造的パターン昇格・§8 圧縮・新 §4.x 原則等)は **「提案」として出力** し、提案を見た開発者の **承認後に別工程で反映** する。本コマンドはこの 2 ファイルを編集しない。
+- **編集してよいのは digest の群のみ**＝索引 `docs/handover/retrospective-digest.md` ＋ 作業の種類ごとのファイル `docs/handover/retrospective-digest-*.md`(機構化済み一覧 `retrospective-digest-mechanized.md` を含む)。**★群の外は 1 文字も編集しない。**
+- **`docs/handover/docs-map.md` は再生成しない**(生成物。設計卓が受理の手番で再生成する＝`D-979` / `D-981`)。**★本コマンドは「設計卓がいないときに動く担当」ではない。** 作業ごとのファイルを増やした・名前を変えたときは、終了報告に「docs-map の再生成が要る」と書くだけにする。
+- **`retrospective-log.md` 本体と playbook(索引 `design-instruction-playbook.md` ＋ 本文 `docs/handover/playbook-*.md`)は読むだけ。** これらへの改訂(§1 構造的パターン昇格・§8 圧縮・新 §4.x 原則等)は **「提案」として出力** し、提案を見た開発者の **承認後に別工程で反映** する。本コマンドはこの 2 ファイルを編集しない。
 - `code-facts.md` / `architecture-patterns.md` も読むだけ(判定用)。
 - **コミット・ステージング・push はしない**(Git 操作は開発者。CLAUDE.md §7)。
-- 迷ったら「digest 以外は触らない、改訂は提案に留める」に立ち返る。
+- 迷ったら「digest の群以外は触らない、改訂は提案に留める」に立ち返る。
 
 ---
 
 ## 設定(プロジェクトごとに変更)
 
-<!-- ▼ 変更可: digest パス(本コマンドの唯一の編集対象) -->
-- digest(編集対象): `docs/handover/retrospective-digest.md`
+<!-- ▼ 変更可: digest パス(本コマンドの唯一の編集対象＝索引 ＋ 作業の種類ごとのファイル) -->
+- digest 索引(編集対象): `docs/handover/retrospective-digest.md`(§0・§1 の本文 ／ 冒頭の再蒸留の記録 ／ **§「作業の種類 → 読むファイル」の表** ／ §2〜§8 と機構化済み一覧の見出しと転送 1 行)
+- digest 作業ごとのファイル(編集対象): `docs/handover/retrospective-digest-*.md`(**一覧と、各ファイルが持つ節は索引の表が正本**。機構化済み一覧は `retrospective-digest-mechanized.md`)
 <!-- ▲ -->
 
 <!-- ▼ 変更可: retrospective-log パス(読み取り源泉、編集禁止=提案のみ) -->
@@ -37,7 +39,7 @@ description: retrospective-log(源泉)から現役教訓を再蒸留し retrospe
 <!-- ▲ -->
 
 <!-- ▼ 変更可: playbook パス(T 判定用・提案対象、編集禁止=提案のみ) -->
-- playbook(T 判定用・提案対象): `docs/handover/design-instruction-playbook.md`
+- playbook(T 判定用・提案対象): 索引 `docs/handover/design-instruction-playbook.md` ＋ 本文 `docs/handover/playbook-*.md`(**★3.0.0＝`M46-03` 以降、本文は作業の種類ごとのファイルに在る。索引は見出しと在り処の 1 行だけを持つ**)。**新 §4.x 原則の提案には、置き先の本文ファイル(索引 §0.4 の表)を添える**
 <!-- ▲ -->
 
 <!-- ▼ 変更可: architecture-patterns パス(判定用、読み取りのみ) -->
@@ -80,7 +82,7 @@ log 本体の整理(§8 圧縮等)・playbook 化は **提案のみ**。
 
 判定の確認手段(read-only):
 - S: `code-facts.md` の §1〜§6 に該当事実があるか目視。
-- T: `grep -nE '^### [0-9]' design-instruction-playbook.md` と `grep -nE '^#{2,3} [0-9]' architecture-patterns.md` で節見出しを列挙し、当該教訓に対応する節が **実在** するか確認。
+- T: `grep -nE '^#{2,4} [0-9]' docs/handover/design-instruction-playbook.md`(索引。**全節の見出しが元の番号で並ぶ**。§4.26.1 等は `####`)で節の実在を、`grep -nE '^#{2,4} [0-9]' docs/handover/playbook-*.md docs/process/rules-verify-and-report.md` で本文の在り処を見る。あわせて `grep -nE '^#{2,3} [0-9]' architecture-patterns.md` で節見出しを列挙し、当該教訓に対応する節が **実在** するか確認。
 - 「機構化候補だが対応節がまだ無い」ものは **未機構化** = digest 本文の現役教訓([T] 等)として残す。
 
 ---
@@ -89,16 +91,29 @@ log 本体の整理(§8 圧縮等)・playbook 化は **提案のみ**。
 
 1. **入力読込(read-only)**: 設定の 5 ファイルを読む。とくに
    - retrospective-log の §1(構造的アンチパターン)と各「意識すべき教訓」節(§5.3 / §6.3 / 以降)を現役教訓の母集合とする。
-   - 現行 digest を読み、既存の章立て・[T]/[D] タグ・「機構化済み一覧」のスタイルを学習する。
+   - 現行 digest の群(索引 ＋ 作業ごとのファイルの**全部**)を読み、既存の章立て・[T]/[D] タグ・「機構化済み一覧」のスタイルを学習する。**★索引の表で、どの節がどのファイルに在るかを先に確かめる。**
+   - **基点を控える**: `git rev-parse HEAD` を記録する(手順 3 の落とさない検査の基点)。
    - playbook / architecture-patterns の節見出しを列挙し、各教訓の機構化状況(T/参考)を判定する。
    - code-facts の供給範囲を確認し、S 判定する。
 2. **再分類**: 各現役教訓を S/T/H/D に再分類する。前回 digest から状況が変わったもの(例: 提案が承認され playbook に新節が実在するようになった → 現役 [T] から「機構化済み一覧」へ移動)を洗い出す。
-3. **digest 更新(唯一の編集)**: `retrospective-digest.md` を現状に合わせて更新する。
-   - 現役教訓本文 = S/T/H/D のうち **機構が未整備** のもの + D。各行に `[T]`/`[D]` タグと由来(M4-x 等)を残す。
+3. **digest 更新(唯一の編集)**: digest の群を現状に合わせて更新する。
+   - 現役教訓本文 = S/T/H/D のうち **機構が未整備** のもの + D。各行に `[T]`/`[D]` タグと由来を残す。**由来は `E-NNN` で書く**(旧形式の ID〔`M17-E8` 等〕を書くなら `M17-E8＝E-8` のように `E-NNN` を併記する)。
+   - **置き場の規則(振り分け)**: 索引の §「作業の種類 → 読むファイル」の規則に従う——**1 件の教訓は 1 ファイルにだけ置く**(写しを作らない) ／ 複数の作業に効くものは**最も効く作業**のファイルへ置き、他の作業からは索引の表で引かせる ／ **どの作業にも等しく効くものだけ**を索引 §1 へ ／ 機構が実在するものは `retrospective-digest-mechanized.md` へ。**★同族の教訓は 1 行へ畳んでよいが、出典の `E-NNN` は全部残す。**
+   - **節番号を付け替えない**(§0〜§8 は他の文書から番号で引かれている)。新しい節は足さず既存の節へ入れる。**やむを得ず節や作業ごとのファイルを足すときは、索引に見出しと転送 1 行、表に行を足す**(ファイルを足すのは `AGENTS.md` §10.Y の開発者承認事項。型は `scripts/check-doc-inventory.sh` の `^retrospective-digest-[a-z0-9-]+\.md$`)。
+   - **再蒸留の記録**: 索引冒頭へ 1 段足す——対象の log 節と `E-NNN` の範囲 ／ 本文へ何件(どのファイルのどの節へ) ／ 既存行へ畳んだもの ／ 機構化済みへ移したもの ／ **記録に留めたものは 1 件ずつ理由つきで列挙**(黙って落とさない)。
    - 「機構化済み一覧」= S / T(実在節)/ 参考(architecture-patterns)。各項目に対応機構(code-facts §n / playbook §x / arch-patterns §y)と由来を併記。
    - 既存スタイル(凡例・章番号・冒頭の運用注記)を踏襲する。
    - **重要ルール: 未承認の playbook/log 提案を先取り反映しない。** 提案段階(まだ playbook に節が無い)の T 化教訓は、digest では現役 [T] 教訓として残す。digest が **存在しない playbook 節を参照しない**。機構化済みへ移すのは、対応節が実在するようになった次回実行時。
-   - 編集後、`git diff -- docs/handover/retrospective-digest.md` を実行して差分を提示する。
+   - **落とさない検査(必須・使い捨てのスクリプトでよい)**: 基点(手順 1 で控えた commit)の digest の群と、編集後の群を比べて次の 5 点を確かめる。**★どれか 1 つでも理由の付かない件が残れば編集を終えない。**
+     - **(a) 行の逐語照合**: 基点の群の非空行が、編集後の群に行として在ること。**行として無いものは全数列挙し、1 件ずつ理由**(畳んだ先 ／ 機構化済みへ移した ／ 記録に留めた理由 ／ 書き換えた理由)**を付ける。** ★畳み込んだ行は、元の行の前半が部分として残っていることも確かめる。**本項が主たる検査である**——ID の包含だけでは、索引冒頭の再蒸留の記録に同じ ID が出ていれば、本文の行を消しても通ってしまう。
+     - **(b) ID の包含**: 基点の群の**本文**(索引冒頭の再蒸留の記録＝最初の `## ` 見出しより前、を除く)に出てくる教訓 ID(`E-NNN` と旧形式の両方)の集合が、編集後の群の**本文**(同じく索引冒頭の記録を除く)の ID 集合に含まれること。含まれない ID は全数列挙し、1 件ずつ理由を付ける。
+     - **(c) 今回の範囲の扱い**: 今回の log の範囲の `E-NNN` が 1 件ずつ「どのファイルに在るか ／ 記録に留めたか(理由つき)」で分かること。
+     - **(d) 転送**: 索引の転送 1 行が指すファイルに、同じ番号の見出しが在ること。
+     - **(e) 併記**: `E-NNN` の併記が無い旧形式 ID が 0 件であること。
+     - **スクリプトの全文と出力を終了報告に逐語で貼る。** 基点の行番号や今回の範囲など、その回に固有の値はスクリプトの冒頭で宣言し、回ごとに書き直す(前回のスクリプトをそのまま回さない)。**★教訓の削除は開発者の手番**(`D-196`)——本文から外すのは「機構化済み一覧へ移す」か「記録に留める」だけ。
+   - **索引の表を直す**: 作業ごとのファイルの持つ節が変わったら、表と転送 1 行を同じ手番で直す。
+   - **検査**: `bash scripts/check-md-emphasis.sh docs/handover/retrospective-digest*.md`(基点より増えていないこと)・`bash scripts/check-artifact-integrity.sh`(群の各ファイルの行数の床)。
+   - 編集後、`git diff -- 'docs/handover/retrospective-digest*.md'` を実行して差分を提示する。
 4. **提案出力(適用しない・編集禁止)**: 以下を **「ファイル / 該当箇所 / 変更前→変更後(または追加内容)」の具体ブロック**で出力する。実ファイルは編集しない。
    - **retrospective-log 本体**: (a) §1 への構造的パターン昇格(再発が確定したアンチパターン)、(b) 新規版エントリの §8 圧縮(1 行化、太字=新設節)、(c) §8.1 経緯ノートに保全すべき履歴固有事実。
    - **playbook**: 教訓を T 機構化する新 §4.x 原則(既存 §4.6〜§4.10 と同体裁: アンチパターン / 推奨 / セルフチェック)、§0.1 等の更新、版 bump 案。
@@ -110,8 +125,8 @@ log 本体の整理(§8 圧縮等)・playbook 化は **提案のみ**。
 
 ## 注意
 
-- **digest(編集対象)以外のファイルは変更しない(スコープ厳守)。** retrospective-log / playbook / code-facts / architecture-patterns / スクリプトは読むだけ。
+- **digest の群(編集対象)以外のファイルは変更しない(スコープ厳守)。** retrospective-log / playbook / code-facts / architecture-patterns / スクリプトは読むだけ。
 - 未承認の提案を digest に先取り反映しない(機構が実在してから機構化済みへ移す)。
-- 教訓本体の事実関係・由来番号(M4-x / M6-x / M7-x 等)は source(retrospective-log)に従い、digest 側で創作しない。
-- digest が肥大化しないよう、機構化済みは本文から外し一覧へ集約する(目標 150 行以内、既存運用)。
+- 教訓本体の事実関係・由来番号(`E-NNN` ／ M4-x 等)は source(retrospective-log)に従い、digest 側で創作しない。**★log と digest で意味が食い違ったら log を正として digest を書き、食い違いを報告する。**
+- digest が肥大化しないよう、機構化済みは本文から外し `retrospective-digest-mechanized.md` へ集約する。**★行数の目標は置かない**(単一ファイル時代の目標は 2026-09 時点の実測 573 行と合っていなかったため外した＝`M46-04`)。**「他資料と重複しない・効果が限定的でない」を優先する**(開発者裁定 2026-08-09)。
 - 報告は結論先出し・簡潔に(playbook §10 / §13 の精神)。

@@ -32,7 +32,7 @@ description: ドキュメント整理担当。docs 群の重複削除・役割�
 <!-- ▲ -->
 
 <!-- ▼ 変更可: レポートファイル名規則 -->
-- レポートファイル名: `cleanup-report-{YYYYMMDD}.{レポート形式}`(`{YYYYMMDD}` は実行日)
+- レポートファイル名: `{YYYYMMDD}-cleanup-report.{レポート形式}`(`{YYYYMMDD}` は実行日。**日付プレフィクス**＝`scripts/check-doc-inventory.sh` の型「日付つきの単発 調査・監査・報告」に一致するため、毎回 EXCEPT 行を足さずに済む。2026-09-22 変更。旧名 `cleanup-report-20260607/0627/0922.md` は改名しない)
 <!-- ▲ -->
 
 > 上記 3 項目は **コマンドファイルを直接編集して変更** します(引数化はしません)。
@@ -124,17 +124,35 @@ description: ドキュメント整理担当。docs 群の重複削除・役割�
 - **個別期間の引き継ぎ資料** は **差分情報のみ** に圧縮する(継続情報は専用ファイル参照のみ残す)
 
 combomgr における **コマンド管理ファイル**(本コマンドの整理スコープでは **編集禁止**。各ファイルは
-専用の生成/更新コマンドで管理される。Stage 0 編集禁止一覧の F〜H / Q / R に対応):
+専用の生成/更新コマンドで管理される。Stage 0 編集禁止一覧の F〜H / Q / R / T に対応):
 
 継続更新(累積)ファイル:
 - `docs/handover/retrospective-log.md`(反省/教訓累積ログ)
 - `docs/handover/architecture-patterns.md`(確立済みアーキテクチャ/実装パターン集)
 - `docs/handover/change-number-registry.md`(CHANGE 通知書の採番運用レジストリ)
-- `docs/handover/retrospective-digest.md`(反省ログの蒸留版、`/retrospective-digest-update`)
+- `docs/handover/retrospective-digest.md`(反省ログの蒸留版の索引)＋ `docs/handover/retrospective-digest-*.md`(作業の種類ごとの本文。`M46-04`)——いずれも `/retrospective-digest-update`
+- `docs/handover/followup-backlog.md`(未解決事項の台帳)。**★コマンド管理ではない**——**設計卓だけが直接書く**(`D-838`)。本コマンドの整理スコープでは編集禁止(Stage 0 一覧 **T**)
 
-> 注: `followup-backlog.md` は当初ここに含めたが、実態は **フェーズ単位の使い捨て**(phase 完了時に
-> `phase{N}/` へアーカイブし次フェーズへ非継承、必要なら新規作成)。継続更新ファイルではなく phase
-> アーカイブ扱いとする(Stage 0 編集禁止一覧 R の注記参照)。
+> **★★★注(2026-09-22 是正 = `D-947`): `followup-backlog.md` は「フェーズ単位の使い捨て」ではない。**
+> 旧版は「phase 完了時に `phase{N}/` へアーカイブし次フェーズへ非継承、必要なら新規作成」と書いていたが、
+> **実態と食い違っていた。** ⇒ 同書は **単一の継続更新ファイル**であり、節 `A`〜`EB` がフェーズ1〜4 を
+> 通して連続し、**次フェーズへ継承する。**
+>
+> **★退避はフェーズ境界ではなく「マイルストーン境界での行単位」である。**
+> `bash scripts/archive-resolved.sh --milestone M{N} --apply` が **解決済みの行だけ** を
+> `docs/handover/archive/followup-backlog-M{N}.md` へ移し、**退避元には索引行を残す**
+> (実体 = `M20` / `M22` / `M23` / `M40` の 4 本)。**★1 マイルストーンにつき 1 ブロックしか追記できない**
+> (二重適用を検出して書き戻す)。
+>
+> **★`docs/handover/phase2/followup-backlog.md` が 1 本だけ在るのは phase2 期の旧運用の名残である。**
+> ⇒ `phase1/` にも `phase3/` にも無く、以降は踏襲されていない。**先例として読まないこと。**
+>
+> **★★★したがって Stage 1 で「`phase{N}/` へ丸ごとアーカイブし、次フェーズは新規作成」を提案してはならない。**
+> ⇒ 2026-09-22 実測で **開いている行が 507 件**あり(解決済み 15 / 判定不能 214 / 全 760 行)、
+> 丸ごと退避すると**それらが次フェーズへ渡らない。**
+>
+> **★書けるのは設計卓だけである**(`D-838`)。製造・レビュー・取り込みは設計伝達レポート §4 へ原稿を書く。
+> **⇒ 本コマンドの整理スコープでは編集禁止**(Stage 0 編集禁止一覧 **T**)。**検査** = `bash scripts/check-followup-backlog.sh`。
 
 自動生成(手編集禁止)ファイル:
 - `docs/handover/docs-map.md`(文書ID ⇄ 実パス ⇄ 役割マップ、`/regen_docs_map`)
@@ -218,12 +236,12 @@ Stage 1 レポートで「上記情報の整理後の所在」を表で保証し
 
 | # | パス | 種別 |
 |---|------|------|
-| 1 | `CLAUDE.md` | プロジェクト指針(製造担当 Claude Code 向け、流用可能性維持) |
+| 1 | `AGENTS.md` | プロジェクト指針の**正本**(Claude Code・Codex 共通、流用可能性維持)。**★節番号 §1〜§12 は凍結**(付け替え・削除不可。足すなら末尾か小節。**§13 以降は末尾に足した節**)。**★`CLAUDE.md` は `@AGENTS.md` のインポートだけを持ち、規約を 1 行も持たない**(2026-09-21 反転)⇒ 整理対象にしない |
 | 2 | `.claude/settings.json` | Claude Code 権限設定 |
-| 3 | `docs/handover/design-instruction-playbook.md` | 設計担当の運用ルール集 |
-| 4 | **現行(進行中/直近)のフェーズ・マイルストーン移行 handover(直近のもの)** | 引き継ぎ資料。**どれが「現行」かは Stage 0 ステップ 2 で開発者と確定**(本実行の現行 = `docs/handover/phase2-to-phase3-handover.md`)|
+| 3 | `docs/handover/design-instruction-playbook.md`(**索引**)＋ `docs/handover/playbook-*.md`(**作業の種類ごとの本文**。3.0.0＝`M46-03`) | 設計担当の運用ルール集。**★節番号は索引が 1 か所へ解決する。本文を移すときも節番号は付け替えない**(索引 §18.7) |
+| 4 | **現行(進行中/直近)のフェーズ・マイルストーン移行 handover(直近のもの)** | 引き継ぎ資料。**どれが「現行」かは Stage 0 ステップ 2 で開発者と確定**(2026-09-22 時点の現行 = `docs/handover/phase4-to-phase5-handover.md`。★ここに書いた値は次回には古い可能性がある。`ls docs/handover/*handover*.md` で直下に残るものを確認すること)|
 | 5 | `docs/design/supp-001-detailed-design.md` | 設計補足資料(SUPP-001) |
-| 6 | `docs/progress/progress-log.md` | 進捗ログ(全期間累積) |
+| 6 | `docs/progress/progress-log.md` | 進捗ログ(**フェーズ4 以降**。フェーズ1〜3 は 2026-09-22 に `docs/progress/phase{N}/progress-log-phase{N}.md` へ無改変で移設済み＝編集禁止 N。**★過去節の本文は遡及改訂しない**＝2026-08-11 裁定④・`D-535`)|
 | 7 | `docs/progress/progress-summary.md` | 進捗要約 |
 
 > **完了済みマイルストーンの handover** は `docs/handover/` 直下にあっても(archive 未移設でも)
@@ -236,24 +254,32 @@ Stage 1 レポートで「上記情報の整理後の所在」を表で保証し
 | A | `docs/design/requirements.md`(REQ-001) | 設計書本体 |
 | B | `docs/design/01-tech-stack.md` 〜 `docs/design/06-validation.md`(DES-001〜006)+ `testid-convention.md` | 設計書本体(`02-architecture.md`, `03-data-model.md`, `04-notation-spec.md`, `05-screen-design.md` を含む) |
 | C | `docs/change-notes/` 配下全件(`CHANGE-*.md`, `change-report-*.md`、`phase{N}/` アーカイブ含む) | 変更通知書・反映レポート(履歴保持) |
-| D | `docs/instructions/` 配下の **完了済みマイルストーン** の指示書・`*-overview.md`・`*-RESEARCH-*` 指示書 | 過去マイルストーンの指示書。**完了/進行中の境界は Stage 0 ステップ 2 で開発者と確定**(本実行では M0〜M12 完了扱い)|
+| D | `docs/instructions/` 配下の **完了済みマイルストーン** の指示書・`*-overview.md`・`*-RESEARCH-*` 指示書 | 過去マイルストーンの指示書。**完了/進行中の境界は Stage 0 ステップ 2 で開発者と確定**(2026-09-22 実行では M0〜M40 を完了扱い)|
 | E | `docs/instructions/reviews/` 配下の **完了済み** レビューチェックリスト | 過去マイルストーンのレビューチェックリスト |
 | F〜H | `docs/handover/retrospective-log.md` / `architecture-patterns.md` / `change-number-registry.md` | **コマンド管理ファイル**(原則 4、専用フローで管理。本コマンドは追記候補の記載のみ)|
 | I | `docs/handover/archive/` 配下全件(`handover_1.md`, `handover_2_m1-to-m2.md`, `m{N}-to-m{N+1}-handover.md` 等) | アーカイブ済み引き継ぎ資料 |
-| J | `docs/handover/` 配下の **完了済みマイルストーン/フェーズの handover**(archive 未移設で直下に残るもの。`m8-to-m9` 〜 `m11-to-m12`・`m12-design-session`・`phase2-kickoff*`・`phase2-e2e-*`・`fr701-*` 等)| 凍結された歴史資料(編集対象は編集可能一覧 #4 の現行移行 handover のみ)|
+| J | `docs/handover/` 配下の **完了済みマイルストーン/フェーズの handover・クローズ報告・設計方針書**(直下に残るもの、および `phase{N}/` へ仕分け済みのもの全件)| 凍結された歴史資料(編集対象は編集可能一覧 #4 の現行移行 handover のみ)。**★直下に残る完了済み資料を `phase{N}/` へ移すことは、開発者の指示があれば行ってよい**(2026-09-22 実施例＝19 本。フェーズを閉じる資料はそのフェーズの `phase{N}/` へ)|
+| U | `docs/handover/design-reports/`(設計伝達レポート)| **直下＝進行中フェーズの受理待ち・受理済みレポート**、**`phase{N}/`＝完了フェーズの凍結分**(2026-09-22 に仕分け)。いずれも本コマンドでは中身を編集しない。直下の完了フェーズ分を `phase{N}/` へ移すのは開発者の指示があるときのみ(**★設計卓が受理していないレポートは移さない**——設計卓は受理の手番で直下を見る)|
 | K | `docs/handover/cleanup-assistant-prompt.md` | 本コマンドの祖先となる過去指示書(履歴資料) |
-| L | `docs/human-notes/` 配下全件(`milestone-startup-guide.md`, `milestone-startup-kit/`, `phase-startup-kit/`, `future-notes/`, `archive/`, `model-allocation.md` 等) | 開発者の個人ノート領域 |
-| M | `docs/postmortem/` 配下全件 | 開発者の各工程反省資料 |
+| L | `docs/human-notes/` 配下全件、およびリポジトリ直下の `human-notes/`(Codex 運用ノート等)(`milestone-startup-guide.md`, `milestone-startup-kit/`, `phase-startup-kit/`, `future-notes/`, `archive/`, `model-allocation.md` 等) | 開発者の個人ノート領域 |
+| M | `docs/postmortem/` 配下全件(**2026-09-22 時点で不在**。作られた場合に備えて残す)| 開発者の各工程反省資料 |
 | N | `docs/progress/` 配下の各マイルストーンの `*-review.md` / `*-RESEARCH-*-report.md` / `*-implementation-report.md` / 完了判定、および `phase{N}/` アーカイブ全件 | 過去マイルストーンのレビュー結果・調査結果・実装報告 |
 | O | `.claude/settings.local.json`(存在する場合) | 個人ローカル設定(共有対象外) |
 | Q | **コマンド管理の自動生成ファイル**: `docs/handover/docs-map.md`(`/regen_docs_map`)/ `docs/handover/code-facts.md`(`/regen_code_facts`)| 自動生成 = **手編集禁止**。再生成は専用コマンドで(原則 4)|
-| R | **コマンド管理の継続更新ファイル**(F〜H 以外): `docs/handover/retrospective-digest.md`(`/retrospective-digest-update`)| 専用フローで更新(原則 4)。本コマンドは追記候補の記載のみ。※`followup-backlog.md` は **フェーズ単位の使い捨て**(phase 完了時に `phase{N}/` へアーカイブ・次フェーズへ非継承)であり継続更新ファイルではない = phase アーカイブ(C/N と同じ凍結扱い)|
+| R | **コマンド管理の継続更新ファイル**(F〜H 以外): `docs/handover/retrospective-digest.md`(索引)＋ `docs/handover/retrospective-digest-*.md`(作業の種類ごと。`M46-04`)(`/retrospective-digest-update`)| 専用フローで更新(原則 4)。本コマンドは追記候補の記載のみ。**※`followup-backlog.md` は 2026-09-22 に本行から外し、独立の `T` 行へ移した**(`D-947`。旧記述「フェーズ単位の使い捨て」は実態と食い違っていた)|
 | S | `docs/usermanual/` 配下全件(利用者向け配布物、例 `docs/usermanual/tacpendium-readme.html`＝操作説明書、`docs/usermanual/dist-readme.txt`＝`README.txt` の正本)| **登録のみ・編集対象外**(別管理の配布成果物。本コマンドは存在を認識するが中身を触らない)|
+| T | `docs/handover/followup-backlog.md` | **未解決事項の台帳。★単一の継続更新ファイルであり、次フェーズへ継承する**(2026-09-22 是正 = `D-947`)。**書けるのは設計卓だけ**(`D-838`。製造・レビュー・取り込みは設計伝達レポート §4 へ原稿を書く)。退避は `scripts/archive-resolved.sh` が **マイルストーン境界で行単位**に行い、索引行を残す。**★★★「`phase{N}/` へ丸ごとアーカイブし次フェーズは新規作成」を提案しないこと**(2026-09-22 実測で開いている行が 507 件。丸ごと退避すると次フェーズへ渡らない)|
 | P | 上記に列挙されていないすべてのフォルダ・ファイル | 暗黙的に編集禁止 |
 
 > 一覧の **N** について、`docs/progress/` 配下にはレビュー結果以外に編集可能ファイル(`progress-log.md`,
 > `progress-summary.md`、本コマンドのレポート出力)も混在する。ファイル単位で判定すること。
-> 本コマンド自身(`docs/progress/cleanup-report-*.md`)は **新規作成 OK**(編集禁止ファイルではない)。
+> 本コマンド自身のレポート(`docs/progress/{YYYYMMDD}-cleanup-report.md`・旧名 `cleanup-report-*.md`)は **新規作成 OK**(編集禁止ファイルではない)。
+
+> **★ファイルを移す(アーカイブへ仕分ける)ときの参照の扱い**(2026-09-22 実施で確定・`D-57` / `e208e15c` と同型):
+> - **生きた導線だけを新パスへ直す**＝検査スクリプト・コマンド・現行 handover・progress-summary・docs-map(再生成)。
+> - **当時の記録(完了報告・レビュー・CHANGE・board の裁定行・backlog の出所行・retrospective の引用・移したファイル自身)は当時のパスのまま残す**。ファイル名は変えない(名前で引けるように)。
+> - **行番号で引かれているファイルを分割するときは、移設先の冒頭に換算式を置く**(例: `progress-log-phase{N}.md`)。移設は無損失であることを連結比較で確かめる。
+> - **検査スクリプトが単一パスを前提にしていないかを先に確かめる**(例: `check-progress-log-index.sh` は完了報告の ID を progress-log の見出しで照合するため、移設先も読むよう拡張した)。
 
 > **コマンドファイル自身**(`.claude/commands/cleanup_docs.md` 等)は通常 **P で編集禁止**。ただし
 > **引数で自己改善が明示依頼された場合のみ編集可**(§「$ARGUMENTS の解釈ルール」の「自己改善」行参照)。
@@ -383,8 +409,8 @@ Stage 3 報告書は **メモリ上のみ**(対話で報告)または Stage 1 �
 
 ### Git 操作の禁止
 
-- **commit / push / merge / rebase / tag / reset --hard / push --force 等の Git 操作はすべて開発者が行う**
-- Claude は変更提案・編集に留め、Git コマンドを直接実行しない
+- **commit は、開発者が Stage 2 冒頭で許可した場合に限り、合意したコミット粒度ごとのチェックポイントコミットとして Claude が行ってよい**(`AGENTS.md` §7。1 コミット＝単独で巻き戻せる単位。移動・リネームは内容変更と別コミットにする)。**許可が無ければ編集までに留め、コミットは開発者が行う**(2026-09-22 改訂。旧記述「commit も開発者」は AGENTS.md §7 と食い違っていた)
+- **push / fetch / pull / merge / rebase / tag / reset / stash / checkout 等は本コマンドでは行わない**(取り込み系も含む。開発者が行う)
 - ブランチ作成・切替も開発者が行う(例外: 開発者から明示的に指示された場合のみ)
 
 ### データ破壊系コマンドの禁止

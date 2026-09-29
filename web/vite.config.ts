@@ -1,7 +1,7 @@
 /// <reference types="vitest" />
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type HttpProxy } from "vite";
 import react from "@vitejs/plugin-react";
 
 const DEFAULT_API_PORT = 47318;
@@ -25,6 +25,23 @@ function resolveApiTarget(): string {
   return `http://localhost:${DEFAULT_API_PORT}`;
 }
 
+// 利用者側(ブラウザ)の接続が応答の前に閉じたら、上流(バックエンド)への要求も切る(M47-03)。
+//
+// ★なぜ要るか —— Vite 同梱のプロキシは `req.on("aborted")` でしか上流を切らない。Node 16 以降、
+//   本文を受け取り終えた GET に "aborted" は発火しないため、ブラウザが fetch を中断しても
+//   バックエンドは要求を受け取り続け、計算を最後まで続けて 200 で記録していた
+//   (セットプレイ自動提案の「中断」が開発サーバ経由でだけ効かなかった。開発者の手動確認で判明)。
+// ★配布物(単体バイナリ)は Go が画面も配るためプロキシが無く、本関数とは関係なく取り消しが届く。
+// ★応答を返し終えた通常の要求(writableFinished が true)には何もしない。
+// ★dev と preview の両方がこれを使う(第 2 の実装を書き起こさない＝resolveApiTarget と同じ方針)。
+function abortUpstreamOnClientClose(proxy: HttpProxy.Server): void {
+  proxy.on("proxyReq", (proxyReq, _req, res) => {
+    res.on("close", () => {
+      if (!res.writableFinished) proxyReq.destroy();
+    });
+  });
+}
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -39,6 +56,7 @@ export default defineConfig({
       "/api": {
         target: resolveApiTarget(),
         changeOrigin: false,
+        configure: abortUpstreamOnClientClose,
       },
     },
   },
@@ -60,6 +78,7 @@ export default defineConfig({
       "/api": {
         target: resolveApiTarget(),
         changeOrigin: false,
+        configure: abortUpstreamOnClientClose,
       },
     },
   },

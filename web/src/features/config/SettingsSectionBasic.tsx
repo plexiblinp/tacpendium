@@ -62,6 +62,8 @@ export default function SettingsSectionBasic({ config }: Props) {
         </div>
 
         <div>
+          {/* M48-04 追補: 設定画面からプリセット管理への導線は置かない(開発者の判断・2026-09-27)。
+              ヘッダのナビ「プリセット管理」から行けるため。 */}
           <label className="block text-sm font-medium text-gray-700 mb-1">
             {t("settings.basic.defaultPreset")}
           </label>

@@ -57,6 +57,7 @@ func TestThirdStage_ResolvesUniqueSANumber(t *testing.T) {
 //
 // ★案 E を選んだ理由の 1 つがこれである（指示書 §4.5）。A / B / C は DES-004 §5.5 の
 // 「衝突組は両方落とす」に当たって多義の組を捨てるが、E は候補として人へ返す。
+// (★M22-07 当時の規約。M48-08＝CHANGE-256 で投入側は「優先の 1 つだけ残す」へ変わり、落ちた側は取込で候補として足される)
 // ⇒ 「解決できないから落とす」形にしていないことを主張する。
 func TestThirdStage_AmbiguousGroupStaysUnconfirmed(t *testing.T) {
 	// ryu の実データと同じ形（素の SA1 と、電刃をためた SA1 が同居する）。
@@ -192,7 +193,10 @@ func TestThirdStage_AliasRowCountUnchanged(t *testing.T) {
 	//     is_derived を false -> true にしたため、同行が numeric / srk の 2 プリセットから
 	//     外れた(段階2 の解決索引と同じ規則＝DES-004 §2.4)。⇒ 2 行の減である。
 	//     ★soaring_raid / satelite_leap は元から辞書に居ない。⇒ 揃った結果である。
-	const wantRows = 7635
+	// ★★【2026-09-27・M48-08(000012)】7635 -> 8342(+707 ＝ numeric 360 ＋ srk 347)。派生技を
+	//     層 A の対象にし、被った組は優先の 1 つを残すようにした seed の規則の変更である
+	//     (CHANGE-256)。★案 E が足したのではない(下の「素の SA 番号の行 0 行」が引き続き 0)。
+	const wantRows = 8342
 	if rows != wantRows {
 		t.Errorf("preset_aliases の行数 = %d, want %d"+
 			"(案 E は辞書へ 1 行も足さない＝チェックリスト §9-4)", rows, wantRows)

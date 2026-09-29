@@ -3,7 +3,8 @@ import { test, expect } from "@playwright/test";
 // M15-02: 選択モードボタン改称(FB③)の実画面スモーク。
 //
 // 目的: FB③「選択モード」ボタンのラベル曖昧性を根治する改称(「選択モード」→「比較対象選択」
-//       →M17-05b でエクスポート導線も同じ選択を使うようになったため「比較/エクスポート対象選択」)が
+//       →M17-05b でエクスポート導線も同じ選択を使うようになったため「比較/エクスポート対象選択」
+//       →M48-02 で画面の語を「書き出し」へそろえたため「比較/書き出し対象選択」)が
 //       コンボ一覧・マイコンボの両画面で反映され、押下で従来どおり選択モードへ入れる
 //       (既存導線が非回帰)ことを実画面で検証する。
 //
@@ -19,14 +20,14 @@ test.describe("M15-02 選択モードボタン改称スモーク", () => {
     { name: "コンボ一覧", path: "/combos" },
     { name: "マイコンボ", path: "/mycombo" },
   ]) {
-    test(`${name}: ボタンが「比較/エクスポート対象選択」表示で、押下で選択モードへ入る`, async ({
+    test(`${name}: ボタンが「比較/書き出し対象選択」表示で、押下で選択モードへ入る`, async ({
       page,
     }) => {
       await page.goto(path);
 
       // 現行ラベルのボタンが存在する(旧「選択モード」「比較対象選択」ではない)
       const enterButton = page.getByRole("button", {
-        name: "比較/エクスポート対象選択",
+        name: "比較/書き出し対象選択",
       });
       await expect(enterButton).toBeVisible();
       await expect(
@@ -45,7 +46,7 @@ test.describe("M15-02 選択モードボタン改称スモーク", () => {
       // 選択解除で元に戻る(非破壊・従来導線が機能)
       await exitButton.click();
       await expect(
-        page.getByRole("button", { name: "比較/エクスポート対象選択" }),
+        page.getByRole("button", { name: "比較/書き出し対象選択" }),
       ).toBeVisible();
     });
   }

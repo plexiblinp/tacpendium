@@ -1,17 +1,48 @@
 # These project rules guard escalation requests outside the workspace sandbox.
-# CLAUDE.md section 10 remains the broader policy, including operations that
+# AGENTS.md section 7 / 10 remains the broader policy, including operations that
 # cannot be expressed safely as command-prefix rules.
+#
+# Sync note (2026-09-22): fetch / pull / merge were moved from deny to allow in
+# .claude/settings.json (D-929, 2026-09-21) and are no longer forbidden here.
+# The axis is "integrating is allowed, publishing to main is not": checkout /
+# switch stay forbidden and push stays forbidden below (Claude allows only
+# `git push origin claude/*` via a hook; that branch-scoped shape cannot be
+# expressed as a prefix rule, so Codex keeps push fully forbidden — stricter,
+# not looser, than the Claude side).
 
 prefix_rule(
     pattern = ["git", [
-        "push", "merge", "rebase", "reset", "rm", "checkout", "switch",
+        "push", "rebase", "reset", "rm", "checkout", "switch",
         "tag", "revert", "cherry-pick", "stash", "clean", "restore",
-        "clone", "pull", "fetch", "submodule", "config",
+        "clone", "submodule", "config",
     ]],
     decision = "forbidden",
-    justification = "Repository policy reserves remote, branch-changing, destructive, and Git-configuration operations for the developer.",
+    justification = "Repository policy reserves publishing, branch-changing, destructive, and Git-configuration operations for the developer. Integrating (fetch / pull / merge) is allowed since 2026-09-21 (D-929).",
     match = ["git push origin main", "git reset --hard HEAD", "git config user.name bot"],
-    not_match = ["git status", "git diff --stat", "git add AGENTS.md", "git commit -m docs"],
+    not_match = ["git status", "git diff --stat", "git add AGENTS.md", "git commit -m docs", "git fetch origin", "git merge origin/main"],
+)
+
+# gh CLI is a second, non-Bash-shaped path to the same protected refs: `.claude/settings.json`
+# denies `gh pr merge` and `gh api` for exactly the reason it denies `git push` to main, and for
+# the reason it denies `mcp__*` — a channel-specific guard can be walked around by another channel.
+# Sync note (2026-09-22): mirrored here from the Claude deny list, which has carried these two
+# since 2026-07-20. Merging a pull request and writing through the REST/GraphQL API are the
+# developer's operations.
+
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "forbidden",
+    justification = "Repository policy reserves merging into the canonical history for the developer; gh is a separate API path that the git rules above do not cover.",
+    match = ["gh pr merge 261", "gh pr merge --squash"],
+    not_match = ["gh pr view 261", "gh pr list", "gh pr diff"],
+)
+
+prefix_rule(
+    pattern = ["gh", "api"],
+    decision = "forbidden",
+    justification = "The GitHub REST/GraphQL API can write to protected refs and repository settings directly, bypassing the git command rules above.",
+    match = ["gh api repos/owner/repo/merges", "gh api -X PUT repos/owner/repo/branches/main/protection"],
+    not_match = ["gh auth status", "gh repo view"],
 )
 
 prefix_rule(

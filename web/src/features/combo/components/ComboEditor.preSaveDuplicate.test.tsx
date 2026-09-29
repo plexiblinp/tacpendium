@@ -147,10 +147,15 @@ vi.mock("./ComboEditorBasicFields", () => ({
   ComboEditorBasicFields: ({
     value,
     onChange,
+    sections,
   }: {
     value: { memo: string; [k: string]: unknown };
     onChange: (next: unknown) => void;
-  }) => (
+    sections?: readonly string[];
+  }) =>
+    // ★M44-03: 入力タブごとに同じ部品を描く(sections で節を絞る)。スタブは基本情報タブの
+    //   1 つだけを描き、他のタブでは何も描かない(testid の重複を避ける)。
+    sections && !sections.includes("basic") ? null : (
     <div>
       <span data-testid="basic-memo">{String(value.memo ?? "")}</span>
       <button

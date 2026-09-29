@@ -29,7 +29,7 @@
 # **解除モードは意図的に持たない。** 解除は開発者が自分の端末で行う(HTML 説明書 §5)。
 #   セッション内から解除できると自己武装の意味が消えるため。
 #
-# 正本: docs/progress/20260811-design-desk-surface-study.md §3
+# 正本: docs/process/design-desk-isolation.md §3
 set -euo pipefail
 
 ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"

@@ -162,7 +162,7 @@ test.describe("コンボ CSV エクスポート/インポート(FR401/405)", () 
     await page.goto(`/combos?character_id=${ryu!.id}`);
     const dialog = await openExportDialog(page);
     const downloadPromise = page.waitForEvent("download");
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
     const download = await downloadPromise;
     // ★旧アサートは `.toContain(".zip")` だった。自動命名(SM-075)の形まで見る
     //   = 検証内容を緩めていない(M24-06 §5.2)。

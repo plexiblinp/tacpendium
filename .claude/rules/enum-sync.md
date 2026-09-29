@@ -45,5 +45,5 @@ bash scripts/check-enum-sync.sh --strict # ベースライン超過があれば 
 
 ## 関連
 
-- 指示書執筆時の運用ルール: `design-instruction-playbook.md` §4.8
+- 指示書執筆時の運用ルール: playbook §4.8(本文は `docs/handover/playbook-writing-instructions.md`。索引は `docs/handover/design-instruction-playbook.md`)
 - 横断パターン: `docs/handover/architecture-patterns.md` §4

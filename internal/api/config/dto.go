@@ -42,11 +42,18 @@ type DatabaseDTO struct {
 
 // LoggingDTO は Logging 設定のレスポンス表現。JSON タグは camelCase(CLAUDE.md §4 規約)。
 type LoggingDTO struct {
-	Level      string `json:"level"`
-	File       string `json:"file"`
-	MaxSizeMB  int    `json:"maxSizeMb"`
-	MaxBackups int    `json:"maxBackups"`
-	MaxAgeDays int    `json:"maxAgeDays"`
+	Level string `json:"level"`
+	File  string `json:"file"`
+	// ResolvedFile は File を、ログの書き込み側と同じ規則(ResolveAppPath)で絶対パスへ解決した値
+	// (M48-04・CHANGE-251)。★File を PUT で変えた直後は再起動待ち(restartRequired)であり、
+	// ログは再起動まで旧の先へ書き続ける。⇒ 本欄は「今の設定の値が指す先」であり、再起動待ちの間は
+	// 実際に書き込んでいる先と一致しない。
+	// 表示専用であり、PUT では受け取らず、config.toml へも書き戻さない。
+	// 解決できなかったときは空文字(画面は File へ戻す)。
+	ResolvedFile string `json:"resolvedFile"`
+	MaxSizeMB    int    `json:"maxSizeMb"`
+	MaxBackups   int    `json:"maxBackups"`
+	MaxAgeDays   int    `json:"maxAgeDays"`
 }
 
 // SecurityDTO は Security 設定のレスポンス表現。

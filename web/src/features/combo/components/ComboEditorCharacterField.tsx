@@ -10,6 +10,10 @@ interface Props {
   onChange: (characterId: number) => void;
   // 確定反撃サーチ等、遷移元の文脈でキャラクターが固定される場合の説明。
   lockedReason?: string;
+  // ★M44-05(CHANGE-244 c): 画面のモードの表示名(「コンボ新規登録」「コンボ編集」等)。
+  //   共通ヘッダの無い画面で、画面名の見出しの代わりに現在の画面を示す。
+  //   ★見出しの行は増やさず、既存のラベル行へ並べる(開発者の条件「縦スクロールを無駄に使わない」)。
+  modeLabel?: string;
 }
 
 // コンボ登録/編集画面のキャラクター選択 UI(DES-005 §5.7 表示項目1・2)。
@@ -29,6 +33,7 @@ export function ComboEditorCharacterField({
   mode,
   onChange,
   lockedReason,
+  modeLabel,
 }: Props) {
   const { t } = useTranslation();
   const characterName = useCharacterName(characterId);
@@ -39,8 +44,18 @@ export function ComboEditorCharacterField({
 
   return (
     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5">
-      <div className="mb-1 text-xs font-bold text-emerald-700">
-        {t("comboEditor.characterField")}
+      <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-700">
+        {modeLabel && (
+          // ★aria-hidden: 画面名は ComboEditorPage の sr-only の h1 が読み上げる。二重に読ませない。
+          <span
+            className="rounded bg-emerald-700 px-1.5 text-white"
+            data-testid="combo-editor-mode"
+            aria-hidden="true"
+          >
+            {modeLabel}
+          </span>
+        )}
+        <span>{t("comboEditor.characterField")}</span>
       </div>
       <div className="flex items-center gap-2">
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700">

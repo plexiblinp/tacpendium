@@ -13,7 +13,7 @@ name: PR checks
 # 推測: workflow_dispatch は指示書 §4.1-1 の指定(PR + 既定ブランチへの push)に無いが、
 #       開発者が PR を開かずに初回の緑を確認できるようにするため足した。
 #       ★ただし workflow_dispatch は「既定ブランチに在るファイル」しか Actions UI に現れない。
-#         本ファイルが main へ入るまで手動起動は選べない(README「初回の受入確認」参照)。
+#         本ファイルが main へ入るまで手動起動は選べない(DEVELOPMENT.md「受入確認の手順」参照)。
 #
 # ★paths / paths-ignore フィルタは意図して入れていない(検討した上で入れない判断)。
 #   このリポジトリは docs 変更の比率が高く(直近 20 コミット中 16 本が docs:)、
@@ -49,7 +49,7 @@ jobs:
   # ────────────────────────────────────────────────────────────────
   go-vet-build:
     name: go vet + go build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 受入条件が 10 分以内であること、および private リポジトリの分数を守るため
     # 既定の 360 分を使わない。ハングしたら 6 時間分溶ける。
     timeout-minutes: 20
@@ -160,7 +160,7 @@ jobs:
 
   go-test:
     name: go test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -233,7 +233,7 @@ jobs:
 
   web-test:
     name: web test (Vitest)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -248,7 +248,7 @@ jobs:
         with:
           package_json_file: web/package.json
 
-      # 推測: Node は devContainer と揃えて 22 とした(README「必要環境」は 20 以上)。
+      # 推測: Node は devContainer と揃えて 22 とした(DEVELOPMENT.md「必要環境」は 20 以上)。
       - uses: actions/setup-node@v7
         with:
           node-version: 22

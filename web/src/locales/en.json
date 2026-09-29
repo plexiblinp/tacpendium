@@ -170,7 +170,7 @@
       "draftAll": "All",
       "draftOnly": "Drafts only",
       "officialOnly": "Confirmed only",
-      "sortBy": "Sort",
+      "sortBy": "Sort by",
       "order": "Order",
       "ascending": "Asc",
       "descending": "Desc",
@@ -197,7 +197,13 @@
       "tagSelectedValue": "{{count}}",
       "all": "All",
       "columnVisibility": "Columns",
-      "resetColumns": "Reset",
+      "rowFilter": "Filter",
+      "setupGroup": "Setup",
+      "setupResultShort": "Conditions",
+      "setupTechTypeShort": "Tech",
+      "setupInCornerShort": "Corner",
+      "resetColumns": "Reset to default",
+      "columnsChangedFromDefault": "Changed from default ({{columns}})",
       "starterMeaty": "Meaty starter"
     },
     "sort": {
@@ -299,7 +305,8 @@
       "candidatesEmpty": "No candidates"
     },
     "notFound": "Combo not found",
-    "deleteConfirm": "Delete this combo? (logical deletion)"
+    "deleteConfirm": "Delete this combo? (logical deletion)",
+    "deleteCombo": "Delete combo"
   },
   "conflict": {
     "versionConflict": {
@@ -371,10 +378,6 @@
     }
   },
   "myCombo": {
-    "title": "My Combos",
-    "subtitle": "Your personal combo collection managed by tags",
-    "unknownCharacter": "Unknown",
-    "noComboYet": "No combos in My Combos yet",
     "comboCount": "{{count}}",
     "nav": "My Combos",
     "statusColumn": "Status",
@@ -450,6 +453,21 @@
       "3": {
         "label": "Down-forward",
         "aria": "Down-forward"
+      }
+    },
+    "stance": {
+      "groupAria": "Stance",
+      "5": {
+        "label": "Stand",
+        "aria": "Standing stance"
+      },
+      "2": {
+        "label": "Crouch",
+        "aria": "Crouching stance"
+      },
+      "8": {
+        "label": "Jump",
+        "aria": "Jumping stance"
       }
     },
     "attack": {
@@ -562,7 +580,8 @@
     "direct": {
       "rushLabel": "{{name}} (rush)",
       "rushAria": "{{name}} rush variant"
-    }
+    },
+    "presetLabelAria": "{{official}} {{alias}}"
   },
   "selectMode": {
     "enter": "Select to Compare/Export",
@@ -669,26 +688,80 @@
     "data": {
       "heading": "Data Management",
       "dbPath": "Database File Path",
-      "backup": "Backup",
+      "backup": "Manual backup",
       "restore": "Restore",
       "cacheRebuild": "Rebuild Cache",
-      "notImplemented": "Coming soon",
       "cacheRebuildHint": "Rebuilds the cached recipe display strings from the current preset definitions. Use this if labels look stale after a change.",
       "cacheRebuilding": "Rebuilding...",
       "cacheRebuildDone": "Recipe cache rebuilt ({{presetCount}} presets)",
       "cacheRebuildError": "Failed to rebuild the recipe cache",
       "cacheRebuildPartial": "Rebuilt only part of the cache ({{presetCount}} of {{total}}). Failed on \"{{name}}\"",
-      "cacheRebuildNoPresets": "Cannot rebuild: the preset list has not loaded"
+      "cacheRebuildNoPresets": "Cannot rebuild: the preset list has not loaded",
+      "backupHint": "Saves your current data as a backup in the \"snapshots\" folder next to your data. Older manual backups are cleaned up automatically.",
+      "backupSaving": "Saving...",
+      "backupDone": "Backup saved ({{when}}). Location: {{folder}}",
+      "backupUnchanged": "Nothing has changed since the last backup ({{when}}), so no new backup was taken. Location: {{folder}}",
+      "backupFailed": "Could not save the backup.",
+      "restoreHint": "Choose a date from the saved backups to put your data back to that point. Tacpendium will restart.",
+      "cause": {
+        "disk_full": "There is not enough free disk space. Free up space on the drive that contains the folder below, then try again. Folder: {{folder}}",
+        "permission": "Tacpendium cannot write to its data folder. Check whether security software (such as Windows \"Controlled folder access\") is blocking Tacpendium, allow it, then try again. Restarting the PC may also help.",
+        "in_use": "Another program is using the data file. Wait until virus scans or sync software (such as OneDrive) have finished, then try again.",
+        "other": "The cause could not be identified. Wait a while, then try again.",
+        "network": "Could not connect to Tacpendium. Wait a while, then try again."
+      },
+      "restoreDialog": {
+        "title": "Restore from a backup",
+        "intro": "Choose the backup to go back to.",
+        "loading": "Loading the list...",
+        "loadFailed": "Could not read the list of backups. Wait a while, then open it again.",
+        "empty": "There are no backups to restore. Save one first with \"Manual backup\".",
+        "kind": {
+          "auto": "Automatic (before an update)",
+          "manual": "Manual",
+          "preRestore": "Data from before a restore",
+          "setAside": "Data moved aside at startup"
+        },
+        "version": "Data format v{{version}}",
+        "notRestorable": {
+          "newerVersion": "This data is from a newer version of Tacpendium and cannot be restored in this version",
+          "noVersion": "This data has no version record and cannot be restored"
+        },
+        "confirmHeading": "Restore the backup from {{when}}?",
+        "confirmLost": "Anything you added or changed after {{when}} will be lost.",
+        "confirmKept": "Your current data is not deleted; it is kept aside. To go back to it, choose it from \"Data from before a restore\" in this list.",
+        "confirmRestart": "Tacpendium will restart. The screen cannot be used for a few seconds.",
+        "confirmLan": "If you share Tacpendium on your LAN, everyone connected gets the restored data. If a password is set, everyone will need to log in again after the restart.",
+        "next": "Next",
+        "back": "Choose again",
+        "execute": "Restore and restart",
+        "cancel": "Cancel",
+        "close": "Close",
+        "restarting": "Restarting. Please wait...",
+        "restartTimeout": "Restarting is taking a while. Wait a moment, then reload the page.",
+        "reload": "Reload the page",
+        "requestFailed": {
+          "notFound": "The selected backup was not found. Open the list again.",
+          "notRestorable": "This backup cannot be restored. Choose another date.",
+          "unreadable": "This backup is damaged or unreadable, so it cannot be restored. Your data has not been changed. Choose another date.",
+          "inProgress": "Tacpendium is already restarting for a restore. Wait a moment, then reload the page.",
+          "other": "Could not start the restore. Wait a while, then try again."
+        }
+      },
+      "lastRestore": {
+        "succeeded": "Restored the backup from {{when}}. The data from before the restore can be chosen from \"Data from before a restore\" in the restore list.",
+        "failedHead": "The restore did not complete. Your data is still as it was before the restore.",
+        "failed": {
+          "notFound": "The selected backup was not found.",
+          "notRestorable": "The selected backup cannot be restored.",
+          "unreadable": "The selected backup could not be read. Choose another date."
+        },
+        "rollbackFailed": "The restore stopped partway. Your data has not been lost. The data from before the restore is kept in \"{{folder}}\"."
+      }
     },
-    "presetLink": {
-      "heading": "Preset Management",
-      "goToPresets": "Go to Presets"
-    },
-    "details": {
-      "heading": "Details",
-      "logFile": "Log File Path",
+    "info": {
       "version": "Version",
-      "onboardingShow": "View onboarding guide"
+      "logFile": "Log file"
     },
     "validationError": "Validation error"
   },
@@ -808,12 +881,29 @@
     "description": "Oki options derived from knockdown advantage. Verify spacing in-game.",
     "noKnockdown": "Cannot suggest: knockdown advantage is not set",
     "empty": "No suggestions found",
+    "filteredEmpty": "No suggestions match the filters. Turning filters off may show more.",
     "loading": "Calculating suggestions...",
+    "cancel": "Stop",
+    "canceled": "Stopped. Change the conditions or press \"Generate suggestions\" again.",
+    "slowWarning": "The knockdown advantage is large, so this may take a while. You can stop it with \"Stop\" while it runs.",
     "error": "Failed to load suggestions",
-    "nMinLabel": "Min active",
-    "nMaxLabel": "Max active",
-    "nMaxBelowMinHint": "Max active is below min active, so this will return no suggestions",
+    "nRangeLabel": "Active frame on wake-up",
+    "rangeSeparator": "to",
+    "nRangeUnit": "(active frame)",
+    "nRangeHelp": "Which active frame of the move overlaps the opponent's wake-up. 1 = the first active frame; larger numbers overlap later active frames. Leave the right box empty for no limit.",
+    "nMaxPlaceholder": "No limit",
+    "projectileNote": "Projectiles and similar moves stay active a long time and may have already passed by wake-up. To cut invalid candidates, adjust the right box (max).",
+    "nMinLabel": "Active frame on wake-up min",
+    "nMaxLabel": "Active frame on wake-up max",
+    "nMaxBelowMinHint": "Max is below min, so suggestions cannot be generated. Set max to at least min",
+    "nMinInvalid": "Enter a whole number of 1 or more for the minimum",
+    "nMaxInvalid": "Leave the maximum empty (no limit) or enter a whole number",
     "sortLabel": "Sort",
+    "filterLegend": "Filters",
+    "safeJumpApproachNote": "Safe jumps approach with a forward jump, so \"Only suggestions with an approach\" is not applied.",
+    "filterApproach": "Only suggestions with an approach",
+    "filterBlockSafe": "Only 0F or better on block",
+    "filterChainCancel": "Only suggestions with a chain cancel",
     "sortByN": "Deepest active first",
     "sortByTarget": "By meaty move",
     "hitOnActive": "Hits on active frame {{n}}",
@@ -827,9 +917,14 @@
     "modeLabel": "Mode",
     "modeMeaty": "Meaty",
     "modeGap": "Deliberate gap",
-    "gapRangeLabel": "Gap frames (G)",
-    "gapMinLabel": "Gap frames min",
-    "gapMaxLabel": "Gap frames max",
+    "gapRangeLabel": "Whiff timing",
+    "gapRangePrefix": "from",
+    "gapRangeUnit": "frames before wake-up",
+    "gapRangeHelp": "How many frames before wake-up the move's last active frame ends.",
+    "gapRangeInvalid": "Enter whole numbers from 1 to 13",
+    "gapMaxBelowMinHint": "Max is below min, so suggestions cannot be generated. Set max to at least min",
+    "gapMinLabel": "Whiff timing min",
+    "gapMaxLabel": "Whiff timing max",
     "gapBeforeWakeup": "Whiffs {{g}}F before wake-up",
     "negativeKnockdown": "Knockdown advantage is negative, so there is no setplay",
     "countLabel": "Showing {{shown}} of {{total}}",
@@ -858,8 +953,30 @@
     "adoptCancel": "Cancel",
     "adoptDuplicate": "This recipe is already registered for this combo",
     "adoptError": "Failed to save",
+    "modeFiller": "Adjust advantage",
+    "fillerRemainLabel": "Advantage after adjusting",
+    "fillerRemainUnit": "F",
+    "fillerRemainAria": "Advantage frames after adjusting",
+    "fillerRemainHelp": "Suggests recipes with no hitting move: whiffed fillers only, reducing the advantage down to the given value.",
+    "fillerRemainRequired": "Enter a whole number of 0 or more",
+    "fillerRemainNotBelowKnockdown": "The advantage after adjusting is not below the combo's knockdown advantage, so no filler fits",
+    "remainAfterFiller": "{{remain}}F left",
+    "safeJumpLegend": "Safe jump",
+    "safeJumpButton": "{{kind}} (+{{value}})",
+    "safeJumpUnavailable": "No safe-jump values are registered for this character, so safe jumps cannot be suggested",
+    "safeJumpRowLabel": "{{kind}} ({{remain}}F left)",
+    "safeJumpAttackLabel": "Move from the jump",
+    "safeJumpJumpOnly": "No attack (jump only)",
+    "safeJumpNoJumpForward": "Cannot save because the forward jump move was not found",
+    "adoptNameFillerFormat": "{{move}} leaving {{remain}}F",
+    "adoptNameSafeJumpFormat": "{{kind}} {{move}}",
+    "safeJumpKind": {
+      "f5": "5F safe jump",
+      "f6": "6F safe jump",
+      "true": "True safe jump"
+    },
     "limitations": {
-      "_marker": "M19-LIMITATION-NOTICE: If you change this limitation copy, also review/update the BE target-enumeration rule (fastest_unreachable / startup_basis / parent refs), filler rule (exclude target_combo AND is_derived; exclude solo-unavailable moves), composite chain filler units, KA-NULL/negative-KA handling, gap mode, and truncation (internal/service/setplay/service.go), and vice versa.",
+      "_marker": "M19-LIMITATION-NOTICE: If you change this limitation copy, also review/update the BE target-enumeration rule (fastest_unreachable / startup_basis / parent refs), filler rule (exclude target_combo AND is_derived; exclude solo-unavailable moves), composite chain filler units, KA-NULL/negative-KA handling, gap mode, filler-only mode (remain, the remain>=KA reason, safe jumps limited to the normal forward jump; M47-04), result refinement (merging type-B duplicates, type-A adjacency, filters; refine.go in M47-05), and truncation (internal/service/setplay/service.go), and vice versa.",
       "title": "About suggestion limitations",
       "info": "Show suggestion limitations",
       "frameOnly": "Suggestions are derived from frame math only; spacing, opponent body size, and on-hit situation are not evaluated. Always verify in-game.",
@@ -870,10 +987,11 @@
       "lingeringProjectile": "Lingering projectiles (e.g. Hadoken) treat recovery as active frames, so the frame the projectile actually leaves the screen is not represented.",
       "lingeringSetup": "Lingering setup moves (e.g. Rashid's Arabian Cyclone) treat recovery as active frames, so the frame the placed move actually disappears is not represented.",
       "stateFiller": "Fillers may include moves that require a state (e.g. moves during Denjin charge).",
-      "weakChain": "Suggestions that whiff light attacks back to back are calculated assuming chain-cancelling (cancelling the previous light's recovery into the next). Note that some suggestions repeating the same light attack are still calculated without chain-cancelling, in which case the frame budget reads higher than in-game.",
+      "weakChain": "Suggestions that whiff light attacks back to back are calculated assuming chain-cancelling (cancelling the previous light's recovery into the next). Because two light attacks placed next to each other always chain-cancel at the fastest input, sequences that wait out the previous recovery are not suggested.",
       "negativeKnockdown": "Combos with negative knockdown advantage cannot produce suggestions.",
       "gapDependsOpponent": "\"Deliberate gap\" suggestions assume the opponent acts, so whether they work depends on the opponent.",
       "topOnly": "When there are many candidates, only the top ones are shown (use \"Show more\" to load additional).",
+      "safeJumpScope": "Safe jumps cover only the normal forward jump (5F, 6F and true safe jumps). Safe jumps using character-specific jumps (e.g. buffed or high jumps) are out of scope.",
       "close": "Close"
     },
     "confirmedConditionsLegend": "Verified conditions (optional)",
@@ -1161,7 +1279,7 @@
   },
   "setup": {
     "delete": {
-      "action": "Move to trash",
+      "action": "Delete setplay",
       "confirmTitle": "Move setup to trash",
       "confirmBody": "\"{{name}}\" will be moved to the trash. It will disappear from all {{count}} linked combo(s). You can restore it from the trash",
       "confirmCancel": "Cancel",
@@ -1196,7 +1314,7 @@
     "item": {
       "stepCount": "{{stepCount}} steps",
       "recipeHeading": "Recipe",
-      "unlink": "Unlink",
+      "unlink": "Unlink from combo",
       "unlinkConfirmTitle": "Confirm",
       "unlinkConfirmBody": "Unlink this setup from the combo?",
       "unlinkConfirmCancel": "Cancel",
@@ -1206,8 +1324,8 @@
   "comboCommon": {
     "memoFirstLine": "First line of memo",
     "recipeView": {
-      "label": "Show recipe vertically",
-      "hint": "Switch between a single-line recipe and a vertical view with one step per line. The setting is shared by the list, my combos, detail, compare and add-to-compare dialog"
+      "label": "Summary view",
+      "hint": "When on, the recipe is shown as a single-line summary; when off, one step per line. The setting is shared by the list, my combos, detail, compare, add-to-compare dialog and game-update affected combos pages"
     },
     "starterMoveFallback": "Starter move #{{id}}",
     "starterMoveUnknown": "Starter move ?",

@@ -309,9 +309,21 @@ func TestM2006_NoInputDerivedJoinsCollisionPool(t *testing.T) {
 		mkRow(char, "standing_light_punch", "normal", "立ち弱P", "p_l", false),
 		mkRow(char, "arc_step", "special", "5LP", "", true),
 	}
-	res := genOne(t, NumericRule, char, rows)
+	rows[1].RowIndex = 1
 
-	// ★両方落ちる(製造は独断で片方を捨てない = §9.3-5)。
+	// ★M48-08 以降(FormatCurrent)は優先の 1 つだけ残る。層 C-3 の行は旧規則でも作っていた行
+	//   であり、派生技の層 A の行と違って後ろへ回さない ⇒ CSV の行順で先の standing_light_punch が残る。
+	//   ★母数に入っていること(本テストの主張)は、arc_step が collision として落ちることで示される。
+	cur := genOne(t, NumericRule, char, rows)
+	if got, ok := aliasOf(cur, "standing_light_punch"); !ok || got.AliasText != "5LP" {
+		t.Errorf("FormatCurrent: standing_light_punch が残っていない(%+v)", cur.Rows)
+	}
+	if u, ok := unfilledOf(cur, "arc_step"); !ok || u.Reason != ReasonCollision {
+		t.Errorf("FormatCurrent: arc_step が衝突として記録されていない(%+v)", u)
+	}
+
+	// ★旧規則(FormatPreM4808)では両方落ちる(当時の §9.3-5)。
+	res := genOne(t, NumericRule, char, rows, WithFormat(FormatPreM4808))
 	if len(res.Rows) != 0 {
 		t.Errorf("衝突した行が投入された = %+v, want 両方落ちる", res.Rows)
 	}

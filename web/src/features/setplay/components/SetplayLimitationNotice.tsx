@@ -13,7 +13,8 @@ import { setplayNoticeStorage } from "../setplay-notice-storage";
 //
 // M19-LIMITATION-NOTICE: 文面(i18n `setplay.limitations.*`)は BE の制約実装
 // (target 列挙規則・filler 規則〔category!=target_combo〕・KA NULL/負 KA 扱い・
-// gap モード・打ち切り、internal/service/setplay/service.go)と対を成す。
+// gap モード・打ち切り、internal/service/setplay/service.go ／ 型 B の重複をまとめる・
+// 型 A の隣り合い〔M47-05〕、internal/service/setplay/refine.go)と対を成す。
 // 制約を変更したら両方を同時に更新すること。
 export function SetplayLimitationNotice() {
   const { t } = useTranslation();
@@ -55,6 +56,8 @@ export function SetplayLimitationNotice() {
           <p>{t("setplay.limitations.notExhaustive")}</p>
           <p>{t("setplay.limitations.negativeKnockdown")}</p>
           <p>{t("setplay.limitations.gapDependsOpponent")}</p>
+          {/* M47-04(CHANGE-245 f): 安全飛びは通常の前ジャンプによるものだけ。 */}
+          <p>{t("setplay.limitations.safeJumpScope")}</p>
           <p>{t("setplay.limitations.topOnly")}</p>
           <p>{t("setplay.limitations.outOfScope")}</p>
           <p className="mt-1 font-medium">

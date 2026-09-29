@@ -265,6 +265,7 @@ describe("PunishList", () => {
       options.onSuccess({
         comboId: 99,
         alreadyExisted: false,
+        adoptedExisting: false,
         damageAdded: true,
       }),
     );
@@ -302,6 +303,7 @@ describe("PunishList", () => {
       options.onSuccess({
         comboId: 99,
         alreadyExisted: false,
+        adoptedExisting: false,
         damageAdded: false,
         damageSkipReason: "starter_move_not_pc_scaled",
       }),
@@ -320,6 +322,7 @@ describe("PunishList", () => {
       options.onSuccess({
         comboId: 100,
         alreadyExisted: true,
+        adoptedExisting: false,
         damageAdded: false,
       }),
     );
@@ -327,6 +330,8 @@ describe("PunishList", () => {
     expect(toastInfo).toHaveBeenCalledWith(
       "この確定反撃は既に登録されています",
       expect.objectContaining({
+        // 既に採用済みだったとき(adoptedExisting=false)は今までの説明文のまま。
+        description: "登録済みのパニッシュカウンター版を開けます",
         action: expect.objectContaining({ label: "開く" }),
       }),
     );
@@ -508,7 +513,10 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
 
     const section = screen.getByTestId("punish-unclassified-reusable");
     expect(section.textContent).toContain("② 再利用可能なコンボ(1 件)");
-    expect(screen.queryByTestId("punish-unclassified-convertible")).toBeNull();
+    // ★M48-03(#10): ① は 0 件でも見出しを残す(① が消えて段がずれる形をなくした)。
+    const conv = screen.getByTestId("punish-unclassified-convertible");
+    expect(conv.textContent).toContain("① 反撃に転用可能なコンボ(0 件)");
+    expect(conv.textContent).toContain("該当するコンボはありません。");
   });
 
   // ★★② は既にパニッシュカウンターである。⇒ 変換導線を出してはならない。
@@ -566,7 +574,27 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     ).toContain("① 反撃に転用可能なコンボ(1 件)");
     expect(
       screen.getByTestId("punish-unclassified-already-materialized").textContent,
-    ).toContain("1 件");
+    ).toContain("③ パニッシュカウンター版を作成済みの元コンボ(1 件)");
+  });
+
+  // ★M48-03(#10・順＝①②③): 3 つを同じ段の見出しにそろえ、③ を末尾に置く。
+  it("★①・②・③ は同じ段の見出しで、この順に並ぶ", () => {
+    renderList(
+      unclassifiedList([
+        combo({ comboId: 101, hitType: "normal" }),
+        combo({ comboId: 102, hitType: "normal", hasMaterializedVersion: true }),
+        combo({ comboId: 103, hitType: "drive_impact_punish_counter" }),
+      ]),
+    );
+    fireEvent.click(screen.getByLabelText("expand"));
+
+    const headings = screen
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent ?? "");
+    expect(headings).toHaveLength(3);
+    expect(headings[0]).toMatch(/^① /);
+    expect(headings[1]).toMatch(/^② /);
+    expect(headings[2]).toMatch(/^③ /);
   });
 
   // ★★除外は「解除手段の剥奪」を意味してはならない（M31-01 レビュー 中）。
@@ -582,12 +610,47 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     fireEvent.click(within(block).getByLabelText("expand"));
 
     expect(within(block).getByText("確定反撃の採用を解除")).toBeTruthy();
-    // ★変換導線は出さない(既に PC 版が在るため作る必要が無い)。
+    // ★新しく作る導線は出さない(既に PC 版が在る)。代わりに置き換えを出す(M48-03 案 1)。
     expect(within(block).queryByText("パニッシュカウンター版を作る")).toBeNull();
+    expect(within(block).getByText("PC 版に置き換える")).toBeTruthy();
   });
 
-  // ★0 件のときに「0 件は出していません」と述べない(ノイズにしない)。
-  it("★外したものが無ければ件数の行を出さない", () => {
+  // ★M48-03(#10 追加・開発者決定＝案 1): ③ の置き換えは同じ materialize を呼ぶ。
+  //   FR301 の分岐(Q6)で既存の PC 版がこの相手技に採用され、元コンボの採用が外れる。
+  it("★③ の「PC 版に置き換える」は materialize を呼び、採用したことをトーストで伝える", () => {
+    renderList(
+      unclassifiedList([
+        combo({ comboId: 102, hitType: "normal", hasMaterializedVersion: true }),
+      ]),
+    );
+    fireEvent.click(screen.getByLabelText("expand"));
+    const block = screen.getByTestId("punish-unclassified-already-materialized");
+    fireEvent.click(within(block).getByLabelText("expand"));
+    fireEvent.click(within(block).getByText("PC 版に置き換える"));
+
+    expect(materialize).toHaveBeenCalledWith(
+      { baseComboId: 102, opponentMoveId: 30 },
+      expect.anything(),
+    );
+    const [, options] = materialize.mock.calls[0];
+    act(() =>
+      options.onSuccess({
+        comboId: 300,
+        alreadyExisted: true,
+        adoptedExisting: true,
+        damageAdded: false,
+      }),
+    );
+    expect(toastInfo).toHaveBeenCalledWith(
+      "この確定反撃は既に登録されています",
+      expect.objectContaining({
+        description: "登録済みのパニッシュカウンター版を、この相手技の確定反撃に採用しました",
+      }),
+    );
+  });
+
+  // ★③ は 0 件なら出さない(ノイズにしない。① とは違い、作業の対象ではない)。
+  it("★外したものが無ければ ③ を出さない", () => {
     renderList(unclassifiedList([combo({ comboId: 101, hitType: "normal" })]));
     fireEvent.click(screen.getByLabelText("expand"));
 

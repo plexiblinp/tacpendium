@@ -1,8 +1,11 @@
 import type { Move } from "@/features/moves/types";
 
 import { MODIFIER_NON_MOVE_TYPES } from "../labels";
+import type { AliasLookup } from "../moveLabel";
+import { NO_ALIAS } from "../moveLabel";
 import type { Step } from "../types";
 import { ModifiersSummary } from "./ModifiersSummary";
+import { StepPresetAlias } from "./StepPresetAlias";
 
 interface Props {
   step: Step;
@@ -13,6 +16,11 @@ interface Props {
   onMoveDown: () => void;
   onDelete: () => void;
   onEdit: () => void;
+  /**
+   * 既定のプリセットの表記(M44-04 追補)。技名の横に小さく添える。
+   * ★未指定・表記なしなら技名だけ(従来どおり)。
+   */
+  aliasLookup?: AliasLookup;
 }
 
 // 1 ステップの表示行。「編集」ボタンから ModifiersEditor を開く(M2-01)。
@@ -25,6 +33,7 @@ export function StepRow({
   onMoveDown,
   onDelete,
   onEdit,
+  aliasLookup = NO_ALIAS,
 }: Props) {
   return (
     <li className="flex items-center gap-2 rounded border border-gray-200 bg-white px-3 py-2">
@@ -33,6 +42,11 @@ export function StepRow({
       </span>
       <span className="flex-1 text-sm text-gray-900">
         {renderStepLabel(step, movesById)}
+        <StepPresetAlias
+          moveId={step.moveId}
+          movesById={movesById}
+          aliasLookup={aliasLookup}
+        />
       </span>
       <ModifiersSummary modifiers={step.modifiers} />
       <div className="flex items-center gap-1">

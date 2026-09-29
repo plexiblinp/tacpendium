@@ -5,7 +5,11 @@ import {
   type SequenceSection,
 } from "./fieldSequence";
 
-/** 基本情報 3 / キャラ固有状態 2 / 起き攻め 3 / その他情報 4、全部開いている。 */
+/**
+ * 基本情報 3 / キャラ固有状態 2 / 起き攻め 3 / その他情報 4、全部開いている。
+ * ★M24-12 当時の節の組である。M44-03 で「その他情報」は割れ、順送りもタブごとに閉じたが、
+ *   ここは純粋関数の検査であり節の名前には依存しない(4 節の並びとして読むこと)。
+ */
 const OPEN: SequenceSection[] = [
   { key: "basic", open: true, stopCount: 3 },
   { key: "customStates", open: true, stopCount: 2 },

@@ -14,11 +14,11 @@
 | バージョン | 1.0.0 |
 | 種別 | 調査指示書（read-only。実装・マイグレ作成/編集・コード変更・seed 変更・ファイル移動を一切行わない） |
 | 対象 | 製造担当 Claude Code |
-| モデル | {{高速実装}}（read-only 調査。grep / view 中心の事実列挙。実モデル名は `docs/human-notes/model-allocation.md` が正本。実使用は開発者判断） |
+| モデル | {{高速実装}}（read-only 調査。grep / view 中心の事実列挙。実モデルはセッション起動時に開発者が選ぶ＝`docs/process/model-upgrade-ops.md` §0） |
 | レビュー | 不要（read-only。実装物が無いため機械レビュー対象なし） |
 | 作成者・作成日 | 設計担当 Claude（{{担当・期}}）/ {{YYYY-MM-DD}} |
 | 前提 | {{phase{X}-overview §M{N} / 背景・調査を要する理由}} |
-| 主参照 | {{code-facts §… / DES-00X §… / REQ-001 FR… / followup-backlog §… / retrospective-digest §…}} |
+| 主参照 | {{code-facts §… / DES-00X §… / REQ-001 FR… / followup-backlog §… / retrospective-digest-<作業>.md §…}} |
 
 ## 更新履歴
 
@@ -135,6 +135,7 @@
 ---
 
 ## 4. 調査項目
+<!-- 記入指針: ★実測・件数を課すときは、結果を決める要素を名指しし、「在る条件」と「無い条件」の両方を見本・母集団に入れるよう書く（Playbook §4.75・2026-09-26 追加） -->
 <!-- 記入指針: A. B. C.… の英字ラベルで列挙。各項目「実 SQL/実コードを view し grep で全数を取る」「列名・関数名・件数は実値で報告」「確認不能は未確認と明記」を徹底 -->
 
 ### A. {{調査軸A}}
@@ -164,7 +165,7 @@
 ---
 
 ## 7. 参照ドキュメント
-<!-- 記入指針: code-facts・DES(版付き実パス)・REQ・phase-overview・digest 等 -->
+<!-- 記入指針: code-facts・DES(版付き実パス)・REQ・phase-overview・digest 等。digest は作業の種類ごとのファイルと節で名指す（`retrospective-digest-<作業>.md` §N。M46-04） -->
 
 ---
 

@@ -2,7 +2,12 @@ import { describe, it, expect } from "vitest";
 
 import ja from "@/locales/ja.json";
 import en from "@/locales/en.json";
-import { buildAdoptedSetupName, lastMoveStep } from "./adoptName";
+import {
+  buildAdoptedSetupName,
+  buildFillerAdoptedSetupName,
+  buildSafeJumpAdoptedSetupName,
+  lastMoveStep,
+} from "./adoptName";
 import type { SetplaySuggestionStep } from "./types";
 
 // ★★M24-05(SM-088): これは「新しく作った規則」のテストではない。
@@ -107,5 +112,29 @@ describe("buildAdoptedSetupName", () => {
     expect(buildAdoptedSetupName(s, displayName, jaFormat)).toBe(
       "鎖骨割り 持続12F目重ね",
     );
+  });
+});
+
+// M47-04: 繋ぎだけ・安全飛びの既定名(推測。指示書 §9.2)。
+describe("buildFillerAdoptedSetupName / buildSafeJumpAdoptedSetupName(M47-04)", () => {
+  it("ja の書式が実装どおりである", () => {
+    expect(ja.setplay.adoptNameFillerFormat).toBe("{{move}} 残り{{remain}}F");
+    expect(ja.setplay.adoptNameSafeJumpFormat).toBe("{{kind}} {{move}}");
+  });
+
+  it("繋ぎだけ: 最後の繋ぎと残り F", () => {
+    const s = { steps: [step(1, "dash_forward"), step(2, "sokotsu")], remain: 4 };
+    const name = buildFillerAdoptedSetupName(s, displayName, ({ move, remain }) => `${move} 残り${remain}F`);
+    expect(name).toBe("鎖骨割り 残り4F");
+  });
+
+  it("繋ぎだけ: steps が空なら空文字(VAL-S06 で止まる)", () => {
+    expect(buildFillerAdoptedSetupName({ steps: [], remain: 4 }, displayName, () => "x")).toBe("");
+  });
+
+  it("安全飛び: 種類と技。技を出さないときはジャンプのみの語", () => {
+    const fmt = ({ kind, move }: { kind: string; move: string }) => `${kind} ${move}`;
+    expect(buildSafeJumpAdoptedSetupName("5F安全飛び", "J強K", "ジャンプのみ", fmt)).toBe("5F安全飛び J強K");
+    expect(buildSafeJumpAdoptedSetupName("真安全飛び", null, "ジャンプのみ", fmt)).toBe("真安全飛び ジャンプのみ");
   });
 });

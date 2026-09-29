@@ -171,7 +171,8 @@ test.describe("M24-04 未保存のまま離れようとしたときの確認(CO-
       .fill(`${STAMP}-cancel`);
     await waitForGuardArmed(page);
 
-    await page.getByRole("button", { name: "← キャンセル" }).click();
+    // ★M48-02: 左上の「← キャンセル」は消えた。保存の隣のキャンセルで同じ経路(handleCancel)を踏む。
+    await page.getByRole("button", { name: "キャンセル", exact: true }).click();
     await expect(unsavedDialog(page)).toBeVisible();
     await page.getByRole("button", { name: "保存せずに離れる" }).click();
 

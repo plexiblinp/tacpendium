@@ -22,6 +22,12 @@ export interface FieldSequenceSectionDef {
 
 interface Options {
   sections: readonly FieldSequenceSectionDef[];
+  /**
+   * ★M48-02 追補②: 最後の停止点より先へ進んだ(↓ ／ Enter)ときに呼ぶ。
+   *   ComboEditor はタブの移動の群(1 前 ／ 2 次 ／ 3 レシピ)へフォーカスを移す。
+   *   ★タブは移さない(フォーカスを群へ渡すだけ)。
+   */
+  onEnd?: () => void;
 }
 
 /** 停止点の中で実際にフォーカスを受ける要素を探す。 */
@@ -58,7 +64,7 @@ function keyIsClaimedByField(el: Element | null, _key: string): boolean {
   return el.tagName === "TEXTAREA";
 }
 
-export function useFieldSequence({ sections }: Options) {
+export function useFieldSequence({ sections, onEnd }: Options) {
   const rootRef = useRef<HTMLDivElement>(null);
   // 畳まれたセクションを開いた直後に focus するための予約。
   // ★開いた瞬間はまだ中身が DOM に無い(CollapsibleFieldset は畳むとアンマウントする)。
@@ -167,14 +173,18 @@ export function useFieldSequence({ sections }: Options) {
         setPendingFocus({ sectionKey: section.key, edge: target.edge });
         return;
       }
-      // ★★kind === "end" / "start" では何もしない。
-      //   ★「末尾より先へ進んだら自動でレシピタブへ移す」形は**採らなかった**——
-      //     開発者の逐語は「タブのみ。あるいは普通にクリックでレシピ遷移のボタンを
-      //     押す。」(D-578(5)) であり、自動で移ることは求められていない。
-      //   ★そもそも末尾の停止点はメモ欄であり、そこは順送りを無効にしてある。
-      //     ⇒ 自動遷移を書いても到達しない死んだ経路になる。
+      // ★★M48-02 追補②(開発者の依頼): 末尾より先へ進んだら onEnd を呼ぶ
+      //   (ComboEditor はタブの移動の群へフォーカスを渡す)。
+      //   ★**タブは移さない**——「末尾より先へ進んだら自動でレシピタブへ移す」形は今も
+      //     採らない(D-578(5)＝「タブのみ。あるいは普通にクリックでレシピ遷移のボタンを押す。」)。
+      //     群へフォーカスが移るだけで、移るかどうかは利用者が数字キーかボタンで決める。
+      //   ★基本情報タブの末尾はメモ欄で、そこは順送りを無効にしてある(keyIsClaimedByField)。
+      //     ⇒ 効くのは末尾が入力欄のタブ(キャラ固有状態・起き攻め・リンク・メディア)である。
+      //     ★開発者の裁定＝「基本情報のメモ欄は下矢印、エンターどちらも対応しなくていい」。
+      //   ★kind === "start"(先頭より前)では何もしない。
+      if (target.kind === "end") onEnd?.();
     },
-    [sections, stopsOf, focusStop],
+    [sections, stopsOf, focusStop, onEnd],
   );
 
   const onKeyDown = useCallback(

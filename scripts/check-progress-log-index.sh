@@ -11,6 +11,7 @@
 # 本スクリプトが検査すること:
 #   (1) 製造 CLI 3 本が索引行マーカーを持つ(ルールが黙って消えていないこと)
 #   (2) 各完了報告に対応する作業 ID が progress-log.md の **見出し行**に現れる
+#       (2026-09-22 以降は移設先 docs/progress/phase{1,2,3}/progress-log-phase{N}.md も含む)
 #       (追記が落ちていないこと)。既知の歴史的欠落は ALLOW 表で除外する(`--list-allow` で一覧)
 #
 # 使い方:
@@ -52,6 +53,14 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 cd "$ROOT"
 
 PROGRESS_LOG="docs/progress/progress-log.md"
+# 2026-09-22: フェーズ1〜3 の記録を書き換えずに移設した先(/cleanup_docs・cleanup-report-20260922 Q1)。
+#   ★移設した見出しの ID もカバレッジとして数える。**凍結ファイルであり追記先ではない**
+#     (新しいサブの索引行は PROGRESS_LOG へ書く)。
+ARCHIVE_LOGS=(
+  "docs/progress/phase1/progress-log-phase1.md"
+  "docs/progress/phase2/progress-log-phase2.md"
+  "docs/progress/phase3/progress-log-phase3.md"
+)
 INDEX_MARKER='<!-- PROGRESS-LOG-INDEX -->'
 
 # 索引行の手順を明記すべき製造 CLI(各1節)
@@ -138,13 +147,26 @@ escape_ere() {
 #     ## M19-03: セットプレイ成立条件の記録（2026-07-28）
 #     ### M19-07 コンボ新規登録時の…               ← コロン無し
 #     ### **M24-08**: …                             ← 強調つき
+#     ## M19-04（フレーム費用モデルの列追加）2026-08-01  ← ID 直後が括弧(2026-09-22 追加。
+#        ★実在の見出しであり、devContainer 面で赤・クラウド面で緑という環境差が出た。
+#          どの環境でも同じ判定になるよう、全角/半角の開き括弧を許容列へ明示した)
 #   許容しない形:
 #     ### alias 実査結果(M14-03b seed 契約への申し送り)   ← 見出しの途中に出るだけ
 coverage_check_one() {
   local id="$1" logfile="$2" pat
   [ -f "$logfile" ] || return 1
-  pat="^#{2,6} +\**$(escape_ere "$id")\**([:：]| |$)"
+  pat="^#{2,6} +\**$(escape_ere "$id")\**([:：（(]| |$)"
   grep -qiE -- "$pat" "$logfile"
+}
+
+# 作業 ID が、渡したログ群のどれか 1 本の見出し行に現れるか。0=現れる / 1=どれにも現れない
+coverage_check_any() {
+  local id="$1" logfile
+  shift
+  for logfile in "$@"; do
+    coverage_check_one "$id" "$logfile" && return 0
+  done
+  return 1
 }
 
 # ---------------------------------------------------------------------------
@@ -226,14 +248,28 @@ EOF
 ## M19-97: コロンあり・## レベル（2026-07-28）
 ### M19-96 コロン無し・### レベル 2026-08-09
 ### **M19-95**: 強調つき（2026-08-30）
+## M19-94（括弧が直後に続く形）2026-08-01
+### M19-93(半角括弧が直後に続く形) 2026-08-01
 EOF
-  for v in m19-97 m19-96 m19-95; do
+  for v in m19-97 m19-96 m19-95 m19-94 m19-93; do
     if coverage_check_one "$v" "$tmp/log-variants.md"; then
       ok "陰性対照(見出しの実態の揺れ: $v) → 緑"
     else
       printf 'NG  陰性対照(見出しの揺れ: %s)が赤になった(誤検出)\n' "$v"; st_fail=1
     fi
   done
+
+  # --- ★2026-09-22 追加: 移設先(アーカイブ)にだけ見出しがある形 ---
+  if coverage_check_any "m19-99" "$tmp/log-miss.md" "$tmp/log-hit.md"; then
+    ok "陰性対照(現行ログに無くアーカイブに在る) → 緑"
+  else
+    printf 'NG  陰性対照(アーカイブにのみ在る)が赤になった(誤検出)\n'; st_fail=1
+  fi
+  if coverage_check_any "m19-99" "$tmp/log-miss.md" "$tmp/does-not-exist.md"; then
+    printf 'NG  陽性対照(現行ログにもアーカイブにも無い)が緑になった(検出漏れ)\n'; st_fail=1
+  else
+    ok "陽性対照(現行ログにもアーカイブにも無い) → 赤"
+  fi
 
   # --- ALLOW 表 ---
   if is_allowed "m19-04c"; then
@@ -297,6 +333,10 @@ echo
 echo "## 2. 完了報告 → progress-log の追記カバレッジ"
 echo
 
+for f in "${ARCHIVE_LOGS[@]}"; do
+  [ -f "$f" ] || fail "$f(移設先アーカイブ)が存在しない"
+done
+
 if [ ! -f "$PROGRESS_LOG" ]; then
   fail "$PROGRESS_LOG が存在しない"
 else
@@ -316,8 +356,8 @@ else
     fi
 
     checked=$((checked + 1))
-    if ! coverage_check_one "$id" "$PROGRESS_LOG"; then
-      fail "作業 ID \`$id\` が $PROGRESS_LOG に現れない(完了報告: $report)"
+    if ! coverage_check_any "$id" "$PROGRESS_LOG" "${ARCHIVE_LOGS[@]}"; then
+      fail "作業 ID \`$id\` が $PROGRESS_LOG(と移設先 phase1〜3)に現れない(完了報告: $report)"
       note "索引行の形式は .claude/commands/implement_plan.md §「完了時」を参照"
       missing=$((missing + 1))
     fi

@@ -5,7 +5,7 @@
   - 本テンプレは CHANGE 三点セットの3枚目(DES 本体反映の記録)の骨格。`{{…}}` を埋め、`<!-- 記入指針 -->` / `<!-- 例 -->` は完成時に削除する。
   - CHANGE-{num}-notification.md(通知書)の承認後、DES 本体を改訂した結果を記録する対の文書。commit/push は開発者。
   - §3「変更しなかった項目(漏れ検知)」が本レポートの特徴。影響範囲に挙がったが変更しなかったものを根拠付きで明示する。
-  - §5 で registry / followup-backlog / model-allocation / retrospective-log への波及を必ず列挙。禁則表現排除(Playbook §4.1)・行レベル参照(§5)。
+  - §5 で registry / followup-backlog / retrospective-log への波及を必ず列挙。禁則表現排除(Playbook §4.1)・行レベル参照(§5)。
 -->
 
 | 項目 | 内容 |
@@ -42,13 +42,12 @@
 <!-- 記入指針: 反映後の DES が他節・他 CHANGE と一貫するか。実装詳細(DES 規定文言でないもの)は本文非記載の扱いを明記 -->
 
 ## 5. 派生・後続
-<!-- 記入指針: registry / followup-backlog / model-allocation / retrospective-log への波及を必ず列挙 -->
+<!-- 記入指針: registry / followup-backlog / retrospective-log への波及を必ず列挙 -->
 
 | 文書 / アクション | 対応 |
 |------|------|
 | change-number-registry | {{num}} 反映（次 {{num+1}}）・改訂表に 1 行・版ログ追記 |
 | followup-backlog | {{追記候補 / なし}} |
-| model-allocation | {{実績追記 / なし}} |
 | retrospective-log | {{教訓の記録先 / なし}} |
 
 ## 6. 残ゲート（開発者）

@@ -70,6 +70,8 @@ export default function CharacterSelector({
     value: char.id,
     label: characterDisplayName(char, i18n.language),
     // ★「ryu」でも「リュウ」でも引けるようにする。
+    // ★★M48-07(CHANGE-255): 一致は 3 つとも「語の先頭一致」(下の matchMode)。
+    //   ⇒ 「ry」→ ryu だけ(terry は出ない)／「viper」「ヴァイパー」→ c_viper。
     searchTexts: [char.nameJa, char.nameEn, char.code],
   }));
 
@@ -93,6 +95,7 @@ export default function CharacterSelector({
       searchPlaceholder={t("common.characterSearchPlaceholder")}
       emptyMessage={t("common.characterNotFound")}
       triggerAriaLabel={ariaLabel}
+      matchMode="wordPrefix"
       disabled={disabled}
       triggerClassName={triggerClassName ?? "min-w-[120px] h-9"}
       data-testid={rest["data-testid"]}

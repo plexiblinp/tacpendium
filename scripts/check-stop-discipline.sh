@@ -36,8 +36,10 @@ TEMPLATE_MARKER='<!-- STOP-DISCIPLINE -->'
 REQUIRED_FIELDS=5
 
 # 停止規律を明記すべきファイル(各1節)
+# ★2026-09-22: 規約の正本は AGENTS.md(束 C)。CLAUDE.md は @AGENTS.md の入口であり規約を持たないため、
+#   停止規律の在中は AGENTS.md §9 で見る(束 C が形式的に置いていた CLAUDE.md 側のポインタは撤去した)。
 TEMPLATE_FILES=(
-  "CLAUDE.md"
+  "AGENTS.md"
   ".claude/commands/review_plan.md"
   ".claude/commands/incorporate_plan.md"
   ".claude/commands/implement_plan_full.md"

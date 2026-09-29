@@ -133,7 +133,7 @@ jobs:
       #   公開の手番は人が持つ。本ワークフローは artifact として残すところまで。
       # 推測: 保存期間は 14 日とした(既定 90 日)。private リポジトリの storage を
       #       節約するため。nightly は毎日出るので古いものを長く持つ意味が薄い。
-      #       ★保存期間の正本はこの retention-days である。README は日数を書かず本欄を参照する
+      #       ★保存期間の正本はこの retention-days である。DEVELOPMENT.md は日数を書かず本欄を参照する
       #         (両方に日数を書くと、片方を変えたときに必ずずれる)。
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

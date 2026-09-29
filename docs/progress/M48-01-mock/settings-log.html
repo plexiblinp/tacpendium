@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M48-01：設定画面のログファイルパス（#17）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+.guess{background:#f5f3ff;border:1px solid #ddd6fe;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 8px;vertical-align:top;text-align:left}
+.ui{font-size:13px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:inline-block;min-width:220px}
+.menu div{padding:2px 4px}.menu .sep{border-top:1px solid #e2e8f0;margin:4px 0}
+.btn{display:inline-block;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.btnp{display:inline-block;border:1px solid #d8b4fe;color:#7e22ce;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.new{background:#fef9c3;outline:2px solid #eab308;border-radius:3px;padding:0 3px}
+.amber{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-size:13px}
+.amber h4{font-size:12px;margin:8px 0 2px;color:#78350f}
+.node{border:1px solid #e5e7eb;border-radius:4px;background:#fff;padding:4px 8px;margin:4px 0}
+.sw{display:inline-block;width:18px;height:18px;border-radius:999px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:4px}
+code{background:#f1f5f9;padding:0 3px;border-radius:3px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+
+<h1>設定 <code>/settings</code> の「詳細情報」（#17 <code>settings-screen-has-six-sections</code> の一部）</h1>
+<p class="quote">開発者：「ログファイルパスは相対パスに見えるので、絶対パスに直す」</p>
+<h2>今の画面</h2>
+<div class="fact"><img src="17-now-details.png" alt="詳細情報"></div>
+<h2>事実</h2>
+<table class="d">
+<tr><th>項目</th><th>値・出所</th></tr>
+<tr><td>表示の文字列</td><td><code>logs/tacpendium.log</code></td></tr>
+<tr><td>出所</td><td><code>GET /api/config</code> の <code>logging.file</code>＝<b>設定ファイルに書かれた値そのまま</b>（<code>internal/api/config/handler.go</code>）</td></tr>
+<tr><td>実際に書く場所</td><td><code>internal/infra/log/log.go</code> が <code>config.ResolveAppPath</code> で解決＝<b>実行ファイルの置き場</b>基準（<code>go run</code> のときだけ作業ディレクトリ）</td></tr>
+<tr><td>別の場所から起動した実測</td><td>実行ファイルを <code>distdir/</code>、作業ディレクトリを <code>elsewhere/</code> にして起動 → ログは <code>distdir/logs/tacpendium.log</code> にでき、<code>elsewhere/logs/</code> には無い。<b>表示の相対パスを作業ディレクトリ基準で読むと届かない</b></td></tr>
+<tr><td>バージョン</td><td><code>GET /api/health</code> の <code>version</code>＝<code>internal/api/health/handler.go</code> の定数 <code>Version = "0.1.0"</code></td></tr></table>
+<h2>案（<code>M48-04</code> の射程。本サブは事実だけ）</h2>
+<div class="opt"><h3>案 A：解決した絶対パスを出す</h3>
+<div class="ui" style="font-size:12px">Tacpendium 0.1.0 ・ ログ：<span class="new">C:\Users\…\Tacpendium\logs\tacpendium.log</span></div>
+<p class="muted">触る面：<code>internal/api/config/handler.go</code>（解決した値を<b>別の欄で</b>返す。<code>ResolveAppPath</code> の注記どおり <code>cfg</code> へ書き戻さない）／ <code>web/src/features/config/SettingsSectionDetails.tsx</code> ／ API の型。</p></div>
+<div class="opt"><h3>案 B：表示は今のまま、基準を書き添える</h3>
+<div class="ui" style="font-size:12px">ログ：logs/tacpendium.log <span class="new">（アプリの置き場所から）</span></div></div>
+
+<p class="muted">撮影＝HEAD <code>cf4a470</code> を使い捨ての DB で起動（報告 §0.2）。「案」は見た目の案であり、実装ではない。推しは報告 §6 に書いた（決めるのは開発者）。</p>
+</main></body></html>

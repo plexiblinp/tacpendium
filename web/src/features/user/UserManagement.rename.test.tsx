@@ -16,6 +16,19 @@ vi.mock("./userApi", () => ({
     rename: vi.fn(),
   },
 }));
+// ★選んだ利用者はサーバのセッションに持つ(M48-05)。ここではその代役を置く。
+vi.mock("./sessionApi", () => {
+  let userId: number | null = null;
+  return {
+    sessionApi: {
+      get: vi.fn(async () => ({ userId })),
+      select: vi.fn(async (req: { userId: number }) => {
+        userId = req.userId;
+        return { userId };
+      }),
+    },
+  };
+});
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import Header from "@/components/Header";

@@ -1,7 +1,7 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, beforeEach } from "vitest";
-import { useColumnVisibility } from "./useColumnVisibility";
-import { DEFAULT_COLUMN_VISIBILITY } from "@/constants/combo-list";
+import { columnsChangedFromDefault, useColumnVisibility } from "./useColumnVisibility";
+import { DEFAULT_COLUMN_VISIBILITY, type ColumnVisibility } from "@/constants/combo-list";
 
 const STORAGE_KEY = "combo-list-columns-v1";
 
@@ -67,5 +67,40 @@ describe("useColumnVisibility", () => {
       ...DEFAULT_COLUMN_VISIBILITY,
       ...partial,
     });
+  });
+});
+
+// ★★M48-02(CHANGE-247 a): 既定との差分(表示列メニューの「既定から変更しています」の源)。
+describe("columnsChangedFromDefault", () => {
+  it("既定と同じなら空", () => {
+    expect(columnsChangedFromDefault({ ...DEFAULT_COLUMN_VISIBILITY })).toEqual([]);
+  });
+
+  it("既定と違う列をメニューの並び(COLUMN_DEFINITIONS)の順で返す", () => {
+    expect(
+      columnsChangedFromDefault({
+        ...DEFAULT_COLUMN_VISIBILITY,
+        setupCount: true,
+        memo: true,
+        damage: false,
+      }),
+    ).toEqual(["damage", "memo", "setupCount"]);
+  });
+
+  it("保存値に残る旧い列(starterSituation)は数えない", () => {
+    const stale = { ...DEFAULT_COLUMN_VISIBILITY, starterSituation: true } as ColumnVisibility;
+    expect(columnsChangedFromDefault(stale)).toEqual([]);
+  });
+
+  it("既定に戻す(resetVisibility)で差分が消える", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...DEFAULT_COLUMN_VISIBILITY, memo: true }),
+    );
+    const { result } = renderHook(() => useColumnVisibility());
+    expect(columnsChangedFromDefault(result.current.visibility)).toEqual(["memo"]);
+    act(() => result.current.resetVisibility());
+    expect(columnsChangedFromDefault(result.current.visibility)).toEqual([]);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });

@@ -2,14 +2,14 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import {
   installHttpInterceptor,
+  isCurrentUserRequiredError,
   isUnauthorizedError,
+  onCurrentUserRequired,
   onUnauthorized,
-  setUserIdProvider,
-  USER_ID_HEADER,
 } from "./http-interceptor";
 
 // ★本モジュールは「401 を捕まえる場所は 1 か所」(指示書 §4.3-2・§5.1-5)と
-// 「利用者の札を載せる場所は 1 か所」(§4.5)の実体である。
+// 「428(誰として操作するかが決まらない＝M48-05)を捕まえる場所は 1 か所」の実体である。
 // 画面ごとに 401 を書かないことの網はここに置く(E-76)。
 
 let uninstall: (() => void) | null = null;
@@ -26,14 +26,12 @@ function stubFetch(status: number, body = "{}") {
 
 beforeEach(() => {
   originalFetch = window.fetch;
-  setUserIdProvider(null);
 });
 
 afterEach(() => {
   uninstall?.();
   uninstall = null;
   window.fetch = originalFetch;
-  setUserIdProvider(null);
 });
 
 describe("http-interceptor: 401 の検知", () => {
@@ -121,39 +119,41 @@ describe("http-interceptor: 401 の検知", () => {
   });
 });
 
-describe("http-interceptor: 利用者の札", () => {
-  it("供給元が値を返すと X-User-Id を載せる", async () => {
+describe("http-interceptor: 利用者(M48-05)", () => {
+  // ★選んだ利用者はサーバのセッション(Cookie)が決める。X-User-Id は送らない(§9.4-3)。
+  it("X-User-Id を付けない", async () => {
     const impl = stubFetch(200);
     uninstall = installHttpInterceptor();
-    setUserIdProvider(() => 7);
-
-    await window.fetch("/api/tags");
-
-    const init = impl.mock.calls[0][1] as RequestInit;
-    expect(new Headers(init.headers).get(USER_ID_HEADER)).toBe("7");
-  });
-
-  it("供給元が null を返すとヘッダを付けない(既存の挙動を変えない)", async () => {
-    const impl = stubFetch(200);
-    uninstall = installHttpInterceptor();
-    setUserIdProvider(() => null);
 
     await window.fetch("/api/tags");
 
     const init = impl.mock.calls[0][1] as RequestInit | undefined;
-    const headers = new Headers(init?.headers);
-    expect(headers.has(USER_ID_HEADER)).toBe(false);
+    expect(new Headers(init?.headers).has("X-User-Id")).toBe(false);
   });
 
-  it("/api/ 以外にはヘッダを付けない", async () => {
-    const impl = stubFetch(200);
+  it("428 を通知する(選択の画面へ戻す合図)", async () => {
+    stubFetch(428, '{"error":{"code":"current_user_required"}}');
     uninstall = installHttpInterceptor();
-    setUserIdProvider(() => 7);
+    const seen = vi.fn();
+    const off = onCurrentUserRequired(seen);
 
-    await window.fetch("/assets/app.js");
+    const res = await window.fetch("/api/tags", { method: "POST" });
 
-    const init = impl.mock.calls[0][1] as RequestInit | undefined;
-    expect(new Headers(init?.headers).has(USER_ID_HEADER)).toBe(false);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(428);
+    off();
+  });
+
+  it("428 以外では通知しない", async () => {
+    stubFetch(409);
+    uninstall = installHttpInterceptor();
+    const seen = vi.fn();
+    const off = onCurrentUserRequired(seen);
+
+    await window.fetch("/api/tags", { method: "POST" });
+
+    expect(seen).not.toHaveBeenCalled();
+    off();
   });
 });
 
@@ -172,5 +172,16 @@ describe("isUnauthorizedError", () => {
   it("それ以外は偽", () => {
     expect(isUnauthorizedError(null)).toBe(false);
     expect(isUnauthorizedError("HTTP 401")).toBe(false);
+  });
+});
+
+describe("isCurrentUserRequiredError(M48-05)", () => {
+  // ★クエリの既定の再試行から 428 を外すために使う(main.tsx)。
+  it("status 428 と fetchJSON の形を判定し、それ以外は偽", () => {
+    expect(isCurrentUserRequiredError({ status: 428 })).toBe(true);
+    expect(isCurrentUserRequiredError(new Error('HTTP 428: {"error":{}}'))).toBe(true);
+    expect(isCurrentUserRequiredError({ status: 401 })).toBe(false);
+    expect(isCurrentUserRequiredError(new Error("HTTP 409: dup"))).toBe(false);
+    expect(isCurrentUserRequiredError(null)).toBe(false);
   });
 });

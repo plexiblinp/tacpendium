@@ -46,13 +46,15 @@ const defaultFilters: ComboListFiltersState = {
 function setup(
   overrides?: Partial<ComboListFiltersState>,
   hasActiveFilters = false,
+  // ★M44-02: タグ 0 件の並びも確かめるため差し替えられるようにした(既定は従来の 2 件)。
+  availableTags?: { id: number; userId: number; name: string }[],
 ) {
   const onFilterChange = vi.fn();
   const onVisibilityChange = vi.fn();
   const onVisibilityReset = vi.fn();
   const onClearFilters = vi.fn();
   const filters = { ...defaultFilters, ...overrides };
-  const tags = [
+  const tags = availableTags ?? [
     { id: 1, userId: 1, name: "初心者向け" },
     { id: 2, userId: 1, name: "実戦用" },
   ];
@@ -213,9 +215,9 @@ describe("ComboListFilters", () => {
       "comboList.filter.draft",
       "comboList.filter.position",
       "comboList.filter.opponentStance",
-      "comboList.filter.setupResult",
-      "comboList.filter.setupTechType",
-      "comboList.filter.setupInCorner",
+      "comboList.filter.setupResultShort",
+      "comboList.filter.setupTechTypeShort",
+      "comboList.filter.setupInCornerShort",
     ]) {
       expect(labels).toContain(key);
     }
@@ -425,7 +427,7 @@ describe("ComboListFilters", () => {
 
   it("成立条件の 3 状態が native select の選択肢として並ぶ", () => {
     setup();
-    const select = selectByLabel("comboList.filter.setupResult");
+    const select = selectByLabel("comboList.filter.setupResultShort");
     expect(select.tagName).toBe("SELECT");
     const values = Array.from(select.options).map((o) => o.value);
     expect(values).toEqual(["", "ok", "ng", "unverified"]);
@@ -435,7 +437,7 @@ describe("ComboListFilters", () => {
     const { onFilterChange } = setup();
     const user = userEvent.setup();
     await user.selectOptions(
-      selectByLabel("comboList.filter.setupResult"),
+      selectByLabel("comboList.filter.setupResultShort"),
       "unverified",
     );
     expect(onFilterChange).toHaveBeenCalledWith({ setupResult: "unverified" });
@@ -451,7 +453,7 @@ describe("ComboListFilters", () => {
     });
     const user = userEvent.setup();
     await user.selectOptions(
-      selectByLabel("comboList.filter.setupResult"),
+      selectByLabel("comboList.filter.setupResultShort"),
       "",
     );
     expect(onFilterChange).toHaveBeenCalledWith({
@@ -470,7 +472,7 @@ describe("ComboListFilters", () => {
     });
     const user = userEvent.setup();
     await user.selectOptions(
-      selectByLabel("comboList.filter.setupResult"),
+      selectByLabel("comboList.filter.setupResultShort"),
       "ng",
     );
     expect(onFilterChange).toHaveBeenCalledWith({ setupResult: "ng" });
@@ -479,19 +481,19 @@ describe("ComboListFilters", () => {
   // ★成立条件が未指定のあいだは軸だけ指定しても絞り込みにならない(指示書 §2.2)。
   it("成立条件が未指定のとき軸 2 つの select は無効", () => {
     setup();
-    expect(selectByLabel("comboList.filter.setupTechType").disabled).toBe(true);
-    expect(selectByLabel("comboList.filter.setupInCorner").disabled).toBe(true);
+    expect(selectByLabel("comboList.filter.setupTechTypeShort").disabled).toBe(true);
+    expect(selectByLabel("comboList.filter.setupInCornerShort").disabled).toBe(true);
   });
 
   it("成立条件を指定すると軸 2 つの select が有効になる", () => {
     setup({ setupResult: "ok" });
-    expect(selectByLabel("comboList.filter.setupTechType").disabled).toBe(false);
-    expect(selectByLabel("comboList.filter.setupInCorner").disabled).toBe(false);
+    expect(selectByLabel("comboList.filter.setupTechTypeShort").disabled).toBe(false);
+    expect(selectByLabel("comboList.filter.setupInCornerShort").disabled).toBe(false);
   });
 
   it("受け身種別は OKI_TECH_TYPES の値域と正典ラベルを使う", async () => {
     const { onFilterChange } = setup({ setupResult: "ok" });
-    const select = selectByLabel("comboList.filter.setupTechType");
+    const select = selectByLabel("comboList.filter.setupTechTypeShort");
     expect(Array.from(select.options).map((o) => o.value)).toEqual([
       "",
       "neutral_tech",
@@ -508,7 +510,7 @@ describe("ComboListFilters", () => {
   it("画面端は真偽値で渡り、「全て」で null に戻る", async () => {
     const { onFilterChange } = setup({ setupResult: "ok" });
     const user = userEvent.setup();
-    const select = selectByLabel("comboList.filter.setupInCorner");
+    const select = selectByLabel("comboList.filter.setupInCornerShort");
     await user.selectOptions(select, "true");
     expect(onFilterChange).toHaveBeenCalledWith({ setupInCorner: true });
     await user.selectOptions(select, "false");
@@ -689,5 +691,96 @@ describe("M27-03 始動技フィルタ", () => {
     setup({ starterMoveId: 999 }, true);
     const summary = screen.getByTestId("combo-list-filter-panel").textContent;
     expect(summary).toContain("comboCommon.starterMoveFallback");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// M44-02(CHANGE-239 b・開発者選択 05 案A): 「絞り込み」「並び替え・表示」の 2 段(追補②で 2 段目の見出しは外した)
+// ─────────────────────────────────────────────────────────────
+describe("フィルタ欄の 2 段(M44-02)", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  /** 段の中にあるラベル(項目名)を上から順に読む。 */
+  function labelsIn(row: HTMLElement): string[] {
+    return Array.from(row.querySelectorAll("label")).map((l) => l.textContent ?? "");
+  }
+
+  // ★本ファイルは i18n を読み込まないため、文言ではなくキーがそのまま描かれる(既存テストと同じ前提)。
+  const FILTER_LABELS = [
+    "comboList.filter.draft",
+    "comboList.filter.position",
+    "comboList.filter.hitType",
+    "comboList.filter.starterMove",
+    "comboList.filter.opponentStance",
+    "comboList.filter.starterMeaty",
+    "comboList.filter.setupResultShort",
+    "comboList.filter.setupTechTypeShort",
+    "comboList.filter.setupInCornerShort",
+  ];
+
+  for (const [name, tags, expectTag] of [
+    ["タグが 1 件以上あるとき", undefined, true],
+    ["タグが 0 件のとき", [], false],
+  ] as const) {
+    it(`★★${name}: 1 段目＝絞り込みだけ、2 段目＝並び替え・表示(並び替え対象・順序・解除・要約表示・表示列)`, () => {
+      setup({ sort: "damage", order: "desc" }, false, tags ? [...tags] : undefined);
+      const filterRow = screen.getByTestId("combo-list-filter-row");
+      const sortRow = screen.getByTestId("combo-sort-display-row");
+
+      // 1 段目: 絞り込みの項目だけ(並びの項目を含まない)。タグは 1 件以上のときだけ末尾に出る。
+      expect(labelsIn(filterRow)).toEqual(
+        expectTag ? [...FILTER_LABELS, "comboList.filter.tagFilter"] : FILTER_LABELS,
+      );
+      expect(within(filterRow).queryByText("comboList.filter.sortBy")).toBeNull();
+
+      // 2 段目: 見出し → ソート → 順序、右端に 解除・要約表示・表示列。
+      // ★M44-02 追補②: 2 段目の見出し「並び・表示」は外した(開発者の依頼)。
+      expect(within(sortRow).queryByText("comboList.filter.rowSortDisplay")).toBeNull();
+      expect(labelsIn(sortRow)).toEqual(["comboList.filter.sortBy", "comboList.filter.order"]);
+      const buttons = within(sortRow)
+        .getAllByRole("button")
+        .map((b) => b.textContent?.trim());
+      expect(buttons).toEqual([
+        "comboList.clearFilters",
+        "comboCommon.recipeView.label",
+        "comboList.filter.columnVisibility",
+      ]);
+      expect(within(sortRow).queryByText("comboList.filter.tagFilter")).toBeNull();
+    });
+  }
+
+  it("★★M44-02 追補: セットプレイ 3 軸は小見出し付きのグループにまとまり、各 select はフル名の aria-label を持つ", () => {
+    setup();
+    const group = screen.getByTestId("combo-list-setup-filter-group");
+    expect(within(group).getByText("comboList.filter.setupGroup")).toBeTruthy();
+    const selects = Array.from(group.querySelectorAll("select"));
+    expect(selects.map((el) => el.getAttribute("aria-label"))).toEqual([
+      "comboList.filter.setupResult",
+      "comboList.filter.setupTechType",
+      "comboList.filter.setupInCorner",
+    ]);
+    // ★グループは 1 段目(絞り込み)の中にある。
+    expect(screen.getByTestId("combo-list-filter-row").contains(group)).toBe(true);
+  });
+
+  it("★★M44-02 追補②: 見出し「絞り込み」はセットプレイの小見出しと同じ見た目(小さい方)", () => {
+    setup();
+    const heading = screen.getByTestId("combo-list-filter-heading");
+    const setupHeading = screen.getByTestId("combo-list-setup-filter-heading");
+    for (const cls of ["text-[11px]", "font-semibold", "text-slate-500"]) {
+      expect(heading.classList.contains(cls), `絞り込みに ${cls} が無い`).toBe(true);
+      expect(setupHeading.classList.contains(cls), `セットプレイに ${cls} が無い`).toBe(true);
+    }
+  });
+
+  it("★1 段目の見出し「絞り込み」が 2 段目より前にある", () => {
+    setup();
+    const heading = screen.getByText("comboList.filter.rowFilter");
+    const sortRow = screen.getByTestId("combo-sort-display-row");
+    expect(
+      heading.compareDocumentPosition(sortRow) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

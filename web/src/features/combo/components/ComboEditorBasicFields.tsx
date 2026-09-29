@@ -136,8 +136,34 @@ export interface BasicFieldsValue {
   customStates: CustomStatesValues;
 }
 
+/**
+ * ★M44-03(CHANGE-240): 入力面の節。ComboEditor はタブごとに描く節を絞って渡す。
+ *   基本情報タブ＝basic ＋ memo(マイコンボ・タグ・メモ) ／ キャラ固有状態タブ＝customStates
+ *   ／ 起き攻めタブ＝oki ／ リンク・メディアタブ＝links。
+ * ★並びは DOM の順であり、キーボードの順送り(useFieldSequence)の順でもある。
+ */
+export type BasicFieldsSection =
+  | "basic"
+  | "customStates"
+  | "oki"
+  | "memo"
+  | "links";
+
+export const ALL_BASIC_FIELDS_SECTIONS: readonly BasicFieldsSection[] = [
+  "basic",
+  "customStates",
+  "oki",
+  "memo",
+  "links",
+];
+
 interface Props {
   value: BasicFieldsValue;
+  /**
+   * ★M44-03: 描く節。省略すると全部を描く。
+   *   ★値はすべて親(value)に在るため、描かない節の値も失われない。
+   */
+  sections?: readonly BasicFieldsSection[];
   // 選択中キャラのキャラ固有状態定義(custom_states の states[])。データ駆動描画に用いる(M11-01)。
   customStateDefs: CustomStateDef[];
   onChange: (next: BasicFieldsValue) => void;
@@ -146,14 +172,14 @@ interface Props {
   // 確定反撃サーチ等、遷移元の文脈でヒット種別が一意に決まる場合の説明。
   hitTypeLockedReason?: string;
   // 仮登録トグルをこのフィールド群の末尾に描画するか(M12-02 / C-15)。
-  // 新規/コピーモードでは ComboEditor が画面最上部に描画するため false を渡す。
+  // ComboEditor は保存ボタンの行に描画するため false を渡す(M48-02 まで最上部)。
   showDraftToggle?: boolean;
   /**
-   * ★M24-12: メモ欄の直後に置く「レシピへ」ボタンの動き(タブ 2 へ移る)。
-   *   ★メモ欄は順送りを無効にしてある唯一の欄であり、そこからの出口が要る
-   *     (指示書 §4.4.1 / D-578(5))。渡されなければボタンは出さない。
+   * ★M48-02 追補②: キーボードの順送りで、最後の欄より先へ ↓ ／ Enter で進んだときに呼ぶ。
+   *   ComboEditor はタブの移動の群(1 前 ／ 2 次 ／ 3 レシピ)へフォーカスを渡す。
+   *   ★メモ欄(基本情報タブの末尾)は順送りを無効にしてあるため、そこからは呼ばれない。
    */
-  onGoToRecipe?: () => void;
+  onSequenceEnd?: () => void;
 }
 
 /**
@@ -247,7 +273,8 @@ export function ComboEditorBasicFields({
   //   ★prop 自体の要否（＝非 inline 分岐を残すか）は削除を伴うため開発者の手番である
   //     (CLAUDE.md §10.Y)。⇒ 設計伝達レポート §4 へ候補として回した。
   showDraftToggle = false,
-  onGoToRecipe,
+  sections,
+  onSequenceEnd,
 }: Props) {
   const set = <K extends keyof BasicFieldsValue>(key: K, v: BasicFieldsValue[K]) =>
     onChange({ ...value, [key]: v });
@@ -524,7 +551,8 @@ export function ComboEditorBasicFields({
     basic: true,
     customStates: true,
     oki: true,
-    other: true,
+    memo: true,
+    links: true,
   });
   const sectionDef = (key: string) => ({
     key,
@@ -532,14 +560,16 @@ export function ComboEditorBasicFields({
     setOpen: (open: boolean) =>
       setOpenSections((prev) => ({ ...prev, [key]: open })),
   });
-  const sequenceSections = [
-    sectionDef("basic"),
-    sectionDef("customStates"),
-    sectionDef("oki"),
-    sectionDef("other"),
-  ];
+  // ★M44-03: 描く節だけを順送りに載せる(タブごとに別のインスタンスが順送りを持つ)。
+  const shownSections = sections ?? ALL_BASIC_FIELDS_SECTIONS;
+  const shows = (key: BasicFieldsSection) => shownSections.includes(key);
+  const sequenceSections = ALL_BASIC_FIELDS_SECTIONS.filter(shows).map(
+    sectionDef,
+  );
   const { rootRef, onKeyDown } = useFieldSequence({
     sections: sequenceSections,
+    // ★M48-02 追補②: 最後の欄より先へ ↓ ／ Enter で進んだら呼ぶ(タブの移動の群へ)。
+    onEnd: onSequenceEnd,
   });
 
   const { statusToTagId, tagIdToStatus, allTagIds, isLoading: statusTagsLoading } = useMyComboStatusTags();
@@ -563,6 +593,7 @@ export function ComboEditorBasicFields({
 
   return (
     <div className="space-y-4" ref={rootRef} onKeyDown={onKeyDown}>
+      {shows("basic") && (
       <div data-seq-section="basic">
       <CollapsibleFieldset
         legend="基本情報"
@@ -749,6 +780,9 @@ export function ComboEditorBasicFields({
                     ariaLabel="始動位置"
                     testIdPrefix="combo-editor-position"
                     options={withUnspecifiedFirst(POSITION_OPTIONS)}
+                    // ★M44-03(CHANGE-240): 4 列の格子(不問 ＋ 7 帯＝2 行)。狭い幅では 2 列。
+                    columns={4}
+                    narrowColumns={2}
                     value={displayedPositionBand}
                     onChange={(v) => setPositionBand(v)}
                   />
@@ -781,6 +815,7 @@ export function ComboEditorBasicFields({
               ariaLabel="相手の状態"
               testIdPrefix="combo-editor-opponent-stance"
               options={stanceOptionsFor(value.opponentStance)}
+              narrowColumns={2}
               value={value.opponentStance}
               onChange={(v) => set("opponentStance", v)}
             />
@@ -799,6 +834,11 @@ export function ComboEditorBasicFields({
               ariaLabel="ヒット種別"
               testIdPrefix="combo-editor-hit-type"
               options={hitTypeOptionsFor(value.hitType)}
+              // ★M44-03(CHANGE-240): 4 列の格子。狭い幅では 2 列。
+              //   ★編集で「(未指定)」が末尾に足されると 9 ボタン＝4＋4＋1 の 3 行になる。
+              //     1 つ残る形は受け入れた(並べ替えると数字キーの割当が狂う)。
+              columns={4}
+              narrowColumns={2}
               value={value.hitType}
               disabled={hitTypeLockedReason != null}
               disabledReason={
@@ -819,6 +859,7 @@ export function ComboEditorBasicFields({
               ariaLabel={STARTER_MEATY_LABEL}
               testIdPrefix="combo-editor-starter-meaty"
               options={STARTER_MEATY_OPTIONS}
+              narrowColumns={2}
               value={value.starterMeaty ? FLAG_YES : FLAG_NO}
               onChange={(v) => set("starterMeaty", v === FLAG_YES)}
             />
@@ -841,6 +882,7 @@ export function ComboEditorBasicFields({
               ariaLabel="相手の大きさ"
               testIdPrefix="combo-editor-opponent-size"
               options={withUnspecifiedFirst(OPPONENT_SIZE_OPTIONS)}
+              narrowColumns={2}
               value={value.opponentSize}
               onChange={(v) => set("opponentSize", v)}
               hint={
@@ -987,10 +1029,12 @@ export function ComboEditorBasicFields({
         </div>
       </CollapsibleFieldset>
       </div>
+      )}
 
       {/* キャラ固有状態(custom_states)。選択キャラの定義からデータ駆動で描画する(M11-01)。
-          独立カラム「状況」(POSITION 等)とは別セクション。状態を持たないキャラでは非表示。 */}
-      {supportedStateDefs.length > 0 && (
+          独立カラム「状況」(POSITION 等)とは別セクション。状態を持たないキャラでは非表示。
+          ★M44-03: 独立のタブになった。状態を持たないキャラではタブごと出さない(ComboEditor)。 */}
+      {shows("customStates") && supportedStateDefs.length > 0 && (
         <div data-seq-section="customStates">
         <CollapsibleFieldset
           legend="キャラ固有状態"
@@ -1038,6 +1082,7 @@ export function ComboEditorBasicFields({
                       mode="single"
                       ariaLabel={def.name_ja ?? def.code}
                       testIdPrefix={`combo-editor-custom-state-${def.code}`}
+                      narrowColumns={2}
                       options={FLAG_STATE_OPTIONS}
                       value={on ? FLAG_YES : FLAG_NO}
                       onChange={(v) =>
@@ -1097,6 +1142,7 @@ export function ComboEditorBasicFields({
                           mode="single"
                           ariaLabel={label}
                           testIdPrefix={`combo-editor-custom-state-${def.code}-value`}
+                          narrowColumns={2}
                           options={optionItems}
                           value={singleSel}
                           onChange={(v) => setSingleIntField(def, v)}
@@ -1137,6 +1183,7 @@ export function ComboEditorBasicFields({
                         mode="single"
                         ariaLabel={customStateIntLabel(def, "startMin", "ja")}
                         testIdPrefix={`combo-editor-custom-state-${def.code}-start`}
+                        narrowColumns={2}
                         options={optionItems}
                         value={startSel}
                         onChange={(v) => setIntField(def, "start_min", v)}
@@ -1163,6 +1210,7 @@ export function ComboEditorBasicFields({
                         mode="single"
                         ariaLabel={customStateIntLabel(def, "end", "ja")}
                         testIdPrefix={`combo-editor-custom-state-${def.code}-end`}
+                        narrowColumns={2}
                         options={optionItems}
                         value={endSel}
                         onChange={(v) => setIntField(def, "end", v)}
@@ -1196,6 +1244,7 @@ export function ComboEditorBasicFields({
         </div>
       )}
 
+      {shows("oki") && (
       <div data-seq-section="oki">
       <CollapsibleFieldset
         legend="起き攻め"
@@ -1302,11 +1351,14 @@ export function ComboEditorBasicFields({
         </div>
       </CollapsibleFieldset>
       </div>
+      )}
 
       {/* ★★M27-02b: 「調べた」を外す操作の確認。**チェックが付いている状態で外すのは
           操作ミスと考えられる**ため一度止める(開発者確定 2026-09-03)。
           ★外した結果どうなるかを文面で言う——「未検証」に戻ると、詳細では
             「まだ調べていません」と出るようになる。 */}
+      {/* ★M44-03(レビュー 低-2): 起き攻めの節を描くインスタンス(起き攻めタブ)だけが持つ。 */}
+      {shows("oki") && (
       <AlertDialog
         open={okiVerifiedConfirmOpen}
         onOpenChange={setOkiVerifiedConfirmOpen}
@@ -1329,16 +1381,84 @@ export function ComboEditorBasicFields({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      )}
 
-      {/* M15-05 追補: メモ・マイコンボ・タグを1つの「その他情報」節に統合(開発者要望)。
-          各中身(Textarea/MyComboStatusSelect/TagSelector)は内部不変。 */}
-      <div data-seq-section="other">
+      {/* M15-05 追補: メモ・マイコンボ・タグを 1 つの節に統合(開発者要望)。
+          ★★M44-03(CHANGE-240): 旧「その他情報」節を 2 つに割った。
+            マイコンボ・タグ・メモ＝基本情報タブ(この節) ／ リンク・動画パス・画像パス＝
+            リンク・メディアタブ(下の節)。各中身は内部不変。 */}
+      {shows("memo") && (
+      <div data-seq-section="memo">
       <CollapsibleFieldset
-        legend="その他情報"
+        legend="マイコンボ・タグ・メモ"
         contentClassName="space-y-4"
-        data-testid="combo-editor-other-section"
-        open={openSections.other}
-        onOpenChange={(o) => setOpenSections((p) => ({ ...p, other: o }))}
+        data-testid="combo-editor-memo-section"
+        open={openSections.memo}
+        onOpenChange={(o) => setOpenSections((p) => ({ ...p, memo: o }))}
+      >
+        {/* ★★M24-12: エディタではボタン群にする(選択肢 4 個＝10 以下)。
+            ★共有部品 `MyComboStatusSelect` はそのまま残す——コンボ一覧の行
+              (ComboTableRow)が同じ部品を使っており、一覧は本サブの対象外である。
+            ★並び順は現状のまま(使用中 / 練習中 / 頻度低下 / 外す)。開発者の
+              「中立を一番左・既定に」の指示は状況の 4 欄が対象であり、この欄の
+              「マイコンボから外す」は中立ではなく意味のある操作である。 */}
+        <Field label="マイコンボ">
+          <OptionButtonGroup
+            mode="single"
+            ariaLabel="マイコンボ"
+            testIdPrefix="combo-editor-mycombo-status"
+            options={MYCOMBO_STATUS_BUTTON_OPTIONS}
+            narrowColumns={2}
+            value={currentMyComboStatus}
+            disabled={statusTagsLoading}
+            onChange={(v) => handleMyComboStatusChange(v as MyComboStatus | "")}
+          />
+        </Field>
+
+        {/* ★★M24-12(§4.11): 順送りで到達したら候補を開く。Tab の素通りでは開かない。 */}
+        <Field label="タグ" openOnArrival>
+          <TagSelector
+            selectedTagIds={value.tagIds}
+            onChange={(ids) => set("tagIds", ids)}
+            excludeCategories={[TAG_CATEGORY_MYCOMBO_STATUS]}
+            onCreateTag={onCreateTag}
+            creating={tagCreating}
+          />
+        </Field>
+
+        {/* ★★M24-12: メモを節の末尾(タグの下)へ移した(2026-08-28 開発者指示)。
+            ★メモは基本情報タブの最後の項目になる(M44-03 でも変わらない)。第 3 段で入れるキーボードの順送りは
+              メモ欄で無効化する(Enter は改行・↓ はカーソル移動)ため、
+              「順送りが効かない唯一の欄」が末尾に来る形になり、そこからの出口
+              (★M48-02 からはタブの移動の群「1 前 ／ 2 次 ／ 3 レシピ」)がそのままタブの導線になる。 */}
+        <Field label="メモ">
+          <Textarea
+            rows={3}
+            maxLength={2000}
+            data-testid="combo-editor-memo"
+            value={value.memo}
+            onChange={(e) => set("memo", e.target.value)}
+            placeholder="このコンボに関するメモ(任意)"
+          />
+        </Field>
+
+        {/* ★★M48-02(CHANGE-247 g): メモ欄の直後の「レシピへ」ボタンは、全タブ共通の
+            「1 前 ／ 2 次 ／ 3 レシピ」(ComboEditor の EditorTabNav)へ置き換えた。
+            ★メモ欄は順送りを無効にしてある唯一の欄であり、そこからの出口(Tab で届く次の
+              停止点)はその群である。 */}
+      </CollapsibleFieldset>
+      </div>
+      )}
+
+      {/* ★M44-03(CHANGE-240): リンク・メディアタブの中身(旧「その他情報」の残り)。 */}
+      {shows("links") && (
+      <div data-seq-section="links">
+      <CollapsibleFieldset
+        legend="リンク・メディア"
+        contentClassName="space-y-4"
+        data-testid="combo-editor-links-section"
+        open={openSections.links}
+        onOpenChange={(o) => setOpenSections((p) => ({ ...p, links: o }))}
       >
         {/* M17-01: メディア 3 フィールド(文字列参照まで・形式強制なし)。空入力での保存=クリア。 */}
         <Field label="リンク">
@@ -1374,72 +1494,9 @@ export function ComboEditorBasicFields({
           />
         </Field>
 
-        {/* ★★M24-12: エディタではボタン群にする(選択肢 4 個＝10 以下)。
-            ★共有部品 `MyComboStatusSelect` はそのまま残す——コンボ一覧の行
-              (ComboTableRow)が同じ部品を使っており、一覧は本サブの対象外である。
-            ★並び順は現状のまま(使用中 / 練習中 / 頻度低下 / 外す)。開発者の
-              「中立を一番左・既定に」の指示は状況の 4 欄が対象であり、この欄の
-              「マイコンボから外す」は中立ではなく意味のある操作である。 */}
-        <Field label="マイコンボ">
-          <OptionButtonGroup
-            mode="single"
-            ariaLabel="マイコンボ"
-            testIdPrefix="combo-editor-mycombo-status"
-            options={MYCOMBO_STATUS_BUTTON_OPTIONS}
-            value={currentMyComboStatus}
-            disabled={statusTagsLoading}
-            onChange={(v) => handleMyComboStatusChange(v as MyComboStatus | "")}
-          />
-        </Field>
-
-        {/* ★★M24-12(§4.11): 順送りで到達したら候補を開く。Tab の素通りでは開かない。 */}
-        <Field label="タグ" openOnArrival>
-          <TagSelector
-            selectedTagIds={value.tagIds}
-            onChange={(ids) => set("tagIds", ids)}
-            excludeCategories={[TAG_CATEGORY_MYCOMBO_STATUS]}
-            onCreateTag={onCreateTag}
-            creating={tagCreating}
-          />
-        </Field>
-
-        {/* ★★M24-12: メモを節の末尾(タグの下)へ移した(2026-08-28 開発者指示)。
-            ★メモは基本情報タブの最後の項目になる。第 3 段で入れるキーボードの順送りは
-              メモ欄で無効化する(Enter は改行・↓ はカーソル移動)ため、
-              「順送りが効かない唯一の欄」が末尾に来る形になり、そこからの出口
-              (「レシピへ」ボタン)がそのままタブ 2 への導線になる。 */}
-        <Field label="メモ">
-          <Textarea
-            rows={3}
-            maxLength={2000}
-            data-testid="combo-editor-memo"
-            value={value.memo}
-            onChange={(e) => set("memo", e.target.value)}
-            placeholder="このコンボに関するメモ(任意)"
-          />
-        </Field>
-
-        {/* ★★M24-12: メモ欄の直後に「レシピへ」を置く(指示書 §4.4.1 / D-578(5))。
-            ★★メモ欄は順送りを無効にしてある唯一の欄である——Enter は改行、↓ は
-              カーソル移動であってほしい。⇒ そこからの出口が要る。
-            ★メモは「その他情報」節の末尾＝基本情報タブの最後の項目でもあるため
-              (2026-08-28 開発者指示)、この位置がそのままタブ 2 への導線になる。
-            ★開発者の逐語＝「タブのみ。あるいは普通にクリックでレシピ遷移の
-              ボタンを押す。」 */}
-        {onGoToRecipe && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              data-testid="combo-editor-go-to-recipe"
-              onClick={onGoToRecipe}
-              className="rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-100"
-            >
-              レシピへ →
-            </button>
-          </div>
-        )}
       </CollapsibleFieldset>
       </div>
+      )}
 
       {showDraftToggle && (
         <ComboDraftToggleField

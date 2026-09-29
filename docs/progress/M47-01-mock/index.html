@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M47-01 モック一覧</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans JP",sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.7}
+main{max-width:900px;margin:0 auto;padding:16px}
+table{border-collapse:collapse;background:#fff;width:100%}td,th{border:1px solid #cbd5e1;padding:6px 10px;text-align:left;vertical-align:top}
+.muted{color:#64748b;font-size:13px}
+</style></head><body><main>
+<h1>M47-01 条件パネルのモック一覧</h1>
+<p class="muted">
+・決定材料の本体は <code>docs/progress/M47-01-report.md</code> である（§5 に「開発者が決める問い」）。<br>
+・今の画像は、HEAD <code>cf4a470</code> を使い捨ての DB で起動して撮った（リュウ・有利フレーム 40・幅 1280）。<br>
+・「案」は見た目の案であり、実装ではない。語は案である。<br>
+・<b>寿命＝<code>M47</code> のクローズまで。消すのは開発者の手番である（<code>D-196</code>）。</b>
+</p>
+<table>
+<tr><th>ページ</th><th>扱う項目</th><th>中身</th></tr>
+<tr><td><a href="condition-panel.html">condition-panel.html</a></td><td>A1 ／ H ／「最大持続」の空欄</td><td>案 0（今・重ねる ／ 汚連携 ／ 注記）・案 A（範囲表記）・案 B（語は今のまま＋説明 1 行）・案 C（「重ね位置」に揃える）。各案に ja ・ en ・汚連携モードの見え方</td></tr>
+<tr><td><a href="projectile-note.html">projectile-note.html</a></td><td>弾の説明（<code>M47-overview</code> §5-4）</td><td>材料（弾が深い N で並ぶ画面）・置き場 P1〜P4</td></tr>
+<tr><td><a href="reference-layout.html">reference-layout.html</a></td><td>参考の置き場（決定ではない）</td><td>推し（案 A ＋ P3）の上に、計算の取り消し ／ 有利フレームが大きいときの警告 ／ 3 つの絞り込み を置いた全体 1 枚</td></tr>
+</table>
+<h2 style="font-size:16px">画像</h2>
+<ul class="muted">
+<li><a href="00-now-notice-open.png">00-now-notice-open.png</a> ― 制約の告知を開いた今の画面</li>
+<li><a href="01-now-meaty-panel.png">01-now-meaty-panel.png</a> ― 今の条件パネル（重ねる）</li>
+<li><a href="02-now-meaty-results.png">02-now-meaty-results.png</a> ― 提案の結果（持続が深い順の上位に波動拳）</li>
+<li><a href="03-now-gap-panel.png">03-now-gap-panel.png</a> ― 今の条件パネル（汚連携）と結果</li>
+<li><a href="04-now-nmax-below-min-hint.png">04-now-nmax-below-min-hint.png</a> ― 最小 5 ・最大 2 の注記</li>
+</ul>
+<p class="muted">オフラインで開ける。外部の CDN や素材は読みに行かない。画像（PNG）は同じディレクトリにある。</p>
+</main></body></html>

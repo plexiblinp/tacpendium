@@ -111,6 +111,7 @@ func TestRun_HEAD_PresetAliasCharacterIDFilled(t *testing.T) {
 // 1 つも無かった(レビュー 高-3④)。
 //
 // ★出所は開発者提供の実測値(2026-09-02 受領)。CSV の `notes_tool` が独立に 3 件を裏づける。
+// ★豪鬼のジャンプだけは 45 → 43 へ訂正済み(開発者が設定ミスと確認＝D-1041。000011＝M43-03)。
 func TestRun_HEAD_MovementSystemMoveTotals(t *testing.T) {
 	m, db := newMigrator(t)
 	defer db.Close()

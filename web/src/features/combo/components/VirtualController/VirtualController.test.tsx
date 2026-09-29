@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Move } from "@/features/moves/types";
 
@@ -1009,4 +1009,142 @@ describe("★★VirtualController — setup_only の配線(M31-06)", () => {
       ).toBeNull();
     },
   );
+});
+
+// ---------------------------------------------------------------------------
+// M48-07(CHANGE-255 c): スマホ(幅 sm 未満)では方向パッドを 3 択の行へ
+// ---------------------------------------------------------------------------
+describe("M48-07 スマホの通常技タブ(3 択の行)", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  // ★useIsMobile の判定(max-width: 639px)をスタブする。
+  function stubMobile(matches: boolean) {
+    window.matchMedia = vi.fn(
+      (query: string) =>
+        ({
+          matches,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+  }
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("★スマホでは 3×3 の方向パッドを出さず、立ち/しゃがみ/ジャンプの 3 択を出す", () => {
+    stubMobile(true);
+    renderVC();
+    for (let dir = 1; dir <= 9; dir++) {
+      expect(screen.queryByTestId(`recipe-dir-${dir}`)).toBeNull();
+    }
+    expect(screen.getByRole("button", { name: "立ち姿勢" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "しゃがみ姿勢" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "ジャンプ姿勢" })).toBeTruthy();
+    // 攻撃ボタンとラッシュトグルは今のまま
+    expect(screen.getByRole("button", { name: "弱パンチ" })).toBeTruthy();
+    expect(screen.getByTestId("recipe-rush-toggle")).toBeTruthy();
+    // 既定の方向 5 ＝ 立ちが選択中
+    expect(
+      screen.getByRole("button", { name: "立ち姿勢" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("★PC(sm 以上)では 3×3 の方向パッドを出し、3 択は出さない", () => {
+    stubMobile(false);
+    renderVC();
+    for (let dir = 1; dir <= 9; dir++) {
+      expect(screen.getByTestId(`recipe-dir-${dir}`)).toBeTruthy();
+    }
+    expect(screen.queryByTestId("recipe-stance-row")).toBeNull();
+  });
+
+  it("★スマホでも しゃがみ → 中キック で crouching_medium_kick を入れられる", async () => {
+    stubMobile(true);
+    const user = userEvent.setup();
+    const { onStepAdd } = renderVC();
+    await user.click(screen.getByRole("button", { name: "しゃがみ姿勢" }));
+    await user.click(screen.getByRole("button", { name: "中キック" }));
+    expect(onStepAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ moveId: 13, moveCode: "crouching_medium_kick" }),
+    );
+  });
+
+  it("★スマホでも ジャンプ → 強パンチ で jumping_heavy_punch を入れられる", async () => {
+    stubMobile(true);
+    const user = userEvent.setup();
+    const { onStepAdd } = renderVC();
+    await user.click(screen.getByRole("button", { name: "ジャンプ姿勢" }));
+    await user.click(screen.getByRole("button", { name: "強パンチ" }));
+    expect(onStepAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ moveId: 15, moveCode: "jumping_heavy_punch" }),
+    );
+  });
+
+  it("★押したときに入る技は PC と同じ(3 択の 2 ＝ 3×3 の 2)", async () => {
+    // PC: 下(2) → 中キック
+    stubMobile(false);
+    const user = userEvent.setup();
+    const pc = renderVC();
+    await user.click(screen.getByRole("button", { name: "下" }));
+    await user.click(screen.getByRole("button", { name: "中キック" }));
+    const pcCall = pc.onStepAdd.mock.calls[0][0];
+    cleanup();
+
+    stubMobile(true);
+    const sp = renderVC();
+    await user.click(screen.getByRole("button", { name: "しゃがみ姿勢" }));
+    await user.click(screen.getByRole("button", { name: "中キック" }));
+    expect(sp.onStepAdd.mock.calls[0][0]).toEqual(pcCall);
+  });
+
+  it("★PC で 前(6) を選んだまま幅が狭まっても、3 択の強調どおり 立ち の技が入る(レビュー 中-1)", async () => {
+    // ★幅の切り替え(端末の回転等)を再現するため、change を発火できるスタブにする。
+    let matches = false;
+    const listeners = new Set<() => void>();
+    window.matchMedia = vi.fn(
+      (query: string) =>
+        ({
+          get matches() {
+            return matches;
+          },
+          media: query,
+          addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+          removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
+        }) as unknown as MediaQueryList,
+    );
+    const user = userEvent.setup();
+    // 6MP は解決表で特殊技(collar_bone_breaker)に当たる。⇒ 縮めなければ立ち中P にならない。
+    const { onStepAdd } = renderVC({}, { "6MP": "collar_bone_breaker" });
+    await user.click(screen.getByTestId("recipe-dir-6"));
+
+    act(() => {
+      matches = true;
+      listeners.forEach((cb) => cb());
+    });
+    expect(
+      screen.getByRole("button", { name: "立ち姿勢" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    await user.click(screen.getByRole("button", { name: "中パンチ" }));
+    expect(onStepAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ moveId: 2, moveCode: "standing_medium_punch" }),
+    );
+  });
+
+  it("ラッシュトグル ON でジャンプは無効(3×3 の 7/8/9 と同じ)", async () => {
+    stubMobile(true);
+    const user = userEvent.setup();
+    renderVC();
+    await user.click(screen.getByRole("switch", { name: "ラッシュ版トグル" }));
+    expect(screen.getByRole("button", { name: "ジャンプ姿勢" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(screen.getByRole("button", { name: "しゃがみ姿勢" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+  });
 });

@@ -145,12 +145,20 @@ export async function addNonMoveRecipeStep(page: Page): Promise<void> {
 }
 
 /**
+ * エディタのタブ。★M44-03(CHANGE-240): 5 タブになった
+ * (基本情報 → キャラ固有状態 → レシピ → 起き攻め → リンク・メディア)。
+ * ★値は `web/src/features/combo/editorTabs.ts` の `ComboEditorTab` と同じ
+ *   (e2e は src を import しないため、ここで写している)。
+ */
+export type EditorTab = "basic" | "customStates" | "recipe" | "oki" | "links";
+
+/**
  * エディタのタブを切り替える。
  * ★★M24-12: タブは幅によらず常に出る(M24-04 の「狭い幅のタブ」ではなくなった)。
  */
 export async function switchEditorTab(
   page: Page,
-  tab: "basic" | "recipe",
+  tab: EditorTab,
 ): Promise<void> {
   await page.getByTestId(`combo-editor-tab-${tab}`).click();
   await expect(page.getByTestId(`combo-editor-panel-${tab}`)).toBeVisible();
@@ -159,7 +167,7 @@ export async function switchEditorTab(
 /**
  * レシピタブを開く。
  *
- * ★★M24-12 で幅による分岐が消え、どの幅でも 2 タブになった。既定は基本情報タブ
+ * ★★M24-12 で幅による分岐が消え、どの幅でもタブになった(M44-03 で 5 タブ)。既定は基本情報タブ
  *   なので、レシピ側の要素——仮想コントローラ(`recipe-tab-*` / 技ボタン)・
  *   全技プルダウン・ステップ一覧(`ol > li`)・セットプレイ節——へ触る前に必ず通す。
  * ★何度呼んでもよい(既に開いていれば選び直すだけ)。
@@ -230,7 +238,7 @@ export async function createSetupViaApi(
  */
 export async function addMinimalRecipeStep(
   page: Page,
-  returnTo: "basic" | "recipe" = "basic",
+  returnTo: EditorTab = "basic",
 ): Promise<void> {
   await openRecipeTab(page);
   await addNonMoveRecipeStep(page);

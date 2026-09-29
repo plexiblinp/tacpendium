@@ -293,6 +293,9 @@ type Repository interface {
 	// materialize と同一トランザクションで実行するため tx を取る。punish 側 addPunishSQL と同じ
 	// ON CONFLICT DO UPDATE 挙動に揃える(新規 combo_id では衝突しないが表記揺れを避ける)。
 	InsertPunish(ctx context.Context, tx *sql.Tx, comboID, opponentMoveID int64, note *string) error
+	// InsertPunishIfAbsent は (combo_id, opponent_move_id) の採用が無いときだけ 1 行作る。
+	// 既に在れば何もしない(note も updated_at も触らない)。作ったかどうかを返す(M48-03 Q6)。
+	InsertPunishIfAbsent(ctx context.Context, tx *sql.Tx, comboID, opponentMoveID int64, note *string) (bool, error)
 
 	// RemovePunishLink は指定 (combo_id, opponent_move_id) の採用(combo_punishes)と
 	// 同キーの curation(combo_punish_curations)を削除する(M18-03b §5.3-A/§1.1)。
@@ -1838,6 +1841,29 @@ func (r *repository) InsertPunish(ctx context.Context, tx *sql.Tx, comboID, oppo
 		return fmt.Errorf("insert punish: %w", err)
 	}
 	return nil
+}
+
+// InsertPunishIfAbsent は採用(combo_punishes)が無いときだけ 1 行作り、作ったかどうかを返す。
+// ★InsertPunish と違い ON CONFLICT DO NOTHING である——既に採用済みの行の note を
+//
+//	消さないため(M48-03 Q6＝FR301 で既存の PC 版を採用するとき。既に採用済みなら何もしない)。
+//
+// note は新しく作るときだけ保存する(生成の経路の InsertPunish と同じく採用理由を残す)。
+func (r *repository) InsertPunishIfAbsent(ctx context.Context, tx *sql.Tx, comboID, opponentMoveID int64, note *string) (bool, error) {
+	exec := r.runner(tx)
+	res, err := exec.ExecContext(ctx,
+		`INSERT INTO combo_punishes (combo_id, opponent_move_id, note)
+		 VALUES (?, ?, ?)
+		 ON CONFLICT (combo_id, opponent_move_id) DO NOTHING`,
+		comboID, opponentMoveID, note)
+	if err != nil {
+		return false, fmt.Errorf("insert punish if absent: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("insert punish if absent rows affected: %w", err)
+	}
+	return n > 0, nil
 }
 
 // RemovePunishLink は (combo_id, opponent_move_id) の採用と同キー curation をペアで削除する。

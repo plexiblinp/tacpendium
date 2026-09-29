@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M47-01 条件パネルの案（A1 ／ H）</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans JP",sans-serif;margin:0;background:#f1f5f9;color:#0f172a;line-height:1.6}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:22px}h2{font-size:19px;margin-top:40px;border-bottom:2px solid #cbd5e1;padding-bottom:4px}h3{font-size:15px;margin:18px 0 6px}
+.muted{color:#64748b;font-size:13px}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:8px 12px;font-size:13px}
+img.shot{max-width:100%;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+table{border-collapse:collapse;background:#fff;width:100%;font-size:13px}td,th{border:1px solid #cbd5e1;padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#f8fafc}
+/* アプリの条件パネルに寄せた見た目（Tailwind の値を手で写した） */
+.sec{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:8px 0}
+.sec h4{margin:0 0 6px;font-size:17px}
+.desc{font-size:12px;color:#64748b;margin:0 0 6px}
+.info{font-size:12px;color:#64748b;margin-bottom:8px}
+.panel{background:#f8fafc;border:1px solid #f1f5f9;border-radius:4px;padding:12px;font-size:14px}
+.panel>div{margin:10px 0}
+.legend{font-size:12px;color:#475569}
+.cb{margin-right:12px;white-space:nowrap}
+.lbl{color:#475569}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.grp{display:flex;align-items:center;gap:4px}
+.btn{border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;background:#fff;color:#334155;font-size:14px}
+.btn.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.gen{background:#2563eb;color:#fff;border-radius:4px;padding:5px 16px;font-size:14px;border:0}
+.num{width:48px;border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;background:#fff;font-size:14px;display:inline-block;min-height:22px}
+.num.empty{color:#94a3b8;width:auto;min-width:48px;white-space:nowrap}
+.spin::after{content:"⇕";color:#94a3b8;float:right;font-size:11px}
+.help{font-size:12px;color:#64748b;margin:2px 0 0}
+.help.pj{color:#92400e}
+.link{font-size:12px;color:#1d4ed8}
+.res{border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;margin:6px 0;display:flex;justify-content:space-between;font-size:14px;background:#fff}
+.res .lab{color:#1d4ed8;font-size:12px;margin-left:6px}
+.res .ab{font-size:12px}.res .ab span{border:1px solid #cbd5e1;border-radius:4px;padding:1px 6px;margin-left:4px}
+.res .ab span.a{background:#2563eb;color:#fff;border-color:#2563eb}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:800px){.cols{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:0 6px;background:#e0e7ff;color:#3730a3;margin-right:4px}
+.en .panel{font-size:13px}
+</style></head><body><main>
+<p class="muted"><a href="index.html">← モック一覧</a> ／ 決定材料の本体は <code>docs/progress/M47-01-report.md</code>（§1・§2・§5）</p>
+<h1>条件パネルの案（A1「最小持続」「最大持続」／ H 上下ボタン）</h1>
+<div class="note">
+<b>前提（HEAD <code>cf4a470</code> で実測）</b>：N＝「起き上がりのフレーム（有利フレーム KA ＋ 1）に、当てる技の持続の<b>何フレーム目</b>が重なるか」。<b>1 始まり</b>（N＝1＝持続の出始めが起き上がりに重なる）。式は <code>N = KA + 2 − S</code>（S＝当てる技の持続の 1 フレーム目の絶対フレーム）。<br>
+実測：リュウ KA 40 ／ 強波動拳の単発 S 12・<b>N 30</b> ／ 立ち中P ＞ かかと落とし S 32・<b>N 10</b>。<br>
+「最小持続」＝受け入れる N の下限（既定 1）／「最大持続」＝上限（既定 0＝上限なし）。並び順「持続が深い順」＝N の大きい順。<br>
+<b>★これらは見た目の案であり、実装ではない。語は案である（推測で置いた）。決めるのは開発者である。</b>
+</div>
+
+<h2 id="case0">案 0 ― 今のまま（HEAD の画面）</h2>
+<p class="muted">使い捨ての DB・リュウ KA 40・幅 1280 で撮影。<b>4 欄すべてに上下ボタンが出ている</b>（撮影は Chromium のヘッドレスのため、上下ボタンはマウスを載せたときにだけ見える描画になっている）。</p>
+<h3>重ねるモード</h3>
+<img class="shot" src="01-now-meaty-panel.png" alt="今の条件パネル（重ねる）">
+<h3>重ねるモード ― 最小 5・最大 2 を入れたときの注記</h3>
+<img class="shot" src="04-now-nmax-below-min-hint.png" alt="最大が最小より小さいときの注記">
+<h3>汚連携モード（「最小持続」「最大持続」の代わりに「隙間フレーム(G)」）</h3>
+<img class="shot" src="03-now-gap-panel.png" alt="今の条件パネル（汚連携）">
+<p class="muted">★汚連携モードでも並び順のボタンは「持続が深い順」と出る。ただし汚連携モードの並びは <b>G の小さい順</b>（起き上がりに近い順）である（<code>service.go</code> の <code>rank()</code>）。</p>
+
+<!-- ============================ 案 A ============================ -->
+<h2 id="caseA">案 A ― 範囲表記（「重ねる持続の位置 ◯ 〜 ◯ フレーム目」）</h2>
+<p>2 欄を 1 項目の範囲にまとめ、単位「フレーム目」を欄の後ろに置く。説明の 1 行を欄の下に置く。汚連携モードも範囲表記に揃える。</p>
+<div class="cols">
+<div>
+<h3>重ねるモード（ja）</h3>
+<div class="sec"><h4>セットプレイ自動提案</h4><p class="desc">有利フレームから成立する起き攻めの候補です。間合い等は実機で確認してください。</p><div class="info">ⓘ 提案の制約について</div>
+<div class="panel">
+<div><div class="legend">当てたい技の種別</div><span class="cb">☑ 通常技</span><span class="cb">☑ 特殊技</span><span class="cb">☑ 必殺技(弾)</span><span class="cb">☐ 必殺技</span><span class="cb">☐ 投げ</span> …</div>
+<div class="link">特定の技から探す</div>
+<div class="row"><span class="lbl">モード</span><span class="btn on">重ねる</span><span class="btn">汚連携</span></div>
+<div>
+ <div class="row"><span class="lbl">重ねる持続の位置</span><span class="num">1</span><span>〜</span><span class="num empty">上限なし</span><span>フレーム目</span></div>
+ <p class="help">起き上がりに、当てる技の持続の何フレーム目が重なるか。1＝持続の出始め。数を大きくすると持続の後ろの方が重なる。右の欄を空にすると上限なし。</p>
+</div>
+<div class="row"><span class="lbl">並び順</span><span class="btn on">持続の後ろが重なる順</span><span class="btn">重ねる技順</span></div>
+<div><button class="gen">提案を出す</button></div>
+</div>
+<div class="res">強波動拳<span class="lab">持続30F目ヒット</span><span class="ab"><span class="a">採用</span><span>不採用</span></span></div>
+</div>
+</div>
+<div>
+<h3>汚連携モード（ja）</h3>
+<div class="sec"><h4>セットプレイ自動提案</h4><p class="desc">…</p><div class="info">ⓘ 提案の制約について</div>
+<div class="panel">
+<div class="legend">当てたい技の種別 …</div>
+<div class="link">特定の技から探す</div>
+<div class="row"><span class="lbl">モード</span><span class="btn">重ねる</span><span class="btn on">汚連携</span></div>
+<div>
+ <div class="row"><span class="lbl">空振りの位置　起き上がりの</span><span class="num">1</span><span>〜</span><span class="num">13</span><span>フレーム前</span></div>
+ <p class="help">技の持続の最後のフレームが、起き上がりの何フレーム前に来るか。</p>
+</div>
+<div class="row"><span class="lbl">並び順</span><span class="btn on">起き上がりに近い順</span><span class="btn">重ねる技順</span></div>
+<div><button class="gen">提案を出す</button></div>
+</div>
+<div class="res">立ち弱K &gt; かかと落とし<span class="lab">起き上がりの1F前に空振り(重ねない)</span><span class="ab"><span class="a">採用</span><span>不採用</span></span></div>
+</div>
+</div>
+</div>
+<div class="cols en">
+<div><h3>Meaty（en）</h3><div class="sec"><div class="panel">
+<div class="row"><span class="lbl">Mode</span><span class="btn on">Meaty</span><span class="btn">Deliberate gap</span></div>
+<div><div class="row"><span class="lbl">Active frame on wake-up</span><span class="num">1</span><span>to</span><span class="num empty">No limit</span><span>(active frame)</span></div>
+<p class="help">Which active frame of the move overlaps the opponent's wake-up. 1 = the first active frame; larger numbers overlap later active frames. Leave the right box empty for no limit.</p></div>
+<div class="row"><span class="lbl">Sort</span><span class="btn on">Latest active frame first</span><span class="btn">By meaty move</span></div>
+</div></div></div>
+<div><h3>Deliberate gap（en）</h3><div class="sec"><div class="panel">
+<div class="row"><span class="lbl">Mode</span><span class="btn">Meaty</span><span class="btn on">Deliberate gap</span></div>
+<div><div class="row"><span class="lbl">Whiff timing</span><span class="num">1</span><span>to</span><span class="num">13</span><span>frames before wake-up</span></div>
+<p class="help">How many frames before wake-up the move's last active frame ends.</p></div>
+<div class="row"><span class="lbl">Sort</span><span class="btn on">Closest to wake-up first</span><span class="btn">By meaty move</span></div>
+</div></div></div>
+</div>
+<table>
+<tr><th>結果の行の文言</th><td>変えない（「持続{n}F目ヒット」のまま。パネルの「フレーム目」と語がつながる）</td></tr>
+<tr><th>「最大持続」の空欄</th><td>欄の中に灰色で「上限なし」（placeholder）。既定値を空にする（<code>D-1005</code>）</td></tr>
+<tr><th>上下ボタン</th><td>4 欄とも消す（<code>NO_SPINNER</code>。<code>D-1007</code>）。図では上下ボタンを描いていない</td></tr>
+<tr><th>i18n（ja ・ en それぞれ）</th><td>新設 8（範囲の見出し ／ 範囲の区切り「〜」〔en は「to」〕／ 単位「フレーム目」／ 説明 ／「上限なし」／ 汚連携の単位「フレーム前」／ 汚連携の説明 ／ 汚連携の並び順名）・値の変更 7（<code>nMinLabel</code> ／ <code>nMaxLabel</code> ／ <code>sortByN</code> ／ <code>gapRangeLabel</code> ／ <code>gapMinLabel</code> ／ <code>gapMaxLabel</code>〔aria を「空振りの位置 最小 ・最大」へ〕／ <code>nMaxBelowMinHint</code>）</td></tr>
+<tr><th>既存テストへの影響</th><td>E2E <code>m19-01</code> の <code>getByLabel("最小持続")</code>（2 か所）が当たらなくなる ⇒ 直す。単体テストはキーで照合しているため値の変更では落ちない</td></tr>
+</table>
+
+<!-- ============================ 案 B ============================ -->
+<h2 id="caseB">案 B ― 語は今のまま・説明を 1 行足す（最小の変更）</h2>
+<p>「最小持続」「最大持続」「持続が深い順」は変えない。欄の下に説明の 1 行を足し、「最大持続」の空欄に「上限なし」を出す。汚連携モードは変えない。</p>
+<div class="cols">
+<div>
+<h3>重ねるモード（ja）</h3>
+<div class="sec"><div class="panel">
+<div class="row"><span class="lbl">モード</span><span class="btn on">重ねる</span><span class="btn">汚連携</span></div>
+<div>
+ <div class="row"><span class="grp"><span class="lbl">最小持続</span><span class="num">1</span></span><span class="grp"><span class="lbl">最大持続</span><span class="num empty">上限なし</span></span><span class="grp"><span class="lbl">並び順</span><span class="btn on">持続が深い順</span><span class="btn">重ねる技順</span></span></div>
+ <p class="help">持続◯＝起き上がりに重なる、当てる技の持続のフレーム番号（1＝持続の出始め）。最大持続を空欄にすると上限なし。</p>
+</div>
+<div><button class="gen">提案を出す</button></div>
+</div>
+<div class="res">強波動拳<span class="lab">持続30F目ヒット</span><span class="ab"><span class="a">採用</span><span>不採用</span></span></div>
+</div>
+</div>
+<div>
+<h3>汚連携モード（ja）― 今のまま</h3>
+<div class="sec"><div class="panel">
+<div class="row"><span class="lbl">モード</span><span class="btn">重ねる</span><span class="btn on">汚連携</span></div>
+<div class="row"><span class="grp"><span class="lbl">隙間フレーム(G)</span><span class="num">1</span>–<span class="num">13</span></span><span class="grp"><span class="lbl">並び順</span><span class="btn on">持続が深い順</span><span class="btn">重ねる技順</span></span></div>
+<div><button class="gen">提案を出す</button></div>
+</div></div>
+<p class="muted">汚連携では説明の 1 行を出さない（重ねるモードの 2 欄の説明のため）。並び順の名前は今のまま（汚連携では「G の小さい順」の意味になる食い違いも残る）。</p>
+</div>
+</div>
+<div class="cols en">
+<div><h3>Meaty（en）</h3><div class="sec"><div class="panel">
+<div class="row"><span class="grp"><span class="lbl">Min active</span><span class="num">1</span></span><span class="grp"><span class="lbl">Max active</span><span class="num empty">No limit</span></span></div>
+<p class="help">Active N = the active frame of the move that overlaps wake-up (1 = first active frame). Leave Max active empty for no limit.</p>
+</div></div></div>
+<div><h3>Deliberate gap（en）</h3><p class="muted">今のまま（Gap frames (G) 1–13）。</p></div>
+</div>
+<table>
+<tr><th>結果の行の文言</th><td>変えない</td></tr>
+<tr><th>「最大持続」の空欄</th><td>欄の中に灰色で「上限なし」</td></tr>
+<tr><th>上下ボタン</th><td>4 欄とも消す</td></tr>
+<tr><th>i18n（ja ・ en それぞれ）</th><td>新設 2（説明 ／「上限なし」）・値の変更 0</td></tr>
+<tr><th>既存テストへの影響</th><td>なし（ラベルの語を変えないため）</td></tr>
+</table>
+
+<!-- ============================ 案 C ============================ -->
+<h2 id="caseC">案 C ― 「重ね位置」という 1 語に揃える（パネル ＋ 結果の行）</h2>
+<p>N を「重ね位置」と名付け、パネル・並び順・結果の行を同じ語で通す。汚連携モードの「隙間フレーム(G)」は変えない（重ねない側の語であり、別の語でよい）。</p>
+<div class="cols">
+<div>
+<h3>重ねるモード（ja）</h3>
+<div class="sec"><div class="panel">
+<div class="row"><span class="lbl">モード</span><span class="btn on">重ねる</span><span class="btn">汚連携</span></div>
+<div>
+ <div class="row"><span class="lbl">重ね位置</span><span>持続の</span><span class="num">1</span><span>〜</span><span class="num empty">上限なし</span><span>F目</span></div>
+ <p class="help">重ね位置＝起き上がりに重なる、持続のフレーム番号。1＝持続の出始め。大きいほど持続の後ろの方（ガードされたときの有利も 1 ずつ増える）。</p>
+</div>
+<div class="row"><span class="lbl">並び順</span><span class="btn on">重ね位置が後ろの順</span><span class="btn">重ねる技順</span></div>
+<div><button class="gen">提案を出す</button></div>
+</div>
+<div class="res">強波動拳<span class="lab">重ね位置 持続30F目</span><span class="ab"><span class="a">採用</span><span>不採用</span></span></div>
+<div class="res">立ち中P &gt; かかと落とし<span class="lab">重ね位置 持続10F目</span><span class="ab"><span class="a">採用</span><span>不採用</span></span></div>
+</div>
+</div>
+<div>
+<h3>汚連携モード（ja）</h3>
+<div class="sec"><div class="panel">
+<div class="row"><span class="lbl">モード</span><span class="btn">重ねる</span><span class="btn on">汚連携</span></div>
+<div class="row"><span class="grp"><span class="lbl">隙間フレーム(G)</span><span class="num">1</span>–<span class="num">13</span></span><span class="grp"><span class="lbl">並び順</span><span class="btn on">起き上がりに近い順</span><span class="btn">重ねる技順</span></span></div>
+<div><button class="gen">提案を出す</button></div>
+</div>
+<div class="res">立ち弱K &gt; かかと落とし<span class="lab">起き上がりの1F前に空振り(重ねない)</span><span class="ab"><span class="a">採用</span><span>不採用</span></span></div>
+</div>
+</div>
+</div>
+<div class="cols en">
+<div><h3>Meaty（en）</h3><div class="sec"><div class="panel">
+<div class="row"><span class="lbl">Meaty position</span><span>active frame</span><span class="num">1</span><span>to</span><span class="num empty">No limit</span></div>
+<p class="help">Meaty position = the active frame that overlaps wake-up. 1 = the first active frame; larger = later in the active window (each step adds 1 frame of advantage on block).</p>
+<div class="row"><span class="lbl">Sort</span><span class="btn on">Latest meaty position first</span><span class="btn">By meaty move</span></div>
+</div><div class="res">Hadoken (H)<span class="lab">Meaty position: active frame 30</span></div></div></div>
+<div><h3>Deliberate gap（en）</h3><p class="muted">Gap frames (G) は今のまま。並び順だけ「Closest to wake-up first」。</p></div>
+</div>
+<table>
+<tr><th>結果の行の文言</th><td><b>変える</b>（「持続{n}F目ヒット」→「重ね位置 持続{n}F目」）。採用時の既定名「{move} 持続{n}F目重ね」は変えない（既に保存された名前と揃えるため。変えるなら <code>adoptName.test.ts</code> と E2E <code>m24-05</code> の正規表現が落ちる）</td></tr>
+<tr><th>「最大持続」の空欄</th><td>欄の中に灰色で「上限なし」</td></tr>
+<tr><th>上下ボタン</th><td>4 欄とも消す</td></tr>
+<tr><th>i18n（ja ・ en それぞれ）</th><td>新設 6（見出し「重ね位置」／ 前置き「持続の」／ 範囲の区切り「〜」〔en は「to」〕／ 単位「F目」〔en は空文字〕／ 説明 ／「上限なし」）＋ 汚連携の並び順名 1 ＝ 7・値の変更 5（<code>nMinLabel</code> ／ <code>nMaxLabel</code> ／ <code>sortByN</code> ／ <code>hitOnActive</code> ／ <code>nMaxBelowMinHint</code>）</td></tr>
+<tr><th>既存テストへの影響</th><td>E2E <code>m19-01</code> の <code>getByLabel("最小持続")</code>（2 か所）。<code>hitOnActive</code> の値は単体テストがキーで照合するため落ちない</td></tr>
+</table>
+
+<p class="muted" style="margin-top:32px">オフラインで開ける。外部の CDN や素材は読みに行かない。</p>
+</main></body></html>

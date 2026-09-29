@@ -119,8 +119,10 @@ func TestGolden_FourthWaveMoveCommandsMatchesRegeneration(t *testing.T) {
 //		  -movement-chars <新 12 キャラ> -out 000090_seed_aliases_numeric_fourth_wave \
 //		  -note "<fourthWaveNumericAliasNote>"
 func TestGolden_FourthWaveNumericAliasesMatchesRegeneration(t *testing.T) {
+	// ★M48-08: 000090 は旧規則(派生は対象外・被ったら全部落とす)で生成された。⇒ FormatPreM4808 で凍結する。
 	res, err := GenerateAliases(NumericRule, fourthWaveOrder, readFourthWaveRows(t), fourthWaveMovementChars,
-		AliasHeader("000090_seed_aliases_numeric_fourth_wave", fourthWaveNumericAliasNote))
+		AliasHeader("000090_seed_aliases_numeric_fourth_wave", fourthWaveNumericAliasNote, WithFormat(FormatPreM4808)),
+		WithFormat(FormatPreM4808))
 	if err != nil {
 		t.Fatalf("GenerateAliases(numeric): %v", err)
 	}
@@ -136,8 +138,10 @@ func TestGolden_FourthWaveNumericAliasesMatchesRegeneration(t *testing.T) {
 //		  -movement-chars <新 12 キャラ> -out 000091_seed_aliases_srk_fourth_wave \
 //		  -note "<fourthWaveSRKAliasNote>"
 func TestGolden_FourthWaveSRKAliasesMatchesRegeneration(t *testing.T) {
+	// ★M48-08: 000091 も旧規則で凍結する(000090 と同じ)。
 	res, err := GenerateAliases(SRKRule, fourthWaveOrder, readFourthWaveRows(t), fourthWaveMovementChars,
-		AliasHeader("000091_seed_aliases_srk_fourth_wave", fourthWaveSRKAliasNote))
+		AliasHeader("000091_seed_aliases_srk_fourth_wave", fourthWaveSRKAliasNote, WithFormat(FormatPreM4808)),
+		WithFormat(FormatPreM4808))
 	if err != nil {
 		t.Fatalf("GenerateAliases(srk): %v", err)
 	}
@@ -285,8 +289,10 @@ func TestFourthWave_GenerationMeasurements(t *testing.T) {
 		},
 	} {
 		t.Run(tc.rule.PresetCode, func(t *testing.T) {
+			// ★M48-08: 本表は第四波の as-built(旧規則)の実測である。⇒ FormatPreM4808 で測る。
+			//   新しい規則の実測は generate_m4808_test.go の TestM4808_GenerationMeasurements。
 			res, err := GenerateAliases(tc.rule, fourthWaveOrder, rows, fourthWaveMovementChars,
-				AliasHeader("measure", "measure"))
+				AliasHeader("measure", "measure"), WithFormat(FormatPreM4808))
 			if err != nil {
 				t.Fatalf("GenerateAliases: %v", err)
 			}

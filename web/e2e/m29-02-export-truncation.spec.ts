@@ -101,12 +101,12 @@ test.describe("M29-02 書出の切り捨てを鳴らす(上限は変えない)",
     // ★着手前は count(= 載った件数)を出していたため「全 100 件」と表示され、
     //   利用者にはそれが全件に見えた。
     await expect(page.getByTestId("export-open-button")).toHaveText(
-      "全 250 件をエクスポート",
+      "全 250 件を書き出し",
     );
 
     // ── 実行 ─────────────────────────────────────────────────────────
     await page.getByTestId("export-open-button").click();
-    await page.getByRole("button", { name: "エクスポート実行" }).click();
+    await page.getByRole("button", { name: "書き出しを実行" }).click();
 
     // ── 確認が出る ────────────────────────────────────────────────────
     const confirm = page.getByTestId("export-truncation-confirm");
@@ -137,7 +137,7 @@ test.describe("M29-02 書出の切り捨てを鳴らす(上限は変えない)",
     await page.getByTestId("export-open-button").click();
 
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "エクスポート実行" }).click();
+    await page.getByRole("button", { name: "書き出しを実行" }).click();
 
     await expect(page.getByTestId("export-truncation-confirm")).toHaveCount(0);
     await download;
@@ -150,7 +150,7 @@ test.describe("M29-02 書出の切り捨てを鳴らす(上限は変えない)",
     await openList(page, characterId);
 
     await page.getByTestId("export-open-button").click();
-    await page.getByRole("button", { name: "エクスポート実行" }).click();
+    await page.getByRole("button", { name: "書き出しを実行" }).click();
     await expect(page.getByTestId("export-truncation-confirm")).toBeVisible();
 
     const download = page.waitForEvent("download");

@@ -55,15 +55,13 @@
 #   - 作業ツリーが汚れている場合は警告する(diff で確認しにくくなるため)。
 #
 # 限界:
-#   - **表セル内に `|` を含む行は「読まずに残す」**(2026-08-11 クリーンルームレビュー 高 5 で是正)。
+#   - **表セル内に未エスケープの `|` を含む行は「読まずに残す」**(2026-08-11 クリーンルームレビュー 高 5 で是正)。
 #     旧実装は列がずれた状態で状態欄を読み違え、**未着手の行を退避しうる fail-unsafe** だった。
 #     現在はヘッダと列数が合わない行を退避対象から外し、dry-run の「⚠ 読まずに残した行」へ出す。
-#   - **完了判定は文字列一致であり、意味を理解しているわけではない。**
-#     否定・程度修飾・予定形(`〜していない` `一部完了` `〜予定` `〜待ち` 等)は除外するが、
-#     **網羅はできない**。例: 「機構は完了（実行は M20 起動時に）」は完了扱いになる。
-#     **だから dry-run に状態欄を出す**——人が読んで `--exclude` で外すのが最終防壁である。
-#   - 「状態」列が無い節(§E は表そのものが無い)は対象外。節内に列構成の違う 2 つ目の表があると
-#     **その表は見ない**(dry-run の「⚠ 2 つ目の表」へ出す。黙って落とさない)。
+#   - **完了判定は構造化した印の文字列一致であり、意味を理解しているわけではない。**
+#     日付付きの更新印を優先し、それが無い行は状態セル先頭の確定語だけを見る。判定不能は残す。
+#     **だから dry-run に状態欄と判定不能行を出す**——人が読んで確認するのが最終防壁である。
+#   - 「状態」列が無い表は対象外。同じ節に複数の表があっても、各ヘッダから状態列を決め直す。
 #   - 退避が妥当かの**内容判断はしない**。dry-run の一覧を人が読んでから apply すること。
 set -uo pipefail
 
@@ -135,14 +133,41 @@ reg_out   = sys.argv[11]
 skip_bl   = sys.argv[12] == "1"   # backlog を対象から外す
 bh_thru   = sys.argv[13]          # "" なら board §9 を触らない
 
-# 完了系マーカー。「未解消」「未完了」「非対応」を完了と誤判定しないよう否定を除外する。
-DONE   = re.compile(r'(?<!未)(?<!非)(完了|解消|解決|対応不要|クローズ|実施済|着手不要)')
-# ★否定・程度修飾・予定形は「完了」に見えても完了ではない。前置の 未/非 だけでは足りない
-#   （日本語の否定は後置が主）。ここに一致したら **完了とみなさない**（fail-safe）。
-NOTDONE = re.compile(r'(していない|ではない|でない|しない|未了|一部|部分的|見込み|予定|待ち|途中|継続)')
+# ★状態欄は追記型で、先頭の状態が失効したまま残る。そこで次の順序で判定する。
+#   1. 状態列から末尾列までにある「日付付きの明示的な状態更新」の最後
+#   2. 更新印が無いときだけ、状態セル先頭の確定語
+#   3. どちらにも当たらなければ unknown（退避しない）
+# 「用意済み」「部分完了」「クローズしてよい」「受理済」のような説明中の語は完了印ではない。
+DONE_WORDS = r'(?:解消済み|解決済み|完了済み|解消|解決|完了|対応不要|クローズ|実施済み|実施済|着手不要)'
+OPEN_WORDS = r'(?:未着手|着手中|未解消|部分解消|部分完了|半分解消|ほぼ解消|保留|暫定運用中|暫定|要確認|解消不能|継続)'
+DATED_STATE = re.compile(
+    rf'(?:【|\[)?\s*\d{{4}}-\d{{2}}-\d{{2}}[\s・／/★*]*(?P<state>{OPEN_WORDS}|{DONE_WORDS})'
+)
+LEADING_DONE = re.compile(rf'^{DONE_WORDS}(?:\b|[（(・＝=:：／/]|済|で)')
+LEADING_OPEN = re.compile(rf'^{OPEN_WORDS}(?:\b|[（(・＝=:：／/]|$)')
 
-def is_done(status):
-    return bool(DONE.search(status)) and not NOTDONE.search(status)
+def plain(s):
+    return re.sub(r'^[\s*`~★]+', '', s).strip()
+
+def classify_status(status, tail):
+    combined = " | ".join([status, *tail])
+    dated = list(DATED_STATE.finditer(combined))
+    if dated:
+        state = plain(dated[-1].group('state'))
+        return ('open', '日付付きの最終更新') if re.match(OPEN_WORDS, state) else ('done', '日付付きの最終更新')
+    lead = plain(status)
+    if LEADING_OPEN.match(lead):
+        return 'open', '状態セル先頭'
+    if LEADING_DONE.match(lead):
+        return 'done', '状態セル先頭'
+    return 'unknown', '確定印なし'
+
+# 改修前の「どこかに完了語があれば完了」を再現し、dry-run で危険件数を可視化する。
+LEGACY_DONE = re.compile(r'(?<!未)(?<!非)(完了|解消|解決|対応不要|クローズ|実施済|着手不要)')
+LEGACY_NOTDONE = re.compile(r'(していない|ではない|でない|しない|未了|一部|部分的|見込み|予定|待ち|途中|継続)')
+
+def legacy_is_done(status):
+    return bool(LEGACY_DONE.search(status)) and not LEGACY_NOTDONE.search(status)
 
 def cells(line):
     # ★2026-08-11 playbook 全面監査の是正。
@@ -165,46 +190,73 @@ def in_table_row_ok(cs, header_len):
 
 # ---------------- followup-backlog: 節ごとに「状態」列を見て完了行を抽出 ----------------
 bl_lines = open(backlog, encoding="utf-8").read().split("\n")
-bl_keep, bl_moved = [], []          # bl_moved: (節見出し, 行, 状態列の位置)
+bl_keep, bl_moved = [], []          # bl_moved: (節見出し, 行, 状態列の位置, 判定根拠, 表ヘッダ)
 cur_head = None
 status_idx = None
 header_len = None
+table_header = None
 in_table = False
 skipped = []          # 列数不整合で読めなかった行（【高 5】）
-multi_table = []      # 節内 2 つ目以降の表（【低 19】）
+unknown = []          # 構文は読めたが完了判定がつかない行
+table_count = 0
+readable_count = 0
+legacy_moved = 0
+risky_prefix = 0
+risky_without_resolution = 0
 
-for line in bl_lines:
+for line_no, line in enumerate(bl_lines, start=1):
+    next_line = bl_lines[line_no] if line_no < len(bl_lines) else ""
     if line.startswith("## "):
         cur_head = line
-        status_idx, in_table = None, False
+        status_idx, table_header, in_table = None, None, False
         bl_keep.append(line); continue
 
-    if line.startswith("| "):
+    if line.startswith("|"):
         cs = cells(line)
         if is_sep(line):
             bl_keep.append(line); continue
-        if status_idx is not None and not in_table_row_ok(cs, header_len) and any("状態" in c for c in cs):
-            multi_table.append((cur_head, len(cs)))   # 節内 2 つ目の表（別の列構成）
-        if status_idx is None and any("状態" in c for c in cs):
-            # 表ヘッダ。「状態」を含むセルの位置を覚える(節ごとに位置が違う)
+        # 表ヘッダ。「状態」を含むセルを見つけるたびに表の形を更新する。
+        # 同じ節に列構成の異なる表が複数あっても、前の表の列数を引きずらない。
+        if any("状態" in c for c in cs) and is_sep(next_line):
             status_idx = max(i for i, c in enumerate(cs) if "状態" in c)
             header_len = len(cs)
+            table_header = line
             in_table = True
+            table_count += 1
             bl_keep.append(line); continue
         if in_table and status_idx is not None:
             if len(cs) != header_len:
                 # ★列数が違う行は **状態列を読み違える**（セル内の未エスケープ `|` が主因）。
                 #   誤って未着手行を退避しないよう、読まずに残して報告する（fail-safe）。
-                skipped.append((cur_head, strip_marks(cs[0])[:44], len(cs), header_len))
+                reason = "区切り過多（未エスケープ | の可能性）" if len(cs) > header_len else "区切り不足"
+                skipped.append((cur_head, line_no, strip_marks(cs[0])[:44], len(cs), header_len, reason))
                 bl_keep.append(line); continue
+            readable_count += 1
             ident = strip_marks(cs[0])
             if ident and ident in exclude:
                 bl_keep.append(line); continue          # 設計担当の宣言による排除
-            if is_done(cs[status_idx]):
+            status = cs[status_idx]
+            decision, reason = classify_status(status, cs[status_idx + 1:])
+            old_done = legacy_is_done(status)
+            if old_done:
+                legacy_moved += 1
+            if LEADING_OPEN.match(plain(status)) and old_done:
+                risky_prefix += 1
+                if not any(m.group('state') and not re.match(OPEN_WORDS, plain(m.group('state')))
+                           for m in DATED_STATE.finditer(" | ".join([status, *cs[status_idx + 1:]]))):
+                    risky_without_resolution += 1
+            if decision == 'done':
                 # cur_head が None（最初の `## ` より前の表）でも落ちないようにする
-                bl_moved.append((cur_head or "## (節見出しの前)", line, status_idx)); continue
+                bl_moved.append((cur_head or "## (節見出しの前)", line, status_idx, reason, table_header)); continue
+            if decision == 'unknown':
+                unknown.append((cur_head, line_no, ident[:44], status[:80]))
         bl_keep.append(line); continue
 
+    # Markdown の表は非表行で終わる。次の表が状態ヘッダを持たない場合に、前の列位置を使わない。
+    in_table = False
+    status_idx = None
+    header_len = None
+    table_header = None
     bl_keep.append(line)
 
 def ver(s):
@@ -263,31 +315,37 @@ if reg_thru:
         rg_keep.append(line)
 
 # ---------------- backlog を対象から外す（--skip-backlog） ----------------
-# ★判定そのものは走らせたまま、退避を無効化する。report 側の SKIP/MULTI 警告は
+# ★判定そのものは走らせたまま、退避を無効化する。report 側の SKIP/UNKNOWN 警告は
 #   「見なかった行」の情報なので、対象外のときは出さない（誤読を招くため）。
 if skip_bl:
-    bl_moved, skipped, multi_table = [], [], []
+    bl_moved, skipped, unknown = [], [], []
 
 if mode == "report":
     print(f"BACKLOG_MOVED\t{len(bl_moved)}")
+    print(f"BACKLOG_LEGACY_MOVED\t{legacy_moved}")
+    print(f"BACKLOG_TABLES\t{table_count}")
+    print(f"BACKLOG_READABLE\t{readable_count}")
+    print(f"BACKLOG_UNKNOWN\t{len(unknown)}")
+    print(f"BACKLOG_RISKY_PREFIX\t{risky_prefix}")
+    print(f"BACKLOG_RISKY_WITHOUT_RESOLUTION\t{risky_without_resolution}")
     print(f"BOARD_MOVED\t{len(bd_moved)}")
     print(f"BOARDHIST_MOVED\t{len(bh_moved)}")
     print(f"REGISTRY_MOVED\t{len(rg_moved)}")
     bysec = {}
-    for h, l, si in bl_moved:
-        bysec.setdefault(h, []).append((l, si))
+    for h, l, si, reason, _header in bl_moved:
+        bysec.setdefault(h, []).append((l, si, reason))
     for h, rows in bysec.items():
         print(f"SEC\t{h[:60]}\t{len(rows)}")
-        for l, si in rows:
+        for l, si, reason in rows:
             cs = cells(l)
             # ★**状態列**を出す（最終セルではない。節によって列位置が違う）。
             #   選定理由が見えないと --exclude の判断ができない（レビュー指摘 中 16）
             st = cs[si] if si is not None and si < len(cs) else ""
-            print(f"ROW\t{strip_marks(cs[0])[:44]}\t{re.sub(chr(96) + '|[*]', '', st)[:60]}")
-    for h, ident, got, want in skipped:
-        print(f"SKIP\t{(h or '(節外)')[:40]}\t{ident}\t{got}\t{want}")
-    for h, n in multi_table:
-        print(f"MULTI\t{(h or '(節外)')[:40]}\t{n}")
+            print(f"ROW\t{strip_marks(cs[0])[:44]}\t{re.sub(chr(96) + '|[*]', '', st)[:60]}\t{reason}")
+    for h, line_no, ident, got, want, reason in skipped:
+        print(f"SKIP\t{(h or '(節外)')[:40]}\t{line_no}\t{ident}\t{got}\t{want}\t{reason}")
+    for h, line_no, ident, status in unknown:
+        print(f"UNKNOWN\t{(h or '(節外)')[:40]}\t{line_no}\t{ident}\t{status}")
     if bd_moved:
         nums = sorted(int(re.match(r'^\|\s*D-(\d+)', l).group(1)) for l in bd_moved)
         print(f"BOARDRANGE\tD-{nums[0]}〜D-{nums[-1]}")
@@ -316,35 +374,29 @@ moved_total = 0
 if bl_moved:
     path = f"{bl_out}/followup-backlog-{milestone}.md"
     bysec = {}
-    for h, l, _si in bl_moved:
-        bysec.setdefault(h, []).append(l)
+    for h, l, _si, _reason, header in bl_moved:
+        bysec.setdefault(h, {}).setdefault(header, []).append(l)
     blocks = []
-    # 退避元の表ヘッダを節ごとに拾って、アーカイブ側でも表として読める形にする（レビュー指摘 中 13）
-    hdr_by_sec = {}
-    cur = None
-    for line in bl_lines:
-        if line.startswith("## "): cur = line; continue
-        if line.startswith("| ") and cur not in hdr_by_sec and any("状態" in c for c in cells(line)):
-            hdr_by_sec[cur] = line
-    for h, rows in bysec.items():
+    # 同じ節に異形の表が複数あっても、各行を元の表ヘッダと組にして退避する。
+    for h, table_rows in bysec.items():
         blocks.append(f"\n### 退避元: {h[3:] if h else '(節外)'}\n")
-        hdr = hdr_by_sec.get(h)
-        if hdr:
-            blocks.append(hdr)
-            blocks.append("|" + "---|" * len(cells(hdr)))
-        blocks.extend(rows)
+        for header, rows in table_rows.items():
+            if header:
+                blocks.append(header)
+                blocks.append("|" + "---|" * len(cells(header)))
+            blocks.extend(rows)
     write_archive(path, f"followup-backlog アーカイブ（{milestone} 境界）",
                   "解決済みの記録を退避したもの。**現役の追跡は `docs/handover/followup-backlog.md` 側**。"
                   "退避の経緯は `scripts/archive-resolved.sh` の冒頭コメントを参照。", blocks)
     # 退避元へ索引行を残す(節末に 1 行)
     # 索引行は **その節の最後の表データ行の直後**へ入れる。
     # 次節見出しの直前へ入れると「本節の…」が次節の注記に読める（レビュー指摘 中 14）。
-    counts = {h: len(r) for h, r in bysec.items()}
+    counts = {h: sum(len(rows) for rows in table_rows.values()) for h, table_rows in bysec.items()}
     last_row_idx = {}
     cur = None
     for i, line in enumerate(bl_keep):
         if line.startswith("## "): cur = line; continue
-        if line.startswith("| ") and cur in counts: last_row_idx[cur] = i
+        if line.startswith("|") and cur in counts: last_row_idx[cur] = i
     out = []
     for i, line in enumerate(bl_keep):
         out.append(line)
@@ -448,8 +500,16 @@ self_test() {
 | **not-yet** | まだ終わっていない | `完了していない` |
 | **partial** | 部分的 | `一部完了・継続中` |
 | **planned** | 予定 | `2026-09 に解決予定` |
+| **ready-word** | 説明中の済 | `未着手。貼り付け本文は用意済み` |
+| **partial-complete** | 程度修飾 | `部分完了` |
+| **close-suggestion** | 予定形 | `未着手（再発しなければクローズしてよい）` |
+| **resolved-later** | 後段更新 | `未着手 ★★【2026-09-06 解消＝D-751】解消済み` |
 | **pipe-row** | セルに x | y を含む | `未着手` |
 | **escaped-pipe** | `curl \| bash` の話 | `完了` |
+
+| Key | 状態 |
+|---|---|
+| **second-table-done** | `解消` |
 
 ## E. 表が無い節
 
@@ -513,11 +573,11 @@ EOF
   n_bh="$(printf '%s\n' "$rep" | awk -F'\t' '$1=="BOARDHIST_MOVED"{print $2}')"
   n_rg="$(printf '%s\n' "$rep" | awk -F'\t' '$1=="REGISTRY_MOVED"{print $2}')"
 
-  # 退避されるべきは done-one と escaped-pipe の 2 件(open/未解消/除外/未完了系は残る)
-  if [ "$n_bl" = "2" ]; then
-    echo "OK  陰性対照: 完了行だけを退避対象にする(2 件)"
+  # 退避されるべきは done-one / resolved-later / escaped-pipe / second-table-done の 4 件。
+  if [ "$n_bl" = "4" ]; then
+    echo "OK  陰性対照: 確定した完了行だけを退避対象にする(4 件)"
   else
-    printf 'NG  backlog の退避件数が 2 でなく %s\n' "$n_bl"; st_fail=1
+    printf 'NG  backlog の退避件数が 4 でなく %s\n' "$n_bl"; st_fail=1
   fi
   # ★2026-08-11 playbook 全面監査。セル内 `\|`(playbook §16.4.1 の書き方)は
   #   GFM で 1 セルに収まるので **列数は正常**——SKIP へ落とさず退避対象にする。
@@ -531,11 +591,28 @@ EOF
   else
     echo 'NG  状態欄の `完了` を検出できなかった'; st_fail=1
   fi
-  for neg in open-one unresolved-one keep-me not-yet partial planned pipe-row; do
+  for neg in open-one unresolved-one keep-me not-yet partial planned ready-word partial-complete close-suggestion pipe-row; do
     if printf '%s\n' "$rep" | grep -q "ROW	$neg"; then
       printf 'NG  陽性対照(%s)を誤って退避対象にした\n' "$neg"; st_fail=1
     else
       printf 'OK  陽性対照(%s) → 退避しない\n' "$neg"
+    fi
+  done
+  if printf '%s\n' "$rep" | grep -q $'ROW\tresolved-later'; then
+    echo 'OK  陰性対照: 古い「未着手」より日付付きの後段「解消」を優先する'
+  else
+    echo 'NG  日付付きの後段「解消」を退避対象にできなかった'; st_fail=1
+  fi
+  if printf '%s\n' "$rep" | grep -q $'ROW\tsecond-table-done'; then
+    echo 'OK  陰性対照: 同じ節の列構成が違う 2 個目の表も検査する'
+  else
+    echo 'NG  同じ節の 2 個目の表を見落とした'; st_fail=1
+  fi
+  for positive in ready-word partial-complete close-suggestion; do
+    if printf '%s\n' "$rep" | grep -q $'ROW\t'"$positive"; then
+      printf 'NG  陽性対照(%s)の説明中の完了語を誤認した\n' "$positive"; st_fail=1
+    else
+      printf 'OK  陽性対照(%s) → 説明中の完了語では退避しない\n' "$positive"
     fi
   done
   # 「未解消」を完了と誤判定しないこと / --exclude が効くこと は上のループが担保
@@ -615,6 +692,21 @@ EOF
     echo "NG  --skip-backlog なのに backlog を退避した"; st_fail=1
   fi
 
+  # 異形の 2 個目の表を apply しても、1 個目のヘッダへ混ぜず元ヘッダと組にして退避する。
+  cp "$tmp/backlog.md" "$tmp/backlog3.md"
+  cp "$tmp/board.md" "$tmp/board3.md"
+  cp "$tmp/registry.md" "$tmp/registry3.md"
+  local rep3
+  rep3="$(run_transform apply "$tmp/backlog3.md" "$tmp/board3.md" "M97" "" "" "$tmp" "$tmp" "$tmp/registry3.md" "" "$tmp" "0" "" 2>&1)" || {
+    echo "NG  backlog の apply が失敗した: $rep3"; st_fail=1
+  }
+  if grep -q '^| Key | 状態 |$' "$tmp/followup-backlog-M97.md" 2>/dev/null \
+     && grep -q 'second-table-done' "$tmp/followup-backlog-M97.md" 2>/dev/null; then
+    echo 'OK  陰性対照: 異形の 2 個目の表を元ヘッダと組にして退避する'
+  else
+    echo 'NG  2 個目の表を誤ったヘッダで退避した'; st_fail=1
+  fi
+
   # dry-run が 1 バイトも書かないこと
   if [ ! -f "$tmp/followup-backlog-M99.md" ] && [ ! -f "$tmp/parallel-board-rulings-M99.md" ] \
      && [ ! -f "$tmp/change-number-registry-M99.md" ] \
@@ -673,6 +765,12 @@ REPORT="$(run_transform report "$BACKLOG" "$BOARD" "$MILESTONE" "$BOARD_THROUGH"
 }
 
 N_BL="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BACKLOG_MOVED"{print $2}')"
+N_BL_LEGACY="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BACKLOG_LEGACY_MOVED"{print $2}')"
+N_BL_TABLES="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BACKLOG_TABLES"{print $2}')"
+N_BL_READABLE="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BACKLOG_READABLE"{print $2}')"
+N_BL_UNKNOWN="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BACKLOG_UNKNOWN"{print $2}')"
+N_BL_RISKY="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BACKLOG_RISKY_PREFIX"{print $2}')"
+N_BL_RISKY_OPEN="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BACKLOG_RISKY_WITHOUT_RESOLUTION"{print $2}')"
 N_BD="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BOARD_MOVED"{print $2}')"
 N_BH="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="BOARDHIST_MOVED"{print $2}')"
 N_RG="$(printf '%s\n' "$REPORT" | awk -F'\t' '$1=="REGISTRY_MOVED"{print $2}')"
@@ -681,7 +779,7 @@ echo "## 退避対象"
 echo
 printf '%s\n' "$REPORT" | awk -F'\t' '
   $1=="SEC"  { printf "\n**%s** — %s 件\n\n", $2, $3 }
-  $1=="ROW"  { printf "  - %-46s 状態: %s\n", $2, $3 }
+  $1=="ROW"  { printf "  - %-46s 状態: %s [%s]\n", $2, $3, $4 }
   $1=="BOARDRANGE" { printf "\n**parallel-board §3 裁定ログ** — %s\n", $2 }
   $1=="BOARDHISTRANGE" { printf "\n**parallel-board §9 改訂履歴** — %s\n", $2 }
   $1=="REGRANGE"   { printf "\n**change-number-registry §4 更新履歴** — %s\n", $2 }
@@ -691,17 +789,19 @@ if printf '%s\n' "$REPORT" | grep -q '^SKIP'; then
   echo
   echo "### ⚠ 列数が合わず**読まずに残した**行(セル内の未エスケープ \`|\` が主因)"
   echo
-  printf '%s\n' "$REPORT" | awk -F'\t' '$1=="SKIP"{printf "  - %s [%s] 列数 %s (ヘッダは %s)\n", $2, $3, $4, $5}'
+  printf '%s\n' "$REPORT" | awk -F'\t' '$1=="SKIP"{printf "  - %s:%s [%s] 列数 %s (ヘッダは %s): %s\n", $2, $3, $4, $5, $6, $7}'
   echo
   echo "  → **これらは退避対象から外れている**(安全側)。状態を見たい場合はセル内の \`|\` を直すこと。"
 fi
-if printf '%s\n' "$REPORT" | grep -q '^MULTI'; then
+if printf '%s\n' "$REPORT" | grep -q '^UNKNOWN'; then
   echo
-  echo "### ⚠ 節内に列構成の違う 2 つ目の表がある(**その表は見ていない**)"
+  echo "### ⚠ 完了かどうか**判定がつかず残した**行"
   echo
-  printf '%s\n' "$REPORT" | awk -F'\t' '$1=="MULTI"{printf "  - %s (列数 %s)\n", $2, $3}'
+  printf '%s\n' "$REPORT" | awk -F'\t' '$1=="UNKNOWN"{printf "  - %s:%s [%s] 状態: %s\n", $2, $3, $4, $5}'
 fi
 echo
+echo "走査母数: 状態表 **$N_BL_TABLES 表** / 読めたデータ行 **$N_BL_READABLE 件** / 判定不能 **$N_BL_UNKNOWN 件**"
+echo "同一母数で旧判定を再現: 旧退避候補 **$N_BL_LEGACY 件** / 打ち消し語で始まる旧候補 **$N_BL_RISKY 件** / 後段の解決印なし **$N_BL_RISKY_OPEN 件**"
 echo "合計: followup-backlog **$N_BL 件** / parallel-board §3 **$N_BD 行** / parallel-board §9 **$N_BH 行** / change-number-registry §4 **$N_RG 行**"
 echo
 

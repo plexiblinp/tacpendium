@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import Header from "@/components/Header";
+import PageTitle from "@/components/PageTitle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,6 +36,10 @@ import {
   type ComboPreviewRow,
   type DupAction,
 } from "@/features/combo-io/types";
+import {
+  SETUP_PARENT_OUTCOME_LABELS,
+  setupParentOutcome,
+} from "@/features/combo-io/setup-parent-outcome";
 import { usePreviewNames } from "@/features/combo-io/usePreviewNames";
 
 // 重複時の選択肢(B-6)。配列 map で描画するため要素数に依存しない。
@@ -124,6 +129,13 @@ export default function ComboImportPage() {
     [preview, checked],
   );
 
+  // セットプレイの親解決の表示(M48-03 #5)に使う。commit へ送る selectedLocalIds と同じ集合。
+  const selectedLocalIdSet = useMemo(() => new Set(selectedLocalIds), [selectedLocalIds]);
+  const comboByLocalId = useMemo(
+    () => new Map((preview?.combos ?? []).map((r) => [r.localId, r])),
+    [preview],
+  );
+
   // 仮登録のため除外した行数(画面へ出す。判定は import-draft.ts に閉じている)。
   const excludedDraftCount = useMemo(
     () => (preview ? countExcludedDrafts(preview.combos) : 0),
@@ -183,12 +195,12 @@ export default function ComboImportPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6" data-page-width="fixed">
         <div>
-          <h1 className="text-xl font-bold">取込(CSV)</h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <PageTitle className="text-xl font-bold">取込(CSV)</PageTitle>
+          <p className="text-sm text-slate-600 mt-1 sm:mt-0">
             コンボ CSV(または zip)を読み込み、プレビューで確認してから取り込みます。
-            エクスポートした zip をそのままコンボ CSV 欄に指定すると自動展開します。
+            書き出した zip をそのままコンボ CSV 欄に指定すると自動展開します。
             セットプレイ CSV はコンボ CSV に添付して同時に取り込めます。
           </p>
         </div>
@@ -428,7 +440,14 @@ export default function ComboImportPage() {
                 </TableHeader>
                 <TableBody>
                   {preview.setups.map((r) => {
-                    const highlight = rowNeedsConfirmation(r) || !r.parentResolvable;
+                    // ★M48-03 #5: 記号は本番の結果と一致させる(重複で飛ばされる親の配下を ○ にしない)。
+                    const outcome = setupParentOutcome(
+                      r,
+                      comboByLocalId,
+                      selectedLocalIdSet,
+                      dupAction,
+                    );
+                    const highlight = rowNeedsConfirmation(r) || outcome !== "ok";
                     return (
                       <TableRow
                         key={`${r.rowNumber}`}
@@ -437,7 +456,7 @@ export default function ComboImportPage() {
                         <TableCell>{parentLabel(r.parentComboLocalId)}</TableCell>
                         <TableCell>{r.name || "—"}</TableCell>
                         <TableCell className="text-right">{r.stepCount}</TableCell>
-                        <TableCell>{r.parentResolvable ? "○" : "×"}</TableCell>
+                        <TableCell>{SETUP_PARENT_OUTCOME_LABELS[outcome]}</TableCell>
                         <TableCell className="space-x-1 space-y-1">
                           {r.warnings.map((w, i) => (
                             <IssueBadge key={`w${i}`} raw={w} row={r.rowNumber} variant="secondary" />

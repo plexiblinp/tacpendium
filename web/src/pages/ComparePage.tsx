@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import Header from "@/components/Header";
+import PageTitle from "@/components/PageTitle";
 
 import { MAX_COMPARE_COMBOS } from "@/constants/compare";
 import { useCompareCombos } from "@/features/combo/hooks/useCompareCombos";
@@ -95,12 +96,14 @@ export default function ComparePage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-7xl)。px-4 は残す */}
+      <div className="max-w-none mx-auto px-4 py-6" data-page-width="table">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-lg font-bold text-slate-800">
+          <PageTitle className="text-lg font-bold text-slate-800">
             {t("compare.title")}
-          </h1>
-          <div className="flex items-center gap-2">
+          </PageTitle>
+          {/* ★M44-05: 見出しが sr-only になっても右寄せを保つ(ml-auto)。 */}
+          <div className="ml-auto flex items-center gap-2">
             {/* M24-03 §4.1: レシピの全文表示モード。コンボ側の面に共通の 1 つの値を切り替える。 */}
             <RecipeViewToggle surfaceDefault={false} />
             <button

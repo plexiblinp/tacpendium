@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M44-01 モック：スマホ幅（不満 10）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+img{border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 6px}
+.phone{width:292px;border:8px solid #1e293b;border-radius:18px;background:#f8fafc;padding:8px;font-size:12px;display:inline-block;vertical-align:top;margin-right:12px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:6px}
+.rec{color:#2563eb}.chip{display:inline-block;border:1px solid #cbd5e1;border-radius:999px;padding:0 6px;font-size:11px;margin:1px}
+.dmg{font-weight:700;float:right}
+.row{display:flex;gap:4px;overflow-x:auto}
+.lab{color:#64748b;font-size:11px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+<h1>スマホ幅（不満 10）</h1>
+<p class="quote">「スマホ対応が全く出来ていない部分の見直し。」</p>
+
+<h2>現況：全ページを幅 390 で開いた表（ビューポート 390×844・Chromium）</h2>
+<div class="fact">
+<ul>
+<li><b>ページ全体の横スクロール</b>：判定は指示書の基準（<code>document.documentElement</code> の <code>scrollWidth &gt; clientWidth</code>）。<b>23 ルートのすべてで「出ない」</b>であった。</li>
+<li><b>ページの中の横スクロール</b>：<code>overflow-x: auto/scroll</code> の要素のうち <code>scrollWidth &gt; clientWidth</code> のもの。これは指示書の基準の外で、崩れの手がかりとして足した測り方である。</li>
+<li><b>はみ出して操作できない部品</b>：<code>button</code> ／ <code>a</code> ／ <code>input</code> ／ <code>select</code> ／ <code>textarea</code> ／ <code>[role=tab]</code> ／ <code>[role=radio]</code> のうち、画面の左右の外へはみ出し、かつ横スクロールの中にも無いもの。<b>23 ルートのすべてで 0 件</b>であった。</li>
+<li>⇒ 「操作できない」ではなく、「表の中の横スクロールで読みにくい」「縦に長い」が崩れの中身である。</li>
+</ul>
+<table class="d">
+<tr><th>ルート</th><th>全体の横スクロール</th><th>中の横スクロール（要素 <code>scrollWidth</code>&gt;<code>clientWidth</code>）</th><th>はみ出した操作部品</th><th>縦の長さ（<code>scrollHeight</code>）</th></tr>
+<tr><td>/</td><td>出ない</td><td>なし</td><td>0</td><td rowspan="23" class="muted">報告 §1.8 の表に全ルート分がある</td></tr>
+<tr><td>/combos</td><td>出ない</td><td><b>表 1054 &gt; 356</b></td><td>0</td></tr>
+<tr><td>/combos/new</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/combos/:id/edit</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/combos/:comboId/setups/new</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/combos/:id</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/setups/:setupId</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/trash</td><td>出ない</td><td>表 379 &gt; 358</td><td>0</td></tr>
+<tr><td>/trash/combos/:id</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/tags/manage</td><td>出ない</td><td>表 386 &gt; 358</td><td>0</td></tr>
+<tr><td>/mycombo</td><td>出ない</td><td>なし（※マイコンボ 0 件のデータで測った）</td><td>0</td></tr>
+<tr><td>/compare</td><td>出ない</td><td><b>表 1163 &gt; 356</b></td><td>0</td></tr>
+<tr><td>/health</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/wizard</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/settings</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/moves/edit</td><td>出ない</td><td>なし（※キャラ未選択の初期表示で測った）</td><td>0</td></tr>
+<tr><td>/import/combo</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/import/combo/helper</td><td>出ない</td><td>コード例 <code>pre</code> 623 &gt; 332</td><td>0</td></tr>
+<tr><td>/punish/search</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/punish/list</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/presets</td><td>出ない</td><td>なし</td><td>0</td></tr>
+<tr><td>/presets/:id/edit</td><td>出ない</td><td>表 9 個 各 512 &gt; 356</td><td>0</td></tr>
+<tr><td>/game-update/combos</td><td>出ない</td><td>なし</td><td>0</td></tr>
+</table>
+<p><b>そのほかの実測（幅 390）</b></p>
+<ul>
+<li>コンボ登録の基本情報タブ：3483px（4.13 画面）。編集では 3401px。</li>
+<li>比較表：固定された左端の行見出し列が 267px あり、横スクロールの枠 356px のうち、コンボの列に使えるのは約 89px である（<code>CompareTable.tsx</code> の <code>labelCellClass</code> は <code>sticky left-0 … whitespace-nowrap</code>）。</li>
+<li>仮想コントローラ（レシピタブ）の入力ボタンの高さ：方向・攻撃の 15 個は 46px。特殊技の 5 個は 40px。必殺技の系統ボタンは 3 個が 40px、6 個が 46px。強度（弱・中・強・OD）は 34px。SA タブは 9 個が 46px、CA が 40px。</li>
+</ul>
+</div>
+
+<h2>モックを作る画面の選び方（推測）</h2>
+<p class="muted">
+<b>推測：利用が多いのは、一覧（入口の画面）・コンボ登録（入力の画面）・比較（開発者報告で既に挙がった画面）の 3 つと仮定した。</b><br>
+・一覧と比較は、中の横スクロールが最も長い（表 1054px、1163px）。<br>
+・コンボ登録は最も縦に長い（4.13 画面）。<br>
+・詳細は、中の横スクロールが無く、1 段組で読める（<code>w390-ComboDetailPage</code> を目視で確かめた）。そのため選ばなかった。
+</p>
+
+<h2>一覧 <code>/combos</code></h2>
+<img src="10-now-390-list.png" alt="現況：一覧 390" width="292">
+<div class="phone"><b>案 A：カードにする（〜639px だけ）</b>
+<div class="card"><span class="dmg">5210</span><span class="rec">しゃがみ強P &gt; 強竜巻旋風脚 &gt; CA 真・昇龍拳</span><br><span class="chip">相手画面端</span><span class="chip">本登録</span><br><span class="lab">詳細 ・ 編集 ・ コピー ・ 削除</span></div>
+<div class="card"><span class="dmg">1100</span><span class="rec">しゃがみ中K &gt; 弱波動拳</span><br><span class="chip">画面中央</span><span class="chip">本登録</span></div>
+</div>
+<div class="phone"><b>案 B：表のまま、列を 2 つに絞る（〜639px だけ）</b>
+<table class="d" style="width:100%"><tr><th>ルート</th><th>ダメージ</th></tr><tr><td class="rec">しゃがみ強P &gt; 強竜巻…</td><td>5210</td></tr><tr><td class="rec">しゃがみ中K &gt; 弱波動拳</td><td>1100</td></tr></table>
+<span class="lab">ほかの列は「表示列」で足す</span></div>
+<p class="muted">・触る面：案 A は <code>ComboTable</code> ／ <code>ComboTableRow</code>（マイコンボ・ゲーム更新と共有）に幅で切り替える表示を足す。案 B は <code>useColumnVisibility</code> の既定を幅で分ける。<br>・案 B の保存値は <code>combo-list-columns-v1</code>（台帳 #1）1 つであり、幅ごとに別の値を持てない。</p>
+
+<h2>比較 <code>/compare</code></h2>
+<img src="10-now-390-compare.png" alt="現況：比較 390" width="292">
+<div class="phone"><b>案 A：行見出しの列を細くする（折り返しを許す）</b>
+<table class="d" style="width:100%;font-size:11px"><tr><th style="width:64px"></th><th>#1</th><th>#2</th></tr><tr><td class="lab">ダメージ</td><td>4230</td><td>1450</td></tr><tr><td class="lab">コンボ開始時のドライブゲージ残量</td><td>-</td><td>-</td></tr></table></div>
+<div class="phone"><b>案 B：スマホではコンボごとの縦のカードにする</b>
+<div class="card"><b>#1</b> <span class="dmg">4230</span><br><span class="lab">ルート</span> <span class="rec">立ち中K &gt; …</span><br><span class="lab">状況</span> 画面中央</div>
+<div class="card"><b>#2</b> <span class="dmg">1450</span><br><span class="lab">ルート</span> <span class="rec">しゃがみ弱P &gt; …</span></div></div>
+<p class="muted">・案 A は <code>CompareTable.tsx</code> の <code>labelCellClass</code> の <code>whitespace-nowrap</code> を狭い幅だけ外す。見出し列が 267px から約 64px になれば、コンボの列に使える幅は約 89px から約 290px に増える（見積り）。<br>・案 B では、横に並べて比べる、という比較表の性質がスマホでは失われる。</p>
+
+<h2>コンボ登録 <code>/combos/new</code></h2>
+<img src="10-now-390-editor.png" alt="現況：コンボ登録 390" width="292">
+<div class="phone"><b>案 A：08 のタブ分け ＋ 選択肢を 2 列の格子にする</b>
+<div style="display:flex;gap:2px;margin-bottom:6px;overflow-x:auto"><span class="chip" style="background:#dbeafe">基本</span><span class="chip">状態・起き攻め</span><span class="chip">その他</span><span class="chip">レシピ</span></div>
+<span class="lab">始動位置</span>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px"><span class="chip">不問</span><span class="chip">自分画面端</span><span class="chip">自分画面端寄り</span><span class="chip">自分中央寄り</span><span class="chip">画面中央</span><span class="chip">相手中央寄り</span><span class="chip">相手画面端寄り</span><span class="chip">相手画面端</span></div></div>
+<p class="muted">・縦の長さは 08 の案に従って減る（見積りは <code>combo-editor.html</code>）。<br>・<code>OptionButtonGroup</code> の <code>columns</code> は数値 1 つで、幅によって切り替える仕組みが無い。部品側に手を入れる必要がある。</p>
+</main></body></html>

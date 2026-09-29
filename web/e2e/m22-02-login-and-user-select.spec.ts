@@ -198,8 +198,11 @@ test.describe("M22-02 B: 保護されているとき", () => {
 /**
  * 利用者が 2 人居るサーバを、このブラウザコンテキストにだけ再現する。
  * ★サーバの users 表は書き換えない——他 spec と共有する資源であるため。
+ * ★M48-05 以降、選んだ利用者はサーバのセッション(GET/PUT /api/session/user)が持つ。
+ * 実サーバは 1 人なので常にその 1 人を返す⇒ここで「2 人居て、選んだ人を覚えるサーバ」を再現する。
+ * 実サーバの本物のセッションを通す確認は m48-05-user-session.spec.ts が持つ。
  */
-async function simulateTwoUsers(page: Page): Promise<void> {
+async function simulateTwoUsers(page: Page): Promise<{ selected: () => number | null }> {
   await page.route(/^https?:\/\/[^/]+\/api\/users$/, async (route) => {
     await route.fulfill({
       status: 200,
@@ -210,6 +213,18 @@ async function simulateTwoUsers(page: Page): Promise<void> {
       ]),
     });
   });
+  let selected: number | null = null;
+  await page.route(/^https?:\/\/[^/]+\/api\/session\/user$/, async (route) => {
+    if (route.request().method() === "PUT") {
+      selected = (route.request().postDataJSON() as { userId: number }).userId;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ userId: selected }),
+    });
+  });
+  return { selected: () => selected };
 }
 
 test.describe("M22-02 C: 利用者が 2 人以上のとき", () => {
@@ -227,9 +242,9 @@ test.describe("M22-02 C: 利用者が 2 人以上のとき", () => {
     await expect(page.getByTestId("user-select-title")).toHaveCount(0);
   });
 
-  // ★§4.8-3 / CHANGE-113 §7-1 の案 (α): 選んだ利用者は保持しない。
-  // ★これは仕様であって欠陥ではない。手動確認の手順にも明記する。
-  test("画面を更新すると選択画面へ戻る(保持しない)", async ({ page }) => {
+  // ★M48-05(CHANGE-249): 選んだ利用者はサーバのセッションが持つ。
+  // 旧(CHANGE-113 §7-1 の案 (α)＝「画面を更新すると選択画面へ戻る」)は撤回した。
+  test("画面を更新しても選択画面へ戻らない(サーバのセッションが持つ)", async ({ page }) => {
     await simulateTwoUsers(page);
     await page.goto("/combos");
     await page.getByTestId("user-select-item-2").click();
@@ -237,7 +252,8 @@ test.describe("M22-02 C: 利用者が 2 人以上のとき", () => {
 
     await page.reload();
 
-    await expect(page.getByTestId("user-select-title")).toBeVisible();
+    await expect(page.getByTestId("header-current-user")).toContainText("ふたりめ");
+    await expect(page.getByTestId("user-select-title")).toHaveCount(0);
   });
 
   // ★§5.1-16 / §4.8-5: 選択済みなのに戻るで選択画面が出ない。
@@ -291,12 +307,13 @@ test.describe("M22-02 C: 利用者が 2 人以上のとき", () => {
 });
 
 test.describe("M22-02 D: 送信経路", () => {
-  // ★§5.1-11: 選んだ利用者が実際のリクエストヘッダへ載る。
-  test("選んだ利用者が X-User-Id として送られる", async ({ page }) => {
-    await simulateTwoUsers(page);
-    const seen: string[] = [];
+  // ★M48-05 §9.4-3(一度に移す): 選んだ利用者はサーバのセッションへ送る。
+  // ★X-User-Id ヘッダは送らない(旧 §5.1-11 の「ヘッダで運ぶ」は撤回した)。
+  test("選ぶとサーバのセッションへ送られ、X-User-Id は送られない", async ({ page }) => {
+    const server = await simulateTwoUsers(page);
+    const headers: string[] = [];
     await page.route(/^https?:\/\/[^/]+\/api\/tags/, async (route) => {
-      seen.push(route.request().headers()["x-user-id"] ?? "(なし)");
+      headers.push(route.request().headers()["x-user-id"] ?? "(なし)");
       await route.continue();
     });
 
@@ -304,9 +321,12 @@ test.describe("M22-02 D: 送信経路", () => {
     await page.getByTestId("user-select-item-2").click();
     await expect(page.getByRole("link", { name: "コンボ一覧" }).first()).toBeVisible();
 
+    expect(server.selected(), "PUT /api/session/user が届いていない").toBe(2);
     await expect
-      .poll(() => seen.length, { message: "タグの問い合わせが飛んでいない" })
+      .poll(() => headers.length, { message: "タグの問い合わせが飛んでいない" })
       .toBeGreaterThan(0);
-    expect(seen.every((v) => v === "2"), `送られたヘッダ: ${JSON.stringify(seen)}`).toBe(true);
+    expect(headers.every((v) => v === "(なし)"), `送られたヘッダ: ${JSON.stringify(headers)}`).toBe(
+      true,
+    );
   });
 });

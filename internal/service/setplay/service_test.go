@@ -27,6 +27,7 @@ func (f *fakeComboReader) FindByID(ctx context.Context, id int64) (*model.Combo,
 type fakeMoveReader struct {
 	moves       []setplayrepo.MoveCandidate
 	derivations []setplayrepo.MoveDerivation
+	charCode    string // CharacterCode が返す値(M47-05)
 }
 
 func (f *fakeMoveReader) ListCharacterMoveCandidates(ctx context.Context, characterID int64) ([]setplayrepo.MoveCandidate, error) {
@@ -35,6 +36,14 @@ func (f *fakeMoveReader) ListCharacterMoveCandidates(ctx context.Context, charac
 
 func (f *fakeMoveReader) ListCharacterMoveDerivations(ctx context.Context, characterID int64) ([]setplayrepo.MoveDerivation, error) {
 	return f.derivations, nil
+}
+
+// CharacterCode は fixture のキャラ code を返す。未設定なら "test_char"(接近技の辞書に載らない code)。
+func (f *fakeMoveReader) CharacterCode(ctx context.Context, characterID int64) (string, error) {
+	if f.charCode == "" {
+		return "test_char", nil
+	}
+	return f.charCode, nil
 }
 
 // fakeDup は指定した recipeHash 集合を「既存」として返す。

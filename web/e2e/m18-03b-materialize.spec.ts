@@ -5,6 +5,8 @@ import { test, expect } from "@playwright/test";
 //    上の一覧(punish_counter タブ=guard block)に生成元バッジ付きで出る→第3セクションから消える。
 // B: FR301 同じ変換をもう一度→生成されず既存 id を返す(件数不変)。
 // C: 編集経路の引き継ぎ(§4.6) 採用済みコンボの識別キーを変更して編集→マイリストから消えない。
+// E: ★M48-03(#10 追加・Q6) 2 つの相手技に採用した通常版の片方で変換→もう片方は ③ に残る→
+//    ③ の「PC 版に置き換える」で既存の PC 版がその相手技に採用され、元の採用が外れる。
 // D: 既存機能の非回帰は既存 spec 群(combo-crud / combo-csv-io 等)が同一スイートでカバーする。
 //    ここでは materialize 後もコンボ CRUD(作成→取得)が壊れていないことを軽くスモークする。
 //
@@ -75,7 +77,7 @@ async function createNormalCombo(
   ryu: number,
   starterId: number,
   memo: string,
-  opts: { isDraft?: boolean; position?: string } = {},
+  opts: { isDraft?: boolean; position?: string; opponentSize?: string } = {},
 ) {
   const res = await request.post("/api/combos", {
     data: {
@@ -84,7 +86,7 @@ async function createNormalCombo(
       hitType: "normal",
       position: opts.position ?? "corner_self",
       opponentStance: "standing",
-      opponentSize: "standard",
+      opponentSize: opts.opponentSize ?? "standard",
       damage: 1000,
       // ★M27-02b(VAL-C15) / ★★M38-01: 本登録(isDraft:false)で呼ぶケースがあるため入れる。
       //   ★仮登録のときは掛からないが、同じ payload を使うので常に入れておく。
@@ -266,6 +268,63 @@ test.describe("M18-03b materialize", () => {
     const ids = idsIn(list.nodes);
     expect(ids, "編集で採用が silent に消えている(§4.6 未達)").toContain(newId);
     expect(ids, "旧コンボ id は残らない").not.toContain(oldId);
+  });
+
+  test("E: ③ の「PC 版に置き換える」で既存の PC 版がもう一方の相手技にも採用される(M48-03)", async ({
+    page,
+  }) => {
+    const request = page.request;
+    const cs = await chars(request);
+    const ryu = cs.find((x) => x.code === "ryu")!.id;
+    const ken = cs.find((x) => x.code === "ken")!.id;
+    const kenMoves = await movesOf(request, ken);
+    const oppA = pickByCode(kenMoves, "hadoken_light");
+    const oppB = pickByCode(kenMoves, "hadoken_medium");
+    const starter = await pickStarter(request, await movesOf(request, ryu));
+
+    // FR301 は published にのみ効く。★他テスト・seed と重ならない組(位置＋相手の大きさ)にする。
+    const base = await createNormalCombo(request, ryu, starter.id, `e2e-mat-E-${Date.now()}`, {
+      isDraft: false,
+      position: "corner_opponent",
+      opponentSize: "large2",
+    });
+    let gen = 0;
+    try {
+      for (const opp of [oppA, oppB]) {
+        expect(
+          (await request.post("/api/combo-punishes", { data: { comboId: base, opponentMoveId: opp.id } })).status(),
+        ).toBe(204);
+      }
+      // A で変換 → PC 版が A に採用され、基底の A への採用だけが外れる(B には基底が残る＝③)。
+      const matRes = await request.post(`/api/combos/${base}/materialize`, {
+        data: { opponentMoveId: oppA.id },
+      });
+      expect(matRes.ok(), await matRes.text()).toBeTruthy();
+      gen = ((await matRes.json()) as { comboId: number }).comboId;
+
+      await page.goto(`/punish/list?self=${ryu}&guard=block`);
+      await page.getByText(/区分を判定できない反撃/).click();
+      const third = page.getByTestId("punish-unclassified-already-materialized");
+      await expect(third.getByRole("heading", { level: 3 })).toContainText(
+        "③ パニッシュカウンター版を作成済みの元コンボ",
+      );
+      // ③ の中の相手技(B)を開き、基底の行で置き換える。
+      const expanders = third.getByLabel("expand");
+      while ((await expanders.count()) > 0) await expanders.first().click();
+      const baseRow = third.locator("li", { hasText: `コンボ #${base}` }).last();
+      await baseRow.getByRole("button", { name: "PC 版に置き換える" }).click();
+      await expect(
+        page.getByText("登録済みのパニッシュカウンター版を、この相手技の確定反撃に採用しました"),
+      ).toBeVisible({ timeout: 15_000 });
+
+      const list = await fetchList(request, ryu, "block");
+      const forB = list.nodes.find((n) => n.moveId === oppB.id);
+      expect(forB?.combos.map((c) => c.comboId), "PC 版が B に採用されていない").toContain(gen);
+      expect(idsIn(list.unclassifiedNodes), "基底の B への採用が残っている").not.toContain(base);
+    } finally {
+      if (gen) await request.delete(`/api/combos/${gen}`);
+      await request.delete(`/api/combos/${base}`);
+    }
   });
 
   test("D: materialize 後もコンボ CRUD が壊れていない(非回帰スモーク)", async ({ page }) => {

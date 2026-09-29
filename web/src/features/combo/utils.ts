@@ -16,6 +16,8 @@ import { jaLabel, type LabelKeyMap, type Translate } from "@/lib/ja-label";
 import { massToPercent } from "@/constants/position";
 import type { Move } from "@/features/moves/types";
 import { MODIFIER_NON_MOVE_TYPES } from "./labels";
+import type { AliasLookup } from "./moveLabel";
+import { NO_ALIAS, recipeWord, resolveMoveLabel } from "./moveLabel";
 import type { Combo, ComboSummary, Modifiers, Step } from "./types";
 
 // ===== 状況コード→日本語ラベル(SUPP-001 §3.2) =====
@@ -127,11 +129,12 @@ export function formatSituationStatus(
 
 // ===== レシピ 1 行プレビュー(M15-05 追補・編集中の steps を一目で把握する簡易表記) =====
 //
-// 編集中(未保存)の steps を技名(公式日本語 = move.nameJa)で " > " 連結した簡易プレビュー。
+// 編集中(未保存)の steps を " > " 連結した簡易プレビュー(上部のレシピ行)。
 // サーバの正規 notation(GET /api/combos/:id/recipe・プリセット解決)は保存済み combo に
 // 対してのみ得られ、編集中は取得できないためクライアント側で近似表記を組み立てる。
-// プリセット未実装の現状ではサーバも公式日本語へフォールバックするため実質的に一致する。
-// 将来のプリセット/正規 notation 解決への差し替えは残課題(設計担当連携)。
+// ★★M44-04 追補(2026-09-23 開発者の実機確認): `aliasLookup` を渡すと、各技を**既定のプリセットの
+//   表記だけ**で出す(無い技は公式日本語 = move.nameJa)。渡さなければ従来どおり公式日本語。
+//   ★連結子・フラグ(OD 組合せ等)は反映しない近似である(サーバの notation とは一致しない場合がある)。
 //
 // combo の `Step` と setup の `SetupStepInput` の双方を受けられる最小シグネチャ。
 export interface RecipeLineStep {
@@ -143,6 +146,7 @@ export interface RecipeLineStep {
 export function formatRecipeLine(
   steps: ReadonlyArray<RecipeLineStep> | undefined,
   moves: ReadonlyArray<Move>,
+  aliasLookup: AliasLookup = NO_ALIAS,
 ): string {
   if (!steps || steps.length === 0) return "";
   const byId = new Map(moves.map((m) => [m.id, m]));
@@ -150,7 +154,8 @@ export function formatRecipeLine(
     .map((s) => {
       if (s.moveId != null) {
         const m = byId.get(s.moveId);
-        return m?.nameJa ?? m?.code ?? s.moveCode ?? `#${s.moveId}`;
+        if (m) return recipeWord(resolveMoveLabel(m, aliasLookup));
+        return s.moveCode ?? `#${s.moveId}`;
       }
       // 非技ステップは modifiers.type の区分ラベルで表す。
       const t = MODIFIER_NON_MOVE_TYPES.find((x) => x.value === s.modifiers?.type);

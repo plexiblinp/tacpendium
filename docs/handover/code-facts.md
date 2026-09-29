@@ -1,6 +1,6 @@
 # code-facts.md(自動生成 — **手編集禁止**)
 
-生成: 2026-09-20 / commit `d981405` / `scripts/generate-code-facts.sh`
+生成: 2026-09-22 / commit `6e1ea56` / `scripts/generate-code-facts.sh`
 
 本資料は設計担当(Web 版 Claude)が指示書を書く際の **機械的事実の参照元** です。
 retrospective-log.md §1 パターン A/C「実コード確認の省略」を防ぐため、Props・queryKey・

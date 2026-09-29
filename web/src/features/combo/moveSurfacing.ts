@@ -23,7 +23,7 @@
 //
 // すべて副作用なしの純関数。
 
-import { MOVE_CODE_DRIVE_REVERSAL } from "@/constants/move-code";
+import { MOVE_CODE_DRIVE_REVERSAL, MOVE_CODE_JUMP_FORWARD } from "@/constants/move-code";
 import type { Move } from "@/features/moves/types";
 
 import { SYSTEM_BUTTON_TO_MOVE_CODE } from "./components/VirtualController/useControllerInput";
@@ -38,6 +38,12 @@ import {
 } from "./inputResolutionStage2";
 
 // 通常技タブの入力面が持つ全組み合わせ(方向 9 × 強度 3 × ボタン 2)。
+// ★★M48-07(CHANGE-255 c): 9 方向は PC(sm 以上)の入力面である。スマホ(sm 未満)の入力面は
+//   HitBoxLayout の STANCES(5 ・2 ・8 の 3 方向)であり、本集合より狭い。
+//   ⇒ 未分類(isControllerSurfaced)は PC の 9 方向で数える。スマホでも「未分類＝どの面からも
+//     押せない技」が成り立つのは、方向 1 ・3 ・4 ・6 ・7 ・9 でしか通常技タブに届かない技が
+//     他の面(特殊技 ・必殺技 等)にも必ず載るからである(seed のデータに依存する)。
+//     ★この前提は mobileStanceReachability.test.ts が seed を読んで検査する。
 // ★HitBoxLayout の DIRECTIONS / ATTACKS と同じ母集合である。片方だけ増えると
 //   「押せるのに未分類扱い」または「未分類なのに押せる」が静かにずれる。
 //   ⇒ moveSurfacing.test.ts が **実際に両方を import して**一致を検査する
@@ -64,7 +70,7 @@ export const COMMON_MOVE_CODES: readonly string[] = [
   "micro_forward",
   "micro_back",
   "jump_neutral",
-  "jump_forward",
+  MOVE_CODE_JUMP_FORWARD, // M47-04: 安全飛びの採用も同じ code を名指しするため定数を参照する
   "jump_back",
   "drive_impact",
   "drive_parry",

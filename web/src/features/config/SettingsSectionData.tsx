@@ -2,6 +2,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { RESTORE_FAILURE_RESTORE, RESTORE_FAILURE_ROLLBACK_FAILED } from "@/constants/backup";
+import { BackupApiError, useBackups, useCreateBackup } from "@/features/backup/api";
+import { causeKey, formatBackupTime } from "@/features/backup/format";
+import { RestoreBackupDialog } from "@/features/backup/RestoreBackupDialog";
+import type { LastRestore } from "@/features/backup/types";
 import {
   useInvalidateRecipeCacheConsumers,
   usePresets,
@@ -14,8 +19,53 @@ interface Props {
   config: ConfigResponse;
 }
 
+/**
+ * 手動バックアップの結果(画面に残す 1 行)。
+ * ★created が false は「前回の手動バックアップから変更が無いため取らなかった」(M42-06)。
+ */
+type BackupResult =
+  | { ok: true; created: boolean; when: string; folder: string }
+  | { ok: false; causeKey: string; folder: string };
+
 export default function SettingsSectionData({ config }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  // ★★M42-03: 手動バックアップとアプリ内リストア(CHANGE-242)。
+  // 着手前は 2 ボタンとも disabled(「今後実装予定」)だった。
+  // ★利用者にファイル操作をさせない。失敗は原因ごとに利用者が自分でできる手順を出す
+  //   (開発者の制約＝M42-overview §4.1)。問い合わせを促す文言は置かない。
+  // ★一覧は起動時のリストアの結果(lastRestore)と置き場(folder)の出どころでもある。
+  const backups = useBackups();
+  const createBackup = useCreateBackup();
+  const [backupResult, setBackupResult] = useState<BackupResult | null>(null);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  // ★M42-06(開発者の決定): 取れた ・変更が無く取らなかった、のどちらかになったら、
+  // 設定画面を開き直す(＝本コンポーネントを作り直す)までボタンを押せなくする。
+  // ★失敗したときは押せるまま(原因を直してすぐ押し直せるように)。
+  // ★同じ内容の複製で世代が押し出されないことの本体はサーバ側(変更が無ければ取らない)。
+  //   ボタンを止めるのは、押した結果を見る前に重ねて押させないための補助である。
+  const backupLocked = backupResult?.ok === true;
+
+  const handleBackup = async () => {
+    setBackupResult(null);
+    try {
+      const res = await createBackup.mutateAsync();
+      setBackupResult({
+        ok: true,
+        created: res.created,
+        when: formatBackupTime(res.backup.takenAt, i18n.language),
+        folder: res.folder,
+      });
+    } catch (err) {
+      const folder = backups.data?.folder ?? "";
+      // ★応答が無い(つながらない)ときは原因を決めつけない。
+      const key =
+        err instanceof BackupApiError
+          ? causeKey(err.cause)
+          : "settings.data.cause.network";
+      setBackupResult({ ok: false, causeKey: key, folder });
+    }
+  };
 
   // ★★M24-08 第 2 部 B: 「キャッシュ再構築」を実装した(開発者裁定 2026-08-30)。
   //
@@ -87,20 +137,27 @@ export default function SettingsSectionData({ config }: Props) {
           <span className="ml-2 text-sm font-mono">{config.database.path || "(default)"}</span>
         </div>
 
-        <div className="flex gap-2">
+        {backups.data?.lastRestore && (
+          <LastRestoreNotice lastRestore={backups.data.lastRestore} folder={backups.data.folder} />
+        )}
+
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            disabled
-            title={t("settings.data.notImplemented")}
-            className="px-4 py-2 bg-gray-100 text-gray-400 rounded text-sm cursor-not-allowed"
+            onClick={() => void handleBackup()}
+            disabled={createBackup.isPending || backupLocked}
+            title={t("settings.data.backupHint")}
+            data-testid="settings-backup"
+            className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
           >
-            {t("settings.data.backup")}
+            {createBackup.isPending ? t("settings.data.backupSaving") : t("settings.data.backup")}
           </button>
           <button
             type="button"
-            disabled
-            title={t("settings.data.notImplemented")}
-            className="px-4 py-2 bg-gray-100 text-gray-400 rounded text-sm cursor-not-allowed"
+            onClick={() => setRestoreOpen(true)}
+            title={t("settings.data.restoreHint")}
+            data-testid="settings-restore"
+            className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
           >
             {t("settings.data.restore")}
           </button>
@@ -117,8 +174,59 @@ export default function SettingsSectionData({ config }: Props) {
               : t("settings.data.cacheRebuild")}
           </button>
         </div>
+        {backupResult?.ok === true && backupResult.created && (
+          <p className="text-sm text-green-700" role="status" data-testid="settings-backup-done">
+            {t("settings.data.backupDone", { when: backupResult.when, folder: backupResult.folder })}
+          </p>
+        )}
+        {backupResult?.ok === true && !backupResult.created && (
+          <p className="text-sm text-gray-700" role="status" data-testid="settings-backup-unchanged">
+            {t("settings.data.backupUnchanged", { when: backupResult.when, folder: backupResult.folder })}
+          </p>
+        )}
+        {backupResult?.ok === false && (
+          <div className="text-sm text-red-700" role="alert" data-testid="settings-backup-failed">
+            <p>{t("settings.data.backupFailed")}</p>
+            <p>{t(backupResult.causeKey, { folder: backupResult.folder })}</p>
+          </div>
+        )}
+        <p className="text-xs text-gray-500">{t("settings.data.backupHint")}</p>
+        <p className="text-xs text-gray-500">{t("settings.data.restoreHint")}</p>
         <p className="text-xs text-gray-500">{t("settings.data.cacheRebuildHint")}</p>
       </div>
+
+      <RestoreBackupDialog open={restoreOpen} onClose={() => setRestoreOpen(false)} />
     </section>
+  );
+}
+
+/** LastRestoreNotice は、今の起動時に行ったリストアの結果を出す(再起動の後に読み込み直した画面)。 */
+function LastRestoreNotice({ lastRestore, folder }: { lastRestore: LastRestore; folder: string }) {
+  const { t, i18n } = useTranslation();
+  if (lastRestore.succeeded) {
+    const when = lastRestore.backup ? formatBackupTime(lastRestore.backup.takenAt, i18n.language) : "";
+    return (
+      <p className="rounded bg-green-50 p-3 text-sm text-green-800" role="status" data-testid="settings-last-restore">
+        {t("settings.data.lastRestore.succeeded", { when })}
+      </p>
+    );
+  }
+  // ★元へ戻すことにも失敗したときは「データは元のまま」と言わない(M42-02 の契約・レビュー高-2)。
+  if (lastRestore.failure === RESTORE_FAILURE_ROLLBACK_FAILED) {
+    return (
+      <p className="rounded bg-red-50 p-3 text-sm text-red-800" role="alert" data-testid="settings-last-restore">
+        {t("settings.data.lastRestore.rollbackFailed", { folder })}
+      </p>
+    );
+  }
+  const detail =
+    lastRestore.failure === RESTORE_FAILURE_RESTORE || lastRestore.failure === undefined
+      ? t(causeKey(lastRestore.cause), { folder })
+      : t(`settings.data.lastRestore.failed.${lastRestore.failure}`);
+  return (
+    <div className="rounded bg-red-50 p-3 text-sm text-red-800" role="alert" data-testid="settings-last-restore">
+      <p>{t("settings.data.lastRestore.failedHead")}</p>
+      <p>{detail}</p>
+    </div>
   );
 }

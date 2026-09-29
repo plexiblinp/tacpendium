@@ -170,7 +170,7 @@
       "draftAll": "すべて",
       "draftOnly": "仮登録のみ",
       "officialOnly": "本登録のみ",
-      "sortBy": "ソート",
+      "sortBy": "並び替え対象",
       "order": "順序",
       "ascending": "昇順",
       "descending": "降順",
@@ -197,7 +197,13 @@
       "tagSelectedValue": "{{count}} 件",
       "all": "全て",
       "columnVisibility": "表示列",
-      "resetColumns": "リセット",
+      "rowFilter": "絞り込み",
+      "setupGroup": "セットプレイ",
+      "setupResultShort": "成立条件",
+      "setupTechTypeShort": "受け身",
+      "setupInCornerShort": "画面端",
+      "resetColumns": "既定に戻す",
+      "columnsChangedFromDefault": "既定から変更しています（{{columns}}）",
       "starterMeaty": "持続当て（始動技）"
     },
     "sort": {
@@ -299,7 +305,8 @@
       "candidatesEmpty": "候補はありません"
     },
     "notFound": "指定されたコンボが見つかりません",
-    "deleteConfirm": "このコンボを削除しますか?(論理削除されます)"
+    "deleteConfirm": "このコンボを削除しますか?(論理削除されます)",
+    "deleteCombo": "コンボを削除"
   },
   "conflict": {
     "versionConflict": {
@@ -371,10 +378,6 @@
     }
   },
   "myCombo": {
-    "title": "マイコンボ",
-    "subtitle": "タグで管理する自分のコンボセット",
-    "unknownCharacter": "不明",
-    "noComboYet": "マイコンボに登録されたコンボがまだありません",
     "comboCount": "{{count}}件",
     "nav": "マイコンボ",
     "statusColumn": "ステータス",
@@ -450,6 +453,21 @@
       "3": {
         "label": "下前",
         "aria": "下前"
+      }
+    },
+    "stance": {
+      "groupAria": "姿勢",
+      "5": {
+        "label": "立ち",
+        "aria": "立ち姿勢"
+      },
+      "2": {
+        "label": "しゃがみ",
+        "aria": "しゃがみ姿勢"
+      },
+      "8": {
+        "label": "ジャンプ",
+        "aria": "ジャンプ姿勢"
       }
     },
     "attack": {
@@ -562,26 +580,27 @@
     "direct": {
       "rushLabel": "{{name}}(ラッシュ)",
       "rushAria": "{{name}} ラッシュ版"
-    }
+    },
+    "presetLabelAria": "{{official}} {{alias}}"
   },
   "selectMode": {
-    "enter": "比較/エクスポート対象選択",
+    "enter": "比較/書き出し対象選択",
     "exit": "選択解除",
     "countPlain": "{{current}} 件選択中",
     "compare": "比較"
   },
   "export": {
-    "buttonSelected": "{{count}} 件をエクスポート",
-    "buttonAll": "全 {{count}} 件をエクスポート",
-    "maxReached": "エクスポート対象は最大 {{max}} 件までです",
+    "buttonSelected": "{{count}} 件を書き出し",
+    "buttonAll": "全 {{count}} 件を書き出し",
+    "maxReached": "書き出し対象は最大 {{max}} 件までです",
     "truncation": {
       "body": "対象 {{total}} 件のうち {{included}} 件までしか出力できません。残りの {{dropped}} 件は出力に含まれません。",
       "proceed": "このまま出力する"
     },
     "dialog": {
-      "title": "エクスポート",
-      "targetSelected": "選択した {{count}} 件を対象にエクスポートします",
-      "targetAll": "現在のフィルタ結果 全 {{count}} 件を対象にエクスポートします",
+      "title": "書き出し",
+      "targetSelected": "選択した {{count}} 件を対象に書き出します",
+      "targetAll": "現在のフィルタ結果 全 {{count}} 件を対象に書き出します",
       "fileNameLabel": "ファイル名",
       "fileNameHint": "自動で入ります。そのまま出しても名前が重なりません。変えたいときは書き換えてください(拡張子は形式ごとに付きます)。",
       "formatLabel": "出力形式",
@@ -591,7 +610,7 @@
       "formatClipboard": "クリップボード",
       "clipboardExclusiveHint": "クリップボードは単独選択時のみ選択できます",
       "itemsLabel": "出力項目",
-      "run": "エクスポート実行",
+      "run": "書き出しを実行",
       "running": "出力中…",
       "cancel": "キャンセル",
       "noFormatSelected": "出力形式を1つ以上選択してください",
@@ -599,9 +618,9 @@
     },
     "toast": {
       "empty": "出力対象のコンボがありません。",
-      "success": "エクスポートが完了しました（{{formats}}）。",
-      "partialFailure": "一部の形式でエクスポートに失敗しました（{{formats}}）。",
-      "allFailed": "エクスポートに失敗しました。",
+      "success": "書き出しが完了しました（{{formats}}）。",
+      "partialFailure": "一部の形式で書き出しに失敗しました（{{formats}}）。",
+      "allFailed": "書き出しに失敗しました。",
       "imageWarnCount": "対象が {{count}} 件と多いため、PNG は画像が大きくなりすぎて失敗する場合があります。PDF（自動でページ分割）での出力を推奨します。",
       "truncated": "上限のため {{dropped}} 件が出力に含まれませんでした（{{total}} 件中 {{included}} 件）。",
       "reimportBlocked": "この出力は取込の上限を超えています。取込では読み込めません。"
@@ -669,26 +688,80 @@
     "data": {
       "heading": "データ管理",
       "dbPath": "データベースファイルパス",
-      "backup": "バックアップ",
+      "backup": "手動バックアップ",
       "restore": "リストア",
       "cacheRebuild": "キャッシュ再構築",
-      "notImplemented": "今後実装予定",
       "cacheRebuildHint": "レシピの表示文字列のキャッシュを、現在のプリセット定義から作り直します。表記を直した後に表示が古いままのときに使います。",
       "cacheRebuilding": "再構築中…",
       "cacheRebuildDone": "レシピキャッシュを再構築しました（プリセット {{presetCount}} 件）",
       "cacheRebuildError": "レシピキャッシュの再構築に失敗しました",
       "cacheRebuildPartial": "一部だけ再構築しました（{{presetCount}} / {{total}} 件）。「{{name}}」で失敗しました",
-      "cacheRebuildNoPresets": "プリセットを読み込めていないため再構築できません"
+      "cacheRebuildNoPresets": "プリセットを読み込めていないため再構築できません",
+      "backupHint": "今のデータを、データの置き場の「snapshots」フォルダへバックアップとして保存します。古い手動バックアップは自動で整理されます。",
+      "backupSaving": "保存中…",
+      "backupDone": "バックアップを保存しました（{{when}}）。保存先: {{folder}}",
+      "backupUnchanged": "前回のバックアップ（{{when}}）から変更がないため、新しく取りませんでした。保存先: {{folder}}",
+      "backupFailed": "バックアップを保存できませんでした。",
+      "restoreHint": "保存してあるバックアップの一覧から日時を選んで、データをその時点に戻します。Tacpendium は再起動します。",
+      "cause": {
+        "disk_full": "ディスクの空きが足りません。次の場所があるドライブの空きを増やしてから、もう一度お試しください。場所: {{folder}}",
+        "permission": "データの置き場に書き込めません。セキュリティソフト（Windows の「コントロールされたフォルダー アクセス」など）が Tacpendium を止めていないか確かめ、許可してから、もう一度お試しください。PC を再起動すると直ることもあります。",
+        "in_use": "データのファイルを他のプログラムが使っています。ウイルス対策ソフトの検査や、同期ソフト（OneDrive など）の処理が終わるのを待ってから、もう一度お試しください。",
+        "other": "原因を特定できませんでした。しばらく待ってから、もう一度お試しください。",
+        "network": "Tacpendium に接続できませんでした。しばらく待ってから、もう一度お試しください。"
+      },
+      "restoreDialog": {
+        "title": "バックアップから戻す（リストア）",
+        "intro": "戻したい日時のバックアップを選んでください。",
+        "loading": "一覧を読み込んでいます…",
+        "loadFailed": "バックアップの一覧を読めませんでした。しばらく待ってから、もう一度開いてください。",
+        "empty": "戻せるバックアップがありません。先に「手動バックアップ」でバックアップを保存してください。",
+        "kind": {
+          "auto": "自動（更新前）",
+          "manual": "手動",
+          "preRestore": "戻す前のデータ",
+          "setAside": "起動時に脇へ移したデータ"
+        },
+        "version": "データの形式 v{{version}}",
+        "notRestorable": {
+          "newerVersion": "新しい版の Tacpendium のデータのため、この版では戻せません",
+          "noVersion": "版の記録が無いデータのため、戻せません"
+        },
+        "confirmHeading": "{{when}} のバックアップに戻します。よろしいですか？",
+        "confirmLost": "{{when}} より後に追加・変更した内容は失われます。",
+        "confirmKept": "今のデータは消さずに退避します。戻したくなったら、この一覧の「戻す前のデータ」から選べます。",
+        "confirmRestart": "Tacpendium が再起動します。数秒のあいだ画面が使えなくなります。",
+        "confirmLan": "LAN で共有している場合は、接続中の全員のデータが戻ります。パスワードを設定していれば、再起動の後に全員がログインし直すことになります。",
+        "next": "次へ",
+        "back": "選び直す",
+        "execute": "戻して再起動する",
+        "cancel": "キャンセル",
+        "close": "閉じる",
+        "restarting": "再起動しています。しばらくお待ちください…",
+        "restartTimeout": "再起動に時間がかかっています。しばらく待ってから、ページを再読み込みしてください。",
+        "reload": "ページを再読み込みする",
+        "requestFailed": {
+          "notFound": "選んだバックアップが見つかりませんでした。一覧を開き直してください。",
+          "notRestorable": "このバックアップには戻せません。別の日時を選んでください。",
+          "unreadable": "このバックアップは壊れているか読めないため、戻せません。データは変更していません。別の日時を選んでください。",
+          "inProgress": "すでにリストアのため再起動しています。しばらく待ってから、ページを再読み込みしてください。",
+          "other": "リストアを始められませんでした。しばらく待ってから、もう一度お試しください。"
+        }
+      },
+      "lastRestore": {
+        "succeeded": "{{when}} のバックアップに戻しました。戻す前のデータは、リストアの一覧の「戻す前のデータ」から選べます。",
+        "failedHead": "リストアできませんでした。データは戻す前の状態のままです。",
+        "failed": {
+          "notFound": "選んだバックアップが見つかりませんでした。",
+          "notRestorable": "選んだバックアップには戻せません。",
+          "unreadable": "選んだバックアップを読めませんでした。別の日時を選んでください。"
+        },
+        "rollbackFailed": "リストアが途中で止まりました。データは消えていません。戻す前のデータは「{{folder}}」フォルダに残しています。"
+      }
     },
-    "presetLink": {
-      "heading": "プリセット管理",
-      "goToPresets": "プリセット管理へ"
-    },
-    "details": {
-      "heading": "詳細情報",
-      "logFile": "ログファイルパス",
+    "info": {
       "version": "バージョン",
-      "onboardingShow": "初回ガイドを見る"
+      "logFile": "ログファイル"
     },
     "validationError": "入力内容に問題があります"
   },
@@ -808,12 +881,29 @@
     "description": "有利フレームから成立する起き攻めの候補です。間合い等は実機で確認してください。",
     "noKnockdown": "有利フレーム未入力のため提案できません",
     "empty": "提案が見つかりませんでした",
+    "filteredEmpty": "条件に合う提案がありません。絞り込みを外すと表示されることがあります。",
     "loading": "提案を計算中...",
+    "cancel": "中断",
+    "canceled": "中断しました。条件を変えるか、もう一度「提案を出す」を押してください",
+    "slowWarning": "有利フレームが大きいため、計算に時間がかかることがあります。計算中は「中断」で止められます",
     "error": "提案の取得に失敗しました",
-    "nMinLabel": "最小持続",
-    "nMaxLabel": "最大持続",
-    "nMaxBelowMinHint": "最大持続が最小持続より小さいため、このままでは提案は 0 件になります",
+    "nRangeLabel": "重ねる持続の位置",
+    "rangeSeparator": "〜",
+    "nRangeUnit": "フレーム目",
+    "nRangeHelp": "起き上がりに、当てる技の持続の何フレーム目が重なるか。1＝持続の出始め。数を大きくすると持続の後ろの方が重なる。右の欄を空にすると上限なし。",
+    "nMaxPlaceholder": "上限なし",
+    "projectileNote": "弾等は持続が長く、起き上がり時には通り過ぎていることがあります。無効な候補を減らすには右の欄（最大）で調整してください。",
+    "nMinLabel": "重ねる持続の位置 最小",
+    "nMaxLabel": "重ねる持続の位置 最大",
+    "nMaxBelowMinHint": "最大が最小より小さいため、提案を出せません。最大を最小以上にしてください",
+    "nMinInvalid": "最小には 1 以上の整数を入れてください",
+    "nMaxInvalid": "最大は空欄（上限なし）か整数にしてください",
     "sortLabel": "並び順",
+    "filterLegend": "絞り込み",
+    "safeJumpApproachNote": "安全飛びは前ジャンプで接近するため、「接近を含む提案だけ」は掛けません。",
+    "filterApproach": "接近を含む提案だけ",
+    "filterBlockSafe": "ガード時 0F 以上だけ",
+    "filterChainCancel": "連打キャンセルを含む提案だけ",
     "sortByN": "持続が深い順",
     "sortByTarget": "重ねる技順",
     "hitOnActive": "持続{{n}}F目ヒット",
@@ -827,9 +917,14 @@
     "modeLabel": "モード",
     "modeMeaty": "重ねる",
     "modeGap": "汚連携",
-    "gapRangeLabel": "隙間フレーム(G)",
-    "gapMinLabel": "隙間フレーム 最小",
-    "gapMaxLabel": "隙間フレーム 最大",
+    "gapRangeLabel": "空振りの位置",
+    "gapRangePrefix": "起き上がりの",
+    "gapRangeUnit": "フレーム前",
+    "gapRangeHelp": "技の持続の最後のフレームが、起き上がりの何フレーム前に来るか。",
+    "gapRangeInvalid": "1〜13 の整数を入れてください",
+    "gapMaxBelowMinHint": "最大が最小より小さいため、提案を出せません。最大を最小以上にしてください",
+    "gapMinLabel": "空振りの位置 最小",
+    "gapMaxLabel": "空振りの位置 最大",
     "gapBeforeWakeup": "起き上がりの{{g}}F前に空振り(重ねない)",
     "negativeKnockdown": "有利フレームがマイナスのためセットプレイはありません",
     "countLabel": "全{{total}}件中{{shown}}件を表示",
@@ -858,8 +953,30 @@
     "adoptCancel": "キャンセル",
     "adoptDuplicate": "このレシピは既にこのコンボに登録済みです",
     "adoptError": "保存に失敗しました",
+    "modeFiller": "有利調整",
+    "fillerRemainLabel": "調整後の有利",
+    "fillerRemainUnit": "F",
+    "fillerRemainAria": "調整後の有利フレーム",
+    "fillerRemainHelp": "当てる技を持たず、空振りの繋ぎだけで有利フレームを指定の値まで減らすレシピを出します。",
+    "fillerRemainRequired": "0 以上の整数を入れてください",
+    "fillerRemainNotBelowKnockdown": "調整後の有利がコンボの有利フレーム以上のため、繋ぎを置けません",
+    "remainAfterFiller": "残り{{remain}}F",
+    "safeJumpLegend": "安全飛び",
+    "safeJumpButton": "{{kind}}(+{{value}})",
+    "safeJumpUnavailable": "このキャラクターには安全飛びの値が登録されていないため、安全飛びは出せません",
+    "safeJumpRowLabel": "{{kind}}(残り{{remain}}F)",
+    "safeJumpAttackLabel": "ジャンプから出す技",
+    "safeJumpJumpOnly": "技を出さない(ジャンプのみ)",
+    "safeJumpNoJumpForward": "前ジャンプの技が見つからないため保存できません",
+    "adoptNameFillerFormat": "{{move}} 残り{{remain}}F",
+    "adoptNameSafeJumpFormat": "{{kind}} {{move}}",
+    "safeJumpKind": {
+      "f5": "5F安全飛び",
+      "f6": "6F安全飛び",
+      "true": "真安全飛び"
+    },
     "limitations": {
-      "_marker": "M19-LIMITATION-NOTICE: この制約文面を変更したら BE の target 列挙規則(fastest_unreachable・startup_basis・親参照)・filler 規則(target_combo かつ is_derived の除外／単独入力不可の除外)・合成 filler 単位・KA NULL/負 KA の扱い・gap モード・打ち切り(internal/service/setplay/service.go)を同時に確認・更新すること。逆も同様。",
+      "_marker": "M19-LIMITATION-NOTICE: この制約文面を変更したら BE の target 列挙規則(fastest_unreachable・startup_basis・親参照)・filler 規則(target_combo かつ is_derived の除外／単独入力不可の除外)・合成 filler 単位・KA NULL/負 KA の扱い・gap モード・繋ぎだけモード(remain・remain≥KA の理由・安全飛びは通常の前ジャンプのみ＝M47-04)・結果の行の仕上げ(型 B の重複をまとめる・型 A の隣り合い・絞り込み＝M47-05 の refine.go)・打ち切り(internal/service/setplay/service.go)を同時に確認・更新すること。逆も同様。",
       "title": "提案の制約について",
       "info": "提案の制約を表示",
       "frameOnly": "提案はフレーム計算のみで導出しており、間合い・相手キャラの体格・ヒット時の状況は判定していません。必ず実機で確認してください。",
@@ -870,10 +987,11 @@
       "lingeringProjectile": "画面にしばらく残る弾（例: 波動拳）は硬直を持続として扱っています。実際に弾が画面から消えるフレームは表していません。",
       "lingeringSetup": "画面にしばらく残る設置系の技（例: ラシードのアラビアンサイクロン）は硬直を持続として扱っています。実際に設置技が消えるフレームは表していません。",
       "stateFiller": "つなぎ（filler）に、状態を前提とする技（電刃錬気中の技など）が混じることがあります。",
-      "weakChain": "弱攻撃を連続で出す提案は、連打キャンセル（前の弱攻撃の硬直を取り消して次を出す）を前提にフレームを計算しています。ただし同じ弱攻撃が並ぶ提案には、連打キャンセルを使わずに計算したものが混じることがあり、その場合は実機よりフレーム収支が大きく出ます。",
+      "weakChain": "弱攻撃を連続で出す提案は、連打キャンセル（前の弱攻撃の硬直を取り消して次を出す）を前提にフレームを計算しています。弱攻撃どうしを隣に並べると最速では必ず連打キャンセルになるため、連打キャンセルしない（前の硬直が解けるのを待つ）並びは提案しません。",
       "negativeKnockdown": "有利フレームがマイナスのコンボでは提案できません。",
       "gapDependsOpponent": "「汚連携」提案は相手の行動を前提とするため、成立するかどうかは相手次第です。",
       "topOnly": "候補が多い場合は上位のみを表示しています（「さらに表示」で追加できます）。",
+      "safeJumpScope": "安全飛びは、通常の前ジャンプによるもの(5F安全飛び・6F安全飛び・真安全飛び)だけを扱います。キャラ固有の特殊技等によるジャンプ(強化ジャンプ・ハイジャンプ等)の安全飛びは対象外です。",
       "close": "閉じる"
     },
     "confirmedConditionsLegend": "確認できた条件（任意）",
@@ -1161,7 +1279,7 @@
   },
   "setup": {
     "delete": {
-      "action": "ゴミ箱へ移動",
+      "action": "セットプレイを削除",
       "confirmTitle": "セットプレイをゴミ箱へ移動",
       "confirmBody": "「{{name}}」をゴミ箱へ移動します。紐付いている {{count}} 件のコンボすべてから見えなくなります。ゴミ箱から戻せます",
       "confirmCancel": "キャンセル",
@@ -1196,7 +1314,7 @@
     "item": {
       "stepCount": "{{stepCount}} ステップ",
       "recipeHeading": "レシピ",
-      "unlink": "紐付け解除",
+      "unlink": "コンボから紐付け解除",
       "unlinkConfirmTitle": "確認",
       "unlinkConfirmBody": "このセットプレイの紐付けを解除しますか？",
       "unlinkConfirmCancel": "キャンセル",
@@ -1206,8 +1324,8 @@
   "comboCommon": {
     "memoFirstLine": "メモの1行目",
     "recipeView": {
-      "label": "レシピを縦に表示",
-      "hint": "レシピを 1 行にまとめる表示と、ステップごとに改行した縦表示で切り替えます。設定は一覧・マイコンボ・詳細・比較・比較の追加ダイアログで共有されます"
+      "label": "要約表示",
+      "hint": "オンにするとレシピを 1 行にまとめた要約表示、オフにするとステップごとに改行した縦表示になります。設定は一覧・マイコンボ・詳細・比較・比較の追加ダイアログ・ゲーム更新の影響コンボで共有されます"
     },
     "starterMoveFallback": "始動技#{{id}}",
     "starterMoveUnknown": "始動技?",

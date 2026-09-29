@@ -89,7 +89,10 @@ export default function GameUpdateCombosPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <Header />
-      <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+      {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-6xl)。px-4 は残す */}
+      {/* ★M44-05(CHANGE-244 b): 見出しは見せたまま残す——ナビのどのリンクにも当たらず
+          (バナーから来る画面)、見出しを外すと現在の画面を示す手がかりが無くなる。 */}
+      <div className="max-w-none mx-auto px-4 py-6 space-y-4" data-page-width="table">
         <div>
           <h1 className="text-xl font-semibold text-slate-800">
             {t("gameUpdate.pageTitle")}

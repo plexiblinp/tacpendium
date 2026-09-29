@@ -93,7 +93,7 @@ bash scripts/collect-doc-refs.sh <対象トークン...>
 | `DIR` あり・分析軸の指示あり | 対象ファイル群と合計サイズを提示し、**承認を得てから**進む |
 | `AMBIG` あり | 候補を列挙して開発者に選ばせる(勝手に 1 つ選ばない) |
 | `MISSING` / `UNRESOLVED` あり | 「原本が存在しない参照」として記録し、HTML 末尾に載せる(原本側の誤記であることが多い) |
-| 対象が言葉のみ・**推測可能** | 推測結果を明示して承認を得る。例: 「設計書を要約」→ `docs/design/*.md`、「M19 の指示書」→ `docs/instructions/M19-*.md`、「フェーズ3の全体像」→ `docs/instructions/phase3-overview.md` |
+| 対象が言葉のみ・**推測可能** | 推測結果を明示して承認を得る。例: 「設計書を要約」→ `docs/design/*.md`、「M19 の指示書」→ `docs/instructions/phase3/M19-*.md`、「フェーズ3の全体像」→ `docs/instructions/phase3/phase3-overview.md` |
 | 対象が言葉のみ・**曖昧すぎる** | **受けずに問い返す**。何を読めばよいか推測できない依頼は引き受けない |
 
 ### Stage 3: 収集計画と予算判定

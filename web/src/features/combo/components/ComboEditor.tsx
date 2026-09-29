@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { useMovesByCharacter } from "@/features/moves/api";
+import { useOrderedMoves } from "@/features/moves/moveOrderDictionary";
 import { useCharacters } from "@/features/character/hooks/useCharacters";
 import type { CreateSetupInput, SetupSummary } from "@/features/setup/types";
 import { useCreateSetupLink } from "@/features/setup/hooks/useSetupLinks";
@@ -50,6 +51,7 @@ import { ConflictDialog, type ConflictKind } from "@/components/ConflictDialog";
 
 import {
   buildSituation,
+  isSupportedState,
   parseCustomStateDefs,
   parseSituationCustomStates,
 } from "../customStates";
@@ -79,10 +81,15 @@ import {
   isFormReadyForDuplicateCheck,
   type ComboKeyFields,
 } from "../utils";
+import { useMoveAliasLookup } from "../hooks/useMoveAliasLookup";
 import { useResolvedCharacterId } from "../hooks/useResolvedCharacterId";
-import type { BasicFieldsValue } from "./ComboEditorBasicFields";
+import type {
+  BasicFieldsSection,
+  BasicFieldsValue,
+} from "./ComboEditorBasicFields";
 import { ComboEditorBasicFields } from "./ComboEditorBasicFields";
 import { ComboDraftToggleField } from "./ComboDraftToggleField";
+import { EditorTabNav } from "./EditorTabNav";
 import { CharacterChangeConfirmDialog } from "./CharacterChangeConfirmDialog";
 import { ComboEditorCharacterField } from "./ComboEditorCharacterField";
 import { DuplicateRealtimeWarning } from "./DuplicateRealtimeWarning";
@@ -115,6 +122,9 @@ interface Props {
   // (M24-01 §4.1-2)の段 2 以降へ落ちる。
   // 編集/コピー(initial あり)では無視され initial.characterId が優先される。
   initialCharacterId?: number;
+  // ★M44-05(CHANGE-244 c): 画面のモード(「コンボ新規登録」「コンボ編集」等)の表示名。
+  //   画面名の見出しを外し、「このコンボのキャラ」欄のラベル行に出す(縦を使わない)。
+  modeLabel?: string;
 }
 
 // コンボ登録/編集の中核コンポーネント。
@@ -124,7 +134,7 @@ interface Props {
 //   - mode="copy": コピー登録モード。POST /api/combos。hasKeyChanges 判定をスキップ。
 //   - mode="edit": 編集モード。hasKeyChanges() で PATCH/PUT を分岐。
 //     PUT 時は確認ダイアログを挟む（指示書 §4.4.3、HANDOVER-001 §3.1）。
-export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
+export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const punishState = location.state as {
@@ -213,6 +223,14 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
 
   // 選択中キャラの moves を取得。キャラ変更で characterId が変わると自動で再取得される。
   const movesQ = useMovesByCharacter(basic.characterId);
+  // ★M48-02(CHANGE-247 h・P-55): 技の並び順の辞書(辞書の無いキャラは今の並び)。
+  //   レシピ(仮想コントローラの全タブ・全技のプルダウン)とセットプレイ登録が受け取る。
+  const orderedMoves = useOrderedMoves(basic.characterId, movesQ.data);
+  // ★M44-04 追補: セットプレイ行のレシピ行を既定のプリセットの表記で出すための lookup。
+  //   ★行(SetupInputRow)の中で引かないのは、行の床(`SetupInputRow.test.tsx`)が fetch を全面監視し
+  //     (保存経路を叩かない＝fetch 0 回)、しかも QueryClientProvider を持たないためである。
+  //     ⇒ 引くのはここ 1 か所で、行へは渡すだけ。
+  const aliasLookup = useMoveAliasLookup(basic.characterId) ?? undefined;
 
   // 選択中キャラのキャラ固有状態定義(custom_states)を useCharacters の戻りから解決する(M11-01)。
   // 既存クエリ(queryKey ["characters",{gameId}])の戻りに customStates(raw 文字列)が含まれる。
@@ -245,6 +263,49 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
   //   ★機構そのものは M24-04 のまま——出し分けは CSS で行い、アンマウントしない。
   //   ★状態は保存しない(ブラウザストレージの新キーを作っていない)。
   const [activeTab, setActiveTab] = useState<ComboEditorTab>("basic");
+
+  // ★★M48-02 追補(開発者の手動確認 2026-09-26): 下のタブの移動の群(1 前 ／ 2 次 ／ 3 レシピ)で
+  //   移ったら、画面を先頭へ戻し、移った先のタブの一番上の項目へフォーカスする。
+  //   ★上のタブ見出しのクリックは今のまま(setActiveTab だけ。開発者の回答＝「下の群だけ」)。
+  //   ★パネルは CSS の hidden で出し分けているため、描画の後(次のフレーム)に探す。
+  // ★★M48-02 追補②: 最後の欄から ↓ ／ Enter で群へ進む(群の受け手＝押せる「次」→「レシピ」→「前」)。
+  //   群で ↑ を押すと、いまのタブの最後の欄へ戻る(対の操作)。
+  const focusTabNav = () => {
+    document
+      .querySelector<HTMLElement>('[data-testid="combo-editor-tab-nav"] [tabindex="0"]')
+      ?.focus();
+  };
+  const handleNavBack = () => {
+    const panel = document.getElementById(`combo-editor-panel-${activeTab}`);
+    if (panel) lastItemInPanel(panel)?.focus();
+  };
+
+  const handleNavSelect = (tab: ComboEditorTab) => {
+    setActiveTab(tab);
+    requestAnimationFrame(() => {
+      const panel = document.getElementById(`combo-editor-panel-${tab}`);
+      if (panel) firstItemInPanel(panel)?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    });
+  };
+
+  // ★★M44-03(CHANGE-240): キャラ固有状態を持たないキャラでは、そのタブを出さない
+  //   (空のタブを見せない。指示書 §4.1 の推し)。
+  //   ★判定は節の描画(ComboEditorBasicFields)と同じ isSupportedState を使う
+  //     ——判定を 2 つ作ると「タブはあるのに中身が空」が起きうる。
+  const hasCustomStatesTab = customStateDefs.some(isSupportedState);
+  const visibleTabs = useMemo(
+    () =>
+      COMBO_EDITOR_TABS.filter(
+        (tab) => tab !== "customStates" || hasCustomStatesTab,
+      ),
+    [hasCustomStatesTab],
+  );
+  // ★開いているタブが消えたら(状態を持たないキャラへ切り替えた等)基本情報へ戻す。
+  //   値は親の basic に在るため、タブが消えても入力は失われない。
+  useEffect(() => {
+    if (!visibleTabs.includes(activeTab)) setActiveTab("basic");
+  }, [visibleTabs, activeTab]);
 
   // ★★M24-04(CO-003): 離脱ガードの基準値。初回描画時の値がそのまま初期値になる
   //   ——上の 4 つの useState はいずれも遅延初期化子で initial から組んでおり、
@@ -416,8 +477,8 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
     //   遷移するのに is_draft は 1 ビットも変わらなかった。
     //   ⇒ これは §0.1 の「成功の自動断定」そのものである。
     //
-    //   ★トグルを消す案は採らない —— M24-12 / D-582 が編集モードの最上部へ置くと
-    //   決めており、E2E(m24-12-editor-rebuild)がその配置を固定している。
+    //   ★トグルを消す案は採らない —— M24-12 / D-582 が編集モードにも置くと決めている
+    //   (置き場は M48-02 で最上部から保存ボタンの行へ移った)。
     //   在る操作を消すのではなく、在る操作が効くようにする。
     //
     //   ★昇格(仮→本)はサーバ側の promoting 分岐が全検証を再実行するため、
@@ -879,7 +940,7 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
   //   BE も VAL-C09 を仮登録へ適用したため、押せてもサーバが 400 を返す。
   //   ★数えるのはステップの本数だけである。move_id の中身は見ない
   //     ——技が未指定のステップも非技ステップも 1 本として数える(VAL-D02 は不変)。
-  //   ★★タブ依存にしない。どちらのタブに居てもレシピ未入力は同じ事実であり、
+  //   ★★タブ依存にしない。どのタブに居てもレシピ未入力は同じ事実であり、
   //     タブ条件を足すと「レシピタブへ行けば保存できる」＝M24-12 §4.5 が禁じた形になる。
   //   ★★仮登録トグルでも分岐しない。本登録でも仮登録でも 0 本は保存できない。
   const saveBlockedReason =
@@ -943,35 +1004,55 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
     }
   };
 
+  // ★★M44-03(CHANGE-240): 入力タブ(レシピ以外)のパネル。同じ部品を、描く節を絞って描く。
+  //   ★★出し分けは CSS(hidden)で行い、アンマウントしない(M24-04 の機構のまま)
+  //     ——5 タブにしても、タブを切り替えて入力が消える経路は増えない。
+  //   ★値(basic)は親に在り、各インスタンスは同じ value / onChange を共有する。
+  const renderFieldsPanel = (
+    tab: Exclude<ComboEditorTab, "recipe">,
+    sections: readonly BasicFieldsSection[],
+  ) => (
+    <div
+      role="tabpanel"
+      id={`combo-editor-panel-${tab}`}
+      // ★aria-labelledby ではなく aria-label である——タブ見出しは M24-04 当時
+      //   lg 以上で隠れており、隠れた要素を参照するラベルは読み上げに乗らなかった。
+      //   ★M24-12 で見出しは常に出るようになったが、aria-label のままにしてある
+      //     ——読み上げ結果は変わらず、変える理由が無い。
+      aria-label={COMBO_EDITOR_TAB_LABEL_JA[tab]}
+      data-testid={`combo-editor-panel-${tab}`}
+      className={activeTab === tab ? "" : "hidden"}
+    >
+      <ComboEditorBasicFields
+        value={basic}
+        customStateDefs={customStateDefs}
+        onChange={setBasic}
+        onCreateTag={handleCreateTag}
+        tagCreating={tagCreating}
+        hitTypeLockedReason={
+          isPunishSearchContext ? PUNISH_SEARCH_LOCK_REASON : undefined
+        }
+        // ★★M24-12(§4.10): 末尾配置は廃止。★M48-02 で置き場は保存ボタンの行へ移した。
+        showDraftToggle={false}
+        sections={sections}
+        onSequenceEnd={focusTabNav}
+        // ★M48-02(CHANGE-247 g): 基本情報タブの「レシピへ」ボタンは、全タブ共通の
+        //   「1 前 ／ 2 次 ／ 3 レシピ」(EditorTabNav)へ置き換えた。
+      />
+    </div>
+  );
+
   return (
     <div className="space-y-4">
-      {/* C-09: 最上部キャンセル導線。C-15 + M15-05 追補: 新規/コピーは仮登録トグル(Switch)を
-          同一行に併置して縦を圧縮する。
-          ★★M24-12(§4.10・D-582): **編集モードも最上部へ統一する**。
-            `DES-005` §5.7 項目3 の「編集モードは本位置(基本情報フィールド群の末尾)を維持」を
-            撤回した。★撤回の理由は「開発者がそう言ったから」ではない——**元の規則は
-            「最上部の『← キャンセル』導線と同一行に置く」であり、編集モードにはその相手が
-            無かったから末尾に残していた。本サブでタブ化した結果、最上部の行構成そのものが
-            変わり、根拠が消えた**(指示書 §4.10.1)。 */}
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="text-sm text-blue-600 hover:underline"
-        >
-          ← キャンセル
-        </button>
-        {/* ★M24-12: モードによる分岐を消した(上のコメント)。 */}
-        <ComboDraftToggleField
-          inline
-          checked={basic.isDraft}
-          onChange={(checked) => setBasic({ ...basic, isDraft: checked })}
-        />
-      </div>
-
+      {/* ★★M48-02(CHANGE-247 f・開発者の依頼 2026-09-26): 左上の「← キャンセル」を消した
+          ——タブ化で縦スクロールが減り、上に戻るための導線が要らなくなった(開発者)。
+          仮登録のトグルは保存ボタンの行(キャンセル・保存の隣)へ移した。
+          ★戻る手段は下の「キャンセル」とブラウザの戻るに残り、
+            未保存の確認(NavigationGuardProvider)はどの経路でも今のまま効く。 */}
       <ComboEditorCharacterField
         characterId={basic.characterId}
         mode={mode}
+        modeLabel={modeLabel}
         onChange={handleCharacterChange}
         lockedReason={
           isPunishSearchContext ? PUNISH_SEARCH_LOCK_REASON : undefined
@@ -983,7 +1064,7 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
           差が出うるのはここに渡した項目だけである。 */}
       <DuplicateRealtimeWarning
         duplicates={duplicates}
-        moves={movesQ.data ?? []}
+        moves={orderedMoves ?? []}
         draft={{
           memo: basic.memo,
           damage: basic.damage,
@@ -995,9 +1076,13 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
         }}
       />
 
-      {/* ★★M24-12(CHANGE-138): 幅による分岐を消し、どの幅でも 2 タブにする。
-          - タブ 1 …… 基本情報 / キャラ固有状態 / 起き攻め / その他情報
-          - タブ 2 …… レシピ / セットプレイ
+      {/* ★★M44-03(CHANGE-240・2026-09-23 開発者選択): 5 タブにした。
+          - 基本情報 …… 基本情報 / マイコンボ・タグ・メモ
+          - キャラ固有状態 …… (状態を持たないキャラではタブごと出さない)
+          - レシピ …… レシピ / セットプレイ
+          - 起き攻め
+          - リンク・メディア …… リンク / 動画パス / 画像パス
+          ★M24-12(CHANGE-138) で幅による分岐を消し、どの幅でも同じタブにした。
           ★M24-04 は「lg 未満だけタブ / lg 以上は 2 カラム ＋ メタデータを隠す」で
             着地していた。理由は E2E の被害範囲だったが、本サブはその被害を承知の
             うえで踏み込む(D-580)。「メタデータを隠す」は役割が消えたので撤去した
@@ -1008,9 +1093,15 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
       <div
         role="tablist"
         aria-label="コンボ入力の切り替え"
-        className="flex gap-1 border-b-2 border-gray-200"
+        // ★M44-03(レビュー 中-1): 5 タブは幅 390 で 1 行に収まらない(約 510px 要る)。
+        //   ⇒ 見出しは折り返さず、タブ列を横スクロールさせる(開発者が選んだモックと同じ形)。
+        // ★★M48-02(CHANGE-247 g・(b)): overflow-y-hidden を足した。タブの -mb-0.5 が
+        //   2px ぶん縦にはみ出し(実測 31/33px)、overflow-x-auto に引きずられて縦も auto に
+        //   なるため、全タブ・全幅でタブ列の右端に縦スクロールのボタンが出ていた。
+        //   ★はみ出しは overflow の境界(padding box)で既に切れていたので、見た目は変わらない。
+        className="flex gap-1 overflow-x-auto overflow-y-hidden border-b-2 border-gray-200"
       >
-        {COMBO_EDITOR_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const active = activeTab === tab;
           const errorCount = tabErrorCounts[tab];
           return (
@@ -1024,7 +1115,7 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
               data-testid={`combo-editor-tab-${tab}`}
               onClick={() => setActiveTab(tab)}
               className={cn(
-                "-mb-0.5 rounded-t-md border border-b-0 px-3 py-1.5 text-sm font-medium",
+                "-mb-0.5 shrink-0 whitespace-nowrap rounded-t-md border border-b-0 px-3 py-1.5 text-sm font-medium",
                 active
                   ? "border-blue-200 bg-blue-50 text-blue-700"
                   : "border-transparent text-gray-500",
@@ -1046,38 +1137,13 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
 
       {/* ★★M24-12: 常に 1 カラム。M15-05 の非対称 2 カラム(lg:grid-cols-[5fr_7fr])は
           撤去した——レシピは非常に長くなることがあり、2 カラムと相性が悪い
-          (開発者逐語・D-578)。タブで割ったぶん、どちらの面も全幅を使える。 */}
+          (開発者逐語・D-578)。タブで割ったぶん、どの面も全幅を使える。 */}
       <div className="grid grid-cols-1 gap-4">
-        <div
-          role="tabpanel"
-          id="combo-editor-panel-basic"
-          // ★aria-labelledby ではなく aria-label である——タブ見出しは M24-04 当時
-          //   lg 以上で隠れており、隠れた要素を参照するラベルは読み上げに乗らなかった。
-          //   ★M24-12 で見出しは常に出るようになったが、aria-label のままにしてある
-          //     ——読み上げ結果は変わらず、変える理由が無い。
-          aria-label={COMBO_EDITOR_TAB_LABEL_JA.basic}
-          data-testid="combo-editor-panel-basic"
-          className={activeTab === "basic" ? "" : "hidden"}
-        >
-          <ComboEditorBasicFields
-            value={basic}
-            customStateDefs={customStateDefs}
-            onChange={setBasic}
-            onCreateTag={handleCreateTag}
-            tagCreating={tagCreating}
-            hitTypeLockedReason={
-              isPunishSearchContext ? PUNISH_SEARCH_LOCK_REASON : undefined
-            }
-            // ★★M24-12(§4.10): 末尾配置は廃止。最上部の 1 個に統一した。
-            showDraftToggle={false}
-            // ★M24-12: メモ欄の直後に置く「レシピへ」ボタンの行き先。
-            //   ★★順送りが末尾を越えたときに自動で移る形は**採っていない**——
-            //     開発者の逐語は「タブのみ。あるいは普通にクリックでレシピ遷移の
-            //     ボタンを押す。」(D-578(5)) であり、自動遷移は求められていない。
-            //     そもそも末尾はメモ欄で順送りを無効にしてあるため到達しない。
-            onGoToRecipe={() => setActiveTab("recipe")}
-          />
-        </div>
+        {/* ★M44-03: 基本情報タブ。以降の入力タブ(キャラ固有状態・起き攻め・リンク・メディア)
+            も同じ部品を、描く節を絞って描く(renderFieldsPanel)。 */}
+        {renderFieldsPanel("basic", ["basic", "memo"])}
+        {hasCustomStatesTab &&
+          renderFieldsPanel("customStates", ["customStates"])}
 
         <div
           role="tabpanel"
@@ -1089,7 +1155,7 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
           <RecipeBuilder
             characterId={basic.characterId}
             steps={steps}
-            moves={movesQ.data ?? []}
+            moves={orderedMoves ?? []}
             movesLoading={movesQ.isLoading}
             onChange={setSteps}
             // 物理コントローラのショートカットから保存する入口(M21-04 §4.2 の 3)。
@@ -1107,11 +1173,24 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
               knockdownAdvantage={parseOptInt(basic.knockdownAdvantage)}
               linkedSetups={linkedSetups}
               onLinkedSetupsChange={setLinkedSetups}
-              moves={movesQ.data ?? []}
+              moves={orderedMoves ?? []}
+              aliasLookup={aliasLookup}
             />
           )}
         </div>
+
+        {renderFieldsPanel("oki", ["oki"])}
+        {renderFieldsPanel("links", ["links"])}
       </div>
+
+      {/* ★★M48-02(CHANGE-247 g・#19 の残課題): 「1 前 ／ 2 次 ／ 3 レシピ」。
+          ★パネル群の直後に 1 つだけ置く ⇒ いま見ているタブの最後の項目の次に届く。 */}
+      <EditorTabNav
+        visibleTabs={visibleTabs}
+        activeTab={activeTab}
+        onSelect={handleNavSelect}
+        onBackToFields={handleNavBack}
+      />
 
       <ValidationDisplay
         result={validationResult ?? undefined}
@@ -1147,7 +1226,10 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
         )}
       </div>
 
-      <div className="flex justify-end gap-2">
+      <div
+        className="flex flex-wrap items-center justify-end gap-2"
+        data-testid="combo-editor-save-row"
+      >
         {mode === "edit" && initial?.isDraft && (
           <PromoteToFinalButton
             combo={initial}
@@ -1162,6 +1244,14 @@ export function ComboEditor({ mode, initial, initialCharacterId }: Props) {
             onValidationError={setValidationResult}
           />
         )}
+        {/* ★★M48-02(CHANGE-247 f): 仮登録のトグルはキャンセル・保存の隣(旧は最上部)。 */}
+        <div className="mr-2">
+          <ComboDraftToggleField
+            inline
+            checked={basic.isDraft}
+            onChange={(checked) => setBasic({ ...basic, isDraft: checked })}
+          />
+        </div>
         <button
           type="button"
           onClick={handleCancel}
@@ -1581,4 +1671,28 @@ function fieldLabel(path: string): string {
   //     (BE は最初のエラー setup で打ち切る＝internal/service/combo/service.go)。
   if (/^setups[[.]\d+/.test(path)) return "セットプレイ";
   return path;
+}
+
+// ★M48-02 追補: タブの「一番上の項目」。順送りの停止点(data-seq-stop)があればその先頭、
+//   無ければ(レシピタブ等)パネル内で最初にフォーカスを受けられる要素。
+//   ★選択子は useFieldSequence の focusableIn と同じ(同じ「フォーカスを受ける要素」の定義)。
+const FOCUSABLE_SELECTOR =
+  'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]';
+
+function firstItemInPanel(panel: HTMLElement): HTMLElement | null {
+  for (const stop of Array.from(panel.querySelectorAll("[data-seq-stop]"))) {
+    const el = stop.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    if (el) return el;
+  }
+  return panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+}
+
+// ★M48-02 追補②: タブの「最後の欄」(群の ↑ で戻る先)。順送りの停止点の最後から探す。
+function lastItemInPanel(panel: HTMLElement): HTMLElement | null {
+  const stops = Array.from(panel.querySelectorAll("[data-seq-stop]")).reverse();
+  for (const stop of stops) {
+    const el = stop.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    if (el) return el;
+  }
+  return null;
 }

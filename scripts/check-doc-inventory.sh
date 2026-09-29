@@ -42,7 +42,11 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$ROOT"
 
-SCAN_DIRS=(docs/handover docs/process docs/progress docs/instructions)
+SCAN_DIRS=(docs/handover docs/process docs/progress docs/instructions docs/audits docs/legal)
+# ★docs/legal は 2026-09-23 に追加(法務の決定 3 本を future-notes から移して新設＝開発者判断・/cleanup_docs)。
+# ★docs/audits は 2026-09-22 に追加(`D-939` の判断 / 実施は `D-943`)。
+#   理由: 同ディレクトリは恒久 2 本 + 都度レポートが増え始めた置き場であり、
+#   走査外のままだと「型に無いファイルの新設」を検出する本検査の目的がここにだけ効かない。
 
 # ---------------------------------------------------------------------------
 # 既存運用の型: 「ディレクトリ :: 正規表現(basename) :: 何の型か」
@@ -54,9 +58,13 @@ TYPES=(
   "docs/handover :: ^phase[0-9]+-to-phase[0-9]+-handover\.md$ :: フェーズ間 引き継ぎ書"
   "docs/handover :: ^[Mm][0-9]+-close-report\.md$ :: マイルストーン クローズ報告"
   "docs/handover :: ^M[0-9]+-DESIGN-[0-9]+-[a-z0-9-]+\.md$ :: 設計卓の設計方針書"
+  "docs/handover :: ^retrospective-digest-[a-z0-9-]+\.md$ :: 教訓の蒸留版(retrospective-digest)の作業の種類ごとの分冊。索引は retrospective-digest.md。2026-09-25 M46-04・開発者承認＝Plan の承認"
+  "docs/handover :: ^playbook-[a-z0-9-]+\.md$ :: playbook の本文の分冊(作業の種類ごと。索引は design-instruction-playbook.md。2026-09-24 M46-03・開発者承認＝Plan の承認)"
   "docs/handover :: ^m[0-9]+(-[0-9a-z]+)*-design-session-handover\.md$ :: 設計セッション継承資料"
 
   "docs/process :: ^m[0-9]+(-m[0-9]+)?-contract\.md$ :: マイルストーン契約ファイル"
+  "docs/process :: ^[0-9]{8}-[a-z0-9-]+\.md$ :: 日付つきの運用調査・裁定・実験(2026-09-23 追加。progress から追い出した種類の受け皿)"
+  "docs/process :: ^rules-[a-z0-9-]+\.md$ :: AGENTS.md から分冊した規約(オンデマンド・ポインタ方式。段 B・2026-09-22 開発者承認。★正本は分冊側、AGENTS.md は見出しとポインタ)"
 
   # サブ ID にハイフンを含む形がある(m19-phase2-addendum-review.md)ためハイフンを許す
   # 末尾の -N は再レビューの巡目(m24-12-review-2.md)。CLAUDE.md §9 停止規律が
@@ -66,7 +74,12 @@ TYPES=(
   "docs/progress :: ^[Mm][0-9]+-[0-9a-z-]+-completion-report\.md$ :: 完了報告"
   "docs/progress :: ^M[0-9]+-RESEARCH-[0-9]+-report(-[a-z0-9-]+)?\.md$ :: RESEARCH レポート"
   "docs/progress :: ^M[0-9]+-[0-9]+-report\.md$ :: サブ単位のレポート"
-  "docs/progress :: ^[0-9]{8}-[A-Za-z0-9._-]+\.md$ :: 日付つきの単発 調査・監査・報告"
+  # 2026-09-23 狭めた(/cleanup_docs・開発者要求「progress は進捗ログの場所。ここに置かれないようにする機構」)。
+  #   旧型 `^[0-9]{8}-…\.md$`(日付つきの単発 調査・監査・報告)は、設計卓の裁定・工程改善の調査・監査・
+  #   引き継ぎ書まで progress へ置けてしまい、フックやコマンドが「正本」として progress を指す状態を生んだ。
+  #   ⇒ 進捗の記録(完了報告・レビュー・報告)の語尾だけを通す。調査・裁定は docs/process、監査・計測は
+  #   docs/audits、引き継ぎは docs/handover へ(AGENTS.md §10.Y)。
+  "docs/progress :: ^[0-9]{8}-[A-Za-z0-9._-]+-(completion-report|review|report)\.md$ :: 日付つきの単発 完了報告・レビュー・報告(進捗の記録だけ)"
   "docs/progress :: ^progress-(log|summary)\.md$ :: 継続更新ファイル"
 
   "docs/instructions :: ^M[0-9]+-[0-9A-Za-z]+-[a-z0-9-]+\.md$ :: 指示書"
@@ -79,6 +92,10 @@ TYPES=(
   "docs/instructions :: ^IMPROVE-[0-9]+-[a-z0-9-]+\.md$ :: 改善レーン 指示書"
   "docs/progress :: ^improve-[0-9]+-review(-[0-9]+)?\.md$ :: 改善レーン レビュー報告"
   "docs/progress :: ^improve-[0-9]+-completion-report\.md$ :: 改善レーン 完了報告"
+
+  "docs/audits :: ^[0-9]{8}-[a-z0-9-]+\.md$ :: 監査レポート(都度・日付つき)"
+  "docs/audits :: ^[a-z0-9-]+-runbook\.md$ :: 監査の実施手順書(ランブック)"
+  "docs/legal :: ^[a-z0-9-]+\.(md|html)$ :: 法務の決定・方針(ライセンス・データ出所。2026-09-23 新設)"
 )
 
 # ---------------------------------------------------------------------------
@@ -89,13 +106,13 @@ TYPES=(
 # ---------------------------------------------------------------------------
 EXCEPT=(
   # --- 恒久資料(常時読まれるルール面・台帳) ---
-  "docs/handover/design-instruction-playbook.md :: 恒久・設計担当の正本"
+  "docs/handover/design-instruction-playbook.md :: 恒久・設計担当の正本の索引(3.0.0＝M46-03 以降。本文は docs/handover/playbook-*.md)"
   "docs/handover/followup-backlog.md :: 恒久・未解決事項の台帳"
   "docs/handover/roles-and-routing.md :: 恒久・役割と宛先の正本"
   "docs/handover/change-number-registry.md :: 恒久・採番台帳"
   "docs/handover/architecture-patterns.md :: 恒久・実装パターン集"
   "docs/handover/retrospective-log.md :: 恒久・教訓の源泉"
-  "docs/handover/retrospective-digest.md :: 恒久・派生(生成物)"
+  "docs/handover/retrospective-digest.md :: 恒久・派生(生成物)。2026-09-25 M46-04 以降は索引(本文は docs/handover/retrospective-digest-*.md)"
   "docs/handover/docs-map.md :: 恒久・派生(生成物)"
   "docs/handover/code-facts.md :: 恒久・派生(生成物)"
   "docs/process/parallel-board.md :: 恒久・並列運用の正本"
@@ -106,24 +123,17 @@ EXCEPT=(
   "docs/process/disk-growth-baseline.md :: 恒久・ディスク増大のベースライン"
   "docs/process/dependency-pin-ops.md :: 依存の版固定と、その解除の手順。2026-09-06 開発者要求により新設(設計卓の裁定 D-764)。★例外表への追加は開発者承認済み(D-764 / D-766)。★TYPES へは昇格させていない——1 本のファイルであり、まだ「型」ではない"
   "docs/process/public-release-runbook.md :: 公開リポジトリへの公開とリリースを打つ手順の正本。2026-09-20 開発者承認により新設(設計卓の裁定 D-917)。★恒久である理由=リリースは 1 回きりではない(公開後に SF6 の大型アップデートが来る)。★TYPES へは昇格させていない——1 本のファイルであり、まだ「型」ではない"
+  "docs/process/design-desk-isolation.md :: 恒久・設計卓の武装機構(物理排除＋git 系遮断)の正本。2026-09-23 に docs/progress/20260811-design-desk-surface-study.md(記録)から現役部分だけを原文のまま抜き出して新設(/cleanup_docs・開発者指示)。★design-desk-guard.sh / design-desk-arm.sh が正本として引く"
   "docs/handover/SF6セットプレイ-ドメイン知識集成.md :: 恒久・ドメイン知識集成"
+  "docs/audits/scale-health-baseline.md :: 恒久・規模/健全性の定点観測 ベースライン系列表。2026-09-22 に docs/audits を走査対象へ入れた際の追認(D-943)。★ランブック(scale-health-runbook.md)は TYPES の runbook 型で通る"
 
   # --- 型から外れるが、意図的に残しているもの ---
-  "docs/handover/20260909-claude-feature-autonomy-report.md :: 1 回きりの調査レポート(Claude 最新機能キャッチアップ)。2026-09-09 開発者依頼により handover へ作成(依頼自体が承認)。§ヘッダで寿命宣言済み——候補が畳まれたら phase3/ へ移設し本行も外す"
   "docs/handover/cleanup-assistant-prompt.md :: cleanup_docs.md §K が「本コマンドの祖先(履歴資料)」として編集禁止に指定。置き場が archive/ でないのは別途 followup"
-  "docs/handover/m19-desk-status.md :: §0 が寿命を「M19 クローズまで」と宣言済み。廃止は m20-startup-kit §7(a) で M20 設計卓の手番"
-  "docs/process/remote-ops-proposal.md :: remote-ops.md の前段検討資料(2026-07-20 時点)"
 
   # --- 命名が型から外れたまま定着したもの(是正は followup 側) ---
   "docs/progress/cleanup-report-20260607.md :: 日付が接尾辞。現行の型は日付プレフィクス"
   "docs/progress/cleanup-report-20260627.md :: 同上"
-  "docs/progress/transport-audit-20260725.md :: 同上"
-  "docs/progress/M19-audit-20260725.md :: 同上(指示書 ID を持たない独立監査レポート)"
-  "docs/progress/M19-03-完了報告-一次受け.md :: 日本語名の完了報告 一次受け。followup overview-section7-inventory-cleanup が扱い保留中"
-  "docs/process/m18-19-midstream-migration.md :: 小文字・ハイフン区切りの M18/M19 横断移行メモ"
-  "docs/progress/m14-03a-design-handoff.md :: 製造 → 設計の受け渡しメモ(design-reports/ 新設前の形)"
-  "docs/progress/M19-04-manual-input-list.md :: 人手判断が必要な行の一覧(M19-04 の製造成果物)。2 件しか無いため型に昇格させていない——3 件目が出たら本検査が鳴るので、そこで TYPES へ上げるか判断する"
-  "docs/progress/M19-04b-manual-input-list-thirdwave.md :: 同上(第三波)"
+  "docs/progress/cleanup-report-20260922.md :: 同上(cleanup_docs の出力。コマンドの設定がファイル名規則を持つ)"
 )
 
 # ★2026-08-13 の実績(この形が本検査の想定どおりの終わり方である)
@@ -202,7 +212,8 @@ self_test() {
   # 陰性対照 1: 型に合う名前(各ディレクトリ 1 本ずつ)
   : > "$tmp/docs/handover/m19-to-m20-handover.md"
   : > "$tmp/docs/progress/m19-04b-review.md"
-  : > "$tmp/docs/progress/20260813-something-audit.md"
+  : > "$tmp/docs/progress/20260813-something-completion-report.md"
+  : > "$tmp/docs/process/20260813-some-desk-study.md"
   : > "$tmp/docs/instructions/M20-01-initial-presets-three.md"
   : > "$tmp/docs/process/m21-contract.md"
   # 陰性対照 2: 例外表に載っている恒久資料
@@ -210,11 +221,13 @@ self_test() {
   # 陰性対照 3: 対象外のサブディレクトリ(仕分け済みの置き場は見ない)
   : > "$tmp/docs/handover/phase3/M18-M19-CENTRAL-SESSION-HANDOFF.md"
   # 陰性対照 4: 非 ASCII だが例外表にあるもの(試作で踏んだエスケープの罠の対照)
-  : > "$tmp/docs/progress/M19-03-完了報告-一次受け.md"
+  : > "$tmp/docs/handover/SF6セットプレイ-ドメイン知識集成.md"
   # 陽性対照 1: 型にも例外にも無い新種ファイル
   : > "$tmp/docs/handover/M20-引き継ぎキット.md"
   # 陽性対照 2: 型はあるが**ディレクトリが違う**(指示書の型を progress へ置いた)
   : > "$tmp/docs/progress/M20-02-some-instruction-slug.md"
+  # 陽性対照 3: 進捗の記録でない日付つき資料を progress へ置いた(2026-09-23 追加。型を狭めた理由そのもの)
+  : > "$tmp/docs/progress/20260813-some-desk-study.md"
 
   echo "## 自己検査(陽性対照・陰性対照)"
   echo
@@ -225,9 +238,9 @@ self_test() {
   if [ "$n" -eq 0 ]; then echo "OK  陰性対照(型に合う handover) → 検出しない"
   else echo "NG  陰性対照(型に合う handover)を誤検出した"; st_fail=1; fi
 
-  n=$(printf '%s\n' "$out" | grep -cE '^docs/(progress/(m19-04b-review|20260813-something-audit)|instructions/M20-01-initial-presets-three|process/m21-contract)\.md$' || true)
-  if [ "$n" -eq 0 ]; then echo "OK  陰性対照(型に合う review / 日付つき / 指示書 / 契約) → 検出しない"
-  else echo "NG  陰性対照(型に合う 4 種)のうち $n 件を誤検出した"; st_fail=1; fi
+  n=$(printf '%s\n' "$out" | grep -cE '^docs/(progress/(m19-04b-review|20260813-something-completion-report)|instructions/M20-01-initial-presets-three|process/(m21-contract|20260813-some-desk-study))\.md$' || true)
+  if [ "$n" -eq 0 ]; then echo "OK  陰性対照(型に合う review / 日付つき完了報告 / 指示書 / 契約 / process の日付つき調査) → 検出しない"
+  else echo "NG  陰性対照(型に合う 5 種)のうち $n 件を誤検出した"; st_fail=1; fi
 
   n=$(printf '%s\n' "$out" | grep -c '^docs/handover/design-instruction-playbook\.md$' || true)
   if [ "$n" -eq 0 ]; then echo "OK  陰性対照(例外表の恒久資料) → 検出しない"
@@ -237,7 +250,7 @@ self_test() {
   if [ "$n" -eq 0 ]; then echo "OK  陰性対照(仕分け済みサブディレクトリ) → 走査しない"
   else echo "NG  陰性対照(phase3/ 配下)を走査してしまった"; st_fail=1; fi
 
-  n=$(printf '%s\n' "$out" | grep -c '完了報告-一次受け' || true)
+  n=$(printf '%s\n' "$out" | grep -c 'ドメイン知識集成' || true)
   if [ "$n" -eq 0 ]; then echo "OK  陰性対照(非 ASCII 名の例外) → 検出しない(エスケープの罠を踏んでいない)"
   else echo "NG  陰性対照(非 ASCII 名の例外)を誤検出した"; st_fail=1; fi
 
@@ -248,6 +261,10 @@ self_test() {
   n=$(printf '%s\n' "$out" | grep -c '^docs/progress/M20-02-some-instruction-slug\.md$' || true)
   if [ "$n" -eq 1 ]; then echo "OK  陽性対照(型はあるが置き場が違う) → 検出した"
   else echo "NG  陽性対照(置き場違い)を検出できなかった"; st_fail=1; fi
+
+  n=$(printf '%s\n' "$out" | grep -c '^docs/progress/20260813-some-desk-study\.md$' || true)
+  if [ "$n" -eq 1 ]; then echo "OK  陽性対照(進捗の記録でない調査を progress に置いた) → 検出した"
+  else echo "NG  陽性対照(progress に置いた調査)を検出できなかった"; st_fail=1; fi
 
   echo
   if [ "$st_fail" -eq 0 ]; then echo "自己検査: 合格(陽性は検出・陰性は不検出)"; return 0; fi

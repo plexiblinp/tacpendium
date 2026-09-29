@@ -1,14 +1,25 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { COLUMN_DEFINITIONS, DEFAULT_COLUMN_VISIBILITY } from "@/constants/combo-list";
+import {
+  COLUMN_DEFINITIONS,
+  DEFAULT_COLUMN_VISIBILITY,
+  HIT_TYPE_LABEL_KEYS,
+} from "@/constants/combo-list";
 import i18n from "@/lib/i18n";
 
 import type { ComboSummary } from "../types";
 import type { SetupSummary } from "@/features/setup/types";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import ComboTable from "./ComboTable";
+
+// ★M44-02: ComboTable は幅 639px 以下でカードへ切り替える(useIsMobile)。jsdom には
+//   matchMedia が無いため、既定は表(false)に固定する(先例 = App.test.tsx)。
+vi.mock("@/hooks/useIsMobile", () => ({
+  useIsMobile: vi.fn(() => false),
+}));
 
 const baseProps = {
   combos: [],
@@ -270,6 +281,210 @@ describe("ComboTable", () => {
         "memo",
         "setupCount",
       ]);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // M44-02(CHANGE-239 a): 見出しを語の途中で折らない
+  // ─────────────────────────────────────────────────────────────
+  describe("見出しの折り返し(M44-02・CHANGE-239 a)", () => {
+    it("★★見出しのセルはすべて whitespace-nowrap を持つ(全列・専用列・ステータス列を含む)", () => {
+      renderComboTable({
+        combos: [combo(1, [])],
+        visibility: { ...DEFAULT_COLUMN_VISIBILITY, memo: true, setupCount: true },
+        onStatusChange: vi.fn(),
+        isSelectMode: true,
+        showGameUpdateColumns: true,
+      });
+      const heads = Array.from(document.querySelectorAll("thead th"));
+      // 選択 + 展開 + 9 列 + 専用 3 列 + ステータス + 操作
+      expect(heads).toHaveLength(2 + COLUMN_DEFINITIONS.length + 3 + 1 + 1);
+      for (const th of heads) {
+        expect(
+          th.classList.contains("whitespace-nowrap"),
+          `見出し「${th.textContent}」が nowrap でない`,
+        ).toBe(true);
+      }
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // M44-02(CHANGE-239 d): 幅 639px 以下はカード
+  // ─────────────────────────────────────────────────────────────
+  describe("幅 639px 以下のカード(M44-02・CHANGE-239 d)", () => {
+    const mobile = vi.mocked(useIsMobile);
+    afterEach(() => {
+      mobile.mockReturnValue(false);
+    });
+
+    it("★幅 640px 以上(useIsMobile=false)は表を出し、カードを出さない", () => {
+      renderComboTable({ combos: [combo(1, []), combo(2, [])] });
+      expect(document.querySelectorAll("table tbody tr")).toHaveLength(2);
+      expect(screen.queryAllByTestId("combo-card")).toHaveLength(0);
+    });
+
+    it("★★幅 639px 以下(useIsMobile=true)はカードを出し、表を出さない(二重に描かない)", () => {
+      mobile.mockReturnValue(true);
+      renderComboTable({ combos: [combo(1, []), combo(2, [])] });
+      expect(screen.getAllByTestId("combo-card")).toHaveLength(2);
+      expect(document.querySelector("table")).toBeNull();
+    });
+
+    it("★カードのレシピは詳細へのリンクであり、操作(詳細・編集・コピー・削除)を持つ", () => {
+      mobile.mockReturnValue(true);
+      renderComboTable({ combos: [combo(1, [])] });
+      const card = screen.getByTestId("combo-card");
+      const recipe = within(card).getByTestId("combo-recipe");
+      expect(within(recipe).getByRole("link").getAttribute("href")).toBe("/combos/1");
+      for (const name of ["詳細", "編集", "コピー", "削除"]) {
+        expect(within(card).getByText(name), `操作「${name}」が無い`).toBeTruthy();
+      }
+    });
+
+    it("★★カードは表示列の設定に従う(隠した列はカードでも出さない)", () => {
+      mobile.mockReturnValue(true);
+      const withHit = { ...combo(1, []), hitType: "counter", position: "mid_screen" };
+      const { unmount } = renderComboTable({
+        combos: [withHit as ComboSummary],
+        visibility: DEFAULT_COLUMN_VISIBILITY,
+      });
+      expect(screen.getByTestId("combo-hit-type").textContent).toBe(
+        i18n.t(HIT_TYPE_LABEL_KEYS.counter),
+      );
+      expect(screen.getByTestId("combo-position")).toBeTruthy();
+      unmount();
+
+      renderComboTable({
+        combos: [withHit as ComboSummary],
+        visibility: { ...DEFAULT_COLUMN_VISIBILITY, hitType: false, recipe: false },
+      });
+      expect(screen.queryByTestId("combo-hit-type")).toBeNull();
+      expect(screen.queryByTestId("combo-recipe")).toBeNull();
+      expect(screen.getByTestId("combo-position")).toBeTruthy();
+    });
+
+    it("★影響コンボの専用画面の項目(変わった技・前提バージョン・問題なし)もカードに出る", () => {
+      mobile.mockReturnValue(true);
+      const onAcknowledge = vi.fn();
+      renderComboTable({
+        combos: [
+          {
+            ...combo(3, []),
+            affectedMoves: [{ id: 9, code: "x", nameJa: "弱サンフレア" }],
+            baselineVersion: null,
+          } as unknown as ComboSummary,
+        ],
+        showGameUpdateColumns: true,
+        showCopy: false,
+        onAcknowledge,
+      });
+      expect(screen.getByTestId("combo-affected-moves").textContent).toBe("弱サンフレア");
+      expect(screen.getByTestId("combo-baseline-version").textContent).toBe(
+        i18n.t("gameUpdate.baselineUnknown"),
+      );
+      expect(screen.getByTestId("combo-acknowledge")).toBeTruthy();
+      expect(screen.queryByText("コピー")).toBeNull();
+    });
+
+    // ★M48-03 #7(レビュー 低-4): カードのレシピからの詳細も、専用画面では戻り先を渡す。
+    it("★専用画面のカードのレシピリンクは returnTo を渡し、それ以外では渡さない", async () => {
+      mobile.mockReturnValue(true);
+      function Probe() {
+        const location = useLocation();
+        return <div data-testid="route-state">{JSON.stringify(location.state ?? null)}</div>;
+      }
+      const renderAt = (showGameUpdateColumns: boolean) =>
+        render(
+          <MemoryRouter initialEntries={["/list"]}>
+            <Routes>
+              <Route
+                path="/list"
+                element={
+                  <ComboTable
+                    {...baseProps}
+                    combos={[combo(3, [])]}
+                    showGameUpdateColumns={showGameUpdateColumns}
+                    showCopy={false}
+                  />
+                }
+              />
+              <Route path="/combos/:id" element={<Probe />} />
+            </Routes>
+          </MemoryRouter>,
+        );
+      const clickRecipe = async () =>
+        userEvent.click(
+          within(screen.getByTestId("combo-recipe")).getByRole("link"),
+        );
+
+      const first = renderAt(true);
+      await clickRecipe();
+      expect(screen.getByTestId("route-state").textContent).toBe(
+        JSON.stringify({ returnTo: "/game-update/combos" }),
+      );
+      first.unmount();
+
+      renderAt(false);
+      await clickRecipe();
+      expect(screen.getByTestId("route-state").textContent).toBe("null");
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // M44-02 追補(開発者フィードバック 2026-09-23): 備考は 1 か所 ／ カードの項目名
+  // ─────────────────────────────────────────────────────────────
+  describe("備考の一か所化とカードの項目名(M44-02 追補)", () => {
+    const mobile = vi.mocked(useIsMobile);
+    afterEach(() => {
+      mobile.mockReturnValue(false);
+    });
+    const MEMO = "端で使う\n2 行目";
+    const withMemo = { ...combo(1, []), memo: MEMO } as ComboSummary;
+
+    for (const [name, isMobile] of [
+      ["表", false],
+      ["カード", true],
+    ] as const) {
+      it(`★★${name}: 備考列 OFF ならメモの 1 行目だけ、ON なら備考の欄だけに出る(2 か所に出さない)`, () => {
+        mobile.mockReturnValue(isMobile);
+        const { unmount } = renderComboTable({
+          combos: [withMemo],
+          visibility: DEFAULT_COLUMN_VISIBILITY,
+        });
+        expect(screen.queryAllByTestId("memo-first-line")).toHaveLength(1);
+        expect(
+          screen.queryByTestId(isMobile ? "combo-card-memo" : "combo-memo-cell"),
+        ).toBeNull();
+        unmount();
+
+        renderComboTable({
+          combos: [withMemo],
+          visibility: { ...DEFAULT_COLUMN_VISIBILITY, memo: true },
+        });
+        expect(screen.queryAllByTestId("memo-first-line")).toHaveLength(0);
+        const memo = screen.getByTestId(isMobile ? "combo-card-memo" : "combo-memo-cell");
+        expect(memo.textContent).toContain("端で使う");
+        // 最大 2 行で折り返す(超えた分は「…」)。
+        expect(memo.classList.contains("line-clamp-2")).toBe(true);
+      });
+    }
+
+    it("★★カード: チップに項目名が付き、ダメージにも項目名が添えられる(ツールチップに頼らない)", () => {
+      mobile.mockReturnValue(true);
+      renderComboTable({
+        combos: [{ ...combo(1, []), damage: 1300, hitType: "normal" } as ComboSummary],
+      });
+      const labels = screen
+        .getAllByTestId("combo-card-chip-label")
+        .map((e) => e.textContent);
+      expect(labels).toEqual([
+        i18n.t("comboList.column.hitType"),
+        i18n.t("comboList.column.position"),
+        i18n.t("comboList.column.opponentStance"),
+      ]);
+      const damage = screen.getByTestId("combo-card-damage");
+      expect(damage.textContent).toContain(i18n.t("comboList.column.damage"));
+      expect(damage.textContent).toContain("1300");
     });
   });
 });

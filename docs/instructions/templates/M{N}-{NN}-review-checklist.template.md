@@ -37,7 +37,7 @@
 | 対象指示書 | `docs/instructions/M{{N}}-{{NN}}-{{slug}}.md` v{{x.y.z}}（{{名称}}） |
 | 文書ID | M{{N}}-{{NN}}-REVIEW |
 | 対象指示書ID | M{{N}}-{{NN}} |
-| レビューモデル | {{高精度レビュー / 高速レビュー}}（実モデル名は `docs/human-notes/model-allocation.md` が正本。実使用は開発者判断） |
+| レビューモデル | {{高精度レビュー / 高速レビュー}}（実モデルはセッション起動時に開発者が選ぶ＝`docs/process/model-upgrade-ops.md` §0） |
 | バージョン | 1.0.0 |
 | 作成者・作成日 | 設計担当 Claude（{{担当・期}}）/ {{YYYY-MM-DD}} |
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { OptionButtonGroup } from "./OptionButtonGroup";
+import { OptionButtonGroup, optionGroupLayout } from "./OptionButtonGroup";
 
 const THREE = [
   { value: "a", label: "あ" },
@@ -261,5 +261,76 @@ describe("M24-12 OptionButtonGroup(選択肢のボタン群・汎用部品)", ()
       expect(screen.getByTestId("t-b").textContent).toContain("☐");
       expect(screen.getByTestId("t-a").getAttribute("role")).toBe("checkbox");
     });
+  });
+});
+
+// M44-03(CHANGE-240): 始動位置・ヒット種別の 4 列 ／ スマホで 2 列の口。
+describe("M44-03 OptionButtonGroup の列の口(narrowColumns)", () => {
+  // ★★口を使わない呼び出しは従来と 1 文字も変わらない(既存 13 か所の見た目を守る)。
+  //   ★M44-03 着手前の実装が返していた値を逐語で固定する。
+  it.each([
+    [undefined, "flex flex-wrap", undefined],
+    [2, "grid", { gridTemplateColumns: "repeat(2, minmax(0, max-content))" }],
+    [4, "grid", { gridTemplateColumns: "repeat(4, minmax(0, max-content))" }],
+  ] as const)(
+    "★narrowColumns 無し・columns=%s は従来どおり",
+    (columns, className, style) => {
+      expect(optionGroupLayout(columns, undefined)).toEqual({ className, style });
+    },
+  );
+
+  it("★口を使わない描画の className と style は従来どおり(起き攻めの columns=2)", () => {
+    render(
+      <OptionButtonGroup
+        mode="multiple"
+        ariaLabel="起き攻め"
+        testIdPrefix="t"
+        options={THREE}
+        values={[]}
+        onToggle={vi.fn()}
+        columns={2}
+      />,
+    );
+    const group = screen.getByTestId("t");
+    expect(group.className).toBe("gap-1 grid");
+    expect(group.style.gridTemplateColumns).toBe(
+      "repeat(2, minmax(0, max-content))",
+    );
+  });
+
+  it("columns=4 ＋ narrowColumns=2 は、狭い幅で 2 列・sm 以上で 4 列のクラスになる", () => {
+    render(
+      <OptionButtonGroup
+        mode="single"
+        ariaLabel="始動位置"
+        testIdPrefix="t"
+        options={THREE}
+        value="a"
+        onChange={vi.fn()}
+        columns={4}
+        narrowColumns={2}
+      />,
+    );
+    const group = screen.getByTestId("t");
+    expect(group.className).toContain(
+      "grid-cols-[repeat(2,minmax(0,max-content))]",
+    );
+    expect(group.className).toContain(
+      "sm:grid-cols-[repeat(4,minmax(0,max-content))]",
+    );
+    // ★幅で切り替えるため、インラインの style は使わない(media query を持てない)。
+    expect(group.style.gridTemplateColumns).toBe("");
+  });
+
+  it("columns 無し ＋ narrowColumns=2 は、狭い幅で 2 列・sm 以上で従来の折り返し", () => {
+    expect(optionGroupLayout(undefined, 2).className).toBe(
+      "grid grid-cols-[repeat(2,minmax(0,max-content))] sm:flex sm:flex-wrap",
+    );
+  });
+
+  // ★表に無い列数は型で弾く(M44-03 レビュー 低-3)。@ts-expect-error が外れたら型が緩んだ証拠。
+  it("★表に無い列数は型検査で拒まれる", () => {
+    // @ts-expect-error 7 列は GridColumns に無い
+    expect(() => optionGroupLayout(7, 2)).not.toThrow();
   });
 });

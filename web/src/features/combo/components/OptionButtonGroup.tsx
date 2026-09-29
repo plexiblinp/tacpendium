@@ -25,6 +25,43 @@ interface OptionItem {
   label: string;
 }
 
+// ★Tailwind の JIT はクラス名をリテラルで見つける必要があるため、列数ごとの
+//   クラスを静的な表で持つ(文字列を組み立てると CSS が生成されない)。
+type NarrowColumns = 2;
+// ★M44-03(レビュー 低-3): 列数は表に在る値だけを型で許す(描画中に throw させない)。
+//   足すときは WIDE_GRID_CLASS にも同じ値を足すこと(Record なので足し忘れは型検査が赤で知らせる)。
+type GridColumns = 2 | 3 | 4;
+const NARROW_GRID_CLASS: Record<NarrowColumns, string> = {
+  2: "grid grid-cols-[repeat(2,minmax(0,max-content))]",
+};
+const WIDE_GRID_CLASS: Record<GridColumns, string> = {
+  2: "sm:grid-cols-[repeat(2,minmax(0,max-content))]",
+  3: "sm:grid-cols-[repeat(3,minmax(0,max-content))]",
+  4: "sm:grid-cols-[repeat(4,minmax(0,max-content))]",
+};
+
+/**
+ * 並びのクラスと style。★narrowColumns を指定しない限り従来と同一の値を返す。
+ */
+export function optionGroupLayout(
+  columns: GridColumns | undefined,
+  narrowColumns: NarrowColumns | undefined,
+): { className: string; style: { gridTemplateColumns: string } | undefined } {
+  if (!narrowColumns) {
+    return {
+      className: columns ? "grid" : "flex flex-wrap",
+      style: columns
+        ? { gridTemplateColumns: `repeat(${columns}, minmax(0, max-content))` }
+        : undefined,
+    };
+  }
+  const wide = columns ? WIDE_GRID_CLASS[columns] : "sm:flex sm:flex-wrap";
+  return {
+    className: `${NARROW_GRID_CLASS[narrowColumns]} ${wide}`,
+    style: undefined,
+  };
+}
+
 type Props = {
   options: readonly OptionItem[];
   /** 読み上げ用のラベル(どの欄の選択肢かを示す)。 */
@@ -44,7 +81,16 @@ type Props = {
    * ★起き攻めで「その場受け身の行 / 後ろ受け身の行」に分けるために使う
    *   (2026-08-28 開発者指示)。未指定なら折り返しの自然な並び。
    */
-  columns?: number;
+  columns?: GridColumns;
+  /**
+   * 狭い幅(Tailwind の `sm`＝640px 未満)でだけ使う列数。
+   * ★M44-03(CHANGE-240・開発者選択「スマホは選択肢を 2 列の格子に」)で足した。
+   *   `columns` は数値 1 つで幅により切り替えられないため、別の口として持つ。
+   * ★★指定しない呼び出しは className も style も従来と 1 文字も変えない
+   *   (起き攻めの `columns={2}` 等、既存の見た目を守るため)。
+   * ★`sm` 以上では `columns` があればその列数、無ければ従来の折り返し。
+   */
+  narrowColumns?: NarrowColumns;
   /** 群の右肩に出す小さな注記(例「複数選択可」)。 */
   hint?: ReactNode;
   /**
@@ -75,9 +121,11 @@ export function OptionButtonGroup(props: Props) {
     disabled = false,
     disabledReason,
     columns,
+    narrowColumns,
     hint,
     variant = "default",
   } = props;
+  const layout = optionGroupLayout(columns, narrowColumns);
   const isPill = variant === "pill";
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -135,14 +183,10 @@ export function OptionButtonGroup(props: Props) {
         onKeyDown={handleKeyDown}
         className={cn(
           "gap-1",
-          columns ? "grid" : "flex flex-wrap",
+          layout.className,
           disabled && "opacity-60",
         )}
-        style={
-          columns
-            ? { gridTemplateColumns: `repeat(${columns}, minmax(0, max-content))` }
-            : undefined
-        }
+        style={layout.style}
       >
         {options.map((option, index) => {
           const on = isOn(option.value);

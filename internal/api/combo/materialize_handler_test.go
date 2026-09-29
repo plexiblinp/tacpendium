@@ -44,7 +44,7 @@ func TestHandler_Materialize_200_Generated(t *testing.T) {
 func TestHandler_Materialize_200_AlreadyExisted(t *testing.T) {
 	svc := &mockService{
 		materializeFn: func(ctx context.Context, input combosvc.MaterializeInput) (*combosvc.MaterializeResult, validation.ValidationResult, error) {
-			return &combosvc.MaterializeResult{ComboID: 5, AlreadyExisted: true}, validation.ValidationResult{}, nil
+			return &combosvc.MaterializeResult{ComboID: 5, AlreadyExisted: true, AdoptedExisting: true}, validation.ValidationResult{}, nil
 		},
 	}
 	e := newTestServer(t, svc)
@@ -64,6 +64,13 @@ func TestHandler_Materialize_200_AlreadyExisted(t *testing.T) {
 	}
 	if !resp.AlreadyExisted || resp.ComboID != 5 {
 		t.Errorf("unexpected response: %+v", resp)
+	}
+	// M48-03 Q6: 既存の PC 版を採用したかを FE へ渡す(トーストの語を分ける)。
+	if !resp.AdoptedExisting {
+		t.Errorf("adoptedExisting should be passed through: %+v", resp)
+	}
+	if !strings.Contains(rec.Body.String(), `"adoptedExisting":true`) {
+		t.Errorf("json key adoptedExisting missing: %s", rec.Body.String())
 	}
 }
 

@@ -187,13 +187,18 @@ func (h *Handler) ListAliases(c echo.Context) error {
 
 // Create は POST /api/presets を処理する(組み込みをコピーしてカスタムを作る)。
 func (h *Handler) Create(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	var req CreatePresetRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest,
 			model.NewAPIError("invalid_request", "リクエスト形式が不正です: "+err.Error()))
 	}
 
-	p, err := h.service.Create(c.Request().Context(), mw.UserIDFrom(c), req.BasePresetCode, req.Name)
+	p, err := h.service.Create(c.Request().Context(), userID, req.BasePresetCode, req.Name)
 	if err != nil {
 		return h.writeServiceError(c, err, "create preset")
 	}
@@ -202,6 +207,11 @@ func (h *Handler) Create(c echo.Context) error {
 
 // Update は PUT /api/presets/:id を処理する。★組み込みは 403。
 func (h *Handler) Update(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "invalid id"))
@@ -218,7 +228,7 @@ func (h *Handler) Update(c echo.Context) error {
 		aliases[i] = presetsvc.AliasUpdate{MoveID: a.MoveID, AliasText: a.AliasText}
 	}
 
-	p, err := h.service.Update(c.Request().Context(), mw.UserIDFrom(c), id, req.Name, aliases)
+	p, err := h.service.Update(c.Request().Context(), userID, id, req.Name, aliases)
 	if err != nil {
 		return h.writeServiceError(c, err, "update preset")
 	}
@@ -227,12 +237,17 @@ func (h *Handler) Update(c echo.Context) error {
 
 // Delete は DELETE /api/presets/:id を処理する。★組み込みは 403。
 func (h *Handler) Delete(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "invalid id"))
 	}
 
-	if err := h.service.Delete(c.Request().Context(), mw.UserIDFrom(c), id); err != nil {
+	if err := h.service.Delete(c.Request().Context(), userID, id); err != nil {
 		return h.writeServiceError(c, err, "delete preset")
 	}
 	return c.NoContent(http.StatusNoContent)

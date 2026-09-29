@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+import { switchEditorTab } from "./support/editor-input";
+
 // M15-01: メタデータ入力の安定 test-id 前提スモーク。
 //
 // 目的: 後続 M15 サブ(M15-02/03/05)の回帰安全網として、メタデータ各入力に付与した
@@ -110,6 +112,8 @@ test.describe("M15-01 メタデータ安定 test-id スモーク", () => {
     //   ⇒ 主題を変えずに「押したら状態が反転する」で主張する。
     //   ★連動を spec の都合で弱めない。連動そのものの検証は
     //     web/src/features/combo/components/ComboEditorBasicFields.test.tsx が持つ。
+    // ★M44-03(CHANGE-240): 起き攻めは独立のタブへ移った。先にタブを開く。
+    await switchEditorTab(page, "oki");
     for (const spec of OKI_OPTION_SPECS) {
       const toggle = page.getByTestId(okiTestId(spec));
       await expect(toggle).toBeVisible();

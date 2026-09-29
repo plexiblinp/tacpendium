@@ -15,8 +15,11 @@ import {
   useClearHiddenSelection,
   useControllerInputOmission,
 } from "@/features/combo/hooks/useControllerInputOmission";
+import { useMoveAliasLookup } from "@/features/combo/hooks/useMoveAliasLookup";
+import { NO_ALIAS } from "@/features/combo/moveLabel";
 import { ModifiersEditor } from "@/features/combo/components/ModifiersEditor";
 import { ModifiersSummary } from "@/features/combo/components/ModifiersSummary";
+import { StepPresetAlias } from "@/features/combo/components/StepPresetAlias";
 import { VirtualController } from "@/features/combo/components/VirtualController/VirtualController";
 import type { StepInput } from "@/features/combo/components/VirtualController/useControllerInput";
 import {
@@ -25,6 +28,7 @@ import {
 } from "@/features/moves/types";
 import type { Move } from "@/features/moves/types";
 import { useMovesByCharacter } from "@/features/moves/api";
+import { useOrderedMoves } from "@/features/moves/moveOrderDictionary";
 
 import type { SetupStepInput } from "../types";
 
@@ -83,7 +87,8 @@ export function SetupRecipeEditor({
 }: Props) {
   const { t } = useTranslation();
   const movesQ = useMovesByCharacter(characterId);
-  const moves = movesQ.data ?? [];
+  // ★M48-02(CHANGE-247 h・P-55): 技の並び順の辞書(コンボのレシピと同じ並びにする)。
+  const moves = useOrderedMoves(characterId, movesQ.data) ?? [];
   const movesLoading = movesQ.isLoading;
 
   // 全技プルダウンは既定折りたたみ(指摘16)。
@@ -109,6 +114,9 @@ export function SetupRecipeEditor({
     for (const mv of moves) m.set(mv.id, mv);
     return m;
   }, [moves]);
+  // ★M44-04 追補: ステップ一覧の技名の横に、既定のプリセットの表記を小さく添える
+  //   (コンボ側の StepRow と同じ見せ方。仮想コントローラと同じフックを共有する)。
+  const aliasLookup = useMoveAliasLookup(characterId) ?? NO_ALIAS;
 
   // ★★M30-01(SM-100): 全技一覧から「ボタンで入力できる技」を省く切替。
   //   述語は moveSurfacing の isControllerSurfaced の裏返し 1 本である。
@@ -323,6 +331,11 @@ export function SetupRecipeEditor({
             <span className="w-6 text-right font-mono text-gray-500">{idx + 1}.</span>
             <span className="flex-1 text-gray-900">
               {renderStepLabel(step, movesById)}
+              <StepPresetAlias
+                moveId={step.moveId}
+                movesById={movesById}
+                aliasLookup={aliasLookup}
+              />
             </span>
             {/* ★★M24-05(SM-052): コンボ側と同じ 1 本を通す。
                 旧実装はこの場のインラインで、flags を内部コードのまま出し

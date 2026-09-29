@@ -524,10 +524,14 @@ func TestRun_SeedRowCounts(t *testing.T) {
 		//     持つ。ここは HEAD スコープなので期待値の更新が正しい対応である
 		//     (SUPP-001 §5.5.2 (2))。
 		{`SELECT count(*) FROM preset_aliases WHERE preset_id IN
-		    (SELECT id FROM presets WHERE code='numeric')`, 2275, 2275, "numeric alias count = 2275 (M20 期の 1258 + M14-03f の 1014 + M35-03 の 4)"}, // ★M37-04 追補2 で 2276 -> 2275(soaring_eagle_punches が索引から外れた分)
+		    (SELECT id FROM presets WHERE code='numeric')`, 2635, 2635, "numeric alias count = 2635 (2275 + M48-08 の 360)"}, // ★M37-04 追補2 で 2276 -> 2275(soaring_eagle_punches が索引から外れた分)
 		{`SELECT count(*) FROM preset_aliases WHERE preset_id IN
-		    (SELECT id FROM presets WHERE code='srk')`, 2303, 2303, "srk alias count = 2303 (M20 期の 1273 + M14-03f の 1027 + M35-03 の 4)"}, // ★M37-04 追補2 で 2304 -> 2303(同上)
+		    (SELECT id FROM presets WHERE code='srk')`, 2650, 2650, "srk alias count = 2650 (2303 + M48-08 の 347)"}, // ★M37-04 追補2 で 2304 -> 2303(同上)
+		// ★★M48-08(000012)が派生技の表記と、被った組の優先の 1 つを両プリセットへ足した
+		//   (numeric +360 / srk +347。srk は numeric の移動系の表記を予約するため少ない)。
+		//   本サブの契約は migrate_m4808_test.go が持つ。ここは HEAD スコープの件数である。
 		// M12-05(000017): 耐久テスト用 seed(000012 由来 36 件)は ajg 除去に内包され 0 件。
+		//   ★ここの 000012 ・000017 は M33-02 の統合前の旧番号である(今の 000012 は M48-08 の表記の追加)。
 		// ajg characters が消えるため character_id サブクエリは空集合になり combos も 0。
 		{"SELECT count(*) FROM combos", 0, 0, "no seed combos remain (durability removed in 000017)"},
 	}

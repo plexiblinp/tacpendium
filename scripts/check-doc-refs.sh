@@ -162,15 +162,19 @@ case "${1:-}" in
     ;;
 esac
 
-TARGETS=(CLAUDE.md)
+# ★2026-09-22: 規約の正本は AGENTS.md(束 C)であり、§6/§8/§11 の本文は docs/process/rules-*.md へ
+#   分冊された(段 B)。どちらも走査対象に入れる。CLAUDE.md は @AGENTS.md の入口として残るので据え置く。
+#   (束 C が見つけた穴＝規約本文を動かした時点で dead reference 検査が黙って外れていた。D-777 の一般形)
+TARGETS=(CLAUDE.md AGENTS.md)
 [ -f web/CLAUDE.md ] && TARGETS+=(web/CLAUDE.md)
+while IFS= read -r f; do TARGETS+=("$f"); done < <(find docs/process -maxdepth 1 -name 'rules-*.md' 2>/dev/null | sort)
 while IFS= read -r f; do TARGETS+=("$f"); done < <(find .claude/rules -name '*.md' 2>/dev/null | sort)
 while IFS= read -r f; do TARGETS+=("$f"); done < <(find .claude/commands -name '*.md' | sort)
 
 echo "# dead file reference 検査"
 echo
 echo "対象 commit: \`$(git rev-parse --short HEAD 2>/dev/null || echo unknown)\` / 対象 ${#TARGETS[@]} ファイル"
-echo "対象範囲: CLAUDE.md ／ web/CLAUDE.md ／ .claude/rules/*.md ＋ .claude/commands/*.md(ルール面)"
+echo "対象範囲: CLAUDE.md ／ AGENTS.md ／ docs/process/rules-*.md ／ web/CLAUDE.md ／ .claude/rules/*.md ＋ .claude/commands/*.md(ルール面)"
 echo
 
 ARMED=0

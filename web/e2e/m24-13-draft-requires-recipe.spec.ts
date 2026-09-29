@@ -154,8 +154,13 @@ test.describe("M24-13 仮登録もレシピのステップ 1 本以上を要す�
 
     // ★★理由の次の停止点がボタン行である——つまり利用者は保存へ向かう順送りの
     //   途中で必ず理由を通る。保存ボタン自身は `disabled` で飛ばされる。
+    // ★★M48-02(CHANGE-247 f): 仮登録のトグルがボタン行(キャンセル・保存の隣)へ移った。
+    //   ⇒ 理由の次の停止点はボタン行の先頭＝トグル、その次がキャンセルである。
     await page.keyboard.press("Tab");
-    // ★exact 指定が要る——最上部にも「← キャンセル」導線が在る(M12-02/C-09)。
+    await expect(page.getByTestId("combo-editor-draft-checkbox")).toBeFocused();
+    await page.keyboard.press("Tab");
+    // ★exact 指定は残す(ダイアログ等の「キャンセル」を含む名前と区別するため)。
+    //   ★左上の「← キャンセル」導線は M48-02 で消えた。
     await expect(
       page.getByRole("button", { name: "キャンセル", exact: true }),
     ).toBeFocused();

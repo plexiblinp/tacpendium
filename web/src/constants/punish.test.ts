@@ -6,6 +6,7 @@ import {
 } from "./combo-list";
 import {
   materializeDamageDescription,
+  materializeExistingDescription,
   materializeResultToastBehavior,
   MATERIALIZE_ATTENTION_TOAST_ID,
   MATERIALIZE_RESULT_TOAST_BEHAVIOR,
@@ -64,6 +65,18 @@ describe("M27-01 hit_type の追加が確定反撃の写像を動かしていな
       "drive_impact_punish_counter",
       "stun",
     ] satisfies HitType[]);
+  });
+});
+
+describe("materializeExistingDescription", () => {
+  it("既存の PC 版を新しく採用したときは、採用したことを伝える(M48-03 Q6)", () => {
+    expect(materializeExistingDescription(true)).toContain("確定反撃に採用しました");
+  });
+
+  it("既に採用済みだったときは、今までどおり開けることだけを伝える", () => {
+    const got = materializeExistingDescription(false);
+    expect(got).toBe("登録済みのパニッシュカウンター版を開けます");
+    expect(got).not.toContain("採用しました");
   });
 });
 

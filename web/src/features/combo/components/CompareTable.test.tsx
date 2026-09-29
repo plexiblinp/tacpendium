@@ -286,4 +286,20 @@ describe("CompareTable", () => {
     expect(allText).toContain("5LP");
     expect(allText).not.toContain("始動技#");
   });
+
+  // M44-02(CHANGE-239 e・開発者選択 10 比較 案A)
+  it("★★行見出しの列は狭い幅でだけ折り返す(640px 以上は従来どおり 1 行)", () => {
+    render(<CompareTable {...baseProps} combos={[makeCombo()]} />);
+    const labelCell = screen.getByText("ダメージ").closest("th, td") as HTMLElement;
+    const cls = Array.from(labelCell.classList);
+    // 狭い幅: 折り返しを許し、幅を絞る。
+    expect(cls).toContain("whitespace-normal");
+    expect(cls).toContain("max-w-20");
+    // 640px 以上(sm:): 従来どおり nowrap・幅は中身なり。
+    expect(cls).toContain("sm:whitespace-nowrap");
+    expect(cls).toContain("sm:max-w-none");
+    // ★全幅で効く裸の whitespace-nowrap は残っていない(残ると狭い幅でも折れない)。
+    expect(cls).not.toContain("whitespace-nowrap");
+  });
 });
+

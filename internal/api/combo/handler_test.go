@@ -15,11 +15,13 @@ import (
 	"github.com/labstack/echo/v4"
 
 	combohandler "github.com/plexiblinp/tacpendium/internal/api/combo"
+	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
 	"github.com/plexiblinp/tacpendium/internal/service/notation"
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
 	"github.com/plexiblinp/tacpendium/internal/service/validation"
+	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
 // ===========================================================================
@@ -277,6 +279,7 @@ func newTestServer(t *testing.T, svc *mockService) *echo.Echo {
 func newTestServerWithNotation(t *testing.T, svc *mockService, n notation.Service) *echo.Echo {
 	t.Helper()
 	e := echo.New()
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	api := e.Group("/api")
 	combohandler.RegisterRoutes(api, combohandler.NewHandler(svc, n, nil))
 	return e
@@ -285,6 +288,7 @@ func newTestServerWithNotation(t *testing.T, svc *mockService, n notation.Servic
 func newTestServerWithSetup(t *testing.T, svc *mockService, setupSvc *mockSetupService) *echo.Echo {
 	t.Helper()
 	e := echo.New()
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	api := e.Group("/api")
 	combohandler.RegisterRoutes(api, combohandler.NewHandler(svc, nil, setupSvc))
 	return e

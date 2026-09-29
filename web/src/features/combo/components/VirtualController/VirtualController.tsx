@@ -19,6 +19,8 @@ import type {
   NumpadDirection,
 } from "../../inputResolutionStage2";
 import { parseCustomStateDefs } from "../../customStates";
+import { useMoveAliasLookup } from "../../hooks/useMoveAliasLookup";
+import { resolveMoveLabel } from "../../moveLabel";
 import type { RecipeInputContext } from "../../moveSurfacing";
 import { surfaceBuckets } from "../../moveSurfacing";
 import type { LogicalButton } from "./controllerTypes";
@@ -150,6 +152,19 @@ export function VirtualController({
   // 特殊技のラッシュ版が seed に存在するときだけ特殊技タブにラッシュトグルを出す(データ駆動)。
   // ★母集団は inputMoves である(M31-06)。⇒ 外した技のラッシュ版だけを根拠にトグルを出さない。
   const uniqueRushAvailable = hasUniqueRushVariant(inputMoves);
+  // ★★M44-04(CHANGE-241・追補): 6 タブ(特殊技 / TC / 必殺技 / SA / 未分類 / キャラ固有状態)の
+  //   技ボタンで、技名の下に設定の既定のプリセットの表記を小さく添える。★変わるのは見える文字だけ
+  //   —— 押したときに入る move id は各パネルが従来どおり `m.id` から決める。
+  //   ★共通技タブ・通常技タブには渡さない(指示書 §1.3 の対象外)。
+  //   ★null(既定が公式表記・読み込み中)なら各パネルは技名だけ(従来どおり)。
+  const aliasLookup = useMoveAliasLookup(characterId);
+  const labelOf = useMemo(
+    () =>
+      aliasLookup != null
+        ? (m: Move) => resolveMoveLabel(m, aliasLookup)
+        : undefined,
+    [aliasLookup],
+  );
 
   // 物理コントローラ入力(headless)。★解決は本フックの内側 1 か所で行われる。
   const gamepad = usePhysicalRecipeInput({
@@ -382,6 +397,7 @@ export function VirtualController({
           <DirectSpecPanel
             moves={inputMoves}
             list={buckets.unique}
+            labelOf={labelOf}
             emptyLabel={t("controller.panel.uniqueEmpty")}
             onAdd={(moveId) => addResolvedMove(moveId)}
             rushOn={uniqueRushAvailable && rushOn}
@@ -404,6 +420,7 @@ export function VirtualController({
           <DirectSpecPanel
             moves={inputMoves}
             list={buckets.targetCombo}
+            labelOf={labelOf}
             emptyLabel={t("controller.panel.targetComboEmpty")}
             onAdd={(moveId) => addResolvedMove(moveId)}
             testIdPrefix="recipe-target-combo"
@@ -411,13 +428,18 @@ export function VirtualController({
         </TabsContent>
 
         <TabsContent value="special">
-          <SpecialMovePanel moves={inputMoves} onAdd={addResolvedMove} />
+          <SpecialMovePanel
+            moves={inputMoves}
+            onAdd={addResolvedMove}
+            aliasLookup={aliasLookup ?? undefined}
+          />
         </TabsContent>
 
         <TabsContent value="super_art">
           <DirectSpecPanel
             moves={inputMoves}
             list={buckets.superArt}
+            labelOf={labelOf}
             emptyLabel={t("controller.panel.saEmpty")}
             onAdd={(moveId) => addResolvedMove(moveId)}
           />
@@ -426,6 +448,7 @@ export function VirtualController({
           <DirectSpecPanel
             moves={inputMoves}
             list={buckets.unclassified}
+            labelOf={labelOf}
             emptyLabel={t("controller.panel.unclassifiedEmpty")}
             onAdd={(moveId) => addResolvedMove(moveId)}
             testIdPrefix="recipe-unclassified"
@@ -436,6 +459,7 @@ export function VirtualController({
           <DirectSpecPanel
             moves={inputMoves}
             list={buckets.characterState}
+            labelOf={labelOf}
             emptyLabel={t("controller.panel.characterStateEmpty")}
             onAdd={(moveId) => addResolvedMove(moveId)}
             testIdPrefix="recipe-character-state"

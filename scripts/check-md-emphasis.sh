@@ -110,7 +110,14 @@ set -uo pipefail
 #   ★新しい床 247 行の内訳を一度数えた(followup `md-emphasis-check-fenced-block-false-positive` の求め):
 #     **フェンス内の偽陽性は 0 件**である。同偽陽性は docs/progress 側に集中していた(249 行中 68 行)。
 #     **⇒ 案 A は偽陽性の主部を常時走査から外す副次効果を持つ。**
-BASELINE_BROKEN=247
+#   ★2026-09-23 更新＝ボード `D-949`(フェーズ5 の設計卓): 246 -> 149(下げ方向)。
+#     **原因は本手番の編集ではない**——本手番が触った 5 ファイルはファイル引数モードで HEAD 版と同数
+#     (parallel-board 0 / followup-backlog 4 / registry 0 / retrospective-log 11 / session-prompts README 0)。
+#     **減少の主因は `cleanup_docs`(2026-09-22〜23)が docs/change-notes / docs/instructions の
+#     完了済み資料をフェーズ別フォルダへ移したこと**(直近コミットで改名 278 件)**と見込む。★内訳は数えていない。**
+#     陽性対照＝閉じない強調を 1 行足したコピーをファイル引数モードで回し「検出: 1 行」を確認した。
+#     並列 0 本・main HEAD `6ade2fb` ＋ docs の編集のみのツリー(D-335 の窓)。markdown-it-py 4.2.0 / Python 3.11.15。
+BASELINE_BROKEN=110
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
@@ -151,8 +158,8 @@ collect_targets() {
   # ★`phase[0-9]+/` を除外してよいのは、**稼働中の文書が各ディレクトリの直下にあり、
   #   `phaseN/` は仕分け済みのアーカイブ置き場である**という運用が続く限りである
   #   (CLAUDE.md §10.Y が同ディレクトリを「仕分け済みの置き場」として挙げている。
-  #   実際 phase3 は現行フェーズだが、M19〜M21 の稼働中の指示書は docs/instructions/ 直下にあり、
-  #   docs/instructions/phase3/ には M18 以前しか入っていない)。
+  #   現行フェーズの指示書は docs/instructions/ 直下にあり、アーカイブ phase{N}/(phase1/ 〜。
+  #   フェーズ移行のたびに増える)には完了したフェーズの指示書だけを移している)。
   #   **運用が変わって稼働中の文書を phaseN/ へ置くようになると、無検査の領域が静かに生まれる。**
   # ★docs/progress は 2026-09-07(D-761 案 A)に常時走査から外した。**外して終わりではない**——
   #   同ディレクトリは書いた本人がファイル引数モードで見る(冒頭の「使い方」)。

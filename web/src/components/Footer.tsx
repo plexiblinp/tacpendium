@@ -1,6 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { List, Bookmark, Plus, Settings } from "lucide-react";
+import { findCurrentNavLink } from "@/lib/nav-current";
+
+const HOME_PATH = "/";
+const COMBOS_PATH = "/combos";
 
 export default function Footer() {
   const { t } = useTranslation();
@@ -13,12 +17,17 @@ export default function Footer() {
     { label: t("footer.settings"), icon: <Settings size={20} />, to: "/settings" },
   ];
 
-  const isActive = (to: string): boolean => {
-    if (to === "/combos") {
-      return location.pathname === "/combos" || location.pathname === "/";
-    }
-    return location.pathname.startsWith(to);
-  };
+  // ★M44-05(CHANGE-244 b): ヘッダのナビと同じ判定(lib/nav-current.ts)へ寄せた。画面名の見出しを
+  //   外したため、下位ルート(/combos/:id 等)でも親のボタンを光らせる。
+  //   ★旧判定は「/combos は完全一致、他は区切り無しの前方一致」で、/combos/:id では光らなかった。
+  //   ★中央の［新規］(/combos/new)も判定の候補に入れる——最長一致で /combos/new を採らせ、
+  //     登録画面で［コンボ］が光らないようにするため(［新規］は常に強調色で、光らせる対象ではない)。
+  //   ★`/`(スマホ幅のホーム)は従来どおり［コンボ］を光らせる——`/` を `/combos` の別名として判定へ渡す。
+  const match = findCurrentNavLink(
+    location.pathname === HOME_PATH ? COMBOS_PATH : location.pathname,
+    buttons.map((b) => b.to)
+  );
+  const isActive = (to: string): boolean => match?.to === to;
 
   return (
     <nav

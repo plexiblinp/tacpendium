@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -10,7 +10,7 @@ import {
 import "@/lib/i18n";
 
 import type { ComboSummary } from "../types";
-import ComboTableRow from "./ComboTableRow";
+import ComboTableRow, { ComboRowActions } from "./ComboTableRow";
 
 // ★★M31-03: 本ファイルの主題は「**詳細への行内リンクがどの列に在るか**」である。
 //
@@ -151,5 +151,51 @@ describe("ComboTableRow — 詳細への行内リンクの置き場", () => {
     expect(cell.querySelector('[data-recipe-view="empty"]')).not.toBeNull();
     // ★アクセシブル名はプレースホルダ語になる。これが中-5 の論点そのものである。
     expect(link!.textContent?.trim()).not.toBe("");
+  });
+});
+
+// ★M48-03 #7: 影響コンボの専用画面から詳細へ入ったときも出発点を渡す(詳細画面が編集へ引き継ぐ)。
+//   ⇒ ［詳細］→ 編集 で保存しても専用画面へ戻る。専用画面以外の一覧は今のまま(state なし)。
+function StateProbe() {
+  const location = useLocation();
+  return <div data-testid="route-state">{JSON.stringify(location.state ?? null)}</div>;
+}
+
+function renderActions(fromGameUpdate: boolean) {
+  return render(
+    <MemoryRouter initialEntries={["/game-update/combos"]}>
+      <Routes>
+        <Route
+          path="/game-update/combos"
+          element={<ComboRowActions comboId={COMBO_ID} showCopy={false} fromGameUpdate={fromGameUpdate} />}
+        />
+        <Route path="/combos/:id" element={<StateProbe />} />
+        <Route path="/combos/:id/edit" element={<StateProbe />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe("ComboRowActions — 専用画面からの出発点(M48-03 #7)", () => {
+  it("専用画面では［詳細］も returnTo を渡す", () => {
+    renderActions(true);
+    fireEvent.click(screen.getByText("詳細"));
+    expect(screen.getByTestId("route-state").textContent).toBe(
+      JSON.stringify({ returnTo: "/game-update/combos" }),
+    );
+  });
+
+  it("専用画面では［編集］も従来どおり returnTo を渡す", () => {
+    renderActions(true);
+    fireEvent.click(screen.getByText("編集"));
+    expect(screen.getByTestId("route-state").textContent).toBe(
+      JSON.stringify({ returnTo: "/game-update/combos" }),
+    );
+  });
+
+  it("専用画面以外では［詳細］は state を渡さない(今のまま)", () => {
+    renderActions(false);
+    fireEvent.click(screen.getByText("詳細"));
+    expect(screen.getByTestId("route-state").textContent).toBe("null");
   });
 });

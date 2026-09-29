@@ -45,7 +45,9 @@ func CORS(allowedOrigins []string) echo.MiddlewareFunc {
 					res.Header().Set(echo.HeaderVary, echo.HeaderOrigin)
 					res.Header().Set(echo.HeaderAccessControlAllowCredentials, "true")
 				}
-				// 許可外 Origin は CORS ヘッダを付けず、ブラウザ側で拒否される。
+				// 許可外 Origin は CORS ヘッダを付けず、応答の読み取りをブラウザ側で拒否させる。
+				// ★ここでは要求を止めない。他のサイトからの書き込み系の要求を止めるのは
+				// 後段の CrossOrigin(M42-06 / CHANGE-250。許可 Origin の一覧ではなく Origin と Host の照合)。
 			}
 
 			if req.Method == http.MethodOptions {

@@ -27,6 +27,7 @@
 package setplay
 
 import (
+	"context"
 	"errors"
 	"sort"
 )
@@ -97,14 +98,14 @@ type Options struct {
 	// 一般化前とまったく同じ挙動になる(既存呼び出し・既存テストは無改修)。
 	//
 	// 非 nil のときは NMin と target.Active を帯には用いず、Lo/Hi を直接使う。
-	// 「あえて重ねない(gap)」モードは Lo = 1 − Gmax・Hi = 1 − Gmin を渡す。
+	// 「あえて重ねない(gap)」モードは Lo = active + Gmin・Hi = active + Gmax を渡す(gapBand。G = N − active)。
 	// Hi = 0 は gap の正当値(Gmin=1)であるため、0 を「未指定」の代替にはしない
 	// (未指定は nil ポインタで表す)。target.Active ≥ 1 の妥当性検査は帯に依らず維持する。
 	Band *NBand `json:"band,omitempty"`
 }
 
 // NBand は N の受理帯 [Lo, Hi](両端含む)を表す。Options.Band で用いる。
-// Lo は負になり得る(gap モードでは 1 − Gmax。Gmax=13 なら Lo=−12)。
+// エンジンは Lo が負の帯も受理する(一般の帯として。gap モードの帯は gapBand が返す [active + Gmin, active + Gmax] で正)。
 type NBand struct {
 	Lo int `json:"lo"`
 	Hi int `json:"hi"`
@@ -143,8 +144,17 @@ var (
 //   - budgetMax < 0 は空結果(エラーにしない)。
 //
 // 入力エラー(負の knockdownAdvantage、非正の target.Startup / target.Active)の
-// ときのみ error を返す。
+// ときのみ error を返す。取り消しを見ない(要求の取り消しで止めたいときは SuggestContext)。
 func Suggest(knockdownAdvantage int, moves []Move, target Target, opt Options) ([]Suggestion, error) {
+	return SuggestContext(context.Background(), knockdownAdvantage, moves, target, opt)
+}
+
+// SuggestContext は Suggest と同じ計算を、ctx の取り消しを見ながら行う(M47-03・A2)。
+//
+// 探索の再帰の内側で cancelCheckInterval 回に 1 回 ctx を見て、取り消されていれば
+// 途中で止まり、ctx.Err() をそのまま返す(errors.Is(err, context.Canceled) が成り立つ)。
+// 取り消されない限り、結果は Suggest と同じ行が同じ順で出る。
+func SuggestContext(ctx context.Context, knockdownAdvantage int, moves []Move, target Target, opt Options) ([]Suggestion, error) {
 	if knockdownAdvantage < 0 {
 		return nil, ErrNegativeAdvantage
 	}
@@ -177,7 +187,7 @@ func Suggest(knockdownAdvantage int, moves []Move, target Target, opt Options) (
 	}
 
 	// 予算 budgetMax = KA + 2 − nLo − 発生。これを空振り全体フレーム合計 sumF で埋め、
-	// 残り remaining が [0, band] に収まれば受理。gap では nLo が負になり budgetMax が
+	// 残り remaining が [0, band] に収まれば受理。nLo が負の帯では budgetMax が
 	// 増えるが、枝刈り・恒等式は remaining 基準のため不変(下限側・上限側とも列挙される)。
 	budgetMax := knockdownAdvantage + 2 - nLo - target.Startup
 	if budgetMax < 0 {
@@ -192,11 +202,18 @@ func Suggest(knockdownAdvantage int, moves []Move, target Target, opt Options) (
 	// 実用的な提案が優先して残る。終端は budgetMax と最小全体フレームで決まる。
 	maxDepth := computeMaxDepth(budgetMax, candidates, opt.MaxFillers)
 
+	probe := newCancelProbe(ctx)
 	for k := 0; k <= maxDepth; k++ {
-		cont := searchDepth(candidates, 0, budgetMax, k, nil, knockdownAdvantage, target, nLo, band, opt, &results)
+		if probe.check() {
+			break
+		}
+		cont := searchDepth(candidates, 0, budgetMax, k, nil, knockdownAdvantage, target, nLo, band, opt, &results, probe)
 		if !cont {
 			break
 		}
+	}
+	if probe.err != nil {
+		return nil, probe.err
 	}
 
 	return results, nil
@@ -247,8 +264,9 @@ func computeMaxDepth(budgetMax int, candidates []Move, maxFillers int) int {
 
 // searchDepth はちょうど depth 手の空振りで remaining を受理帯 [0, band] に収める
 // 組み合わせを深さ優先で探索し、見つかるたび results へ追加する。
-// 戻り値 false は「MaxResults 到達につき探索を打ち切るべき」を表す。
-func searchDepth(candidates []Move, start, remaining, depth int, current []Move, ka int, target Target, nLo, band int, opt Options, results *[]Suggestion) bool {
+// 戻り値 false は「MaxResults 到達、または要求の取り消し(probe.err に保持)につき
+// 探索を打ち切るべき」を表す(取り消しは M47-03)。
+func searchDepth(candidates []Move, start, remaining, depth int, current []Move, ka int, target Target, nLo, band int, opt Options, results *[]Suggestion, probe *cancelProbe) bool {
 	if opt.MaxResults > 0 && len(*results) >= opt.MaxResults {
 		return false
 	}
@@ -260,7 +278,7 @@ func searchDepth(candidates []Move, start, remaining, depth int, current []Move,
 			fillers := make([]Move, len(current))
 			copy(fillers, current)
 			// remaining から S と N を直接復元(減算をやり直さない)。
-			// gap では nLo が負になり N ≤ 0 になり得るが、恒等式どおりで正しい。
+			// nLo が負の帯では N ≤ 0 になり得るが、恒等式どおりで正しい。
 			*results = append(*results, Suggestion{
 				Fillers:        fillers,
 				Target:         target,
@@ -282,12 +300,16 @@ func searchDepth(candidates []Move, start, remaining, depth int, current []Move,
 		if candidates[i].TotalFrames > remaining {
 			break // 昇順整列のため、以降はすべて残予算を超える
 		}
+		// 要求が取り消されたら、探索の途中で止まる(M47-03・A2)。
+		if probe.tick() {
+			return false
+		}
 		current = append(current, candidates[i])
 		next := i
 		if !opt.AllowRepeat {
 			next = i + 1
 		}
-		cont := searchDepth(candidates, next, remaining-candidates[i].TotalFrames, depth-1, current, ka, target, nLo, band, opt, results)
+		cont := searchDepth(candidates, next, remaining-candidates[i].TotalFrames, depth-1, current, ka, target, nLo, band, opt, results, probe)
 		current = current[:len(current)-1]
 		if !cont {
 			return false

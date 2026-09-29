@@ -18,6 +18,7 @@ import (
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
 	authsvc "github.com/plexiblinp/tacpendium/internal/service/auth"
 	comboiosvc "github.com/plexiblinp/tacpendium/internal/service/comboio"
+	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
 // ===========================================================================
@@ -100,7 +101,7 @@ func TestExportHandler_Happy(t *testing.T) {
 	e := echo.New()
 	req := httptest.NewRequest(http.MethodGet, "/api/export/csv?range=all", nil)
 	rec := httptest.NewRecorder()
-	if err := h.Export(e.NewContext(req, rec)); err != nil {
+	if err := withUser(h.Export)(e.NewContext(req, rec)); err != nil {
 		t.Fatalf("Export: %v", err)
 	}
 	if rec.Code != http.StatusOK {
@@ -127,7 +128,7 @@ func TestExportHandler_BadRange(t *testing.T) {
 	e := echo.New()
 	req := httptest.NewRequest(http.MethodGet, "/api/export/csv?range=bogus", nil)
 	rec := httptest.NewRecorder()
-	if err := h.Export(e.NewContext(req, rec)); err != nil {
+	if err := withUser(h.Export)(e.NewContext(req, rec)); err != nil {
 		t.Fatalf("Export: %v", err)
 	}
 	if rec.Code != http.StatusBadRequest {
@@ -243,7 +244,7 @@ func TestCommitHandler_Happy_DupActionDefaultSkip(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/import/csv", body)
 	req.Header.Set(echo.HeaderContentType, ct)
 	rec := httptest.NewRecorder()
-	if err := h.Commit(e.NewContext(req, rec)); err != nil {
+	if err := withUser(h.Commit)(e.NewContext(req, rec)); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}
 	if rec.Code != http.StatusOK {
@@ -277,7 +278,7 @@ func TestCommitHandler_DupActionSetupsOnly(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/import/csv", body)
 	req.Header.Set(echo.HeaderContentType, ct)
 	rec := httptest.NewRecorder()
-	if err := h.Commit(e.NewContext(req, rec)); err != nil {
+	if err := withUser(h.Commit)(e.NewContext(req, rec)); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}
 	if rec.Code != http.StatusOK {
@@ -303,7 +304,7 @@ func TestCommitHandler_DupActionAddRejected(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/import/csv", body)
 	req.Header.Set(echo.HeaderContentType, ct)
 	rec := httptest.NewRecorder()
-	if err := h.Commit(e.NewContext(req, rec)); err != nil {
+	if err := withUser(h.Commit)(e.NewContext(req, rec)); err != nil {
 		t.Fatalf("Commit: %v", err)
 	}
 	if rec.Code != http.StatusOK {
@@ -315,11 +316,6 @@ func TestCommitHandler_DupActionAddRejected(t *testing.T) {
 // M22-02: 利用者 ID の配線(§5.1-11)
 // ===========================================================================
 
-// defaultUserResolver は X-User-Id 未指定時の既定利用者を固定で返す。
-type defaultUserResolver struct{ id int64 }
-
-func (d defaultUserResolver) DefaultUserID(context.Context) (int64, error) { return d.id, nil }
-
 // ★他から引っ越しの経路へ userID が届いていること。
 // ★モックが userID を捨てていると、この配線は誰も見ていない状態になる
 // (初版のモックは実際に捨てていた)。
@@ -330,14 +326,14 @@ func TestCommitHandler_PassesRequestingUserID(t *testing.T) {
 		},
 	}
 	e := echo.New()
-	e.Use(mw.UserContext(defaultUserResolver{id: 1}))
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	comboiohandler.RegisterRoutes(e.Group("/api"), comboiohandler.NewHandler(svc))
 
 	body, ct := multipartBody(t, map[string]string{"combo_file": "local_id\nc1\n"},
 		map[string]string{"selected": `["c1"]`})
 	req := httptest.NewRequest(http.MethodPost, "/api/import/csv", body)
 	req.Header.Set(echo.HeaderContentType, ct)
-	req.Header.Set(mw.UserIDHeader, "7")
+	req.AddCookie(usertest.Cookie("7"))
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 
@@ -357,11 +353,11 @@ func TestExportHandler_PassesRequestingUserID(t *testing.T) {
 		},
 	}
 	e := echo.New()
-	e.Use(mw.UserContext(defaultUserResolver{id: 1}))
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	comboiohandler.RegisterRoutes(e.Group("/api"), comboiohandler.NewHandler(svc))
 
 	req := httptest.NewRequest(http.MethodGet, "/api/export/csv?range=all", nil)
-	req.Header.Set(mw.UserIDHeader, "7")
+	req.AddCookie(usertest.Cookie("7"))
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 
@@ -448,3 +444,8 @@ type bodyLimitStore struct{}
 
 func (bodyLimitStore) Security() appconfig.SecurityConfig { return appconfig.SecurityConfig{} }
 func (bodyLimitStore) SetPasswordHash(string) error       { return nil }
+
+// withUser はハンドラを直に呼ぶテストで、UserContext(既定の利用者 1)を通す(M48-05)。
+func withUser(h echo.HandlerFunc) echo.HandlerFunc {
+	return mw.UserContext(usertest.Resolver{Default: 1})(h)
+}

@@ -4,7 +4,7 @@
 //  1. config.toml 読込(無ければデフォルト値)
 //  2. ロギング初期化(slog + lumberjack)
 //  3. DB ファイルパス解決(M1-02)
-//  4. マイグレーション実行(M1-02、未適用分のみ自動適用)
+//  4. マイグレーション実行(M1-02、未適用分のみ自動適用。M42-02 で直前にスナップショット)
 //  5. DB 接続オープン(M1-02、WAL/foreign_keys/busy_timeout/synchronous の PRAGMA 適用)
 //  6. bind addr 決定(local→127.0.0.1、lan→0.0.0.0)
 //  7. CORS 許可 Origin 構築(SUPP-001 §2.6.1、起動時固定)
@@ -29,6 +29,7 @@ import (
 
 	tacpendium "github.com/plexiblinp/tacpendium"
 	authhandler "github.com/plexiblinp/tacpendium/internal/api/auth"
+	backuphandler "github.com/plexiblinp/tacpendium/internal/api/backup"
 	charhandler "github.com/plexiblinp/tacpendium/internal/api/character"
 	combohandler "github.com/plexiblinp/tacpendium/internal/api/combo"
 	comboiohandler "github.com/plexiblinp/tacpendium/internal/api/comboio"
@@ -47,6 +48,7 @@ import (
 	staticapi "github.com/plexiblinp/tacpendium/internal/api/static"
 	taghandler "github.com/plexiblinp/tacpendium/internal/api/tag"
 	userhandler "github.com/plexiblinp/tacpendium/internal/api/user"
+	usersessionhandler "github.com/plexiblinp/tacpendium/internal/api/usersession"
 	"github.com/plexiblinp/tacpendium/internal/config"
 	"github.com/plexiblinp/tacpendium/internal/desktop"
 	"github.com/plexiblinp/tacpendium/internal/infra/datadir"
@@ -54,6 +56,7 @@ import (
 	applog "github.com/plexiblinp/tacpendium/internal/infra/log"
 	"github.com/plexiblinp/tacpendium/internal/infra/migration"
 	"github.com/plexiblinp/tacpendium/internal/infra/netutil"
+	"github.com/plexiblinp/tacpendium/internal/infra/snapshot"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	charrepo "github.com/plexiblinp/tacpendium/internal/repository/character"
 	comborepo "github.com/plexiblinp/tacpendium/internal/repository/combo"
@@ -67,6 +70,7 @@ import (
 	tagrepo "github.com/plexiblinp/tacpendium/internal/repository/tag"
 	userrepo "github.com/plexiblinp/tacpendium/internal/repository/user"
 	authsvc "github.com/plexiblinp/tacpendium/internal/service/auth"
+	backupsvc "github.com/plexiblinp/tacpendium/internal/service/backup"
 	charsvc "github.com/plexiblinp/tacpendium/internal/service/character"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
 	comboiosvc "github.com/plexiblinp/tacpendium/internal/service/comboio"
@@ -82,6 +86,7 @@ import (
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
 	tagsvc "github.com/plexiblinp/tacpendium/internal/service/tag"
 	usersvc "github.com/plexiblinp/tacpendium/internal/service/user"
+	usersessionsvc "github.com/plexiblinp/tacpendium/internal/service/usersession"
 	"github.com/plexiblinp/tacpendium/internal/service/validation"
 )
 
@@ -269,15 +274,37 @@ func errText(err error) string {
 }
 
 func main() {
-	if err := run(); err != nil {
-		// ★M34-02 段 4: 致命エラーは必ず利用者へ見せる。-H=windowsgui では
-		// 標準エラーの接続先が無いため、stderr だけでは「何も起きない」になる。
-		reportFatal(err)
-		os.Exit(1)
+	// ★M42-03: アプリ内リストアは「同じプロセスの中で起動し直す」形で再起動する(restart.go)。
+	// run() が再起動の要求を返したら、トレイを付け直せる状態へ戻してもう一度回す。
+	boot := bootState{}
+	for {
+		next, err := run(boot)
+		if err != nil {
+			// ★M34-02 段 4: 致命エラーは必ず利用者へ見せる。-H=windowsgui では
+			// 標準エラーの接続先が無いため、stderr だけでは「何も起きない」になる。
+			reportFatal(err)
+			os.Exit(1)
+		}
+		if next == nil {
+			return
+		}
+		slog.Info("restarting in the same process", slog.String("restore", next.restoreName))
+		desktop.ResetTray()
+		boot = bootState{restart: next}
 	}
 }
 
-func run() error {
+// run はアプリを 1 周分動かす。再起動が要求されて抜けたときは、その要求を返す(M42-03)。
+func run(boot bootState) (*restartRequest, error) {
+	rs := newRestarter()
+	if err := runOnce(boot, rs); err != nil {
+		return nil, err
+	}
+	return rs.pending(), nil
+}
+
+func runOnce(boot bootState, rs *restarter) error {
+	restarting := boot.restart != nil
 	// ★引数の検査を最初に置く(M34-02 段 2)。設定の読込より前で落とす。
 	if err := parseArgs(os.Args[1:]); err != nil {
 		return err
@@ -300,11 +327,14 @@ func run() error {
 	// ★★着手前は L-04 のポート探索が働いて 2 つ目が別ポートで上がり、同じ DB を
 	// 2 プロセスで開いていた。黒窓が無いと「もう起動している」ことに気づけないため、
 	// 常駐化でこの経路を踏む頻度が上がる。
-	if running, existing := detectRunningInstance(cfg.Server.Port); running {
-		slog.Info("another instance is already running; opening its window instead",
-			slog.String("url", existing))
-		openExistingInstance(existing)
-		return nil
+	// ★M42-03: 再起動の周回では判別しない(自分が今閉じたポートである)。
+	if !restarting {
+		if running, existing := detectRunningInstance(cfg.Server.Port); running {
+			slog.Info("another instance is already running; opening its window instead",
+				slog.String("url", existing))
+			openExistingInstance(existing)
+			return nil
+		}
 	}
 
 	// M28-01: 正式名リネームにともなう既定データディレクトリの移行。
@@ -321,6 +351,9 @@ func run() error {
 		// [logging] を直せば起動できる。
 		return asConfigProblem(fmt.Errorf("init log: %w", err))
 	}
+	// ★M42-02: 案内付きの致命エラーの本文へ載せるため、ログの置き場を控える
+	// (applog.Init と同じ解決をする＝トレイの「ログフォルダを開く」ともずれない)。
+	logPathForReport = config.ResolveAppPath(cfg.Logging.File)
 
 	ctx := context.Background()
 	logDataDirMigration(ctx, dataMigration)
@@ -332,7 +365,19 @@ func run() error {
 
 	slog.InfoContext(ctx, "db path resolved", slog.String("path", dbPath))
 
-	if err := migration.Run(ctx, dbPath, tacpendium.MigrationsFS); err != nil {
+	// ★★M42-03: アプリ内リストアの再起動の周回なら、DB を開く前に選ばれたバックアップへ戻す
+	// (前の周回の defer で DB のプールは閉じている)。戻す前の DB は snapshots/pre-restore-* へ
+	// 退避される(VAL-B03)。★失敗しても DB は元のまま起動を続け、結果を画面に出す。
+	var lastRestore *backupsvc.Outcome
+	if restarting && boot.restart.restoreName != "" {
+		out := backupsvc.ApplyRestore(ctx, dbPath, boot.restart.restoreName, backupsvc.DefaultApplyDeps(inspectSchema))
+		lastRestore = &out
+	}
+
+	// ★M42-02: マイグレを当てる前にスキーマ版を判定し、未適用があるときだけ
+	// スナップショットを取ってから当てる。DB が新しい / dirty のときは当てずに案内する
+	// (startup_schema.go の prepareSchema)。
+	if err := prepareSchema(ctx, dbPath, defaultSchemaDeps()); err != nil {
 		// ロガーは初期化済みなのでログファイルにも記録する(レビュー指摘: 失敗時の
 		// 痕跡が標準エラー出力にしか残らない問題への対処)。
 		slog.ErrorContext(ctx, "migration failed", slog.String("err", err.Error()))
@@ -404,8 +449,13 @@ func run() error {
 
 	// M22-02: 利用者の面。★認証ではない——「誰として操作するか」の札である
 	// (DES-002 §8)。利用者を作ると既定タグ(mycombo_status の 3 件)も同時に生成する。
-	userService := usersvc.New(sqlDB, userrepo.New(sqlDB), tagRepo)
+	userRepo := userrepo.New(sqlDB)
+	userService := usersvc.New(sqlDB, userRepo, tagRepo)
 	userHandler := userhandler.NewHandler(userService)
+	// M48-05 / CHANGE-249: 選んだ利用者をサーバのメモリに持つ。
+	// ★runOnce の中で作る⇒再起動・アプリ内リストアで消え、画面は選択の画面へ戻る
+	// (戻した DB に同じ利用者が居るとは限らないため、持ち越さない)。
+	userSessionService := usersessionsvc.New(userRepo)
 	// M3-04: キャラクターマスタ読み取り API の DI 配線
 	charRepo := charrepo.New(sqlDB)
 	charHandler := charhandler.NewHandler(charsvc.New(charRepo))
@@ -444,10 +494,24 @@ func run() error {
 	// L-04: ポート競合フォールバック。既定ポートが使用中なら次の空きポートを連番探索する
 	// (DES-002 §3.3)。先にリスナを確保してから bind アドレス・CORS Origin を実ポートで構築する。
 	host := determineBindHost(cfg.Server.Mode)
-	listener, actualPort, err := netutil.ListenAvailable(host, cfg.Server.Port, netutil.DefaultPortScanRange)
-	if err != nil {
-		return fmt.Errorf("listen: %w", err)
+	var listener net.Listener
+	var actualPort int
+	if restarting && boot.restart.port > 0 {
+		// ★M42-03: 再起動の周回は、直前と同じポートを少し待って取り直す(ポートが変わると
+		// ブラウザが迷子になる)。取れなければ通常の探索へ落とす。
+		var rerr error
+		listener, actualPort, rerr = listenForRestart(host, boot.restart.port, restartPortWait, restartPortInterval)
+		if rerr != nil {
+			slog.Warn("could not take the same port again after restart", slog.Int("port", boot.restart.port), slog.String("err", rerr.Error()))
+		}
 	}
+	if listener == nil {
+		listener, actualPort, err = netutil.ListenAvailable(host, cfg.Server.Port, netutil.DefaultPortScanRange)
+		if err != nil {
+			return fmt.Errorf("listen: %w", err)
+		}
+	}
+	rs.setPort(actualPort)
 	if actualPort != cfg.Server.Port {
 		slog.Warn("configured port is in use; using fallback port",
 			slog.Int("configured_port", cfg.Server.Port),
@@ -522,15 +586,19 @@ func run() error {
 	e.Use(mw.RequestID())
 	e.Use(mw.Logger())
 	e.Use(mw.CORS(allowedOrigins))
+	// M42-06 / CHANGE-250: 他のサイトのページからの書き込み系の要求を 403 で拒む。
+	// ★CORS の後ろ(OPTIONS は CORS が 204 で先に返す)・認証の前(拒む要求を認証 ・ハンドラへ入れない)。
+	// ★password_enabled に関係なく掛ける。local ／ lan で構成を変えない(DES-002 §4.4)。
+	e.Use(mw.CrossOrigin())
 	// M22-01 §4.5-3: 認証は CORS の後ろに置く。CORS は OPTIONS を 204 で早期に返して
 	// next を呼ばないため、後ろなら プリフライトが 401 にならない。
 	// ★password_enabled = false のときは素通しであり、既存 3 本の構成・順序は不変。
 	e.Use(mw.Auth(authService))
-	// M22-02: 選択中の利用者(X-User-Id)を解決して文脈へ載せる。
+	// M22-02 → M48-05: 選択中の利用者のセッション(Cookie tacpendium_user)を文脈へ載せる。
 	// ★認証の後ろに置く。未認証の要求はここまで来ない。
-	// ★ヘッダが無ければ users.id の最小値へ倒すため、送らない呼び出し元の
-	//   挙動は変わらない(既存環境では常に 1)。
-	e.Use(mw.UserContext(userService))
+	// ★ここでは止めない。利用者のスコープを持つハンドラだけが mw.RequireUserID で決め、
+	//   2 人以上でセッションが無い・無効なら 428 で拒む(1 人ならその 1 人＝今までどおり)。
+	e.Use(mw.UserContext(userSessionService))
 
 	e.GET("/api/health", healthapi.Handler)
 
@@ -545,6 +613,8 @@ func run() error {
 	taghandler.RegisterRoutes(apiGroup, tagHandler)
 	// M22-02: 利用者の一覧・作成・改名(削除は作らない)
 	userhandler.RegisterRoutes(apiGroup, userHandler)
+	// M48-05: 誰として操作するかを選ぶ・読む(GET/PUT /api/session/user)
+	usersessionhandler.RegisterRoutes(apiGroup, usersessionhandler.NewHandler(userSessionService))
 	// M3-04: キャラクターマスタ読み取りルート登録
 	charhandler.RegisterRoutes(apiGroup, charHandler)
 	// M17-02: 段階2 解決表配信ルート登録(GET /api/characters/:characterId/command-index)
@@ -589,6 +659,38 @@ func run() error {
 		},
 	))
 
+	// M42-06 / CHANGE-250: 前回の手動バックアップから DB が変わったかを知るための専用の接続。
+	// ★借りた接続を返さないと sqlDB.Close がそれを閉じられない(再起動の周回で DB ファイルを
+	// 差し替える前に閉じる必要がある)。⇒ sqlDB の defer より後に登録し、先に閉じる。
+	// ★作れなくても起動は止めない(比べずに毎回取る＝M42-03 までの挙動へ倒す。レビュー 低-2)。
+	var changeToken func(context.Context) (int64, error)
+	if changeWatcher, cwErr := dbinfra.NewChangeWatcher(ctx, sqlDB); cwErr != nil {
+		slog.WarnContext(ctx, "change watcher unavailable; manual backups will always be taken",
+			slog.String("err", cwErr.Error()))
+	} else {
+		changeToken = changeWatcher.Token
+		defer func() {
+			if closeErr := changeWatcher.Close(); closeErr != nil {
+				slog.WarnContext(ctx, "change watcher close", slog.String("err", closeErr.Error()))
+			}
+		}()
+	}
+
+	// M42-03: 手動バックアップとアプリ内リストア(GET/POST /api/backups, POST /api/backups/restore)。
+	// ★/api グループ配下＝認証の保護対象(置き場の絶対パスを返すため)。
+	backuphandler.RegisterRoutes(apiGroup, backuphandler.NewHandler(backupsvc.NewService(backupsvc.Deps{
+		DBPath:         dbPath,
+		Inspect:        inspectSchema,
+		TakeManual:     snapshot.TakeManual,
+		ListAll:        snapshot.ListAll,
+		Find:           snapshot.Find,
+		Verify:         snapshot.Verify,
+		RequestRestart: rs.RequestRestore,
+		BootID:         newBootID(),
+		LastRestore:    lastRestore,
+		ChangeToken:    changeToken,
+	})))
+
 	// M1-07: デバッグ API ルート登録(ビルドタグ debug 時のみ有効、本番は no-op)
 	debugHandler := debughandler.NewHandler(sqlDB, filepath.Dir(dbPath))
 	debughandler.RegisterRoutes(apiGroup, debugHandler)
@@ -613,7 +715,10 @@ func run() error {
 		}
 		printStartupNotice(os.Stdout, cfg.Server.Mode, actualPort, lanIPs, trayResident())
 
-		launchBrowser(actualPort)
+		// ★M42-03: 再起動の周回ではブラウザを開かない(利用者の窓は既に開いている)。
+		if !restarting {
+			launchBrowser(actualPort)
+		}
 	}
 
 	// L-04: 競合探索で確保済みのリスナを使う(Echo は e.Listener が非 nil なら新規生成しない)。
@@ -633,6 +738,8 @@ func run() error {
 	logDir := filepath.Dir(config.ResolveAppPath(cfg.Logging.File))
 	dbDir := filepath.Dir(dbPath)
 	return runResident(e, bindAddr, appURL, desktopTray{}, notifyProblem, func(quit func()) desktop.TrayMenu {
+		// ★M42-03: アプリ内リストアの再起動は、トレイの「終了」と同じ quit で今の周回を抜ける。
+		rs.bind(quit)
 		return buildTrayMenu(trayDeps{
 			AppURL:      appURL,
 			SettingsURL: settingsQRURL(actualPort),
@@ -643,7 +750,11 @@ func run() error {
 			OpenFolder:  desktopOpenFolder,
 			Confirm:     desktop.Confirm,
 			Notify:      notifyProblem,
-			Quit:        quit,
+			// ★トレイの「終了」は再起動の要求を取り消してから抜ける(再起動せずに終わる)。
+			Quit: func() {
+				rs.cancel()
+				quit()
+			},
 		})
 	})
 }
@@ -869,4 +980,9 @@ func buildAllowedOrigins(mode string, port int) ([]string, error) {
 	}
 	origins = append(origins, fmt.Sprintf("http://%s:%d", ip.String(), port))
 	return origins, nil
+}
+
+// inspectSchema は実行ファイルに同梱したマイグレで DB の版を判定する(SELECT だけ＝M42-02)。
+func inspectSchema(ctx context.Context, dbPath string) (migration.State, error) {
+	return migration.Inspect(ctx, dbPath, tacpendium.MigrationsFS)
 }

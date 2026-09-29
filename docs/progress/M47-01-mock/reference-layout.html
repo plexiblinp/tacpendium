@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M47-01 参考の置き場（後続の部品を置いた全体）</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans JP",sans-serif;margin:0;background:#f1f5f9;color:#0f172a;line-height:1.6}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:22px}h3{font-size:15px;margin:16px 0 6px}
+.muted{color:#64748b;font-size:13px}
+.warnbox{background:#fef2f2;border:2px solid #fca5a5;border-radius:6px;padding:8px 12px;font-size:14px;font-weight:600;color:#991b1b}
+table{border-collapse:collapse;background:#fff;width:100%;font-size:13px}td,th{border:1px solid #cbd5e1;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f8fafc}
+.sec{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:8px 0}
+.sec h4{margin:0 0 6px;font-size:17px}
+.desc{font-size:12px;color:#64748b;margin:0 0 6px}
+.info{font-size:12px;color:#64748b;margin-bottom:8px}
+.panel{background:#f8fafc;border:1px solid #f1f5f9;border-radius:4px;padding:12px;font-size:14px}
+.panel>div{margin:10px 0}
+.legend{font-size:12px;color:#475569}
+.cb{margin-right:12px;white-space:nowrap}
+.lbl{color:#475569}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.btn{border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;background:#fff;color:#334155}
+.btn.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.gen{background:#2563eb;color:#fff;border-radius:4px;padding:5px 16px;border:0;font-size:14px}
+.cancel{border:1px solid #cbd5e1;border-radius:4px;padding:5px 12px;background:#fff;font-size:14px}
+.num{width:48px;border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;background:#fff;display:inline-block;min-height:22px}
+.num.empty{color:#94a3b8;width:auto;min-width:48px;white-space:nowrap}
+.help{font-size:12px;color:#64748b;margin:2px 0 0}
+.pj{font-size:12px;color:#92400e;margin:2px 0 0}
+.new{outline:2px dashed #a855f7;outline-offset:3px;border-radius:4px}
+.tag{font-size:11px;color:#7e22ce;margin-left:6px}
+.kaw{font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:4px 8px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;vertical-align:-2px}
+</style></head><body><main>
+<p class="muted"><a href="index.html">← モック一覧</a> ／ 報告 §4</p>
+<h1>参考の置き場 ― 後続のサブの部品を、製造の推し（案 A ＋ 弾の説明 P3）の上に置いた全体</h1>
+<div class="warnbox">★これは参考であり、決定ではない。部品の置き場も挙動も決めていない（挙動は <code>M47-03</code> ・ <code>M47-05</code> のスコープ）。パネルが混み合いすぎないかを見るための 1 枚である。</div>
+<p class="muted">紫の点線＝後続のサブで足す部品。重ねるモード・計算中の状態で描いた。KA は警告が出る例として 90 とした（<code>D-1005</code> の回答 3＝押す前に KA で出す ／ <code>M47-overview</code> の <code>M47-03</code>＝KA 80 以上。<b>しきい値は後続のサブで決める</b>）。</p>
+
+<div class="sec"><h4>セットプレイ自動提案</h4><p class="desc">有利フレームから成立する起き攻めの候補です。間合い等は実機で確認してください。</p><div class="info">ⓘ 提案の制約について</div>
+<div class="panel">
+<div><div class="legend">当てたい技の種別</div><span class="cb">☑ 通常技</span><span class="cb">☑ 特殊技</span><span class="cb">☑ 必殺技(弾)</span><span class="cb">☐ 必殺技</span><span class="cb">☐ 投げ</span><span class="cb">☐ 通常技(ラッシュ)</span><span class="cb">☐ 特殊技(ラッシュ)</span><br><span class="cb">☐ ダメージ0の技も含める</span></div>
+<div class="new"><div class="legend">提案の絞り込み<span class="tag">M47-05</span></div>
+<span class="cb">☐ 接近を含む提案だけ</span><span class="cb">☐ ガードされても 0F 以上の提案だけ</span><span class="cb">☐ 連打キャンセルを含む提案だけ</span></div>
+<div style="font-size:12px;color:#1d4ed8">特定の技から探す</div>
+<div class="row"><span class="lbl">モード</span><span class="btn on">重ねる</span><span class="btn">汚連携</span></div>
+<div>
+ <div class="row"><span class="lbl">重ねる持続の位置</span><span class="num">1</span><span>〜</span><span class="num empty">上限なし</span><span>フレーム目</span></div>
+ <p class="help">起き上がりに、当てる技の持続の何フレーム目が重なるか。1＝持続の出始め。数を大きくすると持続の後ろの方が重なる。右の欄を空にすると上限なし。</p>
+ <p class="pj">弾（波動拳など）は持続が長く、起き上がりの頃には通り過ぎて画面に残っているだけのことがあります。持続の後ろの方を重ねる提案を外すには、右の欄に数を入れてください。</p>
+</div>
+<div class="row"><span class="lbl">並び順</span><span class="btn on">持続の後ろが重なる順</span><span class="btn">重ねる技順</span></div>
+<div class="new kaw">有利フレームが 90 と大きいため、提案に時間がかかることがあります。<span class="tag">M47-03</span></div>
+<div class="row"><button class="gen"><span class="spin"></span> 計算中…</button><button class="cancel new">計算をやめる<span class="tag">M47-03</span></button></div>
+</div></div>
+
+<h3>混み具合の目安（見積り）</h3>
+<table>
+<tr><th></th><th>今（案 0）</th><th>本図</th></tr>
+<tr><td>条件パネルの行（幅 1280・重ねるモード）</td><td>7 行（撮影で数えた）</td><td>12 行前後（見積り。絞り込みの見出しと 1 行 ／ 説明 2 行 ／ 警告 1 行 が増える）</td></tr>
+<tr><td>汚連携モード</td><td>—</td><td>「ガードされても 0F 以上」は汚連携では当てないため出さない、が <code>M47-overview</code> §4.5 の推し（決定ではない）</td></tr>
+</table>
+<p class="muted">★幅 390 は描いていない（本サブの問いではない）。</p>
+
+<p class="muted" style="margin-top:32px">オフラインで開ける。外部の CDN や素材は読みに行かない。</p>
+</main></body></html>

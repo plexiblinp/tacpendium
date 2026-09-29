@@ -56,13 +56,14 @@ test.describe("M17-05b エクスポート動線・形式(選択→エクスポ�
     await expect(page.locator("tr", { hasText: memoA })).toHaveCount(1);
     await expect(page.locator("tr", { hasText: memoB })).toHaveCount(1);
 
-    await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+    await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
     await page.getByRole("checkbox", { name: `コンボ #${idA} を選択` }).click();
     await page.getByRole("checkbox", { name: `コンボ #${idB} を選択` }).click();
 
-    // ── エクスポートボタン(選択件数を明示) → ダイアログ ─────────────────
+    // ── 書き出しボタン(選択件数を明示) → ダイアログ ─────────────────
+    //   ★M48-02: 画面の語は「エクスポート」→「書き出し」。
     await expect(page.getByTestId("export-open-button")).toHaveText(
-      "2 件をエクスポート",
+      "2 件を書き出し",
     );
     await page.getByTestId("export-open-button").click();
 
@@ -76,7 +77,7 @@ test.describe("M17-05b エクスポート動線・形式(選択→エクスポ�
     const downloads: import("@playwright/test").Download[] = [];
     page.on("download", (d) => downloads.push(d));
 
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
 
     await expect.poll(() => downloads.length, { timeout: 15_000 }).toBe(2);
     const filenames = downloads.map((d) => d.suggestedFilename()).sort();
@@ -89,13 +90,13 @@ test.describe("M17-05b エクスポート動線・形式(選択→エクスポ�
     expectExportFilename(pdf!, { extension: "pdf", count: 2 });
 
     // ── 完了トースト・ダイアログ自動クローズ(全形式成功) ────────────────
-    await expect(page.getByText(/エクスポートが完了しました/)).toBeVisible();
+    await expect(page.getByText(/書き出しが完了しました/)).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // ── 後始末 ──────────────────────────────────────────────────────────
     for (const id of [idA, idB]) {
       await page.goto(`/combos/${id}`);
-      await page.getByRole("button", { name: "削除" }).click();
+      await page.getByRole("button", { name: "コンボを削除" }).click();
       const confirm = page.getByRole("alertdialog");
       await expect(confirm).toBeVisible();
       await confirm.getByRole("button", { name: "削除" }).click();
@@ -133,7 +134,7 @@ test.describe("M17-05b エクスポート動線・形式(選択→エクスポ�
 
     // ★一覧は既定キャラで絞られる。作った行と同じキャラを明示して開く(段 2)。
     await gotoComboListFor(page, "ryu");
-    await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+    await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
     for (const id of ids) {
       await page.getByRole("checkbox", { name: `コンボ #${id} を選択` }).click();
     }
@@ -141,7 +142,7 @@ test.describe("M17-05b エクスポート動線・形式(選択→エクスポ�
     // 6件目で比較上限(5件)の即時フィードバックが正しく出る(エクスポート上限〔1000〕ではない)。
     await expect(page.getByText("比較対象は最大 5 件までです")).toBeVisible();
     await expect(page.getByTestId("export-open-button")).toHaveText(
-      "6 件をエクスポート",
+      "6 件を書き出し",
     );
     await expect(page.getByTestId("export-open-button")).not.toBeDisabled();
     await expect(page.getByRole("button", { name: "比較" })).toBeDisabled();
@@ -190,13 +191,13 @@ test.describe("M17-05b エクスポート動線・形式(選択→エクスポ�
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(/現在のフィルタ結果 全/)).toBeVisible();
 
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
     const download = await downloadPromise;
     expectExportFilename(download.suggestedFilename(), { extension: "zip" });
 
     // ── 後始末 ──────────────────────────────────────────────────────────
     await page.goto(`/combos/${id}`);
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toBeVisible();
     await confirm.getByRole("button", { name: "削除" }).click();

@@ -161,7 +161,7 @@ func TestCost_Class2_ChainAdjacencyUsesChainCancelTotal(t *testing.T) {
 // 単位 total ＝ Σ(非末端の chain_cancel_total) ＋ 末端の total。
 func TestCost_CompositeUnitTotalFormula(t *testing.T) {
 	moves := ryuChainMoves()
-	units := buildFillerUnits(moves, moves, map[int64][]int64{}, 200)
+	units, _ := buildFillerUnits(moves, moves, map[int64][]int64{}, 200, newCancelProbe(nil))
 	byName := map[string]int{}
 	for _, u := range units {
 		byName[u.Name] = u.Total
@@ -196,7 +196,7 @@ func TestCost_CompositeUnitTotalFormula(t *testing.T) {
 // k は KA 上限で自然に有限になる(M19-DESIGN-07 §2-2)。
 func TestCost_CompositeUnit_BudgetCap(t *testing.T) {
 	moves := ryuChainMoves()
-	units := buildFillerUnits(moves, moves, map[int64][]int64{}, 25)
+	units, _ := buildFillerUnits(moves, moves, map[int64][]int64{}, 25, newCancelProbe(nil))
 	for _, u := range units {
 		if u.Total > 25 {
 			t.Errorf("budgetCap 超過の単位が作られた: %s total=%d", u.Name, u.Total)
@@ -252,7 +252,7 @@ func TestCost_CompositeUnit_ZangiefRapidGoesSecondOrLater(t *testing.T) {
 		parents[d.ChildMoveID] = append(parents[d.ChildMoveID], d.ParentMoveID)
 	}
 	singles := collectFillerSingles(moves, parents)
-	units := buildFillerUnits(singles, moves, parents, 200)
+	units, _ := buildFillerUnits(singles, moves, parents, 200, newCancelProbe(nil))
 
 	rapid := map[string]bool{
 		"standing_light_punch_rapid": true, "crouching_light_punch_rapid": true, "crouching_light_kick_rapid": true,
@@ -295,7 +295,7 @@ func TestCost_CompositeUnit_ZangiefRapidGoesSecondOrLater(t *testing.T) {
 // グループ全員が 2 番目以降に来ることを固定する(分岐の対を押さえる)。
 func TestCost_CompositeUnit_NoSoloUnavailableMember(t *testing.T) {
 	moves := ryuChainMoves()
-	units := buildFillerUnits(moves, moves, map[int64][]int64{}, 200)
+	units, _ := buildFillerUnits(moves, moves, map[int64][]int64{}, 200, newCancelProbe(nil))
 	seen := map[string]bool{}
 	for _, u := range units {
 		codes := strings.Split(u.Name, ">")
@@ -322,7 +322,7 @@ func TestCost_CompositeUnit_UnitCountCap(t *testing.T) {
 	defer func() { maxChainUnits = orig }()
 
 	// budgetCap を十分大きく取り、上限が無ければ 3^k で膨らむ条件にする。
-	units := buildFillerUnits(ryuChainMoves(), ryuChainMoves(), map[int64][]int64{}, 100000)
+	units, _ := buildFillerUnits(ryuChainMoves(), ryuChainMoves(), map[int64][]int64{}, 100000, newCancelProbe(nil))
 	if len(units) > maxChainUnits {
 		t.Errorf("合成単位が上限を超えた: %d > %d", len(units), maxChainUnits)
 	}
@@ -356,7 +356,7 @@ func TestCost_CompositeUnit_PruneKeepsExtendablePath(t *testing.T) {
 		{ID: 2, Code: "big", Category: model.MoveCategoryNormal, Startup: ptr(4), Active: ptr(3), Total: ptr(40), Damage: ptr(300), StartupBasis: model.MoveStartupBasisStandalone, ChainCancelTotal: cctPtr(5)},
 		{ID: 3, Code: "small", Category: model.MoveCategoryNormal, Startup: ptr(4), Active: ptr(3), Total: ptr(6), Damage: ptr(300), StartupBasis: model.MoveStartupBasisStandalone, ChainCancelTotal: cctPtr(5)},
 	}
-	units := buildFillerUnits(moves, moves, map[int64][]int64{}, 20)
+	units, _ := buildFillerUnits(moves, moves, map[int64][]int64{}, 20, newCancelProbe(nil))
 	var found bool
 	for _, u := range units {
 		if u.Name == "head>big>small" {

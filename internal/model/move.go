@@ -34,6 +34,22 @@ const (
 	//   別名照合(internal/service/intake)は本 code を category で絞らず素通しする。
 	//   ⇒ これは塞ぎ忘れではなく対象外と決めた結果である。勝手に塞がないこと。
 	MoveCodeDriveReversal = "drive_reversal"
+
+	// MoveCodeJumpForward は前ジャンプ(移動 system 技。全キャラに 1 行ずつ在る)。
+	//
+	// ★M47-04: 安全飛びの提案を採用するとき、画面が「繋ぎ ＞ 前ジャンプ ＞ 選んだ技」の
+	//   前ジャンプとして名指しする(開発者の決定＝指示書 §9.4)。参照は FE 側
+	//   (web/src/features/setplay/safeJump.ts)。
+	// ★M47-05: BE の提案の絞り込み「接近を含む提案だけ」が、接近の手の 1 つとして名指しする
+	//   (service/setplay の isApproachMove)。M47-04 の時点では BE は名指ししていなかった。
+	MoveCodeJumpForward = "jump_forward"
+
+	// MoveCodeDashForward は前ステップ(移動 system 技。全キャラに 1 行ずつ在る)。
+	//
+	// ★M47-05: 提案の絞り込み「接近を含む提案だけ」の接近の手の 1 つ(service/setplay の
+	//   isApproachMove。開発者の回答＝前ステップ ／ 前ジャンプ ／ ラッシュから出す技＝D-1005)。
+	//   後ろステップ(dash_back)は接近に数えない(D-1007)。
+	MoveCodeDashForward = "dash_forward"
 )
 
 // startup_basis の値域(DES-003 §3.3、M19-DESIGN-07 §3)。

@@ -32,7 +32,7 @@ code-facts / docs-map / retrospective-digest / custom-commands はいずれも�
 3. 「⚠ 陳腐化疑い」の行について、対応する再生成手段を提示する:
    - `docs/handover/code-facts.md` → `/regen_code_facts`
    - `docs/handover/docs-map.md` → `/regen_docs_map`
-   - `docs/handover/retrospective-digest.md` → `/retrospective-digest-update`
+   - `docs/handover/retrospective-digest.md`(索引)と `docs/handover/retrospective-digest-*.md`(作業の種類ごと。`M46-04`)→ `/retrospective-digest-update`(**★群をまとめて再蒸留する。1 本だけ直さない**)
    - `docs/human-notes/custom-commands.md` → `/sync_command_catalog`
 4. 開発者の指示があれば該当コマンドを実行する。**指示なしに勝手に再生成しない**
    (再生成はコミット粒度・タイミングの判断を伴うため)。

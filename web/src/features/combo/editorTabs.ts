@@ -1,22 +1,41 @@
 import type { ValidationIssue } from "./types";
 
-// M24-04(SM-148): コンボ登録/編集の入力面を「基本情報」と「レシピ」の 2 つに分ける。
+// M24-04(SM-148): コンボ登録/編集の入力面をタブに分ける。
+// ★M44-03(CHANGE-240・2026-09-23 開発者選択): 2 タブ(基本情報 / レシピ)から 5 タブへ割った。
+//   並び＝基本情報 → キャラ固有状態 → レシピ → 起き攻め → リンク・メディア。
+//   マイコンボ関連・タグ・メモは基本情報タブへ置く(旧「その他情報」の節は解体した)。
 //
 // ★★落とせない条件——保存に失敗したとき、エラーが「今見ていないタブ」に在ることが
-//   分かること(指示書 §4.2.1)。分からないと利用者は何が悪いか分からない。
+//   分かること(M24-04 指示書 §4.2.1)。分からないと利用者は何が悪いか分からない。
 //   ⇒ タブの見出しにエラー件数を出す。ここはその振り分けの正典である。
 //
 // ★エラーのリスト本体(ValidationDisplay)はタブの外・保存ボタンの直上に据え置く。
 //   位置は M12-02 の統一のままで、SM-067(自動スクロール方式)は採らない
 //   (2026-08-27 開発者裁定＝変えない)。
 
-export type ComboEditorTab = "basic" | "recipe";
+export type ComboEditorTab =
+  | "basic"
+  | "customStates"
+  | "recipe"
+  | "oki"
+  | "links";
 
-export const COMBO_EDITOR_TABS: readonly ComboEditorTab[] = ["basic", "recipe"];
+export const COMBO_EDITOR_TABS: readonly ComboEditorTab[] = [
+  "basic",
+  "customStates",
+  "recipe",
+  "oki",
+  "links",
+];
 
+// ★表示名は i18n を通さない——エディタの節の名前(ComboEditorBasicFields の legend)も
+//   ハードコードであり、タブだけ寄せると 1 画面の中で方式が割れる(M44-03 で判断)。
 export const COMBO_EDITOR_TAB_LABEL_JA: Record<ComboEditorTab, string> = {
   basic: "基本情報",
+  customStates: "キャラ固有状態",
   recipe: "レシピ",
+  oki: "起き攻め",
+  links: "リンク・メディア",
 };
 
 // レシピ側で直すフィールド。
@@ -56,18 +75,61 @@ const RECIPE_TAB_FIELD_PREFIXES = [
   "setups.",
 ] as const;
 
+// ★M44-03: 起き攻めタブで直すフィールド。
+//   - バックエンド: `okiOptions`(VAL-C11。★warning のみで件数には数えられない)
+//   - フロント zod: `okiOptions.0.attackType` のような添字付き ／ `okiVerified`
+const OKI_TAB_FIELDS: ReadonlySet<string> = new Set([
+  "okiOptions",
+  "okiVerified",
+]);
+const OKI_TAB_FIELD_PREFIXES = ["okiOptions[", "okiOptions."] as const;
+
+// ★M44-03: リンク・メディアタブで直すフィールド(FE zod の max(2000))。
+const LINKS_TAB_FIELDS: ReadonlySet<string> = new Set([
+  "link",
+  "videoPath",
+  "imagePath",
+]);
+
+// ★M44-03: キャラ固有状態タブで直すフィールド。
+//   ★2026-09-23 時点で FE にも BE にもこの field の issue を出す検査は無い。
+//   将来足されたときに「基本情報」へ誤計上しないよう、形だけ先に置く。
+const CUSTOM_STATES_TAB_FIELDS: ReadonlySet<string> = new Set([
+  "customStates",
+]);
+const CUSTOM_STATES_TAB_FIELD_PREFIXES = [
+  "customStates[",
+  "customStates.",
+] as const;
+
+function matches(
+  field: string,
+  exact: ReadonlySet<string>,
+  prefixes: readonly string[] = [],
+): boolean {
+  return exact.has(field) || prefixes.some((p) => field.startsWith(p));
+}
+
 /**
- * issue の field がどちらのタブで直せるかを返す。
- * ★どちらとも言えないもの(field 無し＝コンボ全体の重複など)は null。
+ * issue の field がどのタブで直せるかを返す。
+ * ★どれとも言えないもの(field 無し＝コンボ全体の重複など)は null。
  *   その場合でもリスト本体には出るため、利用者から隠れることはない。
+ * ★どれにも当たらない field は「基本情報」へ振る(characterId はタブの外の欄だが、
+ *   M24-04 以来 basic に数えている。M44-03 でも変えない)。
  */
 export function tabOfIssueField(
   field: string | null | undefined,
 ): ComboEditorTab | null {
   if (!field) return null;
-  if (RECIPE_TAB_FIELDS.has(field)) return "recipe";
-  if (RECIPE_TAB_FIELD_PREFIXES.some((prefix) => field.startsWith(prefix))) {
+  if (matches(field, RECIPE_TAB_FIELDS, RECIPE_TAB_FIELD_PREFIXES)) {
     return "recipe";
+  }
+  if (matches(field, OKI_TAB_FIELDS, OKI_TAB_FIELD_PREFIXES)) return "oki";
+  if (matches(field, LINKS_TAB_FIELDS)) return "links";
+  if (
+    matches(field, CUSTOM_STATES_TAB_FIELDS, CUSTOM_STATES_TAB_FIELD_PREFIXES)
+  ) {
+    return "customStates";
   }
   return "basic";
 }
@@ -80,11 +142,36 @@ export function tabOfIssueField(
 export function countErrorsByTab(
   issues: readonly ValidationIssue[] | undefined,
 ): Record<ComboEditorTab, number> {
-  const counts: Record<ComboEditorTab, number> = { basic: 0, recipe: 0 };
+  const counts: Record<ComboEditorTab, number> = {
+    basic: 0,
+    customStates: 0,
+    recipe: 0,
+    oki: 0,
+    links: 0,
+  };
   for (const issue of issues ?? []) {
     if (issue.severity !== "error") continue;
     const tab = tabOfIssueField(issue.field);
     if (tab) counts[tab] += 1;
   }
   return counts;
+}
+
+/**
+ * 表示中のタブの並び(visibleTabs)で、active の前後のタブを返す。端なら null。
+ *
+ * ★★M48-02(CHANGE-247 g・#19 の残課題): タブの下の「1 前 ／ 2 次 ／ 3 レシピ」の行き先。
+ *   ★キャラ固有状態タブは状態を持つキャラにしか出ない。⇒ 固定の並び(COMBO_EDITOR_TABS)
+ *     ではなく、**いま出ているタブの並び**で前後を決める(出ていないタブへは飛ばない)。
+ */
+export function adjacentTabs(
+  visibleTabs: readonly ComboEditorTab[],
+  active: ComboEditorTab,
+): { prev: ComboEditorTab | null; next: ComboEditorTab | null } {
+  const i = visibleTabs.indexOf(active);
+  if (i < 0) return { prev: null, next: null };
+  return {
+    prev: i > 0 ? visibleTabs[i - 1] : null,
+    next: i < visibleTabs.length - 1 ? visibleTabs[i + 1] : null,
+  };
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/labstack/echo/v4"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
+	"github.com/plexiblinp/tacpendium/internal/model"
 )
 
 // 改善レーン S2: api/middleware は main.go で全リクエストに配線されるが未カバーだったため、
@@ -215,6 +216,10 @@ func TestLogger_LevelByStatus(t *testing.T) {
 		{"2xx is info", http.StatusOK, slog.LevelInfo},
 		{"4xx is warn", http.StatusBadRequest, slog.LevelWarn},
 		{"5xx is error", http.StatusInternalServerError, slog.LevelError},
+		// M47-03: 利用者の取り消し(499)は誤りではないため INFO。4xx の WARN にも寄せない。
+		{"499 client closed is info", model.StatusClientClosedRequest, slog.LevelInfo},
+		// 境目の両側: 499 の隣の 4xx は今のまま WARN。
+		{"498 is still warn", 498, slog.LevelWarn},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

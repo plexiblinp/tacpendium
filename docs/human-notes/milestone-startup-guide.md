@@ -21,7 +21,7 @@
 
 > **★★【2026-08-11 面の移行・本節より優先】親(設計卓)は Claude Code へ移り、「投入」という概念が無くなった。**
 >
-> 開発者裁定 6 件(正本 `docs/progress/20260811-design-desk-surface-study.md` §9)により、**親は repo の `docs/` を直接 Read/Edit する**。
+> 開発者裁定 6 件(正本 `docs/progress/phase3/20260811-design-desk-surface-study.md` §9)により、**親は repo の `docs/` を直接 Read/Edit する**。
 > プロジェクトナレッジも Sync now も存在しないため、**以下 §2 の「ナレッジ常設 / 直読」の線引きと §5-1 の投入手順は親には当てはまらない**。
 > キット §1 が列挙するのは「**起動時に必ず読むパス**」と「**必要時に引くパス**」で、線引きの理由も「検索は取りこぼす」から
 > **「読ませすぎを防ぐ」**へ入れ替わった(`next_milestone_kit` 変換規則 19)。**鮮度は HEAD。**
@@ -152,7 +152,7 @@
 
 - **起動キット(実物)**: `milestone-startup-kit/m9-fr701-importer-startup-kit.md`(標準連番キットではなく
   並列委任の特殊キット。プロンプト本文 + 投入ファイル一覧の完成品)
-- **一次資料**: 委任ブリーフ `docs/instructions/phase2-tool-delegation-brief-fr701-importer.md`(v1.0.0、自己完結)
+- **一次資料**: 委任ブリーフ `docs/instructions/phase2/phase2-tool-delegation-brief-fr701-importer.md`(v1.0.0、自己完結)
 - **投入資料セット**: **ブリーフ §7「引き渡しパッケージ」に厳密準拠**する。必須コア = playbook / REQ-001 /
   DES-002 / DES-003 / DES-004 / SUPP-001 / CHANGE-022・023 通知書 / 公式 HTML サンプル、推奨文脈 =
   CLAUDE.md / DES-001 / phase2-kickoff-handover、渡さない = DES-005 / DES-006 / change-number-registry /
@@ -168,7 +168,7 @@
 
 - **起動キット(実物)**: `milestone-startup-kit/m9-startup-kit.md`(本流スパイン継続キット。プロンプト本文 +
   投入ファイル一覧の完成品。`phase2-continuation-startup-kit.md` から流用作成)
-- **一次資料(主 handover)**: `docs/handover/m8-to-m9-handover.md` v1.2.0(§0 開始点 = M9-02・§2 確定事項・
+- **一次資料(主 handover)**: `docs/handover/phase2/m8-to-m9-handover.md` v1.2.0(§0 開始点 = M9-02・§2 確定事項・
   §3 M9-02 設計入力・§6 申し送り)。読む順序は同書 §0 起点。
 - **追加投入資料(C グループ)**: FR701 引き継ぎ 2 本 = `fr701-mainline-handover.md` v1.0.0 +
   `fr701-m9-02-handover-addendum.md` v1.0.0(combo_scaling キー突合・notes パース・フレーバー母集団)、
@@ -188,7 +188,7 @@
 
 - **起動キット(実物)**: `milestone-startup-kit/m10-startup-kit.md`(プロンプト本文 + 投入ファイル一覧の完成品。
   `m9-startup-kit.md` から流用作成)
-- **一次資料(主 handover)**: `docs/handover/m9-to-m10-handover.md`(§0 役割 / 作業順序・§1 現在地 = M9 完了・
+- **一次資料(主 handover)**: `docs/handover/phase2/m9-to-m10-handover.md`(§0 役割 / 作業順序・§1 現在地 = M9 完了・
   §3 M9 外後続 backlog・§4 確定事項)。読む順序は同書 §0 起点。
 - **追加投入資料(C グループ)**: `phase2-overview.md` v0.2.0(§M10 = M10-01 / M10-02)。FR701 引き継ぎ 2 本は
   M9-02 取込専用のため任意降格(取込連携を遡るときのみ)。
@@ -208,7 +208,7 @@
 
 - **起動キット(実物)**: `milestone-startup-kit/m11-startup-kit.md`(プロンプト本文 + 投入ファイル一覧の完成品。
   `m10-startup-kit.md` から流用作成)
-- **一次資料(主 handover)**: `docs/handover/m10-to-m11-handover.md` v1.0.0(前提 = 本書 + docs-map を最初に読む・
+- **一次資料(主 handover)**: `docs/handover/phase2/m10-to-m11-handover.md` v1.0.0(前提 = 本書 + docs-map を最初に読む・
   §1 M10 完了状態・§4 M11 スコープ・§5 前向き注意点・§6 持ち越し課題・§7 参照)。同書は **§0 を持たない**ため
   読む順序は header前提 → §4 → §5 → §7。
 - **追加投入資料(C グループ)**: `phase2-overview.md` v0.2.0(§M11 = custom_states 開始時状態)。
@@ -233,7 +233,7 @@
 
 - **起動キット(実物)**: `milestone-startup-kit/m12-startup-kit.md`(プロンプト本文 + 投入ファイル一覧の完成品。
   `m11-startup-kit.md` から流用作成)
-- **一次資料(主 handover)**: `docs/handover/m11-to-m12-handover.md`(§0 を持たない。§1 M11 完了状態・
+- **一次資料(主 handover)**: `docs/handover/phase2/m11-to-m12-handover.md`(§0 を持たない。§1 M11 完了状態・
   §2 確定設計判断・§3 M12 への申し送り〔3-a〜3-g〕・§4 M12 スコープ・§5 環境メモ)。読む順序は §1 → §3 → §4。
 - **追加投入資料(C グループ)**: `phase2-overview.md` v0.2.0(§M12 = 先行リリース仕上げ)+ **`m12-phase2-memo-triage.md`**
   (`tmp/` 配下・開発者手交・未コミット = 残フェーズ2 全件処遇の索引。出典 = `Memo_Someday.txt`)。
@@ -292,7 +292,7 @@
 - **M16 スコープの正本**: `phase3-overview.md` v1.1.2 **§M16 / §2.4(承認ゲート G-a〜G-k)**(⚠ supp-001 §4.1 は M0〜M7 のみで
   M16 非記述)。datamodel-issues ①ゲージ属性(SA 消費列)/ ②ドライブ小数 / ③起き攻め正規化 / ④ステップ taxonomy + 移動
   system move 登録 / ④' target_combo 区分正典化 / ④'' dash 二重表現一本化。
-- **追加投入資料(開発者手交)**: `friend-feedback-datamodel-issues`(M16 ①〜④ の一次詳細 spec。実体は `docs/human-notes/future-notes/combmgr-friend-feedback-datamodel-issues.md` にコミット済み・Web版へは開発者投入)を必須 #21 へ差し替え
+- **追加投入資料(開発者手交)**: `friend-feedback-datamodel-issues`(M16 ①〜④ の一次詳細 spec。実体は `docs/human-notes/future-notes/archive/combmgr-friend-feedback-datamodel-issues.md` にコミット済み・Web版へは開発者投入)を必須 #21 へ差し替え
   (旧 replan-input を廃止 = 再編は phase3-overview v1.1.2 で完了)。punish-finder / creator-benefits 等の詳細 spec は任意・固まり次第手交。
 - **重点節(着手前に必ず扱う・後埋め)**: 承認ゲート棚卸しと着手順(④ taxonomy → ④'' dash 一本化 / ④' target_combo / ① 始動-消費の
   データ確定 → 旧 M15-07 表記 rollout)/ 既存データ影響(FR301 dup・レシピ同一性・recipe_cache 波及)/ M14-03b(全キャラ seed = M16 前提)/
@@ -327,7 +327,7 @@
   handover §3 の seed 契約 6 件〔(a) 移動 system move seed+alias /(b) skip 掃き取りマイグレ 000024 /(c) dup スキャン+再測定 /
   (d) target_combo passthrough /(e) custom_states show_delta+2値+4 キャラ E2E /(f) command 索引源(M17 G-k と共通化)〕を DoD 化。
   clean マイグレ由来 DB から構築。Opus 4.8 + Plan Mode。
-- **追加投入資料(開発者手交)**: `command-resolution-request`(M17 command 段階2 一次 spec。実体は `docs/human-notes/future-notes/combmgr-command-resolution-request.md` にコミット済み・Web版へは開発者投入)を必須 #22 へ(旧 M16 の
+- **追加投入資料(開発者手交)**: `command-resolution-request`(M17 command 段階2 一次 spec。実体は `docs/human-notes/future-notes/archive/combmgr-command-resolution-request.md` にコミット済み・Web版へは開発者投入)を必須 #22 へ(旧 M16 の
   friend-feedback-datamodel-issues を差し替え)。M14-03b 先行のため即時必須ではなく M17 段階2 着手時に必須。import/export 改善項目・
   メディア参照の spec draft は任意・固まり次第手交。
 - **【新規】設計テンプレ集(必須 #21)**: `design-templates.zip`(8 テンプレ + README)を必須投入に追加。M17/M14-03b の成果物は
@@ -378,7 +378,7 @@
 
 > M19(セットプレイ自動提案・reorg②)は 2026-08-10 にクローズ(完了の観点 11 項目達成・CHANGE 三点セット全数反映・pattern-D ゼロ)。
 > **★本節から面が変わる**——**親(設計卓)は Claude Code(メインツリー)で動き、反映係の層は廃止**された(開発者裁定 6 件・2026-08-11・
-> 正本 `docs/progress/20260811-design-desk-surface-study.md` §9)。**Web 版は親をやめ `parallel-ops` §06 の個別設計チャットへ配置換え。**
+> 正本 `docs/progress/phase3/20260811-design-desk-surface-study.md` §9)。**Web 版は親をやめ `parallel-ops` §06 の個別設計チャットへ配置換え。**
 > したがって **§2 冒頭の「ナレッジ常設 + Sync now」と §5-1 の投入手順は親には当てはまらない**(個別設計チャットには当てはまる)。
 
 - **起動キット(実物)**: `milestone-startup-kit/m20-startup-kit.md`(**★設計卓 = Code の初回キット**。`m18-close-m19-04-parent-startup-kit.md`
@@ -393,7 +393,7 @@
   **「repo が見える」と「実装が見える」は別**で、見えるようになったのは `docs/` だけ。**武装しないまま成果物を作らせない**
   (`--status` で確認)。解除はセッション内からできない(開発者が端末で行う)。**⚠ クラウドで `git sparse-checkout` が通るかは未検証**
   (`remote-ops` §8 V-6。最初の 1 手で判明する)。
-- **一次資料(主 handover)**: `docs/handover/m19-to-m20-handover.md`(**`phase3/` を使わず直下**)。§0 まず読む → §3 運用の機構
+- **一次資料(主 handover)**: `docs/handover/phase3/m19-to-m20-handover.md`(**`phase3/` を使わず直下**)。§0 まず読む → §3 運用の機構
   (効いたもの/効かなかったもの)→ §4 実査パス表 → §5 未反映・残タスク → §7 M19 教訓 → §8 最初の一手。
   **★同書は版番号・件数・連番を意図的に書いていない**(M19 期に写し先の失効が 9 回＝D-247)。**キットも同じ方針で実査パス表を主にした。**
   併読 = `m19-close-report.md` §4(既知の限界)・**§5(「やらない」と決めた 8 件＝否定形の記録)**。
@@ -460,7 +460,7 @@
 
 **追加投入資料**:
 
-- **`docs/human-notes/m23-someday-parallel-submilestone-plan-draft.md`** … **M24 の一次案(未承認ドラフト・2026-08-13 作成)**。9 パッケージへの分割案・同時実行禁止マトリクス・無条件に取り込まない項目の仕分けを持つ。**★3 点の補正が要る**: (a) 本文中の「M23」は旧番号 (b) 母集団「131 行」は 2026-08-13 時点のスナップショットで、memo はその後 21 行増えている (c) 行番号 `Lnn` は当時のファイルに対する locator でありずれている(ledger には安定 ID を持たせる)。
+- **`docs/human-notes/archive/phase3/m23-someday-parallel-submilestone-plan-draft.md`** … **M24 の一次案(未承認ドラフト・2026-08-13 作成)**。9 パッケージへの分割案・同時実行禁止マトリクス・無条件に取り込まない項目の仕分けを持つ。**★3 点の補正が要る**: (a) 本文中の「M23」は旧番号 (b) 母集団「131 行」は 2026-08-13 時点のスナップショットで、memo はその後 21 行増えている (c) 行番号 `Lnn` は当時のファイルに対する locator でありずれている(ledger には安定 ID を持たせる)。
 - **`docs/human-notes/Memo_Someday.txt`** … 要求の一次源。**2026-08-19 に再仕分け済み**(`[予定 M24]` 9 件ほか)。**★本文の散文中に出てくる「M23」は旧番号**(マーカーだけを改番し本文は逐語保持したため)。
 - `code-facts.md` **§1 Props** / **§2 queryKey** / **§3 ルート** / **§6 共通ナビリンク**。
 
@@ -507,7 +507,7 @@
 | 版 | 更新日 | 更新内容 |
 |----|--------|---------|
 | 2026-08-19 | **§3.15 を「M23 着手時(データバージョン管理＝`FR601`)」へ全面書き換えし、§3.16「M24 着手時」・§3.17「M25 以降」を新設**(`/next_milestone_kit M23` の副成果物)。**★旧 §3.15 は失効していた**——「M23 = UX 整理・i18n・繰越・リファクタ」と書いていたが、`phase3-overview` v1.2.0(**D-386 (5)**・2026-08-15)で**旧 M23 は M24 へ繰り下がり、M23 はデータバージョン管理になっていた**。§3.17 に「過去の資料の番号は書かれた日付と `phase3-overview` の版を突き合わせてから読む」旨を明記した |
-| 2.1.0 | 2026-08-11 | **★親(設計卓)の面が Claude Web → Claude Code へ移った**(開発者裁定 6 件・正本 `docs/progress/20260811-design-desk-surface-study.md` §9)ことを本書へ反映。**Web 版は親をやめ `parallel-ops` §06 の個別設計チャットへ配置換え・反映係の層は廃止**。**§2 冒頭と §5 冒頭に「本節より優先」の面の注記を新設**——親には「投入」という概念が無く(repo の `docs/` を直接 Read/Edit する)、§2 の「ナレッジ常設 / 直読」の線引きと §5-1 の投入手順は**個別設計チャット向けとしてのみ現役**。キット §1 の線引きは「**起動時に必ず読む / 必要時に引く**」で、理由も「検索は取りこぼす」→「**読ませすぎを防ぐ**」へ入れ替わった。**★親は実装ソースを読まない**——`scripts/design-desk-arm.sh` の武装(sparse-checkout で物理排除)が担保し、実装の事実は code-facts → Explore サブエージェント → 製造への実査依頼 の順で取る(playbook §12.0)。**プレースホルダ §3.13「M20 以降」を §3.13「M20 着手時(プリセット管理・カスタムプリセット。★M20∥M21 並列・設計卓 = Code)」として具体化**(`/next_milestone_kit M20`)。起動キット = `milestone-startup-kit/m20-startup-kit.md`(**変換規則 19 の初適用**)、主 handover = `m19-to-m20-handover.md`(**`phase3/` を使わず直下・版番号を意図的に書かない方針＝D-247**)+ `m19-close-report.md` §4/§5。**★守備範囲は M20 + M21 の並列で親は 1 つ**(`parallel-ops` §04・§12「改善版プロセスの初戦は M20∥M21」。条件＝recipe_cache の契約を M20 所有で凍結・M21 は PoC 先行)。重点節＝**`preset_aliases` の `alias_text` 一意制約**(逆引き辞書に使うなら要件・followup G-11／G-14b を束ねる)/ recipe_cache の eager vs lazy(M12-2 教訓)/ `official_ja_move` 編集可否 / ブロック事前割当(写し先 4 か所)。**digest は M19 終盤の教訓が未マージ**(反映係廃止により再蒸留は親の担当＝`parallel-ops` §09 V2.4)。**M20 の観察項目**＝V-6 クラウドでの sparse-checkout / V-7 `/context` 消費 / ガード誤爆率 / 効果測定 / resume kit の要否。**新規プレースホルダ §3.14「M22 以降」を追加**(§12 の割り当て注記付き＝M22 は単独直列推奨・M23 は分割) |
+| 2.1.0 | 2026-08-11 | **★親(設計卓)の面が Claude Web → Claude Code へ移った**(開発者裁定 6 件・正本 `docs/progress/phase3/20260811-design-desk-surface-study.md` §9)ことを本書へ反映。**Web 版は親をやめ `parallel-ops` §06 の個別設計チャットへ配置換え・反映係の層は廃止**。**§2 冒頭と §5 冒頭に「本節より優先」の面の注記を新設**——親には「投入」という概念が無く(repo の `docs/` を直接 Read/Edit する)、§2 の「ナレッジ常設 / 直読」の線引きと §5-1 の投入手順は**個別設計チャット向けとしてのみ現役**。キット §1 の線引きは「**起動時に必ず読む / 必要時に引く**」で、理由も「検索は取りこぼす」→「**読ませすぎを防ぐ**」へ入れ替わった。**★親は実装ソースを読まない**——`scripts/design-desk-arm.sh` の武装(sparse-checkout で物理排除)が担保し、実装の事実は code-facts → Explore サブエージェント → 製造への実査依頼 の順で取る(playbook §12.0)。**プレースホルダ §3.13「M20 以降」を §3.13「M20 着手時(プリセット管理・カスタムプリセット。★M20∥M21 並列・設計卓 = Code)」として具体化**(`/next_milestone_kit M20`)。起動キット = `milestone-startup-kit/m20-startup-kit.md`(**変換規則 19 の初適用**)、主 handover = `m19-to-m20-handover.md`(**`phase3/` を使わず直下・版番号を意図的に書かない方針＝D-247**)+ `m19-close-report.md` §4/§5。**★守備範囲は M20 + M21 の並列で親は 1 つ**(`parallel-ops` §04・§12「改善版プロセスの初戦は M20∥M21」。条件＝recipe_cache の契約を M20 所有で凍結・M21 は PoC 先行)。重点節＝**`preset_aliases` の `alias_text` 一意制約**(逆引き辞書に使うなら要件・followup G-11／G-14b を束ねる)/ recipe_cache の eager vs lazy(M12-2 教訓)/ `official_ja_move` 編集可否 / ブロック事前割当(写し先 4 か所)。**digest は M19 終盤の教訓が未マージ**(反映係廃止により再蒸留は親の担当＝`parallel-ops` §09 V2.4)。**M20 の観察項目**＝V-6 クラウドでの sparse-checkout / V-7 `/context` 消費 / ガード誤爆率 / 効果測定 / resume kit の要否。**新規プレースホルダ §3.14「M22 以降」を追加**(§12 の割り当て注記付き＝M22 は単独直列推奨・M23 は分割) |
 | 2.0.0 | 2026-07-30 | **「毎回投入する」から「プロジェクトナレッジ常設 ＋ セッション固有だけ直読」へ切替**(開発者指示 2026-07-30。2026-07-20 の GitHub 直読切替の続き)。**§2 冒頭に線引きの表と根拠を新設**＝バルク参照(設計書本体・playbook・digest・code-facts・docs-map・architecture-patterns・followup-backlog・model-allocation・`templates/`)は**ナレッジ常設で毎回渡さない**／**ロック・counter・状態**(ボード・契約・`change-number-registry`)と**当該セッション固有**(引き継ぎ・overview・一次 spec)は**検索に委ねず明示パスで直読させる**。**根拠＝`docs/process/parallel-ops.html` §10**(ナレッジは検索ベース取得で取りこぼす。実例あり)。**番号・現行版の要点は起動プロンプト本文に載せ、同期が多少古くても成立する設計にする**。**§5-1 の投入手順を 2 系統へ**書き換え。**§2.1 / §2.2 の表は「何がナレッジに入っている必要があるか」の一覧として読む**旨を明記。`retrospective-log` は渡さない(必読は digest・log は反映係が扱う)／`progress-summary`・`progress-log` は要求させない |
 | 1.9.0 | 2026-07-09 | M16(データモデル拡充・スキーマの継ぎ目)全工程完了 → M17 着手に伴い、プレースホルダ §3.11「M17 以降(フェーズ3 継続)」を §3.11「M17 着手時(発信者の流通基盤 = import/export 強化・取込ヘルパー・メディア参照)」スタブとして具体化(`/next_milestone_kit M17`)。起動キット = `milestone-startup-kit/m17-startup-kit.md`(`m16-startup-kit.md` から構造流用)、主 handover = `m16-to-m17-handover.md`(**§0 あり**・読む順序 §0 起点)、M17 スコープ正本 = `phase3-overview.md` v1.1.2 §M17 / §2.3 / §2.4 承認ゲート G-j/G-k(supp-001 §4.1 は M0〜M7 のみ = M17 非記述)。**M17 固有の特殊事情**: 次の実装サブは M17 でなく M14-03b(全キャラ配布 seed・配布ブロッカー)= キットは「M17 着手準備 + M14-03b 先行実装サブの指示書化」構成(m16 の M15 wrap-up 早期タスク構造の踏襲・handover §0/§7)。追加投入 = `command-resolution-request`(M17 command 段階2 一次 spec・開発者手交・必須 #22 = 旧 friend-feedback-datamodel-issues を差し替え)+ **【新規】`design-templates.zip`(成果物テンプレ・必須 #21)**(従来の個別実物添付を集約)、必須 21 → 22 件。M14-03-distribution-seed.md を M14-03b 先行の主参照として任意へ。重点節(M14-03b seed 契約 DoD・4 キャラ show_delta ドメイン確認・仮ラベル確定・M17 command 段階2 スコープ・G-j メディア列・import/export 改善項目・worktree 並列可否)・持ち越し課題(handover §6)を反映。CHANGE-060〜067 反映(DES-002 v1.30.0 / DES-003 v1.29.0 / DES-004 v1.11.0 / DES-005 v2.39.0 / DES-006 v1.17.0 / SUPP-001 v1.27.0、マイグレ 000019〜000023)、次回 068。新規プレースホルダ §3.12「M18 以降(フェーズ3 継続)」を追加。派生資料(code-facts/docs-map 2026-07-09・`62e2e05`、retrospective-digest 再蒸留、progress-summary M0〜M16、design-templates.zip 8 テンプレ)を全リフレッシュ |
 | 1.8.0 | 2026-07-04 | M15(入力・使いやすさ向上 = friend FB 第一波)完了 → M16 着手に伴い、プレースホルダ §3.10「M15 以降(フェーズ3 継続)」を §3.10「M16 着手時(データモデル拡充・スキーマの継ぎ目)」スタブとして具体化(`/next_milestone_kit M16`)。起動キット = `milestone-startup-kit/m16-startup-kit.md`(`m15-startup-kit.md` から構造流用)、主 handover = `m15-to-m16-handover.md`(**§0 あり**・読む順序 §0 起点)、M16 スコープ正本 = `phase3-overview.md` v1.1.2 §M16 / §2.4 承認ゲート G-a〜G-k(supp-001 §4.1 は M0〜M7 のみ = M16 非記述)。追加投入 = `friend-feedback-datamodel-issues`(開発者手交・必須 #21 = 旧 replan-input を差し替え。再編は phase3-overview v1.1.2 で完了)。重点節(承認ゲート棚卸し・着手順・既存データ影響・M14-03b 前提・正規化前倒しのドメイン確認)・持ち越し課題(handover §6)を反映。**M16 固有の 2 依頼**: 旧 M15-07(FB⑥⑨⑪⑬ 表記追従)を M16 末尾「M16 表記 rollout」として ④ taxonomy / ① 始動-消費 確定後に配置(handover §4)/ M16-overview の §3 依存列 + §5 依存関係・進行順序で各サブの worktree 並列可否を明示(2〜3 並列想定・M16 は直列寄り・retro-002-M1 R-04 制約)。※M15 は `/next_phase_kit` 派生キットで起動したため本ガイドに個別節を持たない(§3.10 を M15 以降プレースホルダから M16 へ直接具体化)。新規プレースホルダ §3.11「M17 以降(フェーズ3 継続)」を追加 |

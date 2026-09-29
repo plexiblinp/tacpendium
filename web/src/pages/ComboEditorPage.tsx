@@ -80,14 +80,17 @@ export function ComboEditorPage() {
         : undefined;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
-      <div className="mb-4">
-        <h1 className="text-xl font-semibold">{title}</h1>
-      </div>
+    <main className="mx-auto max-w-6xl px-4 py-6" data-page-width="fixed">
+      {/* ★M44-05(CHANGE-244 c): 画面名は「このコンボのキャラ」欄のラベル行に出す(modeLabel)。
+          見出しの行(旧 mb-4 の 1 行)は縦を使うため見た目から外し、読み上げ用に残す。
+          ★この画面は共通ヘッダが無く幅によらずナビが無いため、sm: を付けず常に sr-only。
+          ★読み込み中・取得失敗の一時表示(上)は欄が描かれないため、見出しを見せたまま残す。 */}
+      <h1 className="sr-only">{title}</h1>
       <ComboEditor
         mode={mode}
         initial={initial}
         initialCharacterId={initialCharacterId}
+        modeLabel={title}
       />
     </main>
   );

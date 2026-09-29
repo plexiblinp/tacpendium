@@ -15,6 +15,7 @@ import (
 	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
 	presetsvc "github.com/plexiblinp/tacpendium/internal/service/preset"
 	"github.com/plexiblinp/tacpendium/internal/testutil/dbtest"
+	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
 // M22-02 §5.1-11 / §5.1-12: 選んだ利用者の userID がプリセット経路へ届いていること。
@@ -24,7 +25,7 @@ import (
 // ★プリセットは「見えるが編集できない」形である(List は絞らず、書き込みを
 // authorizeMutation が VAL-P07 で弾く)。タグはこれと形が違い、そもそも見えない(D-402)。
 
-// doAs は X-User-Id を添えて叩く。
+// doAs は userID として操作する Cookie(usertest)を添えて叩く(M48-05 で X-User-Id から移した)。
 func doAs(t *testing.T, e *echo.Echo, method, path, body string, userID int64) *httptest.ResponseRecorder {
 	t.Helper()
 	var req *http.Request
@@ -34,7 +35,7 @@ func doAs(t *testing.T, e *echo.Echo, method, path, body string, userID int64) *
 		req = httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	}
-	req.Header.Set(mw.UserIDHeader, strconv.FormatInt(userID, 10))
+	req.AddCookie(usertest.Cookie(strconv.FormatInt(userID, 10)))
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 	return rec
@@ -44,7 +45,7 @@ func doAs(t *testing.T, e *echo.Echo, method, path, body string, userID int64) *
 func TestCreate_PresetBelongsToRequestingUser(t *testing.T) {
 	db := dbtest.Setup(t)
 	e := echo.New()
-	e.Use(mw.UserContext(stubUserResolver{id: 1}))
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	h := presethandler.NewHandler(presetsvc.New(db, presetrepo.New(db), nil, nil), nil)
 	presethandler.RegisterRoutes(e.Group("/api"), h)
 
@@ -78,7 +79,7 @@ func TestCreate_PresetBelongsToRequestingUser(t *testing.T) {
 func TestUpdateDelete_CannotTouchAnotherUsersPreset(t *testing.T) {
 	db := dbtest.Setup(t)
 	e := echo.New()
-	e.Use(mw.UserContext(stubUserResolver{id: 1}))
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	h := presethandler.NewHandler(presetsvc.New(db, presetrepo.New(db), nil, nil), nil)
 	presethandler.RegisterRoutes(e.Group("/api"), h)
 

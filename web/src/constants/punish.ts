@@ -152,6 +152,14 @@ export function materializeResultToastBehavior(
 export const PUNISH_SEARCH_LOCK_REASON =
   "確定反撃サーチからの登録では変更不可";
 
+// materializeExistingDescription は FR301(既存の PC 版と一致)のトーストの説明文(M48-03 Q6)。
+// 既存の PC 版をその相手技へ新しく採用したときは、採用したことを伝える。
+export function materializeExistingDescription(adoptedExisting: boolean): string {
+  return adoptedExisting
+    ? "登録済みのパニッシュカウンター版を、この相手技の確定反撃に採用しました"
+    : "登録済みのパニッシュカウンター版を開けます";
+}
+
 export function materializeDamageDescription(
   damageAdded: boolean,
   damageSkipReason?: string,

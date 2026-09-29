@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import Header from "@/components/Header";
+import PageTitle from "@/components/PageTitle";
 import CharacterSelector from "@/features/mycombo/components/CharacterSelector";
 import { useResolvedCharacterId } from "@/features/combo/hooks/useResolvedCharacterId";
 import { useTrashCombos } from "@/features/combo/hooks/useTrashCombos";
@@ -74,14 +75,19 @@ export function TrashPage() {
     <div className="min-h-screen bg-slate-50">
       <Header sticky />
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-5xl)。px-4 は残す */}
+      <main className="mx-auto max-w-none px-4 py-6" data-page-width="table">
         {/* ★★キャラ選択は見出しと同じ帯へ置く。コンボ表とセットプレイ表の
             「両方」を 1 つのセレクタが支配することが視覚的に読めるようにするため。
             ★セットプレイ節(下の <section>)の中へ置いてはいけない——
               セットプレイ側だけに効くように見え、まさに「片方だけ直した」と
               誤読される形になる。 */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold text-slate-800">{t("trash.heading")}</h1>
+          <PageTitle className="text-xl font-bold text-slate-800">{t("trash.heading")}</PageTitle>
+          {/* ★M44-05(開発者の手動確認 2026-09-26): PC 幅では見出しが sr-only になり、キャラ選択が
+              帯の先頭(左端)に来る。★右寄せ(ml-auto)にしない——外枠が画面いっぱいになったため、
+              右寄せだと画面の右端まで離れる(開発者「左端から右端へ移動したように見える。戻して」)。
+              スマホ幅は見出しが見えるので、従来どおり見出しの右に並ぶ(justify-between)。 */}
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500">
               {t("trash.characterLabel")}

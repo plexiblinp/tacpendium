@@ -16,6 +16,11 @@ import (
 // 基底コンボ(:id)から確定反撃(パニッシュカウンター版)を別コンボとして生成し、
 // combo_punishes を同時に作る。FR301 で既存が見つかった場合は生成せず既存 id を返す。
 func (h *Handler) Materialize(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -30,7 +35,7 @@ func (h *Handler) Materialize(c echo.Context) error {
 	}
 
 	result, vres, err := h.service.Materialize(c.Request().Context(), combosvc.MaterializeInput{
-		UserID:         mw.UserIDFrom(c),
+		UserID:         userID,
 		BaseComboID:    id,
 		OpponentMoveID: req.OpponentMoveID,
 		Note:           req.Note,
@@ -67,6 +72,7 @@ func (h *Handler) Materialize(c echo.Context) error {
 	return c.JSON(http.StatusOK, MaterializeResponse{
 		ComboID:          result.ComboID,
 		AlreadyExisted:   result.AlreadyExisted,
+		AdoptedExisting:  result.AdoptedExisting,
 		DamageAdded:      result.DamageAdded,
 		DamageSkipReason: result.DamageSkipReason,
 	})

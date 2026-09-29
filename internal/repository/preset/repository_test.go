@@ -121,23 +121,29 @@ func TestRepository_FindAlias(t *testing.T) {
 	}
 }
 
+// ★★M48-08(2026-09-27)で対象 move を再び付け替えた(denjin_charge_hadoken → denjin_charge_od_hadoken)。
+// U-2 の撤回(開発者決定 D-1037)で派生技も層 A の対象になり、denjin_charge_hadoken は
+// numeric `236P` を持つようになった。denjin_charge_od_hadoken は OD 波動拳と同じ `236P+P` に被り、
+// 優先(派生でない技 → 派生技)で落ちるため、numeric / srk のどちらにも行が無いまま残る。
+//
 // ★M20-02(2026-08-13)で対象 move を付け替えた。
 //
 // 旧: numeric x standing_light_punch。numeric がエイリアス空だったため nil が返っていた。
 // M20-02 で numeric へ実データが入り(5LP)、この主張は成立しなくなった。
 // ⇒ 落ちるべくして落ちたテストであり、期待値を緩めるのではなく主張を作り替えた(D-308)。
 //
-// 新: numeric x ryu/denjin_charge_hadoken。同 move は is_derived=true であり、
-// 生成規則の層 A の対象外である(U-2。move_commands が派生技を載せないのと同じ境界)。
-// ⇒ numeric / srk のどちらにもエイリアスが無く、DES-004 §5.3 のフォールバックが働く。
-// この「実在プリセット x エイリアス未定義の move」こそがフォールバックの入口であり、
+// M20-02 時点の対象: numeric x ryu/denjin_charge_hadoken(当時は is_derived=true のため層 A の対象外＝U-2)。
+// ★この段落は M20-02 当時の記録である。U-2 は M48-08 で撤回され、今の対象は上の段落の
+// denjin_charge_od_hadoken である(`236P+P` の被りに負けて行が無い)。
+//
+// 今も変わらない主張: 「実在プリセット x エイリアス未定義の move」こそがフォールバックの入口であり、
 // nil が返ることを守るのが本テストの目的である。
 func TestRepository_FindAlias_NotFound(t *testing.T) {
 	db := dbtest.Setup(t)
 	repo := presetrepo.New(db)
 
 	presetID := lookupPresetIDByCode(t, db, "numeric")
-	moveID := lookupMoveID(t, db, 1, "denjin_charge_hadoken")
+	moveID := lookupMoveID(t, db, 1, "denjin_charge_od_hadoken")
 
 	alias, err := repo.FindAlias(context.Background(), presetID, moveID)
 	if err != nil {

@@ -62,14 +62,14 @@ test.describe("M19-01 セットプレイ自動提案", () => {
     expect(before).toBeGreaterThan(0);
 
     // N_min を 3 に上げて再生成 → 候補は増えない(N<3 が落ちる)。
-    await page.getByLabel("最小持続").fill("3");
+    await page.getByLabel("重ねる持続の位置 最小").fill("3");
     await page.getByTestId("setplay-generate").click();
     await expect
       .poll(async () => page.getByTestId("setplay-row").count())
       .toBeLessThanOrEqual(before);
 
     // N_min を 1 に戻して再生成。
-    await page.getByLabel("最小持続").fill("1");
+    await page.getByLabel("重ねる持続の位置 最小").fill("1");
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-row").first()).toBeVisible();
 

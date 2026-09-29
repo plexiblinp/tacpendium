@@ -21,8 +21,6 @@ type Repository interface {
 	List(ctx context.Context) ([]model.User, error)
 	// GetByID は単一ユーザーを返す。存在しない場合は ErrNotFound。
 	GetByID(ctx context.Context, id int64) (*model.User, error)
-	// MinID は最小の users.id を返す。1 行も無い場合は ErrNotFound。
-	MinID(ctx context.Context) (int64, error)
 	// ExistsByName は同名のユーザーが居るかを返す。
 	ExistsByName(ctx context.Context, name string) (bool, error)
 	// CreateTx はトランザクション内でユーザーを作成し、採番された id を返す。
@@ -80,18 +78,6 @@ func (r *repository) GetByID(ctx context.Context, id int64) (*model.User, error)
 		return nil, fmt.Errorf("user get: %w", err)
 	}
 	return u, nil
-}
-
-func (r *repository) MinID(ctx context.Context) (int64, error) {
-	// ★MIN(id) は行が無いと NULL を返すため、NULL 可で受けてから判定する。
-	var id sql.NullInt64
-	if err := r.db.QueryRowContext(ctx, `SELECT MIN(id) FROM users`).Scan(&id); err != nil {
-		return 0, fmt.Errorf("user min id: %w", err)
-	}
-	if !id.Valid {
-		return 0, ErrNotFound
-	}
-	return id.Int64, nil
 }
 
 func (r *repository) ExistsByName(ctx context.Context, name string) (bool, error) {

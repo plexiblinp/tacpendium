@@ -12,9 +12,11 @@ import (
 
 	"github.com/labstack/echo/v4"
 
+	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	taghandler "github.com/plexiblinp/tacpendium/internal/api/tag"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	tagsvc "github.com/plexiblinp/tacpendium/internal/service/tag"
+	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
 // ===========================================================================
@@ -70,6 +72,7 @@ func (m *mockService) DeleteTag(ctx context.Context, userID, tagID int64, force 
 
 func newEcho(svc tagsvc.Service) *echo.Echo {
 	e := echo.New()
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	h := taghandler.NewHandler(svc)
 	g := e.Group("/api")
 	taghandler.RegisterRoutes(g, h)

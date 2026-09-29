@@ -23,7 +23,7 @@
 #   3 番目は web/package.json の存在を先に見るため、武装中は丸ごと no-op になる。
 #
 # 復旧: 本フックを止めるには .claude/settings.json の "SessionStart" ブロックを削除する。
-#       それでも直らなければ本ファイルごと削除する。詳細は docs/progress/improve-01-completion-report.md。
+#       それでも直らなければ本ファイルごと削除する。詳細は docs/progress/phase3/improve-01-completion-report.md。
 #
 # 自己検査は不要: check-artifact-integrity.sh の走査対象は scripts/check-*.sh と名指しの 3 本のみで、
 #   本ファイルは含まれない(同 :259-265)。

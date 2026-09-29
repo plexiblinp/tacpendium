@@ -16,4 +16,6 @@ func RegisterRoutes(g *echo.Group, h *Handler) {
 	g.POST("/debug/moves/:id/game-version", h.SetMoveGameVersion)
 	g.POST("/debug/combos/:id/baseline-version", h.SetComboBaselineVersion)
 	g.DELETE("/debug/notices/game-update", h.ClearGameUpdateNotice)
+	// M48-05: E2E が作った利用者の後始末と、「選んでいた利用者が消えた」状態の作成。
+	g.DELETE("/debug/users/:id", h.DeleteUser)
 }

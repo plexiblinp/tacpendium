@@ -8,7 +8,7 @@ import { gotoNewComboRecipeFor, openRecipeTab } from "./support/editor-input";
 //       一様フォールバック(DES-004 §2.4.5)が実 seed データで機能することを検証する。
 //       キー構築・縮約の網羅は Vitest 純関数側(inputResolutionStage2.test.ts)に委譲。
 //
-// 前提: E2E 使い捨て DB(全マイグレ適用済み=新系列 000009 が終端)。ryu が既定キャラ。
+// 前提: E2E 使い捨て DB(全マイグレ適用済み。★終端の版はここに書かない＝マイグレを足すたびに失効するため〔M47-04 で 000010 を足した〕)。ryu が既定キャラ。
 //       コンボは保存しない(作成データを残さない)ため後始末不要。
 //       方向ボタンは testId(recipe-dir-N)で触る(Playwright の name は部分一致のため
 //       「下」/「下後ろ」等の accessible name 衝突を避ける)。

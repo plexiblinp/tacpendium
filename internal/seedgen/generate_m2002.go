@@ -62,6 +62,11 @@ type unfilledReason string
 const (
 	// ReasonDerived は is_derived=true のため層 A の対象外だった行(★設計卓裁定 U-2)。
 	//
+	// ★★【2026-09-27 = M48-08 / CHANGE-256】U-2 は開発者決定 D-1037 で撤回された。
+	// ⇒ FormatCurrent では本理由は 1 件も出ない(派生技も層 A の対象である)。
+	// 本理由が出るのは旧規則を凍結した FormatPreM4808 / FormatPreM2003 だけであり、
+	// 凍結 golden と差分マイグレの引き算の基準のために残してある。下の段落は当時の理由である。
+	//
 	// move_commands は is_derived=true の行を載せない(moveindex の skip 規則。逆引きの
 	// 決定論を守るため——派生技は元技と同じ command を持つことが多く、載せると 1:N になる)。
 	// 本生成器も同じ境界を採る。実測では、派生を層 A へ広げると正味 +40 行のために
@@ -89,7 +94,11 @@ const (
 	ReasonRushNoOriginal unfilledReason = "rush-no-original"
 	// ReasonRushOriginalUnfilled は元技側の表記が無く合成できなかった rush 行。
 	ReasonRushOriginalUnfilled unfilledReason = "rush-original-unfilled"
-	// ReasonCollision は同一キャラ内で表記が衝突したため投入しない行(§9.3-5)。
+	// ReasonCollision は同一キャラ内で表記が衝突したため投入しない行。
+	//
+	// ★FormatCurrent(M48-08 以降)では衝突した組のうち優先の 1 つだけが残り、本理由は
+	// 「残らなかった側」に付く(Detail に残った側を書く)。旧規則(FormatPreM4808 以前)では
+	// 衝突した組の全員に付いていた(§9.3-5)。
 	ReasonCollision unfilledReason = "collision"
 )
 
@@ -136,6 +145,23 @@ type AliasResult struct {
 	// ★0 件であることを機械で守るための経路である。将来キャラが sa4 や別形の code を
 	// 持ち込むと、衝突しない限り静かに注記なしで投入され、表記が不揃いになる。
 	SAWithoutAnnotation []UnfilledRow
+	// Collisions は同一キャラ内で表記が被った組のうち、技が残った組の全件(M48-08)。
+	//
+	// ★他から引っ越し(取込)の逆引きが、被った表記を黙って残った技へ決めないための材料である
+	// (internal/aliascollision の生成元)。★移動系 9 code の表記と被って落ちた行は含めない——
+	// その表記は移動系として 1 件で確定させる(M48-08 Plan 未決 5 の開発者決定)。
+	// ★旧規則(FormatPreM4808 以前)では常に空である(被った組は全員落ちていた)。
+	Collisions []AliasCollision
+}
+
+// AliasCollision は同一キャラ内で表記が被った 1 組(M48-08)。
+type AliasCollision struct {
+	CharCode  string
+	AliasText string
+	// Kept は表記を残した技の move_code。
+	Kept string
+	// Dropped は表記を作らなかった技の move_code(昇順)。
+	Dropped []string
 }
 
 // DiscardedLayerAValue は層 B が優先されたことで使われなかった層 A の値。
@@ -467,8 +493,9 @@ func GenerateAliases(rule AliasPresetRule, charOrder []string, rowsByChar map[st
 
 	for _, charCode := range charOrder {
 		rows := rowsByChar[charCode]
-		resolved, unfilled, discarded, saNoAnn := resolveCharacter(rule, charCode, rows, opt.format.includesNoInputDerived())
+		resolved, unfilled, discarded, saNoAnn, collisions := resolveCharacter(rule, charCode, rows, opt.format)
 		res.Unfilled = append(res.Unfilled, unfilled...)
+		res.Collisions = append(res.Collisions, collisions...)
 		res.DiscardedLayerA = append(res.DiscardedLayerA, discarded...)
 		res.SAWithoutAnnotation = append(res.SAWithoutAnnotation, saNoAnn...)
 		for _, r := range resolved {
@@ -504,18 +531,21 @@ func GenerateAliases(rule AliasPresetRule, charOrder []string, rowsByChar map[st
 // resolveCharacter は 1 キャラ分の表記を解決する。
 //
 // 手順:
-//  1. 層 B / 層 A で基底の表記を作る(rush_variant と派生は対象外)。
+//  1. 層 B / 層 A で基底の表記を作る(rush_variant は対象外。派生技は旧規則でだけ対象外)。
 //  2. 移動系 9 code を衝突判定の母数へ入れる(投入は別経路だが、同一キャラ内で
 //     ぶつかれば逆引きが壊れるため判定には含める)。
-//  3. 同一キャラ内で表記が衝突した組を全部落とす(§9.3-5。★製造は独断で片方を捨てない)。
+//  3. 同一キャラ内で表記が衝突した組を解く。FormatCurrent では優先の 1 つだけ残し
+//     (keepPriorCollisions)、旧規則では全部落とす(dropCollisions)。
 //  4. 生き残った基底の表記から rush_variant を合成する。
-//  5. rush 同士の衝突も落とす。
+//  5. rush 同士の衝突も同じ関数で解く。
 //
-// noInput は層 C-3(P-34 の 13 件)を当てるかどうか。適用済みの 6 stem を再生成する
-// 旧形式では false になる(理由は format.go の includesNoInputDerived)。
-func resolveCharacter(rule AliasPresetRule, charCode string, rows []MoveRow, noInput bool) (
-	[]AliasRow, []UnfilledRow, []DiscardedLayerAValue, []UnfilledRow) {
+// format は規則の版を決める(format.go)。層 C-3(P-34 の 13 件)は旧形式
+// FormatPreM2003 では当てない(理由は includesNoInputDerived)。
+func resolveCharacter(rule AliasPresetRule, charCode string, rows []MoveRow, format SQLFormat) (
+	[]AliasRow, []UnfilledRow, []DiscardedLayerAValue, []UnfilledRow, []AliasCollision) {
 
+	noInput := format.includesNoInputDerived()
+	priority := format.resolvesDerivedWithPriority()
 	var unfilled []UnfilledRow
 	var discarded []DiscardedLayerAValue
 	var saNoAnnotation []UnfilledRow
@@ -567,8 +597,10 @@ func resolveCharacter(rule AliasPresetRule, charCode string, rows []MoveRow, noI
 		}
 
 		// ── 層 A(command が表記を決める行) ──────────────────────────────
-		// ★is_derived=true は対象外(U-2)。move_commands と同じ境界を採る。
-		if r.IsDerived {
+		// ★旧規則では is_derived=true は対象外(U-2)。M48-08(D-1037)で U-2 を撤回し、
+		//   FormatCurrent では command を持つ派生技も層 A の対象にする。
+		//   ★command が空の派生技(層 C-3 ・derived-no-command)の扱いは変えていない。
+		if r.IsDerived && (!priority || strings.TrimSpace(r.Command) == "") {
 			// ★command が無い派生行(D-315 の 28 件)は別立てで記録する。
 			//   規則をどう広げても埋まらない類であり、値は設計卓が決めた(P-34 → D-367)。
 			if strings.TrimSpace(r.Command) == "" {
@@ -619,7 +651,26 @@ func resolveCharacter(rule AliasPresetRule, charCode string, rows []MoveRow, noI
 	for _, code := range movementCodeOrder {
 		reserved[rule.Movement[code].text] = code
 	}
-	base, collided := dropCollisions(base, reserved)
+	if priority {
+		// ★M48-08(Plan 未決 5 の開発者決定): 他のプリセットの移動系の表記も予約する。
+		//   逆引きの辞書は全プリセット横断である(DES-004 §5.5 の注記)。予約しないと、
+		//   srk の派生技(alex/low_retreat 等)が numeric の移動系の表記 `4` を取り、
+		//   取込で `4` が「歩き」と「その技」の 2 候補に割れる。
+		for _, other := range []AliasPresetRule{NumericRule, SRKRule} {
+			for _, code := range movementCodeOrder {
+				if _, taken := reserved[other.Movement[code].text]; !taken {
+					reserved[other.Movement[code].text] = other.PresetCode + ":" + code
+				}
+			}
+		}
+	}
+	resolveCollisions := dropCollisions
+	if priority {
+		resolveCollisions = keepPriorCollisions(byMove)
+	}
+	var collisions []AliasCollision
+	base, collided, kept := resolveCollisions(base, reserved)
+	collisions = append(collisions, kept...)
 	for _, c := range collided {
 		unfilled = append(unfilled, mkUnfilled(byMove[c.moveCode], ReasonCollision, c.detail))
 	}
@@ -668,7 +719,8 @@ func resolveCharacter(rule AliasPresetRule, charCode string, rows []MoveRow, noI
 	for code, row := range base {
 		reserved[row.AliasText] = code
 	}
-	rushBase, rushCollided := dropCollisions(rushBase, reserved)
+	rushBase, rushCollided, rushKept := resolveCollisions(rushBase, reserved)
+	collisions = append(collisions, rushKept...)
 	for _, c := range rushCollided {
 		unfilled = append(unfilled, mkUnfilled(byMove[c.moveCode], ReasonCollision, c.detail))
 	}
@@ -686,7 +738,8 @@ func resolveCharacter(rule AliasPresetRule, charCode string, rows []MoveRow, noI
 		}
 		return unfilled[i].Reason < unfilled[j].Reason
 	})
-	return out, unfilled, discarded, saNoAnnotation
+	sort.Slice(collisions, func(i, j int) bool { return collisions[i].AliasText < collisions[j].AliasText })
+	return out, unfilled, discarded, saNoAnnotation, collisions
 }
 
 const (
@@ -703,6 +756,11 @@ type collision struct {
 }
 
 // dropCollisions は同一キャラ内で表記が衝突した組を全部落とす。
+//
+// ★★【2026-09-27 = M48-08 / CHANGE-256】これは旧規則(FormatPreM4808 以前)である。
+// 開発者決定 D-1037 で「被ったら優先の 1 つだけ残す」へ改めた(keepPriorCollisions)。
+// 本関数は凍結 golden と差分マイグレの引き算の基準を再現するために残してある。
+// 下の段落は当時の理由である。
 //
 // ★製造は独断で片方を捨てない(§9.3-5)。衝突した組は両方(3 件以上なら全部)落とし、
 // 全件を報告する。規則を調整して衝突を解くか、その行だけ外すかは設計卓が決める。
@@ -723,7 +781,7 @@ type collision struct {
 // §9.3-5 が禁じる「衝突した 2 技のどちらを残すかを製造が選ぶ」ではない。
 // 実データでは reserved との衝突は 0 件である(移動系の値 6 / 4 / 66 / 44 / 8 / 9 / 7 /
 // 微歩き / 微下がり と一致する技の表記が無い)。発生したら報告に現れる。
-func dropCollisions(rows map[string]AliasRow, reserved map[string]string) (map[string]AliasRow, []collision) {
+func dropCollisions(rows map[string]AliasRow, reserved map[string]string) (map[string]AliasRow, []collision, []AliasCollision) {
 	byText := map[string][]string{}
 	for code, r := range rows {
 		byText[r.AliasText] = append(byText[r.AliasText], code)
@@ -747,7 +805,86 @@ func dropCollisions(rows map[string]AliasRow, reserved map[string]string) (map[s
 		kept[code] = r
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].moveCode < out[j].moveCode })
-	return kept, out
+	return kept, out, nil
+}
+
+// keepPriorCollisions は同一キャラ内で表記が衝突した組のうち、優先の 1 つだけを残す
+// 関数を返す(M48-08・CHANGE-256・開発者決定 D-1037 と Plan §9.4-1)。
+//
+// 優先の順:
+//  1. 派生でない技 → 派生技(★派生技で層 A が作った行だけを後ろへ回す)
+//  2. 同じ順位の中は CSV の行の順(RowIndex)。★キャラ内では moves.id の小さい順と同じ
+//     である(000004 が CSV の行順に id を振る。31 キャラ全数で逆転 0＝M48-08 §3.3 の実査)。
+//
+// ★1 を置いた理由(開発者決定)——派生技が元技より先に登録されている組が 2 つあり
+// (alex `6MP`・ken `214K`)、id だけで決めると今出ている元技の表記が派生技へ移る。
+// ⇒ 1 を置くと「今ある行は 1 行も変わらない」が成り立ち、差分マイグレは追加だけになる。
+//
+// ★reserved(移動系 9 code・rush の合成時の基底)と被った行は、今までどおり reserved が
+// 残る(dropCollisions の注記と同じ順序規則)。
+//
+// ★落とした側は理由 collision で記録し、Detail に残った側を書く。残った組は
+// AliasCollision として返す(取込の逆引きが候補として扱うため。reserved と被った組は返さない)。
+func keepPriorCollisions(byMove map[string]MoveRow) func(map[string]AliasRow, map[string]string) (
+	map[string]AliasRow, []collision, []AliasCollision) {
+	rank := func(r AliasRow) (int, int) {
+		m := byMove[r.MoveCode]
+		tier := 0
+		if m.IsDerived && r.Layer == LayerA {
+			tier = 1
+		}
+		return tier, m.RowIndex
+	}
+	before := func(a, b AliasRow) bool {
+		ta, ia := rank(a)
+		tb, ib := rank(b)
+		if ta != tb {
+			return ta < tb
+		}
+		return ia < ib
+	}
+	return func(rows map[string]AliasRow, reserved map[string]string) (
+		map[string]AliasRow, []collision, []AliasCollision) {
+		byText := map[string][]string{}
+		for code, r := range rows {
+			byText[r.AliasText] = append(byText[r.AliasText], code)
+		}
+		var out []collision
+		var groups []AliasCollision
+		kept := map[string]AliasRow{}
+		for text, codes := range byText {
+			sort.Strings(codes)
+			if src, taken := reserved[text]; taken {
+				for _, code := range codes {
+					out = append(out, collision{moveCode: code,
+						detail: fmt.Sprintf("表記 %q が %s と衝突", text, src)})
+				}
+				continue
+			}
+			best := codes[0]
+			for _, code := range codes[1:] {
+				if before(rows[code], rows[best]) {
+					best = code
+				}
+			}
+			kept[best] = rows[best]
+			if len(codes) == 1 {
+				continue
+			}
+			g := AliasCollision{CharCode: rows[best].CharCode, AliasText: text, Kept: best}
+			for _, code := range codes {
+				if code == best {
+					continue
+				}
+				g.Dropped = append(g.Dropped, code)
+				out = append(out, collision{moveCode: code,
+					detail: fmt.Sprintf("表記 %q が %s と衝突(残る側: %s)", text, strings.Join(codes, ", "), best)})
+			}
+			groups = append(groups, g)
+		}
+		sort.Slice(out, func(i, j int) bool { return out[i].moveCode < out[j].moveCode })
+		return kept, out, groups
+	}
 }
 
 // filterLayer は指定した層の行だけを返す(順序は保つ)。

@@ -20,7 +20,7 @@
 # 発火条件: `tmp/.design-desk-armed` が存在するときのみ。**通常の製造・レビュー・改善
 #   セッションには一切影響しない**(マーカーが無いので即 exit 0)。
 #
-# 正本: docs/progress/20260811-design-desk-surface-study.md §3.6
+# 正本: docs/process/design-desk-isolation.md §3.6
 set -uo pipefail
 
 ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"

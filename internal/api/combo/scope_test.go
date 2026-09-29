@@ -1,7 +1,6 @@
 package combo_test
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -21,6 +20,7 @@ import (
 	"github.com/plexiblinp/tacpendium/internal/service/notation"
 	"github.com/plexiblinp/tacpendium/internal/service/validation"
 	"github.com/plexiblinp/tacpendium/internal/testutil/dbtest"
+	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
 // M22-02 §5.1-11 / §5.1-22: コンボの書き込み経路にも userID が届いていること。
@@ -39,11 +39,6 @@ import (
 //
 // ⇒ 本ファイルは実 DB と実サービスを HTTP から通す。
 
-// defaultUserResolver は X-User-Id 未指定時の既定利用者を固定で返す。
-type defaultUserResolver struct{ id int64 }
-
-func (d defaultUserResolver) DefaultUserID(context.Context) (int64, error) { return d.id, nil }
-
 func newComboRouter(t *testing.T) (*sql.DB, *echo.Echo) {
 	t.Helper()
 	db := dbtest.Setup(t)
@@ -57,7 +52,7 @@ func newComboRouter(t *testing.T) (*sql.DB, *echo.Echo) {
 	svc := combosvc.New(db, repo, deps, notationSvc, nil, func() int64 { return 1 })
 
 	e := echo.New()
-	e.Use(mw.UserContext(defaultUserResolver{id: 1}))
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	combohandler.RegisterRoutes(e.Group("/api"), combohandler.NewHandler(svc, notationSvc, nil))
 	return db, e
 }
@@ -71,7 +66,7 @@ func callAs(t *testing.T, e *echo.Echo, method, path, body string, userID int64)
 		req = httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	}
-	req.Header.Set(mw.UserIDHeader, strconv.FormatInt(userID, 10))
+	req.AddCookie(usertest.Cookie(strconv.FormatInt(userID, 10)))
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 	return rec

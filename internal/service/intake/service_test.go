@@ -57,13 +57,18 @@ func buildIndex() *moveindex.Index {
 	return ix
 }
 
+// ★合成の辞書で組むため、実データの被りの表(aliascollision・M48-08)は混ぜない。
 func newService(alias map[string][]string) *Service {
-	return New(fakeIndexLoader{ix: buildIndex()}, fakeAlias{m: alias})
+	svc := New(fakeIndexLoader{ix: buildIndex()}, fakeAlias{m: alias})
+	svc.collided = nil
+	return svc
 }
 
 // newServiceWithEn は alias_text_en を持つ辞書でサービスを組む(M20-07 の両引き用)。
 func newServiceWithEn(alias map[string][]string, en map[string]string) *Service {
-	return New(fakeIndexLoader{ix: buildIndex()}, fakeAlias{m: alias, en: en})
+	svc := New(fakeIndexLoader{ix: buildIndex()}, fakeAlias{m: alias, en: en})
+	svc.collided = nil
+	return svc
 }
 
 // tsv はタブ区切り 1 行を作るヘルパ。
@@ -421,5 +426,50 @@ func TestResolve_AliasDictionaryLoadFailure_DoesNotFailRequest(t *testing.T) {
 	}
 	if res.Combos[0].Steps[1].Resolved {
 		t.Error("辞書が読めていないのに別名照合が成功した")
+	}
+}
+
+// ★M48-08(CHANGE-256・D-1037): 生成で表記が被り、辞書に優先の 1 行しか無い表記は、
+// 被りの表(落ちた技)を足すことで候補になる(黙って残った技へ決まらない)。
+func TestResolve_CollidedAliasIsNotResolvedSilently(t *testing.T) {
+	svc := newService(map[string][]string{"ryu|214LK": {"kept_move"}})
+	text := tsv("1", "1", "技", "?", "214LK", "中", "")
+
+	// 対照: 被りの表が無ければ 1 件で確定する(今までの挙動)。
+	res, err := svc.Resolve(context.Background(), "ryu", text)
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if step := res.Combos[0].Steps[0]; !step.Resolved || step.MoveCode != "kept_move" {
+		t.Fatalf("被りの表が無いのに確定しなかった: %+v", step)
+	}
+
+	svc.collided = func(char string) []model.AliasEntry {
+		if char != "ryu" {
+			return nil
+		}
+		return []model.AliasEntry{{MoveCode: "dropped_move", AliasText: "214LK"}}
+	}
+	res, err = svc.Resolve(context.Background(), "ryu", text)
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	step := res.Combos[0].Steps[0]
+	if step.Resolved {
+		t.Fatalf("被った表記が黙って確定した: %+v", step)
+	}
+	if !slices.Equal(step.Candidates, []string{"dropped_move", "kept_move"}) {
+		t.Errorf("候補 = %v, want [dropped_move kept_move]", step.Candidates)
+	}
+}
+
+// ★M48-08: 本番の New は実データの被りの表を使う(差し替え忘れで無効にならないこと)。
+func TestNew_UsesCollisionTable(t *testing.T) {
+	svc := New(fakeIndexLoader{ix: buildIndex()}, fakeAlias{})
+	if svc.collided == nil {
+		t.Fatal("New が被りの表を設定していない")
+	}
+	if len(svc.collided("rashid")) == 0 {
+		t.Error("rashid の被りの表が空(例 214LK = イーグル・スパイク vs アラビアン・スカイハイ)")
 	}
 }

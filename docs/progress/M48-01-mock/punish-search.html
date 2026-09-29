@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M48-01：確定反撃サーチ（#8 ／ #12 ／ #9）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+.guess{background:#f5f3ff;border:1px solid #ddd6fe;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 8px;vertical-align:top;text-align:left}
+.ui{font-size:13px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:inline-block;min-width:220px}
+.menu div{padding:2px 4px}.menu .sep{border-top:1px solid #e2e8f0;margin:4px 0}
+.btn{display:inline-block;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.btnp{display:inline-block;border:1px solid #d8b4fe;color:#7e22ce;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.new{background:#fef9c3;outline:2px solid #eab308;border-radius:3px;padding:0 3px}
+.amber{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-size:13px}
+.amber h4{font-size:12px;margin:8px 0 2px;color:#78350f}
+.node{border:1px solid #e5e7eb;border-radius:4px;background:#fff;padding:4px 8px;margin:4px 0}
+.sw{display:inline-block;width:18px;height:18px;border-radius:999px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:4px}
+code{background:#f1f5f9;padding:0 3px;border-radius:3px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+
+<h1>確定反撃サーチ <code>/punish/search</code>（#8 ／ #12 ／ #9）</h1>
+<p class="quote"><b>#8</b>「ダメージ 0 やダメージ不明の技の除外自体はどこかのマイルストーンで意識的に仕込んだはず。ダメージ 0 だがコンボ始動になる技等がないか調べた上で処置が必要な可能性がある。…」<br>
+<b>#12</b>「手動確認へどんな技が回る判定になっているか調べる。…フレームデータだけでなく種別などでも見ていた気がする」<br>
+<b>#9</b>「既存コンボのパニッシュカウンター版を作る、の挙動も点検し、登録＋採用が同時であることを見る」</p>
+<h2>#8 ／ #12 判定の順序（HEAD の <code>internal/service/punishfinder/service.go</code> の <code>Scan</code>）</h2>
+<table class="d"><tr><th>順</th><th>条件（相手の技）</th><th>行き先</th><th>全 3,057 行での件数</th></tr>
+<tr><td>0</td><td><code>is_aerial=1</code> か、<code>category='system'</code> かつ移動 9 code</td><td>完全除外</td><td>506</td></tr>
+<tr><td>a</td><td><code>damage = 0</code></td><td><b>完全除外</b>（手動確認にも出ない）</td><td>192</td></tr>
+<tr><td>g</td><td>「確定反撃のない技なので隠す」で隠した技</td><td>除外（解除で戻る）</td><td>—（利用者の操作）</td></tr>
+<tr><td>b</td><td><code>damage IS NULL</code></td><td>手動確認「ダメージ不明」</td><td>7</td></tr>
+<tr><td>c</td><td><code>is_projectile = 1</code></td><td>手動確認「距離依存」</td><td>184</td></tr>
+<tr><td>d</td><td>ガード：<code>on_block IS NULL</code></td><td>手動確認「データ不足」</td><td>204</td></tr>
+<tr><td>—</td><td>JP：<code>drive_reversal</code></td><td>完全除外（JP だけ）</td><td>31</td></tr>
+<tr><td>e</td><td>JP：<code>recovery IS NULL</code></td><td>手動確認「データ不足」</td><td>28</td></tr>
+<tr><td>f</td><td>JP：<code>recovery = 0</code></td><td>手動確認「硬直データ不定」</td><td>25</td></tr></table>
+<p class="muted">件数は先の条件で抜けた行を後の条件で数えない（<code>Scan</code> と同じ順）。<b>相手の技の側では</b>、種別（<code>category</code>）は条件 0 の移動の判定にだけ効く（自分の始動技の側では、ジャンプ経由レーンの <code>category=normal</code> と、発生の読み方を変える <code>target_combo</code> の判定にも効く）。全件の表・重なり・キャラ別は報告 §1・§2。</p>
+<h2>今の画面</h2>
+<div class="fact">相手未選択のときだけ出る案内（相手を選ぶと消える）<br><img src="08-now-search-no-opponent.png" alt="確定反撃サーチ 相手未選択"></div>
+<div class="fact">手動確認レーン（リュウ対ケン・ガード）。<b>「ダメージ 0 で除外した技」は画面のどこにも出ない。</b>技データの誤りをどこへ知らせるかの案内も無い<br><img src="12-now-manual-lane.png" alt="手動確認レーン"></div>
+<h2>#9 保存の後に「採用」されるか（実測）</h2>
+<table class="d"><tr><th>導線</th><th>置き場</th><th>ボタン</th><th>採用（実測）</th></tr>
+<tr><td>(i)</td><td>探す画面のツリー（コンボの行）</td><td>パニッシュカウンター版を作る</td><td><b>される</b>（新しいコンボ #7 が強昇龍拳に採用）</td></tr>
+<tr><td>(ii)</td><td>マイリストの第 3 セクション ①</td><td>パニッシュカウンター版を作る</td><td><b>される</b>（新しいコンボ #6 が弱昇龍拳に採用）</td></tr>
+<tr><td>(ii')</td><td>マイリストの ①（<b>同じレシピの通常版とカウンター版を順に変換すると 2 回目がここに入る</b>）</td><td>パニッシュカウンター版を作る（既存の PC 版と一致する場合）</td><td><b>されない</b>（カウンター版の OD昇龍拳への採用だけ外れ、OD昇龍拳の採用が 0 件になった。トーストは「この確定反撃は既に登録されています」）</td></tr>
+<tr><td>(iii)</td><td>探す画面のツリー（始動技の行の下）</td><td>このコンボを新規登録する</td><td><b>されない</b>（<code>/api/combo-punishes</code> を呼ばない）</td></tr>
+<tr><td>(iv)</td><td>手動確認レーン</td><td>手動で確定反撃を登録</td><td><b>される</b>（保存の直後に <code>POST /api/combo-punishes</code> → 204）</td></tr></table>
+<div class="fact">(i) の前（ツリーのコンボの行）<br><img src="09-now-tree-before.png" alt="ツリーのコンボ行"></div>
+<div class="fact">(ii) の直後のトースト<br><img src="09-now-list-materialize-toast.png" alt="PC 版作成のトースト"></div>
+<div class="fact">(ii') の直後のトースト（「既に登録されています」。このとき OD昇龍拳の採用は 0 件になっている）<br><img src="09-now-fr301-toast.png" alt="FR301 のトースト"></div>
+<div class="fact">(iii)・(iv) で開く登録画面。<b>2 つの導線で画面は同じ</b>（撮った PNG がバイト単位で一致した）<br><img src="09-now-editor-both-paths.png" alt="登録画面"></div>
+<div class="fact">(iii) のボタン（始動技の行の下）<br><img src="09-now-tree-register.png" alt="このコンボを新規登録する"></div>
+<div class="fact">(iv) のボタン（手動確認レーン）<br><img src="09-now-manual-register.png" alt="手動で確定反撃を登録"></div>
+<h2>#8 の案</h2>
+<div class="opt"><h3>案 A：除外した件数を出す</h3>
+<div class="ui"><b>自動判定できない相手技</b>（…）<br><span class="new">ダメージ 0 の技 3 件（ドライブパリィ・奮迅脚・急停止）は候補に出していません［一覧を見る］</span></div>
+<p class="muted">触る面：<code>internal/service/punishfinder/service.go</code>（除外した技を応答へ載せる）／ API の応答型（<code>web/src/types/</code>）／ <code>web/src/features/punish/components/PunishTree.tsx</code>。<b>API 契約が変わる</b>。</p></div>
+<div class="opt"><h3>案 B：ダメージ 0 でも当てた後に有利が付く技は、手動確認へ回す</h3>
+<p>seed で当たるのは 1 件だけ（<code>jamie/tenshin</code> 点辰・<code>on_hit=+8</code>）。<code>on_hit</code> が空の行（195 件）は判定の材料が無い。</p>
+<p class="muted">触る面：<code>Scan</code> の条件 a ／ <code>buildStarters</code>（始動技の側も同じ条件 <code>damage&lt;=0</code> で外している）。<code>DES-005</code> §5.20 の「4 つのふるい」の表。</p></div>
+<div class="opt"><h3>案 C：直さない</h3><p>説明書（HEAD の ch19「確定反撃サーチ（探す）」）が既に「ダメージが 0 の技は候補に出ません」と書いている。</p></div>
+<h2>#12 の案</h2>
+<div class="opt"><h3>案 A：手動確認レーンの見出しの下に 1 行</h3>
+<div class="ui"><b>自動判定できない相手技</b><br><span class="new">フレームやダメージの誤りに気づいたら、連絡先（CONTRIBUTING.md の窓口）へお知らせください</span></div>
+<p class="muted">触る面：<code>web/src/features/punish/components/PunishTree.tsx</code>（文言は i18n を使っていない＝日本語の直書き）。</p></div>
+<div class="opt"><h3>案 B：直さない</h3><p>窓口は <code>CONTRIBUTING.md</code> §2（正本の表）と <code>SECURITY.md</code> §5 にある。</p></div>
+
+<p class="muted">撮影＝HEAD <code>cf4a470</code> を使い捨ての DB で起動（報告 §0.2）。「案」は見た目の案であり、実装ではない。推しは報告 §6 に書いた（決めるのは開発者）。</p>
+</main></body></html>

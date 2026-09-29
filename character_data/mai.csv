@@ -20,7 +20,7 @@ mai,jumping_heavy_kick,normal,ジャンプ強K,10,6,31,46,,,800,true,false,false
 mai,drive_impact,drive_impact,ドライブインパクト,26,2,35,62,,-3,800,false,false,false,,,,p_h k_h,,,standalone,,false,,
 mai,throw_forward,throw,前投げ,5,3,23,30,,,1200,false,false,false,,,,n or r plus p_l k_l,,,standalone,,false,,
 mai,throw_back,throw,後ろ投げ,5,3,23,30,,,1200,false,false,false,,,,l plus p_l k_l,,,standalone,,false,,
-mai,air_throw,throw,空投げ,5,3,39,46,,,1200,false,false,false,,,,p_l k_l,,,standalone,,false,,
+mai,air_throw,throw,空投げ,5,3,39,46,,,1200,false,false,false,,,,p_l k_l,,,standalone,,true,,
 mai,drive_parry,system,ドライブパリィ,1,12,33,45,,,0,false,false,false,,,,p_m k_m,,,standalone,,false,,
 mai,senkotsu_uchi,unique,扇骨打ち,20,3,18,40,2,-3,600,false,false,false,,,,r plus p_m,,,standalone,,false,,
 mai,hien_ren_kyaku_2hits,target_combo,飛燕連脚(2発止め),7,2,20,28,-2,-10,620,false,false,true,,,,k_l chain k_l,,,standalone,,false,,4

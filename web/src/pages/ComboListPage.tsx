@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Header from "@/components/Header";
 
+import { LIST_RECIPE_FULL_VIEW_DEFAULT } from "@/constants/combo-list";
 import { MAX_COMPARE_COMBOS } from "@/constants/compare";
 import { MAX_EXPORT_SELECTION } from "@/constants/export";
 import { useSelectMode } from "@/features/combo/hooks/useSelectMode";
@@ -23,7 +24,6 @@ import ComboListFilters from "@/features/combo/components/ComboListFilters";
 import CharacterSelector from "@/features/mycombo/components/CharacterSelector";
 import type { ComboSummary } from "@/features/combo/types";
 import ComboTable from "@/features/combo/components/ComboTable";
-import RecipeViewToggle from "@/features/combo/components/RecipeViewToggle";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
 import { useUpdateMyComboStatus } from "@/features/mycombo/hooks/useUpdateMyComboStatus";
 
@@ -166,7 +166,8 @@ export default function ComboListPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-7xl)。px-4 は残す */}
+      <div className="max-w-none mx-auto px-4 py-6" data-page-width="table">
         {/* ★★M28-01 / M28-02c: 告知バナー 2 本のマウント先である。
             App.tsx のデスクトップ・リダイレクトにより 640px 以上では HomePage が
             一度も描画されない。⇒ ホームだけに置くと PC の利用者へ一度も届かない
@@ -234,8 +235,8 @@ export default function ComboListPage() {
                   延期した瞬間にボタンが現れる形になり「消したのに別のものが出てきた」と読まれる。
                 ★延期してもこのボタンは消えない(抑止するのはバナーだけである)。 */}
             <AffectedCombosButton />
-            {/* M24-03 §4.1: レシピの全文表示モード。コンボ側の面に共通の 1 つの値を切り替える。 */}
-            <RecipeViewToggle surfaceDefault={false} />
+            {/* ★M44-02: レシピの見せ方のトグル(要約表示)はフィルタ欄の 2 段目
+                (並び替え・表示の段)へ移した(ComboSortDisplayRow・開発者回答 2026-09-23)。 */}
             <button
               type="button"
               onClick={() => setExportDialogOpen(true)}
@@ -355,6 +356,7 @@ export default function ComboListPage() {
             selectedIds={selectedIds}
             onToggleSelect={handleToggleSelect}
             isSelectionAtMax={isAtMax}
+            recipeSurfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT}
           />
         )}
       </div>

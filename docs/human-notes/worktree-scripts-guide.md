@@ -6,7 +6,7 @@
 | バージョン | 1.1.0 |
 | 作成日 | 2026-06-09(1.1.0: 2026-07-04 worktree 並列 E2E ポート導出の前提を追記) |
 | 用途 | devContainer 環境で git worktree による並列作業を低認知負荷で開始/終了するための `scripts/wt-*.sh` と、並列専用カスタムコマンド(`*_wt`)の使い方メモ。指示書本体ではないため Claude Code への必読指定はしない |
-| 関連 | 旧方式(リポジトリ外配置・手動 git)の運用メモは [`parallel-execution-guide.md`](parallel-execution-guide.md)。コマンド一覧は [`custom-commands.md`](custom-commands.md) |
+| 関連 | 旧方式(リポジトリ外配置・手動 git)の運用メモは [`parallel-execution-guide.md`](archive/phase1/parallel-execution-guide.md)。コマンド一覧は [`custom-commands.md`](custom-commands.md) |
 
 ---
 
@@ -121,7 +121,7 @@ git -C wt-setplay status    # 変更をコミット済みか確認(コミット�
 
 ## 4. 旧ガイドとの関係
 
-[`parallel-execution-guide.md`](parallel-execution-guide.md)(v1.0.0)は、worktree を**リポジトリ外**(`../combomgr-m1-04` 等)に置き、git・config.toml・node_modules を**手動**で扱う旧方式を記載している。本ガイドは devContainer の永続マウント制約に合わせ、**リポジトリ直下 `wt-<name>` + スクリプト自動化**へ更新したもの(当初は `.worktrees/` サブディレクトリだったが、devContainer のツールが隠しディレクトリ配下の `.git` を辿れない問題によりリポジトリ直下へ移した)。両者の整合(旧ガイドの改訂/統合)が必要なら別途対応する。
+[`parallel-execution-guide.md`](archive/phase1/parallel-execution-guide.md)(v1.0.0)は、worktree を**リポジトリ外**(`../combomgr-m1-04` 等)に置き、git・config.toml・node_modules を**手動**で扱う旧方式を記載している。本ガイドは devContainer の永続マウント制約に合わせ、**リポジトリ直下 `wt-<name>` + スクリプト自動化**へ更新したもの(当初は `.worktrees/` サブディレクトリだったが、devContainer のツールが隠しディレクトリ配下の `.git` を辿れない問題によりリポジトリ直下へ移した)。両者の整合(旧ガイドの改訂/統合)が必要なら別途対応する。
 
 ---
 

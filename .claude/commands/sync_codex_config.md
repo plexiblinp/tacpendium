@@ -1,12 +1,12 @@
 ---
-description: Claude 側の正本(CLAUDE.md / settings.json / commands / hooks)の変更を、human-notes/codex/README.md の同期ルールに従って Codex 派生物(AGENTS.md / .codex/rules / .codex/hooks.json / 製造 Skill)へ反映する。逆方向は報告のみ。
+description: 正本(AGENTS.md / settings.json / commands / hooks)の変更を、docs/human-notes/codex/README.md の同期ルールに従って Codex 派生物(.codex/rules / .codex/hooks.json / 製造 Skill)へ反映する。逆方向は報告のみ。
 argument-hint: "[to-codex | from-codex] [--check]"
 allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git rev-parse:*), Bash(git diff:*), Bash(git status:*), Bash(git log:*), Bash(ls:*), Bash(diff:*), Bash(jq:*), Bash(python3:*), Bash(bash:*)
 ---
 
 # Codex 設定同期(Claude 正本 → Codex 派生物)
 
-Claude 側の正本の変更を Codex 派生物へ反映する。**正本の設計・同期条件は `human-notes/codex/README.md` が持つ**。本コマンドはその手順(§6)を実行する薄い運用ラッパーであり、README とルールが食い違った場合は **README を優先**して停止・報告する。
+正本の変更を Codex 派生物へ反映する。**★2026-09-21 に規約本文の正本は `AGENTS.md` へ移った**(束 C。`CLAUDE.md` は `@AGENTS.md` インポートの入口)。**⇒ `AGENTS.md` は同期*先*ではなく同期*元*である。上書きしないこと。** **正本の設計・同期条件は `docs/human-notes/codex/README.md` が持つ**。本コマンドはその手順(§6)を実行する薄い運用ラッパーであり、README とルールが食い違った場合は **README を優先**して停止・報告する。
 
 > 本コマンドは低頻度・判断主体の同期作業である。機械的な文字列コピーをしてはならない(README §7)。Claude と Codex は表現形式が異なるため、意味を理解した上で Codex 形式へ変換する。
 
@@ -28,25 +28,25 @@ Claude 側の正本の変更を Codex 派生物へ反映する。**正本の設�
 ## 前提の確認(最初に実行)
 
 1. `git rev-parse --show-toplevel` でリポジトリルートを解決し、以降そのルート内のみを対象にする。
-2. Codex アダプタの実在を確認する: `AGENTS.md` / `.codex/rules/default.rules` / `.codex/hooks.json` / `.agents/skills/tacpendium-manufacturing-workflow/SKILL.md` / `human-notes/codex/README.md`。
+2. Codex アダプタの実在を確認する: `AGENTS.md` / `.codex/rules/default.rules` / `.codex/hooks.json` / `.agents/skills/tacpendium-manufacturing-workflow/SKILL.md` / `docs/human-notes/codex/README.md`。
    - **いずれも存在しない場合は停止**し、「Codex アダプタがこのツリーに未マージ(`wt-codex-setup` ブランチにのみ存在)」の可能性を報告する。推測で新規作成しない。
-3. `human-notes/codex/README.md` を通読し、正本表(§3)・二重管理の範囲(§4)・同期トリガー表(§5)・手順(§6)・注意事項(§7)を作業の根拠とする。
+3. `docs/human-notes/codex/README.md` を通読し、正本表(§3)・二重管理の範囲(§4)・同期トリガー表(§5)・手順(§6)・注意事項(§7)を作業の根拠とする。
 
 ## 同期対象マップ(README §4「同期が必要なもの」のみ)
 
 **参照共有のため二重管理しておらず、同期不要(コピー・書き換え禁止)**:
-- プロジェクト規約本文 → `CLAUDE.md` のみ(`AGENTS.md` は参照)
+- プロジェクト規約本文 → **`AGENTS.md` のみ**(`CLAUDE.md` は `@AGENTS.md` でインポートするだけ。Codex は `AGENTS.md` を直接読む)
 - ワークフロー本文 → `.claude/commands/*.md` のみ(Skill が直接読む)
 - フック実装 → `.claude/hooks/*.sh` のみ(`.codex/hooks.json` が直接呼ぶ)
 
-**Claude/Codex で別形式に二重表現しており、同期が必要な4点**:
+**Claude/Codex で別形式に二重表現しており、同期が必要な3点**（**★2026-09-21 に 4 点から 3 点へ減った**——規約本文と Codex 固有の補足がどちらも `AGENTS.md` に在るため、旧 #4 の二重表現が消えた）:
 
 | # | Claude 正本 | Codex 派生物 | 変換の要点 |
 | --- | --- | --- | --- |
 | 1 | `.claude/settings.json` の deny 方針 | `.codex/rules/default.rules` | deny の禁止コマンド群を Codex の `prefix_rule(... decision="forbidden")` として表現。**文字列直写ししない**。allow/deny と sandbox/rules は仕様が違う |
 | 2 | `.claude/settings.json` の hook 登録 | `.codex/hooks.json` | イベント→スクリプト対応を移す。**Codex に無いイベント(例: `Notification`)は表現可能なイベントへ寄せる**(現状 `notify-bell.sh` は Claude の `Notification` → Codex では `Stop` の2本目)。呼び出しは `.claude/hooks/*.sh` を直接叩く形を維持 |
-| 3 | `.claude/commands/` の**製造系**コマンド集合 | Skill の `description` と許可ワークフロー一覧(`SKILL.md`) | 製造系(add_e2e_spec / app_build_check / audit_validation_coverage / design_handover_report / implement_plan{,_full,_wt,_full_wt} / incorporate_plan{,_wt} / precheck_seed_data / research_plan{,_wt} / review_plan{,_wt})の追加・削除・改名のみ反映。**設計・指示書・kit・プロンプト・ドキュメント保守系は自動追加しない** |
-| 4 | `CLAUDE.md` の共通方針(特に §7 Git・§10 危険操作・製造担当範囲) | `AGENTS.md`、`.codex/rules/default.rules` | Git/危険操作ルールを `AGENTS.md`(文章)と `default.rules`(prefix_rule)へ反映。`AGENTS.md` は規約本文を複製せず「Codex 固有の補足・例外」に留める |
+| 3 | `.claude/commands/` の**製造系**コマンド集合 | Skill の `description` と許可ワークフロー一覧(`SKILL.md`) | 製造系(add_e2e_spec / app_build_check / audit_validation_coverage / design_handover_report / implement_plan{,_full,_wt,_full_wt} / incorporate_plan{,_wt} / precheck_seed_data / research_plan{,_wt} / review_plan{,_wt} ＋ **短縮エイリアス ipf / rsch**)の追加・削除・改名のみ反映。**★短縮エイリアスは基底を Read するだけの薄いラッパーなので、Skill 側は基底名へ解決してから実行させること**(`SKILL.md` ステップ 2)。**設計・指示書・kit・プロンプト・ドキュメント保守系は自動追加しない** |
+| 4 | **`AGENTS.md`** の §7 Git・§10 危険操作 | `.codex/rules/default.rules` | Git/危険操作ルールを `default.rules`(prefix_rule)へ反映する。**★`AGENTS.md` 自身は正本なので書き換えない**(旧版は `AGENTS.md` を派生物として扱っていた。2026-09-21 に反転。**★Git 権限の記述も 2026-09-22 に `CLAUDE.md` から `AGENTS.md` §7・§10 へ移設済み**——`CLAUDE.md` はもう規約を持たない) |
 
 ## 手順(to-codex、README §6 準拠)
 

@@ -493,6 +493,108 @@ func TestMaterialize_FR301_ReturnsExistingID(t *testing.T) {
 	}
 }
 
+// ★M48-03 Q6: FR301 の経路でも、既存の PC 版をその相手の技へ採用する。
+// 着手前は基底の採用だけを外していたため、その相手の技の採用が 0 件になった
+// (M48-01 報告 §3 の実測)。1 本の基底を 2 つの相手技に採用し、順に変換する形で再現する。
+func TestMaterialize_FR301_AdoptsExistingForOpponent(t *testing.T) {
+	db, svc := newSvc(t)
+	base := createBase(t, db, svc, baseComboInput(t, db))
+	oppA := oppMoveID(t, db)
+	oppB := lookupMoveID(t, db, 1, "hadoken_medium")
+	for _, opp := range []int64{oppA, oppB} {
+		if _, err := db.Exec(`INSERT INTO combo_punishes (combo_id, opponent_move_id, note) VALUES (?, ?, NULL)`, base.ID, opp); err != nil {
+			t.Fatalf("adopt base: %v", err)
+		}
+	}
+
+	first, _, err := svc.Materialize(context.Background(), combosvc.MaterializeInput{UserID: 1, BaseComboID: base.ID, OpponentMoveID: oppA})
+	if err != nil {
+		t.Fatalf("materialize A: %v", err)
+	}
+	if first.AlreadyExisted || first.AdoptedExisting {
+		t.Fatalf("generation path must report existed=false adoptedExisting=false, got %+v", first)
+	}
+
+	reason := "B への採用理由"
+	second, _, err := svc.Materialize(context.Background(), combosvc.MaterializeInput{UserID: 1, BaseComboID: base.ID, OpponentMoveID: oppB, Note: &reason})
+	if err != nil {
+		t.Fatalf("materialize B: %v", err)
+	}
+	if !second.AlreadyExisted || second.ComboID != first.ComboID {
+		t.Fatalf("expected FR301 to return existing id %d, got %+v", first.ComboID, second)
+	}
+	if !second.AdoptedExisting {
+		t.Error("existing PC combo should be newly adopted for opponent B")
+	}
+	// 既存の PC 版が B に採用され、基底の B への採用は外れる。
+	if got := countPunishLink(t, db, first.ComboID, oppB); got != 1 {
+		t.Errorf("existing PC combo should be adopted for B, got %d rows", got)
+	}
+	if got := countPunishLink(t, db, base.ID, oppB); got != 0 {
+		t.Errorf("base adoption for B should be drained, got %d rows", got)
+	}
+	// 新しく採用したときはリクエストの note を残す(生成の経路と同じ。M48-03 レビュー 低-1)。
+	var noteB sql.NullString
+	if err := db.QueryRow(`SELECT note FROM combo_punishes WHERE combo_id = ? AND opponent_move_id = ?`, first.ComboID, oppB).Scan(&noteB); err != nil {
+		t.Fatalf("read note B: %v", err)
+	}
+	if !noteB.Valid || noteB.String != reason {
+		t.Errorf("note should be saved on new adoption, got %+v", noteB)
+	}
+	// B の採用は 1 件のまま(減らない)。
+	var forB int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM combo_punishes WHERE opponent_move_id = ?`, oppB).Scan(&forB); err != nil {
+		t.Fatalf("count B: %v", err)
+	}
+	if forB != 1 {
+		t.Errorf("adoptions for B should stay 1, got %d", forB)
+	}
+}
+
+// ★M48-03 Q6: 既に採用済みなら何もしない(二重にしない・note を消さない)。
+func TestMaterialize_FR301_AlreadyAdopted_NoDouble(t *testing.T) {
+	db, svc := newSvc(t)
+	base := createBase(t, db, svc, baseComboInput(t, db))
+	opp := oppMoveID(t, db)
+	first, _, err := svc.Materialize(context.Background(), combosvc.MaterializeInput{UserID: 1, BaseComboID: base.ID, OpponentMoveID: opp})
+	if err != nil {
+		t.Fatalf("materialize 1: %v", err)
+	}
+	if _, err := db.Exec(`UPDATE combo_punishes SET note = 'keep' WHERE combo_id = ? AND opponent_move_id = ?`, first.ComboID, opp); err != nil {
+		t.Fatalf("set note: %v", err)
+	}
+
+	second, _, err := svc.Materialize(context.Background(), combosvc.MaterializeInput{UserID: 1, BaseComboID: base.ID, OpponentMoveID: opp})
+	if err != nil {
+		t.Fatalf("materialize 2: %v", err)
+	}
+	if !second.AlreadyExisted {
+		t.Fatal("expected AlreadyExisted")
+	}
+	if second.AdoptedExisting {
+		t.Error("already adopted: AdoptedExisting must be false")
+	}
+	if got := countPunishLink(t, db, first.ComboID, opp); got != 1 {
+		t.Errorf("adoption must not be doubled, got %d rows", got)
+	}
+	var note sql.NullString
+	if err := db.QueryRow(`SELECT note FROM combo_punishes WHERE combo_id = ? AND opponent_move_id = ?`, first.ComboID, opp).Scan(&note); err != nil {
+		t.Fatalf("read note: %v", err)
+	}
+	if !note.Valid || note.String != "keep" {
+		t.Errorf("note must be left untouched, got %+v", note)
+	}
+}
+
+func countPunishLink(t *testing.T, db *sql.DB, comboID, opponentMoveID int64) int {
+	t.Helper()
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM combo_punishes WHERE combo_id = ? AND opponent_move_id = ?`, comboID, opponentMoveID).Scan(&n); err != nil {
+		t.Fatalf("count punish link: %v", err)
+	}
+	return n
+}
+
 func TestMaterialize_FR301_NilKeyMatch(t *testing.T) {
 	db, svc := newSvc(t)
 	in := baseComboInput(t, db)

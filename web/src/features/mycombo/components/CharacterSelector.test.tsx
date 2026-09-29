@@ -219,4 +219,55 @@ describe("CharacterSelector", () => {
       expect(onChange).toHaveBeenCalledWith(3);
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // M48-07(CHANGE-255): 検索は「語の先頭一致」
+  // ---------------------------------------------------------------------------
+  describe("M48-07 語の先頭一致", () => {
+    const ROSTER = [
+      { id: 1, gameId: 1, code: "ryu", nameJa: "リュウ", nameEn: "Ryu" },
+      { id: 9, gameId: 1, code: "terry", nameJa: "テリー", nameEn: "Terry" },
+      { id: 7, gameId: 1, code: "c_viper", nameJa: "C.ヴァイパー", nameEn: "C.Viper" },
+    ];
+
+    beforeEach(() => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ items: ROSTER }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    });
+
+    async function typeInList(query: string) {
+      const user = userEvent.setup();
+      render(
+        <CharacterSelector selectedCharacterId={1} onChange={vi.fn()} />,
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => {
+        expect((screen.getByRole("combobox") as HTMLButtonElement).disabled).toBe(false);
+      });
+      await user.click(screen.getByRole("combobox"));
+      await user.type(
+        screen.getByPlaceholderText("common.characterSearchPlaceholder"),
+        query,
+      );
+      return within(screen.getByRole("listbox"))
+        .queryAllByRole("option")
+        .map((el) => el.textContent?.replace("✓", "").trim());
+    }
+
+    it("★「ry」で リュウ だけが出て テリー は出ない", async () => {
+      expect(await typeInList("ry")).toEqual(["リュウ"]);
+    });
+
+    it("★日本語名の途中(「リ」)では テリー を出さない", async () => {
+      expect(await typeInList("リ")).toEqual(["リュウ"]);
+    });
+
+    it("★区切りの後の語(「viper」)では引ける", async () => {
+      expect(await typeInList("viper")).toEqual(["C.ヴァイパー"]);
+    });
+  });
 });

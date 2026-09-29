@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/plexiblinp/tacpendium/internal/config"
@@ -69,5 +70,47 @@ func TestInit_RejectsBadInput(t *testing.T) {
 	}
 	if err := Init(&config.LoggingConfig{Level: "nonsense", File: "x.log"}); err == nil {
 		t.Error("未知の level を受理した")
+	}
+}
+
+// ★M42-03: 同じプロセスの中で Init を呼び直したら、前の出力先を閉じる(ファイルハンドルを漏らさない)。
+func TestInit_ReinitClosesPreviousRotator(t *testing.T) {
+	dir := t.TempDir()
+	cfg := &config.LoggingConfig{Level: "info", File: filepath.Join(dir, "a.log"), MaxSizeMB: 1, MaxBackups: 1, MaxAgeDays: 1}
+	if err := Init(cfg); err != nil {
+		t.Fatalf("Init 1: %v", err)
+	}
+	slog.Info("first")
+	currentMu.Lock()
+	first := current
+	currentMu.Unlock()
+
+	cfg2 := *cfg
+	cfg2.File = filepath.Join(dir, "b.log")
+	if err := Init(&cfg2); err != nil {
+		t.Fatalf("Init 2: %v", err)
+	}
+	slog.Info("second")
+	currentMu.Lock()
+	second := current
+	currentMu.Unlock()
+	if first == nil || second == nil || first == second {
+		t.Fatalf("rotators: first=%p second=%p", first, second)
+	}
+	a, _ := os.ReadFile(filepath.Join(dir, "a.log"))
+	b, _ := os.ReadFile(filepath.Join(dir, "b.log"))
+	if !strings.Contains(string(a), "first") || strings.Contains(string(a), "second") || !strings.Contains(string(b), "second") {
+		t.Fatalf("a.log=%q b.log=%q", a, b)
+	}
+	// ★1 回目のファイルをもう開いていないこと(Linux の /proc/self/fd で確かめる)。
+	fds, err := os.ReadDir("/proc/self/fd")
+	if err != nil {
+		t.Skipf("cannot list open files on this platform: %v", err)
+	}
+	for _, fd := range fds {
+		target, _ := os.Readlink(filepath.Join("/proc/self/fd", fd.Name()))
+		if target == filepath.Join(dir, "a.log") {
+			t.Fatalf("the previous log file is still open (fd %s)", fd.Name())
+		}
 	}
 }

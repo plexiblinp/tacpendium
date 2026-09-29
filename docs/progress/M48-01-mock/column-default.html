@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M48-01：表示列の既定（#1）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+.guess{background:#f5f3ff;border:1px solid #ddd6fe;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 8px;vertical-align:top;text-align:left}
+.ui{font-size:13px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:inline-block;min-width:220px}
+.menu div{padding:2px 4px}.menu .sep{border-top:1px solid #e2e8f0;margin:4px 0}
+.btn{display:inline-block;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.btnp{display:inline-block;border:1px solid #d8b4fe;color:#7e22ce;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.new{background:#fef9c3;outline:2px solid #eab308;border-radius:3px;padding:0 3px}
+.amber{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-size:13px}
+.amber h4{font-size:12px;margin:8px 0 2px;color:#78350f}
+.node{border:1px solid #e5e7eb;border-radius:4px;background:#fff;padding:4px 8px;margin:4px 0}
+.sw{display:inline-block;width:18px;height:18px;border-radius:999px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:4px}
+code{background:#f1f5f9;padding:0 3px;border-radius:3px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+
+<h1>コンボ一覧・マイコンボの表示列 <code>/combos</code> <code>/mycombo</code>（#1 <code>combo-list-column-default-invisible-after-first-touch</code>）</h1>
+<p class="quote">開発者：「説明から問題を思い出せなかった」</p>
+<h2>場面（画面の操作だけで踏む手順）</h2>
+<ol>
+<li>コンボ一覧を開き、フィルタ・ソートの右下の［表示列］を押す。<b>(A)</b> ＝ 一度も触っていない状態。</li>
+<li>［備考］に一度チェックを付け、もう一度押して外す（元の見た目に戻す）。再読み込みして［表示列］を開く。<b>(B)</b></li>
+<li><b>(A) と (B) は画面上まったく同じに見える。</b> しかし (B) は保存値を持ち、以後アプリ側が既定の列を変えても、この人の画面には届かない。</li>
+<li><b>実際に起きた例</b>：<code>M24-03</code>（2026-08-26）で［備考］［セットプレイ数］の既定を OFF にした。それより前に一度でも［表示列］を触った人には、2 列が出たままになる。<b>(C)</b> はその保存値をブラウザへ置いて再現したもの（撮影のためにブラウザの保存値だけを書いた。DB は触っていない）。</li>
+<li>［リセット］を押すと保存値が消え、既定に戻る（そのことは画面に書かれていない）。</li>
+</ol>
+<h2>今の画面</h2>
+<div class="fact">(A) 一度も触っていない（保存値 <code>null</code>）<br><img src="01-now-a-untouched.png" alt="表示列メニュー（未操作）"></div>
+<div class="fact">(B) 触って元に戻した（保存値＝9 列ぶんの全体。見た目は (A) と同じ）<br><img src="01-now-b-touched.png" alt="表示列メニュー（触って戻した）"></div>
+<div class="fact">(C) <code>M24-03</code> より前に触った人（既定は OFF だが保存値が勝ち、［備考］［セットプレイ数］が出る）<br><img src="01-now-c-old-saved.png" alt="表示列メニュー（旧い保存値）"></div>
+<h2>案</h2>
+<div class="opt"><h3>案 A：メニューの中で「既定か・変えた後か」を示す</h3>
+<div class="ui menu"><div>✓ ルート</div><div>✓ ダメージ</div><div>…</div><div>✓ 備考</div><div>✓ セットプレイ数</div><div class="sep"></div>
+<div class="new" style="font-size:12px;color:#92400e">既定から変更しています（備考・セットプレイ数）</div>
+<div style="font-size:12px;color:#2563eb" class="new">既定に戻す</div></div>
+<p class="muted">触る面：<code>web/src/features/combo/components/ColumnVisibilityMenu.tsx</code>（表示）／ <code>web/src/features/combo/hooks/useColumnVisibility.ts</code>（既定との差を返す）／ <code>web/src/constants/combo-list.ts</code> の <code>DEFAULT_COLUMN_VISIBILITY</code> と比べる ／ <code>web/src/locales/ja.json</code>・<code>en.json</code>（<code>comboList.filter.resetColumns</code> の文言と新しいキー）。保存の形は変えない。</p></div>
+<div class="opt"><h3>案 B：保存するのを「既定と違う列」だけにする（見た目は変えない）</h3>
+<p>触った列だけを保存すれば、触っていない列にはアプリ側の既定の変更が届く。(B) のような「触って戻した」人は、保存値が空になる。</p>
+<p class="muted">触る面：<code>useColumnVisibility.ts</code>（保存・読み込み）。<b>保存済みの値は 9 列ぶんの全体なので、既存の利用者には効かない</b>（キーの版上げか読み替えが要る＝<code>web/CLAUDE.md</code> §1 の台帳 ／ <code>DES-005</code> §5.4 が「キーのバージョン上げは行っていない」と書いている）。</p></div>
+<div class="opt"><h3>案 C：直さない</h3><p>説明書の記述（<code>M32-02</code> A-1）のままにする。</p></div>
+
+<p class="muted">撮影＝HEAD <code>cf4a470</code> を使い捨ての DB で起動（報告 §0.2）。「案」は見た目の案であり、実装ではない。推しは報告 §6 に書いた（決めるのは開発者）。</p>
+</main></body></html>

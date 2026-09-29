@@ -34,6 +34,11 @@ var desktopOpenFolder = desktop.OpenFolder
 // ⇒ そのときは本文へ何も足さない。
 var configPathForReport string
 
+// logPathForReport は「いま書いているログファイル」の絶対パス(M42-02)。
+// ★案内付きの致命エラー(startupGuidance)の本文へ、生のエラーの代わりに載せる。
+// ロガーの初期化より前に落ちたときは空のままであり、そのときは何も足さない。
+var logPathForReport string
+
 // configProblem は「設定ファイルを直せば直る失敗」の目印。
 //
 // ★★分類が要る理由 —— 黒窓が消えた後、利用者に見えるのは MessageBox だけである。
@@ -61,6 +66,21 @@ func isConfigProblem(err error) bool {
 	var c configProblem
 	return errors.As(err, &c)
 }
+
+// startupGuidance は「利用者が自分でできることを添えて見せる」起動時の失敗(M42-02)。
+//
+// ★★生のエラーではなく案内を出すための目印である ————————————————————————
+// マイグレ前のスナップショットが取れない・DB が実行ファイルより新しい・前回の更新が
+// 途中で止まっている、のいずれも、生のエラー(例 "no migration found for version 10")では
+// 利用者にできることが分からない(M42-01 報告 §2.1)。⇒ reportFatal は message を本文にし、
+// 生のエラーは「詳細」として末尾に添える。★stderr とログには従来どおり生のエラーを出す。
+type startupGuidance struct {
+	message string
+	err     error
+}
+
+func (g startupGuidance) Error() string { return g.err.Error() }
+func (g startupGuidance) Unwrap() error { return g.err }
 
 // alert は「利用者へ必ず見せる」経路。★テストのため差し替え可能にしてある。
 //
@@ -103,6 +123,23 @@ func reportFatal(err error) {
 // 起動しようとしたか」は、どの失敗でも切り分けの足がかりになるためである。
 // ★ただし設定由来でないときは (参考) と断る —— 原因だと読ませないため。
 func fatalMessage(err error, configPath string, fromConfig bool) string {
+	// ★案内を持つ失敗は、案内を本文にして生のエラーは載せない。設定ファイルの
+	// (参考) は添えない —— 直す先が設定ファイルではないため、本文を長くするだけである。
+	var g startupGuidance
+	if errors.As(err, &g) {
+		// ★★生のエラーはダイアログに出さない(M42-02 手動確認のフィードバック) ————————
+		// golang-migrate のエラーは失敗した SQL ファイルを開発用コメントごと丸ごと含み、
+		// 利用者には読めない。⇒ 生のエラーは stderr とログ(reportFatal)にだけ残し、
+		// ダイアログではログの置き場だけを示す。
+		// ★問い合わせを促す文言は入れない(開発者の方針＝エラーのたびに問い合わせが来るのを避ける)。
+		if logPathForReport == "" {
+			return g.message
+		}
+		return g.message + "\n\n" + bilingual(
+			"詳しい記録はログに残しました：\n"+logPathForReport,
+			"Details have been written to the log:\n"+logPathForReport,
+		)
+	}
 	text := err.Error()
 	if configPath == "" {
 		return text

@@ -41,6 +41,20 @@ const compositeDef: CustomStateDef = {
 };
 
 describe("parseCustomStateDefs", () => {
+  // M47-04(CHANGE-245 c): states の外に safe_jump キーを足しても、states の読み方は変わらない。
+  it("states の外のキー(safe_jump)は無視し、states だけを読む", () => {
+    const raw = JSON.stringify({ states: [flagDef], safe_jump: { true: 43, f5: 42, f6: 41 } });
+    const defs = parseCustomStateDefs(raw);
+    expect(defs).toHaveLength(1);
+    expect(defs[0].code).toBe("denjin_charge");
+    expect(defs).toEqual(parseCustomStateDefs(JSON.stringify({ states: [flagDef] })));
+  });
+
+  // M47-04: 元が NULL だったキャラは safe_jump だけを持つ(states が無い)。状態の定義は 0 件のまま。
+  it("safe_jump だけを持つ(states が無い)ときは空配列", () => {
+    expect(parseCustomStateDefs(JSON.stringify({ safe_jump: { true: 43, f5: 42, f6: 41 } }))).toEqual([]);
+  });
+
   it("正常な custom_states を states[] へ解析する", () => {
     const raw = JSON.stringify({ states: [flagDef] });
     expect(parseCustomStateDefs(raw)).toHaveLength(1);

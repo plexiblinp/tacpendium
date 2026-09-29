@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import PageTitle from "@/components/PageTitle";
 import { Input } from "@/components/ui/input";
 import { useTagManagement } from "@/features/tag/hooks/useTagManagement";
 import { filterByText } from "@/lib/text-filter";
@@ -85,11 +86,14 @@ export function TagManagementPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-lg font-bold text-slate-800">{t("tag.management.title")}</h1>
+        <PageTitle className="text-lg font-bold text-slate-800">
+          {t("tag.management.title")}
+        </PageTitle>
+        {/* ★M44-05: 見出しが sr-only になっても右寄せを保つ(ml-auto)。 */}
         <button
           type="button"
           onClick={handleCreateClick}
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+          className="ml-auto rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
         >
           {t("tag.management.create")}
         </button>

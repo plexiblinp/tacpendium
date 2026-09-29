@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { ComboEditor, SAVE_BLOCKED_EMPTY_RECIPE } from "./ComboEditor";
 import type { ComboDetail } from "../types";
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
+import { queryKeys } from "@/lib/query-keys";
 import { HIT_TYPE_NORMAL } from "@/constants/combo-list";
 
 // ★★M24-04(CO-003): 保存後の遷移は離脱ガードの補正を通る。
@@ -82,6 +83,15 @@ vi.mock("@/features/character/hooks/useCharacters", () => ({
             },
           ],
         }),
+      },
+      // ★M44-03: キャラ固有状態を持たないキャラ(タブを出さないことの観測用)。
+      {
+        id: 2,
+        gameId: 1,
+        code: "ken",
+        nameJa: "ケン",
+        nameEn: "Ken",
+        customStates: null,
       },
     ],
   }),
@@ -207,12 +217,19 @@ vi.mock("./ComboEditorBasicFields", () => ({
   ComboEditorBasicFields: ({
     value,
     onChange,
+    sections,
     hitTypeLockedReason,
   }: {
     value: { damage: string; customStates?: unknown; [k: string]: unknown };
     onChange: (next: unknown) => void;
+    sections?: readonly string[];
     hitTypeLockedReason?: string;
-  }) => (
+  }) =>
+    // ★M44-03: 入力タブごとに同じ部品を描く(sections で節を絞る)。スタブは基本情報タブの
+    //   1 つだけを描き、他のタブでは何も描かない(testid の重複を避ける)。
+    sections && !sections.includes("basic") ? (
+      <div data-testid={`basic-fields-panel-${sections.join("-")}`} />
+    ) : (
     <div data-testid="basic-fields">
       <span data-testid="basic-damage">{value.damage}</span>
       <span data-testid="basic-hit-type">{String(value.hitType ?? "")}</span>
@@ -295,13 +312,19 @@ vi.mock("./SetupRegistrationSection", () => ({
     onChange,
     linkedSetups,
     onLinkedSetupsChange,
+    aliasLookup,
   }: {
     value: unknown[];
     onChange: (next: unknown[]) => void;
     linkedSetups: unknown[];
     onLinkedSetupsChange: (next: unknown[]) => void;
+    aliasLookup?: (moveId: number) => string | undefined;
   }) => (
     <div data-testid="setup-section">
+      {/* ★M44-04 追補: 親が引いた既定のプリセットの表記が、セットプレイ行へ届いているか。 */}
+      <span data-testid="setup-alias-probe">
+        {aliasLookup == null ? "none" : (aliasLookup(30) ?? "missing")}
+      </span>
       <span>このコンボに紐づくセットプレイ</span>
       <span data-testid="setups-count">{value.length}</span>
       <span data-testid="linked-count">{linkedSetups.length}</span>
@@ -415,6 +438,40 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
 
+// ★M44-04 追補(レビュー 2 巡目 中-1): セットプレイ行のレシピ行は、ComboEditor が引いた lookup を
+//   SetupRegistrationSection → SetupInputRow と渡して表記を出す。⇒ 最初の 1 段(本ファイル)を守る。
+describe("ComboEditor — M44-04 追補: セットプレイ行へ既定のプリセットの表記を渡す", () => {
+  function seededWrapper(presetId: number) {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+    });
+    qc.setQueryData(queryKeys.config(), { defaults: { characterId: 1, presetId } });
+    qc.setQueryData(queryKeys.presets.all(), [
+      { id: 1, code: "official_ja_move", name: "公式", isBuiltin: true },
+      { id: 3, code: "numeric", name: "ナンバリング記法", isBuiltin: true },
+    ]);
+    qc.setQueryData(queryKeys.presets.aliases(3, 1, undefined), [
+      { moveId: 30, moveCode: "hadoken_heavy", moveCategory: "special", characterId: 1, aliasText: "236HP" },
+    ]);
+    return ({ children }: { children: React.ReactNode }) =>
+      React.createElement(
+        QueryClientProvider,
+        { client: qc },
+        React.createElement(NavigationGuardProvider, null, children),
+      );
+  }
+
+  it("既定が numeric なら、表記を引く関数がセットプレイ登録欄へ渡る", async () => {
+    render(<ComboEditor mode="new" initialCharacterId={1} />, { wrapper: seededWrapper(3) });
+    await waitFor(() => expect(screen.getByTestId("setup-alias-probe").textContent).toBe("236HP"));
+  });
+
+  it("既定が公式表記なら渡らない(従来どおり技名)", () => {
+    render(<ComboEditor mode="new" initialCharacterId={1} />, { wrapper: seededWrapper(1) });
+    expect(screen.getByTestId("setup-alias-probe").textContent).toBe("none");
+  });
+});
+
 describe("ComboEditor M4-04 SetupRegistrationSection visibility", () => {
   it("mode=new でセットプレイ同時登録セクションが表示される", () => {
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
@@ -523,7 +580,7 @@ describe("ComboEditor M19-07 copy モードで成立条件を引き継がない"
   });
 });
 
-describe("ComboEditor M12-02 C-15 仮登録トグル位置 / C-09 上部戻る導線", () => {
+describe("ComboEditor 仮登録トグルの位置と戻る導線(M12-02 C-15 / C-09 → M48-02 で保存ボタンの行へ・左上の導線は撤去)", () => {
   const editInitial = {
     id: 1,
     characterId: 1,
@@ -541,47 +598,46 @@ describe("ComboEditor M12-02 C-15 仮登録トグル位置 / C-09 上部戻る�
     starterMoveCode: "",
   };
 
-  it("C-15: mode=new で仮登録トグルがキャラクター欄より前に描画される", () => {
+  // ★★M48-02(CHANGE-247 f・開発者の依頼 2026-09-26): 仮登録のトグルをキャンセル・保存の隣へ
+  //   移し、左上の「← キャンセル」を消した。
+  //   ★旧テスト(M12-02 C-15 / C-09 / M24-12)は「最上部・『← キャンセル』と同じ行」を固定していた。
+  //     意味が反転したので置換する(配置の経緯は ComboDraftToggleField の godoc)。
+  const saveRow = () => screen.getByTestId("combo-editor-save-row");
+
+  it.each(["new", "edit"] as const)(
+    "★M48-02: mode=%s で仮登録トグルが保存ボタンの行(キャンセル・保存の隣)に在る",
+    (mode) => {
+      render(
+        mode === "edit" ? (
+          <ComboEditor mode="edit" initial={editInitial} />
+        ) : (
+          <ComboEditor mode="new" />
+        ),
+        { wrapper: createWrapper() },
+      );
+      const draft = screen.getByTestId("combo-editor-draft-checkbox");
+      const row = saveRow();
+      expect(row.contains(draft)).toBe(true);
+      const cancel = within(row).getByRole("button", { name: "キャンセル" });
+      const save = within(row).getByRole("button", { name: "保存" });
+      // ★並び: トグル → キャンセル → 保存(DOM 順)。
+      expect(draft.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // ★キャラ欄より後ろ(旧は前＝最上部)。
+      const character = screen.getByTestId("character-field");
+      expect(character.compareDocumentPosition(draft) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  );
+
+  it("★M48-02: 左上の「← キャンセル」は無く、キャンセルは保存の隣の 1 つだけ", () => {
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
-    const draft = screen.getByTestId("combo-editor-draft-checkbox");
-    const character = screen.getByTestId("character-field");
-    // 仮登録トグルがキャラクター欄より DOM 上で前方にある(= 最上部寄り)。
-    expect(
-      draft.compareDocumentPosition(character) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.queryByText("← キャンセル")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "キャンセル" })).toHaveLength(1);
   });
 
-  // ★★M24-12(§4.10・D-582): 編集モードも最上部へ統一した。
-  //   ★`DES-005` §5.7 項目3 の「編集モードは本位置(基本情報フィールド群の末尾)を維持」を
-  //     撤回した。**撤回の理由は「配置の根拠だったものが本サブで消えた」ことである**
-  //     ——元の規則は「最上部の『← キャンセル』導線と同一行に置く」であり、
-  //     編集モードにはその相手が無かったから末尾に残していた。本サブでタブ化した結果、
-  //     最上部の行構成そのものが変わった(指示書 §4.10.1)。
-  //   ★旧テストは「mode=edit では描画しない」を見ていた。意味が反転したので置換する。
-  it("★★C-15 改め M24-12: mode=edit でも最上部に仮登録トグルを描画する", () => {
-    render(<ComboEditor mode="edit" initial={editInitial} />, {
-      wrapper: createWrapper(),
-    });
-    // 基本情報(ComboEditorBasicFields)はモックのため、見えているのは上部トグルだけである。
-    const draft = screen.getByTestId("combo-editor-draft-checkbox");
-    expect(draft).toBeTruthy();
-    // ★「← キャンセル」と同じ行に居ること(最上部である、の実体)。
-    const cancel = screen.getByText("← キャンセル");
-    expect(cancel.parentElement?.contains(draft)).toBe(true);
-  });
-
-  it("★新規モードでも同じ場所に在る(モードで位置が変わらない)", () => {
+  it("C-09 → M48-02: 保存の隣のキャンセルが navigate(-1) を呼ぶ(戻る手段は残る)", () => {
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
-    const draft = screen.getByTestId("combo-editor-draft-checkbox");
-    const cancel = screen.getByText("← キャンセル");
-    expect(cancel.parentElement?.contains(draft)).toBe(true);
-  });
-
-  it("C-09: 最上部にキャンセル導線(← キャンセル)が描画され navigate(-1) を呼ぶ", () => {
-    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
-    const back = screen.getByText("← キャンセル");
-    fireEvent.click(back);
+    fireEvent.click(within(saveRow()).getByRole("button", { name: "キャンセル" }));
     expect(mockNavigate).toHaveBeenCalledWith(-1);
   });
 });
@@ -1444,7 +1500,7 @@ describe("M24-04 CO-003 未保存の変更の確認", () => {
     mockNavigate.mockClear();
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
 
-    fireEvent.click(screen.getByText("← キャンセル"));
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
 
     expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
     expect(mockNavigate).toHaveBeenCalled();
@@ -1456,7 +1512,7 @@ describe("M24-04 CO-003 未保存の変更の確認", () => {
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
 
     fireEvent.click(screen.getByTestId("recipe-add-step"));
-    fireEvent.click(screen.getByText("← キャンセル"));
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
 
     expect(screen.getByTestId("unsaved-changes-dialog")).toBeTruthy();
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -1477,7 +1533,7 @@ describe("M24-04 CO-003 未保存の変更の確認", () => {
     });
     mockNavigate.mockClear();
 
-    fireEvent.click(screen.getByText("← キャンセル"));
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
 
     expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
     expect(mockNavigate).toHaveBeenCalled();
@@ -1501,24 +1557,181 @@ describe("M24-04 CO-003 未保存の変更の確認", () => {
     // ★レシピ追加は使わない——モックの add step は常に同じ 1 ステップを入れるため、
     //   2 回目の押下では値が変わらず「変更なし」が正しい。別の欄を動かす。
     fireEvent.click(screen.getByTestId("combo-editor-draft-checkbox"));
-    fireEvent.click(screen.getByText("← キャンセル"));
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
 
     expect(screen.getByTestId("unsaved-changes-dialog")).toBeTruthy();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 });
 
-// ★★M24-04(SM-148 / SM-093): 入力面のタブ分けと、状態の既定。
-describe("M24-04 SM-148 タブとエラーの在り処", () => {
-  it("タブは「基本情報」「レシピ」の 2 枚である(3 つ以上に割らない)", () => {
+// ★★M48-02(CHANGE-247 g): タブの移動の群と、タブ列の縦のはみ出し。
+describe("M48-02 タブの移動", () => {
+  it("タブの移動の群はパネル群の直後に 1 つだけ在り、保存ボタンの行より前", () => {
     mockLocationState = null;
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
-    expect(screen.getByTestId("combo-editor-tab-basic")).toBeTruthy();
-    expect(screen.getByTestId("combo-editor-tab-recipe")).toBeTruthy();
+    const navs = screen.getAllByTestId("combo-editor-tab-nav");
+    expect(navs).toHaveLength(1);
+    const lastPanel = screen.getByTestId("combo-editor-panel-links");
+    expect(lastPanel.compareDocumentPosition(navs[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const saveRow = screen.getByTestId("combo-editor-save-row");
+    expect(navs[0].compareDocumentPosition(saveRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("タブを切り替えても両方の入力は DOM に残る(切替で入力が消えない)", () => {
+  it("「2 次」でタブが移り、パネルの出し分けも追随する", () => {
+    mockLocationState = null;
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("combo-editor-tab-nav-next"));
+    expect(screen.getByTestId("combo-editor-tab-customStates").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("combo-editor-panel-customStates").className).not.toMatch(/\bhidden\b/);
+    fireEvent.click(screen.getByTestId("combo-editor-go-to-recipe"));
+    expect(screen.getByTestId("combo-editor-tab-recipe").getAttribute("aria-selected")).toBe("true");
+  });
+
+  // ★★M48-02 追補(開発者の手動確認): 下の群で移ったら、画面を先頭へ戻し、
+  //   移った先のタブの一番上の項目へフォーカスする。★上のタブ見出しのクリックは今のまま。
+  it("★追補: 下の群で移ると、移った先のタブの一番上の項目へフォーカスし、画面を先頭へ戻す", async () => {
+    mockLocationState = null;
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("combo-editor-go-to-recipe"));
+    // ★レシピタブは順送りの停止点を持たない ⇒ パネル内で最初にフォーカスを受ける要素。
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId("recipe-add-step")),
+    );
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+    scrollTo.mockRestore();
+  });
+
+  it("★追補: 上のタブ見出しのクリックでは画面を動かさない(見出しの挙動は今のまま)", async () => {
+    mockLocationState = null;
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("combo-editor-tab-recipe"));
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(screen.getByTestId("recipe-add-step"));
+    scrollTo.mockRestore();
+  });
+
+  // ★★(b): タブの -mb-0.5 が縦に 2px はみ出し、overflow-x-auto に引きずられて縦も auto になって
+  //   いた(実測 31/33px)。⇒ タブ列の右端に縦スクロールのボタンが常に出ていた。
+  //   ★jsdom はレイアウトを持たないので、ここでは指定そのものを固定する(実寸は E2E)。
+  it("★(b): タブ列は縦にスクロールしない(overflow-y-hidden)", () => {
+    mockLocationState = null;
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    const cls = screen.getByRole("tablist").className;
+    expect(cls).toContain("overflow-x-auto");
+    expect(cls).toContain("overflow-y-hidden");
+  });
+});
+
+// ★★M24-04(SM-148 / SM-093): 入力面のタブ分けと、状態の既定。
+describe("M24-04 SM-148 タブとエラーの在り処", () => {
+  // ★★M44-03(CHANGE-240・2026-09-23 開発者選択): 2 タブ → 5 タブ。
+  //   ★旧「2 枚である(3 つ以上に割らない)」は M24-04 の契約であり、開発者の選択で撤回した。
+  it("★M44-03: タブは 基本情報 → キャラ固有状態 → レシピ → 起き攻め → リンク・メディア の 5 枚", () => {
+    mockLocationState = null;
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "基本情報",
+      "キャラ固有状態",
+      "レシピ",
+      "起き攻め",
+      "リンク・メディア",
+    ]);
+  });
+
+  // ★M44-03: 各タブに、§4.1 の節が描かれている(スタブは節の組を testid に出す)。
+  it("★M44-03: 各タブのパネルに割り当てた節が描かれる", () => {
+    mockLocationState = null;
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    const inPanel = (panel: string, testId: string) =>
+      screen.getByTestId(`combo-editor-panel-${panel}`).querySelector(
+        `[data-testid="${testId}"]`,
+      );
+    expect(inPanel("basic", "basic-fields")).not.toBeNull();
+    expect(
+      inPanel("customStates", "basic-fields-panel-customStates"),
+    ).not.toBeNull();
+    expect(inPanel("recipe", "recipe-builder")).not.toBeNull();
+    expect(inPanel("oki", "basic-fields-panel-oki")).not.toBeNull();
+    expect(inPanel("links", "basic-fields-panel-links")).not.toBeNull();
+  });
+
+  // ★★M44-03(§5 入力の保持): 5 タブすべてを行き来しても入力が消えない。
+  //   ★見えていないパネルも DOM に残る(CSS で出し分け、アンマウントしない)。
+  it("★★M44-03: 5 タブを行き来しても入力が消えず、どのパネルもアンマウントされない", () => {
+    mockLocationState = null;
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("basic-set-damage"));
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+
+    const tabs = ["customStates", "recipe", "oki", "links", "basic"] as const;
+    for (const tab of tabs) {
+      fireEvent.click(screen.getByTestId(`combo-editor-tab-${tab}`));
+      for (const panel of ["basic", "customStates", "recipe", "oki", "links"]) {
+        const el = screen.getByTestId(`combo-editor-panel-${panel}`);
+        // 開いたタブだけが見え、他は hidden(DOM には在る)。
+        expect(/\bhidden\b/.test(el.className)).toBe(panel !== tab);
+      }
+      expect(screen.getByTestId("basic-damage").textContent).toBe("300");
+      expect(screen.getByTestId("recipe-steps-count").textContent).toBe("1");
+    }
+  });
+
+  // ★M44-03(§4.1): キャラ固有状態を持たないキャラでは、そのタブを出さない(空のタブを見せない)。
+  it("★M44-03: キャラ固有状態を持たないキャラではキャラ固有状態タブを出さない", () => {
+    mockLocationState = null;
+    render(
+      <ComboEditor
+        mode="edit"
+        initial={{
+          id: 1,
+          characterId: 2,
+          isDraft: false,
+          affectedByGameUpdate: false,
+          affectedMoves: [],
+          stepCount: 1,
+          version: 1,
+          createdAt: "",
+          updatedAt: "",
+          steps: [],
+          tags: [],
+          setups: [],
+          defaultRecipe: "",
+          starterMoveCode: "",
+        }}
+      />,
+      { wrapper: createWrapper() },
+    );
+    expect(screen.queryByTestId("combo-editor-tab-customStates")).toBeNull();
+    expect(screen.queryByTestId("combo-editor-panel-customStates")).toBeNull();
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+  });
+
+  // ★M44-03(レビュー 中-2): 開いていたキャラ固有状態タブが消えたら、基本情報タブへ戻る。
+  //   ★戻らないと、どのパネルも見えない(タブも選ばれていない)画面になる。
+  it("★M44-03: キャラ固有状態タブを開いたまま状態を持たないキャラへ替えると、基本情報タブへ戻る", () => {
+    mockLocationState = null;
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("combo-editor-tab-customStates"));
+    expect(
+      screen.getByTestId("combo-editor-panel-customStates").className,
+    ).not.toMatch(/\bhidden\b/);
+
+    // 未入力なので確認なしで切り替わる(id=3 は固有状態を持たない＝モックの一覧に無い)。
+    fireEvent.click(screen.getByTestId("char-change"));
+
+    expect(screen.queryByTestId("combo-editor-tab-customStates")).toBeNull();
+    expect(
+      screen.getByTestId("combo-editor-tab-basic").getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(
+      screen.getByTestId("combo-editor-panel-basic").className,
+    ).not.toMatch(/\bhidden\b/);
+  });
+
+  it("タブを切り替えても基本情報とレシピの入力は DOM に残る(切替で入力が消えない)", () => {
     mockLocationState = null;
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
     fireEvent.click(screen.getByTestId("basic-set-damage"));
@@ -1527,7 +1740,7 @@ describe("M24-04 SM-148 タブとエラーの在り処", () => {
     fireEvent.click(screen.getByTestId("combo-editor-tab-recipe"));
     fireEvent.click(screen.getByTestId("combo-editor-tab-basic"));
 
-    // ★どちらのタブの入力も残っている——出し分けは CSS で行い、アンマウントしない。
+    // ★どのタブの入力も残っている——出し分けは CSS で行い、アンマウントしない。
     expect(screen.getByTestId("basic-damage").textContent).toBe("300");
     expect(screen.getByTestId("recipe-steps-count").textContent).toBe("1");
   });
@@ -1613,24 +1826,29 @@ describe("M24-04 SM-148 タブとエラーの在り処", () => {
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
     const basic = screen.getByTestId("combo-editor-panel-basic");
     const recipe = screen.getByTestId("combo-editor-panel-recipe");
-    expect(basic.className).not.toMatch(/\blg:/);
-    expect(recipe.className).not.toMatch(/\blg:/);
+    // ★M44-03(レビュー 低-4): 5 パネルすべてを見る。
+    for (const panel of ["basic", "customStates", "recipe", "oki", "links"]) {
+      expect(
+        screen.getByTestId(`combo-editor-panel-${panel}`).className,
+        panel,
+      ).not.toMatch(/\blg:/);
+    }
     // 既定は基本情報タブ。レシピ側は hidden で、activeTab だけがそれを決めている。
     expect(basic.className).not.toMatch(/\bhidden\b/);
     expect(recipe.className).toMatch(/\bhidden\b/);
   });
 
   // ★★指示書 §4.5 / チェックリスト 1-8。落とすと「重大」である。
-  //   保存/キャンセル行は**両パネルの外**に置いてあり、どちらのタブでも押せる。
+  //   保存/キャンセル行は**全パネルの外**に置いてあり、どのタブでも押せる(★M44-03 で 5 タブ)。
   //   ⇒ 「レシピタブの下」に見える位置でありながら、基本情報タブからも保存できる。
-  it("★★M24-12: どちらのタブに居ても保存できる(保存ボタンはパネルの外)", () => {
+  it("★★M24-12: どのタブに居ても保存できる(保存ボタンはパネルの外)", () => {
     mockLocationState = null;
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
 
     const saveButton = () => screen.getByRole("button", { name: "保存" });
 
     // ★M24-13: レシピ 0 本では押せない(VAL-C09 を仮登録へ適用した)。
-    //   ここで見たいのは「どちらのタブに居ても同じボタンが押せる」ことなので、
+    //   ここで見たいのは「どのタブに居ても同じボタンが押せる」ことなので、
     //   まずレシピを 1 本置いて押せる状態にする。★条件はタブに依存しない。
     fireEvent.click(screen.getByTestId("recipe-add-step"));
 
@@ -1638,11 +1856,13 @@ describe("M24-04 SM-148 タブとエラーの在り処", () => {
     expect(saveButton()).toBeTruthy();
     expect((saveButton() as HTMLButtonElement).disabled).toBe(false);
 
-    // ★保存ボタンはどちらのタブパネルの中にも入っていない。
-    const basic = screen.getByTestId("combo-editor-panel-basic");
-    const recipe = screen.getByTestId("combo-editor-panel-recipe");
-    expect(basic.contains(saveButton())).toBe(false);
-    expect(recipe.contains(saveButton())).toBe(false);
+    // ★保存ボタンはどのタブパネルの中にも入っていない(★M44-03: 5 パネル)。
+    for (const panel of ["basic", "customStates", "recipe", "oki", "links"]) {
+      expect(
+        screen.getByTestId(`combo-editor-panel-${panel}`).contains(saveButton()),
+        panel,
+      ).toBe(false);
+    }
 
     // レシピタブへ切り替えても同じボタンが押せる。
     fireEvent.click(screen.getByTestId("combo-editor-tab-recipe"));
@@ -1691,7 +1911,7 @@ describe("M24-13 レシピ 0 本では保存できない", () => {
 
   // ★★破壊確認 4 の相手。タブ依存の条件を足すと、ここが赤くなる。
   //   タブ条件を足すと「レシピタブへ行けば保存できる」＝ M24-12 §4.5
-  //   「どちらのタブに居ても保存できる」が禁じた形そのものになる。
+  //   「どのタブに居ても保存できる」が禁じた形そのものになる。
   it("★★条件はタブ依存でない(基本情報タブでもレシピタブでも同じ)", () => {
     mockLocationState = null;
     render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
@@ -1705,7 +1925,7 @@ describe("M24-13 レシピ 0 本では保存できない", () => {
     expect(save().disabled).toBe(true);
     expect(reason()).not.toBeNull();
 
-    // 1 本足したあとも、両タブで同じである。
+    // 1 本足したあとも、基本情報タブとレシピタブで同じである。
     fireEvent.click(screen.getByTestId("recipe-add-step"));
     expect(save().disabled).toBe(false);
     fireEvent.click(screen.getByTestId("combo-editor-tab-basic"));

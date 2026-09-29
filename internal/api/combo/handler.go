@@ -39,12 +39,17 @@ func NewHandler(service combosvc.Service, notationSvc notation.Service, setupSvc
 // ===========================================================================
 
 func (h *Handler) Create(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	var req CreateRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", "リクエスト形式が不正です: "+err.Error()))
 	}
 
-	combo, result, err := h.service.Create(c.Request().Context(), toServiceCreateInput(req, mw.UserIDFrom(c)))
+	combo, result, err := h.service.Create(c.Request().Context(), toServiceCreateInput(req, userID))
 	if err != nil {
 		if errors.Is(err, combosvc.ErrInvalidTagID) {
 			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_tag_id", "存在しないタグ ID が tagIds に含まれています"))
@@ -112,12 +117,17 @@ func (h *Handler) Create(c echo.Context) error {
 // ===========================================================================
 
 func (h *Handler) Get(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
 	}
 
-	combo, err := h.service.Get(c.Request().Context(), id, mw.UserIDFrom(c))
+	combo, err := h.service.Get(c.Request().Context(), id, userID)
 	if err != nil {
 		if errors.Is(err, combosvc.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
@@ -171,12 +181,17 @@ func (h *Handler) Get(c echo.Context) error {
 // セットプレイは親コンボ経由でしか画面に出ない以上、単独の詳細という概念が無い
 // (M23-07 §4.2-5)。紐付きの操作導線は読み取り専用詳細に出さない(同 §4.2-3)。
 func (h *Handler) GetDeleted(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
 	}
 
-	combo, err := h.service.GetDeleted(c.Request().Context(), id, mw.UserIDFrom(c))
+	combo, err := h.service.GetDeleted(c.Request().Context(), id, userID)
 	if err != nil {
 		if errors.Is(err, combosvc.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
@@ -217,6 +232,11 @@ func attachSetupResults(c echo.Context, svc setupsvc.Service, comboID int64, sum
 // ===========================================================================
 
 func (h *Handler) List(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	filter := combosvc.ListFilter{}
 
 	if v := c.QueryParam("character_id"); v != "" {
@@ -343,7 +363,7 @@ func (h *Handler) List(c echo.Context) error {
 		}
 	}
 
-	filter.UserID = mw.UserIDFrom(c)
+	filter.UserID = userID
 	combos, err := h.service.List(c.Request().Context(), filter)
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "list combos", slog.String("err", err.Error()))
@@ -411,6 +431,11 @@ func (h *Handler) List(c echo.Context) error {
 // ===========================================================================
 
 func (h *Handler) UpdateMetadata(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -421,7 +446,7 @@ func (h *Handler) UpdateMetadata(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", err.Error()))
 	}
 
-	combo, result, err := h.service.UpdateMetadata(c.Request().Context(), id, req.Version, toServiceUpdateMetadataInput(req, mw.UserIDFrom(c)))
+	combo, result, err := h.service.UpdateMetadata(c.Request().Context(), id, req.Version, toServiceUpdateMetadataInput(req, userID))
 	if err != nil {
 		switch {
 		case errors.Is(err, combosvc.ErrNotFound):
@@ -453,6 +478,11 @@ func (h *Handler) UpdateMetadata(c echo.Context) error {
 // ===========================================================================
 
 func (h *Handler) UpdateWithKeyChange(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -463,7 +493,7 @@ func (h *Handler) UpdateWithKeyChange(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", err.Error()))
 	}
 
-	combo, result, err := h.service.UpdateWithKeyChange(c.Request().Context(), id, req.Version, toServiceCreateInput(req.CreateRequest, mw.UserIDFrom(c)))
+	combo, result, err := h.service.UpdateWithKeyChange(c.Request().Context(), id, req.Version, toServiceCreateInput(req.CreateRequest, userID))
 	if err != nil {
 		switch {
 		case errors.Is(err, combosvc.ErrNotFound):
@@ -517,6 +547,11 @@ func (h *Handler) Delete(c echo.Context) error {
 // ===========================================================================
 
 func (h *Handler) Restore(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -533,7 +568,7 @@ func (h *Handler) Restore(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "サーバーエラーが発生しました"))
 	}
 
-	combo, err := h.service.Get(c.Request().Context(), id, mw.UserIDFrom(c))
+	combo, err := h.service.Get(c.Request().Context(), id, userID)
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "post-restore get", slog.String("err", err.Error()))
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "サーバーエラーが発生しました"))
@@ -560,6 +595,11 @@ func (h *Handler) Restore(c echo.Context) error {
 // ★【2026-09-13・M37-01】旧記述「画面は M28-02b」は失効。M28-02b は実装しないまま
 // 完了しており(M-137)、3 方式入力の画面は M37-01 が作った。
 func (h *Handler) AcknowledgeGameVersion(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -577,7 +617,7 @@ func (h *Handler) AcknowledgeGameVersion(c echo.Context) error {
 	}
 
 	// ★タグを利用者スコープで載せるため、他の応答と同じく Get を通す(M22-02 §4.5-13)。
-	combo, err := h.service.Get(c.Request().Context(), id, mw.UserIDFrom(c))
+	combo, err := h.service.Get(c.Request().Context(), id, userID)
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "post-acknowledge get", slog.String("err", err.Error()))
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "サーバーエラーが発生しました"))
@@ -591,6 +631,11 @@ func (h *Handler) AcknowledgeGameVersion(c echo.Context) error {
 
 // GetRecipe は指定プリセットでコンボを文字列化したレシピを返す。
 func (h *Handler) GetRecipe(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -609,7 +654,7 @@ func (h *Handler) GetRecipe(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "notation service is not configured"))
 	}
 
-	if _, err := h.service.Get(c.Request().Context(), id, mw.UserIDFrom(c)); err != nil {
+	if _, err := h.service.Get(c.Request().Context(), id, userID); err != nil {
 		if errors.Is(err, combosvc.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
 		}

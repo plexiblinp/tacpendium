@@ -72,6 +72,11 @@ func TestRenderSteps_OfficialJaMove(t *testing.T) {
 	}
 }
 
+// ★★M48-08(2026-09-27)で対象 move を再び付け替えた(denjin_charge_hadoken → denjin_charge_od_hadoken)。
+// U-2 の撤回(開発者決定 D-1037)で派生技も層 A の対象になり、denjin_charge_hadoken は
+// numeric `236P` を持つようになった。denjin_charge_od_hadoken は OD 波動拳と同じ `236P+P` に被り、
+// 優先(派生でない技 → 派生技)で落ちるため、numeric / srk のどちらにも行が無いまま残る。
+//
 // ★M20-02(2026-08-13)で対象 move を付け替えた。
 //
 // 旧: numeric x standing_light_punch。numeric がエイリアス空だったため必ずフォールバックし、
@@ -79,27 +84,28 @@ func TestRenderSteps_OfficialJaMove(t *testing.T) {
 // ⇒ 落ちるべくして落ちたテストである。期待値を緩めるのではなく、
 // フォールバックが実際に起きる move へ付け替えて主張を保った(D-308)。
 //
-// 新: numeric x ryu/denjin_charge_hadoken。同 move は is_derived=true で生成規則の
-// 層 A の対象外(U-2)であり、numeric / srk のどちらにもエイリアスが無い。
-// ⇒ DES-004 §5.3 の 2 段目(official_ja_move で解決)が働き「[電刃錬気]波動拳」が出る。
+// M20-02 時点の対象: numeric x ryu/denjin_charge_hadoken(当時は is_derived=true のため層 A の対象外＝U-2)。
+// ★この段落は M20-02 当時の記録である。U-2 は M48-08 で撤回され、今の対象は上の段落の
+// denjin_charge_od_hadoken である。⇒ DES-004 §5.3 の 2 段目(official_ja_move で解決)が働き
+// 「[電刃錬気]OD波動拳」が出る。
 //
 // ★これは仕様どおりの縮退であって欠陥ではない(指示書 §4.8)。3 段目(moves.code 素出し)へ
 // 落ちる行が 0 件であることは migrate_m2002_test.go が別に固定している。
 func TestRenderSteps_FallbackToOfficialJaMove(t *testing.T) {
 	db, svc := newNotationSvc(t)
 	numericID := lookupPresetIDByCode(t, db, "numeric")
-	move1 := lookupMoveID(t, db, 1, "denjin_charge_hadoken")
+	move1 := lookupMoveID(t, db, 1, "denjin_charge_od_hadoken")
 
 	steps := []model.ComboStep{
-		{StepOrder: 1, MoveID: ptrInt64(move1), MoveCode: ptrStr("denjin_charge_hadoken")},
+		{StepOrder: 1, MoveID: ptrInt64(move1), MoveCode: ptrStr("denjin_charge_od_hadoken")},
 	}
 
 	text, err := svc.RenderSteps(context.Background(), numericID, steps)
 	if err != nil {
 		t.Fatalf("RenderSteps: %v", err)
 	}
-	if text != "[電刃錬気]波動拳" {
-		t.Errorf("text = %q, want %q (fallback to official_ja_move)", text, "[電刃錬気]波動拳")
+	if text != "[電刃錬気]OD波動拳" {
+		t.Errorf("text = %q, want %q (fallback to official_ja_move)", text, "[電刃錬気]OD波動拳")
 	}
 }
 

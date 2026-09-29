@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M48-01：確定反撃マイリストの第 3 セクション（#10）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+.guess{background:#f5f3ff;border:1px solid #ddd6fe;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 8px;vertical-align:top;text-align:left}
+.ui{font-size:13px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:inline-block;min-width:220px}
+.menu div{padding:2px 4px}.menu .sep{border-top:1px solid #e2e8f0;margin:4px 0}
+.btn{display:inline-block;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.btnp{display:inline-block;border:1px solid #d8b4fe;color:#7e22ce;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.new{background:#fef9c3;outline:2px solid #eab308;border-radius:3px;padding:0 3px}
+.amber{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-size:13px}
+.amber h4{font-size:12px;margin:8px 0 2px;color:#78350f}
+.node{border:1px solid #e5e7eb;border-radius:4px;background:#fff;padding:4px 8px;margin:4px 0}
+.sw{display:inline-block;width:18px;height:18px;border-radius:999px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:4px}
+code{background:#f1f5f9;padding:0 3px;border-radius:3px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+
+<h1>確定反撃マイリスト <code>/punish/list</code>（#10 <code>punish-list-third-section-nesting-unreadable</code>）</h1>
+<p class="quote">開発者：「解決済みの可能性もある。問題もまだ上手く把握できていない」</p>
+<h2>場面</h2>
+<ol>
+<li>確定反撃サーチで、ヒット種別が「通常」「カウンター」のコンボを［確定反撃に採用］する（ガード始動かジャストパリィ始動か分からない記録になる）。</li>
+<li>マイリストを開くと、黄色い「区分を判定できない反撃」に入る。押して開く。 → <b>(前)</b></li>
+<li>1 本のコンボを 2 つの相手技（例＝弱昇龍拳・中昇龍拳）に採用していた場合、片方で［パニッシュカウンター版を作る］を押す。 → <b>(後)</b></li>
+<li>(後) では ① の見出しが消え、「※ パニッシュカウンター版が既にあるコンボ 1 件は ① に出していません。採用を解除したい場合はこちらから操作できます。」の枠だけが残る。<b>見出しの無い枠が ① を指して話す。</b></li>
+</ol>
+<h2>今の画面</h2>
+<div class="fact">(前) ① 反撃に転用可能（2 件）／ ② 再利用可能（1 件）<br><img src="10-now-a-before.png" alt="第3セクション 前"></div>
+<div class="fact">(後) ① が消え、別枠と ② が並ぶ<br><img src="10-now-b-after.png" alt="第3セクション 後"></div>
+<h2>案</h2>
+<div class="opt"><h3>案 A：3 つを同じ段の見出しにそろえる</h3>
+<div class="amber"><b>区分を判定できない反撃（2 件）</b>
+<h4>① 反撃に転用可能なコンボ（0 件）</h4><div class="muted">なし</div>
+<h4 class="new">③ パニッシュカウンター版を作成済みの元コンボ（1 件）— 採用の解除だけできます</h4><div class="node">中昇龍拳 ／ コンボ #2 <span class="btn">確定反撃の採用を解除</span></div>
+<h4>② 再利用可能なコンボ（1 件）</h4><div class="node">強昇龍拳 ／ コンボ #3 <span class="btn">確定反撃の採用を解除</span></div></div>
+<p class="muted">触る面：<code>web/src/features/punish/components/PunishList.tsx</code>（別枠の見出し。文言は直書き）。順番を ①③② にするか ①②③ にするかは好み。</p></div>
+<div class="opt"><h3>案 B：別枠をやめ、① の中に「PC 版作成済み」の札を付けて並べる（段を 1 つ減らす）</h3>
+<div class="amber"><b>区分を判定できない反撃（2 件）</b>
+<h4>① 反撃に転用可能なコンボ（1 件）</h4><div class="node">中昇龍拳 ／ コンボ #2 <span class="new">PC 版作成済み</span> <span class="btn">確定反撃の採用を解除</span></div>
+<h4>② 再利用可能なコンボ（1 件）</h4><div class="node">強昇龍拳 ／ コンボ #3 <span class="btn">確定反撃の採用を解除</span></div></div>
+<p class="muted">触る面：<code>PunishList.tsx</code> の <code>splitUnclassified</code> と描画。① の件数の意味が「変換できる数」から変わる。</p></div>
+<div class="opt"><h3>案 C：直さない</h3></div>
+
+<p class="muted">撮影＝HEAD <code>cf4a470</code> を使い捨ての DB で起動（報告 §0.2）。「案」は見た目の案であり、実装ではない。推しは報告 §6 に書いた（決めるのは開発者）。</p>
+</main></body></html>

@@ -417,8 +417,11 @@ type MaterializeRequest struct {
 // damageSkipReason は加算しなかった理由コード(空=加算した or counter で不変)。
 // NULL 系 3 種に加え、SA / CA の補正対象外を返す。FE が文言へ写像する(L-7)。
 type MaterializeResponse struct {
-	ComboID          int64  `json:"comboId"`
-	AlreadyExisted   bool   `json:"alreadyExisted"`
+	ComboID        int64 `json:"comboId"`
+	AlreadyExisted bool  `json:"alreadyExisted"`
+	// AdoptedExisting は alreadyExisted=true のとき、既存の PC 版をその相手の技へ
+	// 新しく採用したか(M48-03 Q6)。既に採用済みだった / 生成時は false。
+	AdoptedExisting  bool   `json:"adoptedExisting"`
 	DamageAdded      bool   `json:"damageAdded"`
 	DamageSkipReason string `json:"damageSkipReason,omitempty"`
 }

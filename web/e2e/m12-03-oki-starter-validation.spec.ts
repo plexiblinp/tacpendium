@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { saveNewComboAndOpenDetail } from "./support/new-combo";
-import { addMinimalRecipeStep } from "./support/editor-input";
+import { addMinimalRecipeStep, switchEditorTab } from "./support/editor-input";
 
 // M12-03 E2E: R-1 起き攻めラベル統一 / C-12 始動技自動化 / C-10/C-11 drive_damage。
 //
@@ -20,6 +20,8 @@ test.describe("M12-03 起き攻め/始動技/drive_damage", () => {
 
     // R-1: 正典ラベル(M16-03 正規化・constants/oki.ts)が表示され、誤訳・表記揺れが消えている。
     // 起き攻め節(CollapsibleFieldset)は既定展開。attack_type 見出しラベルは一意。
+    // ★M44-03(CHANGE-240): 起き攻めは独立のタブへ移った。先にタブを開く。
+    await switchEditorTab(page, "oki");
     await expect(page.getByText("投げ重ね", { exact: true })).toBeVisible();
     await expect(page.getByText("シミー", { exact: true })).toBeVisible();
     await expect(page.getByText("打撃重ね", { exact: true })).toBeVisible();
@@ -41,6 +43,8 @@ test.describe("M12-03 起き攻め/始動技/drive_damage", () => {
     //   ★★保存される値は 1 バイトも変わらない —— 始動技の自動推定
     //     (`effectiveStarterMoveId`)は `ComboEditor` に残っており、重複判定キーの
     //     `starter_move_id` を作り続ける。⇒ 消えたのは表示だけである。
+    // ★M44-03: 以降は基本情報タブの欄を見る。
+    await switchEditorTab(page, "basic");
     await expect(page.getByText("始動技", { exact: true })).toHaveCount(0);
     await expect(page.getByText("レシピ先頭から自動設定")).toHaveCount(0);
     // ★「持続当て（始動技）」は別の欄であり、**残っている**(M37-07)。
@@ -72,7 +76,7 @@ test.describe("M12-03 起き攻め/始動技/drive_damage", () => {
     await expect(page.getByText("-2.5")).toBeVisible();
 
     // 後始末。
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();

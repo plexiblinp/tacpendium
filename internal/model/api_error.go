@@ -39,6 +39,54 @@ const ErrorCodeSetupInUse = "setup_in_use"
 // ⇒ 画面は作り込まない(1 人利用では busy_timeout を使い切ることは実質起きない)。
 const ErrorCodeDatabaseBusy = "database_busy"
 
+// StatusClientClosedRequest は「利用者が要求を取り消した(接続を切った)」ことを表す
+// HTTP ステータスである(M47-03・CHANGE-253 d)。値 499 は nginx の慣習に倣う(標準の番号は無い)。
+//
+// ★応答は利用者に届かない(もう接続が無い)。★目的は記録の区別だけである——
+// 取り消しを 500(サーバの誤り)として記録しない。アクセスログは本ステータスを
+// INFO の水準で出す(middleware.Logger)。本当のサーバの誤りは今のまま 500 ＋ ERROR である。
+const StatusClientClosedRequest = 499
+
+// ─── 手動バックアップとアプリ内リストア(M42-03 / CHANGE-242) ───────────────────
+// ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
+
+// ErrorCodeBackupFailed は手動バックアップを取れなかったことを表す(HTTP 500)。
+// ★details.cause に原因(disk_full ／ permission ／ in_use ／ other)が入り、画面は原因ごとに
+// 利用者が自分でできる手順を出す(開発者の制約＝M42-overview §4.1)。
+const ErrorCodeBackupFailed = "backup_failed"
+
+// ErrorCodeBackupNotFound は指定のバックアップが snapshots/ の一覧に無いことを表す(HTTP 404)。
+const ErrorCodeBackupNotFound = "backup_not_found"
+
+// ErrorCodeBackupNotRestorable は選べないバックアップが指定されたことを表す(HTTP 422)。
+// ★details.reason に理由(newerVersion＝VAL-B02 ／ noVersion＝版の記録が無い)が入る。
+const ErrorCodeBackupNotRestorable = "backup_not_restorable"
+
+// ErrorCodeBackupUnreadable は SQLite として開けない・整合性検査を通らないバックアップが
+// 指定されたことを表す(HTTP 422。VAL-B01)。★このとき差し替えも再起動もしない。
+const ErrorCodeBackupUnreadable = "backup_unreadable"
+
+// ErrorCodeRestoreInProgress はリストア(再起動)が既に要求されていることを表す(HTTP 409)。
+const ErrorCodeRestoreInProgress = "restore_in_progress"
+
+// ─── 他のサイトからの書き込みの拒否(M42-06 / CHANGE-250) ────────────────────────
+// ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
+
+// ErrorCodeCrossOriginRejected は、他のサイトのページから送られた書き込み系の要求
+// (GET ・HEAD ・OPTIONS 以外)を入口のミドルウェア(e.Use で全経路)で拒んだことを表す(HTTP 403)。
+// ★判定は net/http.CrossOriginProtection(Sec-Fetch-Site、無ければ Origin と Host の照合)。
+// 同じアプリの画面 ・LAN の IP で開いた画面 ・Origin を送らない curl 相当は当たらない。
+const ErrorCodeCrossOriginRejected = "cross_origin_rejected"
+
+// ─── 誰として操作するかが決まらない(M48-05 / CHANGE-249) ───────────────────────
+// ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
+
+// ErrorCodeCurrentUserRequired は、利用者のスコープを持つ API で「誰として操作するか」が
+// 決まらないことを表す(HTTP 428)。利用者が 2 人以上いて、利用者のセッション
+// (Cookie tacpendium_user)が無い・指す利用者が居ない(再起動・リストアの後)ときに返る。
+// ★既定の利用者へ倒して書き込まないための拒否である。画面は選択の画面へ戻る。
+const ErrorCodeCurrentUserRequired = "current_user_required"
+
 // ErrorCodeValidationFailed は入力検証で ERROR が出たことを表す API エラーコード。
 // 主たる形は 400 である(DES-006 §11.2。★重複 VAL-C02 も 409 ではなく本コードである)。
 //

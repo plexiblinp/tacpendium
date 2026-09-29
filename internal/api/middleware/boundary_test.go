@@ -3,12 +3,14 @@ package middleware_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/labstack/echo/v4"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
+	"github.com/plexiblinp/tacpendium/internal/model"
 )
 
 // ===========================================================================
@@ -20,8 +22,14 @@ import (
 // 画面操作でも E2E でも検出できない。検出できる層はここしかない。
 //
 // ★CHANGE-116(案 A・D-423)により、CSRF の補助対策(独自ヘッダの要求)は撤回された。
-// サーバ側に検証は無く、CSRF 対策は SameSite=Strict Cookie の 1 本立てである。
 // ⇒ 本ファイルは「独自ヘッダが要求されないこと」も併せて固定する。
+//
+// ★★CHANGE-250(M42-06)で、他のサイトのページからの書き込み系の要求は /api の入口
+// (CrossOrigin)で 403 cross_origin_rejected になった(パスワードの有無に関係なく)。
+// 判定は Origin と Host の照合であり、CORS の許可 Origin の一覧とは独立している。
+// ⇒ 旧版の「許可外 Origin の非 GET もサーバは止めない」は失効した。
+// ★Origin を送らない要求(curl 相当)・Origin が Host と同じ要求(同じアプリの画面 ・
+// LAN の IP で開いた画面)が通ることは、引き続き本ファイルが固定する。
 // ===========================================================================
 
 const (
@@ -72,13 +80,14 @@ var boundaryNonGETRoutes = []struct {
 
 // newBoundaryServer は本番と同じ順序でミドルウェアを積んだ echo を返す。
 //
-// ★順序は cmd/tacpendium/main.go:285-291 と同じ(RequestID → Logger → CORS → Auth)。
+// ★順序は cmd/tacpendium/main.go と同じ(RequestID → Logger → CORS → CrossOrigin → Auth)。
 // UserContext は利用者解決であって境界ではないため積まない。
 func newBoundaryServer(allowedOrigins []string, v *stubValidator) *echo.Echo {
 	e := echo.New()
 	e.Use(mw.RequestID())
 	e.Use(mw.Logger())
 	e.Use(mw.CORS(allowedOrigins))
+	e.Use(mw.CrossOrigin())
 	e.Use(mw.Auth(v))
 
 	ok := func(c echo.Context) error { return c.String(http.StatusOK, "reached") }
@@ -94,12 +103,25 @@ func newBoundaryServer(allowedOrigins []string, v *stubValidator) *echo.Echo {
 	return e
 }
 
+// boundaryAppHost は、他のサイトのページが本アプリを叩くときの宛先(要求の Host)。
+const boundaryAppHost = "127.0.0.1:" + boundaryPort
+
 // boundaryRequest は Origin を任意に付けた要求を投げる。origin が空なら
-// Origin ヘッダを付けない(＝同一オリジンからの要求と curl 相当が採る形)。
+// Origin ヘッダを付けない(＝curl 相当が採る形)。
+//
+// ★要求の Host は実際のブラウザと同じ形に揃える(M42-06)——許可 Origin(同じアプリの画面 ・
+// LAN の IP で開いた画面)からの要求は、その画面を開いた host:port へ届くため Host は Origin の
+// ホストと同じになる。他のサイトからの要求は本アプリの host:port へ届く(boundaryAppHost)。
+// httptest の既定の Host(example.com)のままだと、CrossOrigin の Origin と Host の照合が
+// 実在しない組み合わせを判定することになる。
 func boundaryRequest(e *echo.Echo, method, path, origin string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, nil)
+	req.Host = boundaryAppHost
 	if origin != "" {
 		req.Header.Set(echo.HeaderOrigin, origin)
+		if origin != boundaryForeignOrigin {
+			req.Host = strings.TrimPrefix(origin, "http://")
+		}
 	}
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
@@ -256,26 +278,33 @@ func TestBoundary_LANOriginPreflightIsAllowed(t *testing.T) {
 // ===========================================================================
 // §5.1-3 別ホストの Origin の扱い
 //
-// ★主張: サーバは止めない。CORS ヘッダを付けないことでブラウザ側が拒否する。
+// ★主張(M42-06 / CHANGE-250 で改めた): 別ホストの Origin からの非 GET は、入口の
+// CrossOrigin が 403 cross_origin_rejected で止め、ハンドラへ入れない。CORS ヘッダも付けない。
 //
-// これは意図した挙動である —— サーバ側で拒否すると、Origin を送らない
-// curl 相当の経路(最重要ゲート 2)と、Vite dev proxy 経由の開発・E2E
-// (Origin: http://localhost:5173 が転送されるが許可リストには無い)が壊れる。
+// ★旧版(M22-05)は「サーバは止めない(200)」を固定していた。止めない理由として挙げていた
+// 2 経路は、Origin と Host の照合では壊れない——curl 相当は Origin を送らず、Vite dev ／ preview
+// の proxy は changeOrigin:false で Host と Origin が揃ったまま届く(下の SameOrigin ／ Curl の各テスト)。
+// ⇒ 期待を 200 から 403 へ変えたのは、開発者が M42-06 の Plan で決めた振る舞いの変更である。
 // ===========================================================================
 
-// TestBoundary_ForeignOriginNonGETIsProcessedWithoutCORSHeaders は、許可外の
-// Origin からの非 GET が「到達するが CORS ヘッダが付かない」ことを固定する
-// (指示書 §5.1-3)。
+// TestBoundary_ForeignOriginNonGETIsRejectedBeforeHandler は、許可外の Origin からの
+// 非 GET が 403 cross_origin_rejected で止まり、ハンドラへ入らず、CORS ヘッダも付かないことを固定する。
 //
-// ★破壊確認 A で赤くなるのはこのテストである(§5.1-4)。
-func TestBoundary_ForeignOriginNonGETIsProcessedWithoutCORSHeaders(t *testing.T) {
+// ★パスワード無効(Auth 素通し)で確かめる。これが M42-03 レビュー 中-3 の成立条件である。
+func TestBoundary_ForeignOriginNonGETIsRejectedBeforeHandler(t *testing.T) {
 	e := newBoundaryServer(boundaryLANOrigins, &stubValidator{enabled: false})
 
 	for _, r := range boundaryNonGETRoutes {
 		rec := boundaryRequest(e, r.method, r.path, boundaryForeignOrigin)
-		if rec.Code != http.StatusOK {
-			t.Errorf("%s %s from %s = %d, want 200 (サーバ側では止めない)",
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("%s %s from %s = %d, want 403 (他のサイトからの書き込みが入口で止まっていない)",
 				r.method, r.path, boundaryForeignOrigin, rec.Code)
+		}
+		if strings.Contains(rec.Body.String(), "reached") {
+			t.Errorf("%s %s from %s: ハンドラへ到達した", r.method, r.path, boundaryForeignOrigin)
+		}
+		if !strings.Contains(rec.Body.String(), model.ErrorCodeCrossOriginRejected) {
+			t.Errorf("%s %s: body = %q, want code %q", r.method, r.path, rec.Body.String(), model.ErrorCodeCrossOriginRejected)
 		}
 		assertNoCORSHeaders(t, rec, r.method+" "+r.path)
 	}

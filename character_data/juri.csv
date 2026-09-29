@@ -21,7 +21,7 @@ juri,neutral_jumping_heavy_kick,normal,垂直ジャンプ強K,10,4,33,46,,,800,t
 juri,drive_impact,drive_impact,ドライブインパクト,26,2,35,62,,-3,800,false,false,false,,,,p_h k_h,,,standalone,,false,,
 juri,throw_forward,throw,前投げ,5,3,23,30,,,1200,false,false,false,,,,n or r plus p_l k_l,,,standalone,,false,,
 juri,throw_back,throw,後ろ投げ,5,3,23,30,,,1200,false,false,false,,,,l plus p_l k_l,,,standalone,,false,,
-juri,air_throw,throw,空投げ,5,3,39,46,,,1200,false,false,false,,,,p_l k_l,,,standalone,,false,,
+juri,air_throw,throw,空投げ,5,3,39,46,,,1200,false,false,false,,,,p_l k_l,,,standalone,,true,,
 juri,drive_parry,system,ドライブパリィ,1,12,33,45,,,0,false,false,false,,,,p_m k_m,,,standalone,,false,,
 juri,kyosesho,unique,狂背掌,8,3,17,27,4,-3,600,false,false,false,,,,r plus p_m,,,standalone,,false,,
 juri,senkai_kick,unique,殲廻脚,21,2,23,45,2,-3,600,false,false,false,,,,r plus k_m,,,standalone,,false,,

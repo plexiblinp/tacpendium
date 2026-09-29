@@ -1,7 +1,6 @@
 package tag_test
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -18,6 +17,7 @@ import (
 	tagrepo "github.com/plexiblinp/tacpendium/internal/repository/tag"
 	tagsvc "github.com/plexiblinp/tacpendium/internal/service/tag"
 	"github.com/plexiblinp/tacpendium/internal/testutil/dbtest"
+	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
 // M22-02 §5.1-11 / §5.1-17: 選んだ利用者の userID がタグ経路へ届いていること。
@@ -26,15 +26,11 @@ import (
 // モックしており、userID が実際に SQL の絞り込みへ届くかは見ていない。
 // ★破壊確認 B(供給元を定数へ戻す)で赤くなるのはここである。
 
-type defaultResolver struct{ id int64 }
-
-func (d defaultResolver) DefaultUserID(context.Context) (int64, error) { return d.id, nil }
-
 func newScopedRouter(t *testing.T) (*sql.DB, *echo.Echo) {
 	t.Helper()
 	db := dbtest.Setup(t)
 	e := echo.New()
-	e.Use(mw.UserContext(defaultResolver{id: 1}))
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	h := taghandler.NewHandler(tagsvc.New(tagrepo.New(db)))
 	taghandler.RegisterRoutes(e.Group("/api"), h)
 	return db, e
@@ -50,7 +46,7 @@ func request(t *testing.T, e *echo.Echo, method, path, body, userID string) *htt
 		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	}
 	if userID != "" {
-		req.Header.Set(mw.UserIDHeader, userID)
+		req.AddCookie(usertest.Cookie(userID))
 	}
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
@@ -79,7 +75,7 @@ func addUser(t *testing.T, db *sql.DB, name string) int64 {
 	return id
 }
 
-// ★§5.1-11: X-User-Id がタグ経路の SQL 絞り込みまで届く。
+// ★§5.1-11: 選んだ利用者(M48-05 以降はセッション)がタグ経路の SQL 絞り込みまで届く。
 // ★§5.1-17: 別の利用者のタグは見えない(D-402 の絞り込みが維持されている)。
 func TestList_IsScopedToRequestingUser(t *testing.T) {
 	db, e := newScopedRouter(t)

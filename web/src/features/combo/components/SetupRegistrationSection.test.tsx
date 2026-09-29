@@ -147,3 +147,25 @@ describe("SetupRegistrationSection", () => {
     expect(screen.getByText("このコンボに紐づくセットプレイ")).toBeDefined();
   });
 });
+
+// ★M44-04 追補(レビュー 2 巡目 中-1): 親から受けた lookup を各行へ渡し、行のレシピ行が表記になる。
+describe("SetupRegistrationSection — M44-04 追補: 表記の lookup を行へ渡す", () => {
+  it("aliasLookup を受けると、各セットプレイ行のレシピ行が表記で出る", () => {
+    const moves = [
+      { id: 10, characterId: 1, code: "2MK", category: "normal", isAerial: false, setupOnly: false, isDerived: false, nameJa: "中足" },
+    ];
+    render(
+      <SetupRegistrationSection
+        value={[{ characterId: 1, name: null, description: null, steps: [{ moveId: 10 }] }]}
+        onChange={vi.fn()}
+        characterId={1}
+        knockdownAdvantage={null}
+        linkedSetups={[]}
+        onLinkedSetupsChange={vi.fn()}
+        moves={moves}
+        aliasLookup={(id) => (id === 10 ? "2MK" : undefined)}
+      />,
+    );
+    expect(screen.getByTestId("setup-input-recipe-summary-0").textContent).toBe("2MK");
+  });
+});

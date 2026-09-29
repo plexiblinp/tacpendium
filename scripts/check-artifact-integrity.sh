@@ -53,7 +53,26 @@ SELFTEST_ALLOW=(
 ARTIFACTS=(
   "docs/handover/code-facts.md :: 560 :: 生成:"
   "docs/handover/docs-map.md :: 135 :: 生成:"
-  "docs/handover/retrospective-digest.md :: 170 :: "
+  # ★2026-09-25 M46-04: digest を「索引 ＋ 作業の種類ごとのファイル 6 本」へ分けた。床も 1 本ずつ置く
+  #   (各ファイルの実測のおよそ半分。旧い床は単一ファイルの 170 行＝合計 365 行へ上がった。★下げただけではない)。
+  #   索引は必須マーカーに「作業の種類 → 読むファイル」の表の見出しを要求する(表が消えると作業から読むファイルが決まらない)。
+  #   実測 2026-09-25: 索引 186 ／ writing 147 ／ mechanized 159 ／ acceptance 80 ／ verify 71 ／ kits 49 ／ change 43
+  "docs/handover/retrospective-digest.md :: 93 :: ## 作業の種類 → 読むファイル"
+  "docs/handover/retrospective-digest-writing-instructions.md :: 73 :: ## 3. "
+  "docs/handover/retrospective-digest-mechanized.md :: 79 :: ## 機構化済み一覧"
+  "docs/handover/retrospective-digest-acceptance-and-ledgers.md :: 40 :: ## 8. "
+  "docs/handover/retrospective-digest-verify-and-report.md :: 35 :: ## 5. "
+  "docs/handover/retrospective-digest-kits-and-handover.md :: 24 :: ## 2. "
+  "docs/handover/retrospective-digest-change-and-design-docs.md :: 21 :: ## 6. "
+  #   ★持つ節が複数のファイルは、同じパスへ行を足して見出しをすべて要求する(M46-04 レビュー 中-1)。
+  #     索引の §0・§1 は「全作業で常に読む」本文であり、表の見出しだけでは消失を捕まえない。
+  #     ★見るのは見出しの有無と行数の床だけ。見出しを残して本文だけを消す壊し方は捕まえない(床であって証明ではない)。
+  "docs/handover/retrospective-digest.md :: 93 :: ## 0. "
+  "docs/handover/retrospective-digest.md :: 93 :: ## 1. "
+  "docs/handover/retrospective-digest-writing-instructions.md :: 73 :: ## 4. "
+  "docs/handover/retrospective-digest-writing-instructions.md :: 73 :: ## 5. "
+  "docs/handover/retrospective-digest-writing-instructions.md :: 73 :: ## 7. "
+  "docs/handover/retrospective-digest-verify-and-report.md :: 35 :: ## 7. "
   "docs/human-notes/custom-commands.md :: 68 :: "
 )
 
@@ -263,6 +282,11 @@ done < <({ find scripts -maxdepth 1 -name 'check-*.sh' -type f 2>/dev/null
            # 壊れていると「守れていないのに守れているように見える」。対を成す 2 本まとめて対象にする。
            ls scripts/design-desk-arm.sh 2>/dev/null
            ls .claude/hooks/design-desk-guard.sh 2>/dev/null
+           # ★git の取り込み系(fetch / pull / merge)のゲートと、未解決マージの検出器(2026-09-22 新設・開発者承認)。
+           #   settings.json の allow がプレフィックス一致であることを補う「単一形のみ通す」フック。
+           #   壊れていると「他レーンのブランチを黙って取り込める」状態に戻る。
+           ls .claude/hooks/git-integrate-guard.sh 2>/dev/null
+           ls .claude/hooks/merge-state-check.sh 2>/dev/null
            # ★リリース本文の生成器(M36-02・射程 6)。名前が check-* でないため
            #   上の find では拾われない。⇒ **対照を 6 件持っているのに誰も回さない**
            #   状態になっていた(M36-02 レビュー 高-2)。⇒ 明示して走査対象へ入れる。

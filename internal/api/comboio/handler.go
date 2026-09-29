@@ -64,12 +64,17 @@ var errUploadTooLarge = errors.New("アップロードファイルが上限(10Mi
 
 // Export は GET /api/export/csv を処理する。対象範囲をクエリで受け、zip を返す。
 func (h *Handler) Export(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	query, err := parseExportQuery(c)
 	if err != nil {
 		return badRequest(c, err.Error())
 	}
 	// ★載るタグを出力する利用者のものへ絞る(M22-02 §4.5-9・§4.5-16)。
-	query.UserID = mw.UserIDFrom(c)
+	query.UserID = userID
 	res, err := h.svc.ExportCSV(c.Request().Context(), query)
 	if err != nil {
 		return badRequest(c, err.Error())
@@ -119,6 +124,11 @@ func (h *Handler) Preview(c echo.Context) error {
 
 // Commit は POST /api/import/csv を処理する(選択 local_id のみ取り込み)。
 func (h *Handler) Commit(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	comboCSV, setupCSV, err := readImportFiles(c)
 	if err != nil {
 		return badRequest(c, err.Error())
@@ -128,7 +138,7 @@ func (h *Handler) Commit(c echo.Context) error {
 		return badRequest(c, err.Error())
 	}
 	action := parseDupAction(c.FormValue("dupAction"))
-	res, err := h.svc.Commit(c.Request().Context(), comboCSV, setupCSV, selected, action, mw.UserIDFrom(c))
+	res, err := h.svc.Commit(c.Request().Context(), comboCSV, setupCSV, selected, action, userID)
 	if err != nil {
 		return badRequest(c, err.Error())
 	}

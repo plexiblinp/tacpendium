@@ -8,11 +8,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { setUserIdProvider } from "@/lib/http-interceptor";
+import { onCurrentUserRequired } from "@/lib/http-interceptor";
+import { queryKeys } from "@/lib/query-keys";
 import UserSelectScreen from "./UserSelectScreen";
-import { useUsers } from "./useUsers";
+import { useSelectUser, useSessionUser, useUsers } from "./useUsers";
 import type { User } from "./types";
 
 interface CurrentUserValue {
@@ -47,56 +49,91 @@ interface Props {
   children: ReactNode;
 }
 
+const SESSION_KEY_HEAD = queryKeys.session.user()[0];
+
 /**
- * CurrentUserProvider は「誰として操作するか」を決め、その値を送信経路へ供給する。
+ * CurrentUserProvider は「誰として操作するか」を画面へ供給する。
  *
- * ★選んだ利用者は保持しない(CHANGE-113 §7-1 の案 (α)＝D-401)。
- * 保持先を持たず React の状態だけに置くため、画面を再読み込みすると選択画面へ戻る。
- * ★これは欠陥ではなく、採った案の帰結である。ブラウザストレージのキーを増やさず、
- * サーバにも状態を増やさない——「無効なら何も増えない」と衝突しない唯一の案だった。
+ * ★選んだ利用者はサーバのセッション(Cookie tacpendium_user)に持つ(M48-05・CHANGE-249。
+ * D-401 の案 α＝「保持しない」を撤回した)。同じブラウザのタブは Cookie を共有するので、
+ * 1 度選べば他のタブ・再読み込みでも選択の画面を出さない。
+ * ★画面は Cookie を読み書きしない。値は GET /api/session/user で読み、PUT で選ぶ。
+ * ブラウザストレージにも置かない(AGENTS.md §10.X＝ユーザー識別情報)。
  *
- * ★利用者が 1 人なら選択画面を出さず自動で選ぶ(FR502)。
- * ⇒ 無効かつ 1 人なら、いままでと変わらない。
+ * ★利用者が 1 人なら選択の画面を出さない(FR502)。サーバもセッション無しでその 1 人を返す。
+ * ★サーバの再起動・リストアでセッションが消えたら、428 を受けて選択の画面へ戻る。
  *
  * ★URL を持たせない条件表示にしてある。戻る・進むで「選択済みなのに選択画面へ戻る」
- * ことを避けるためである(指示書 §4.8-5)。
+ * ことを避けるためである(M22-02 指示書 §4.8-5)。
  */
 export default function CurrentUserProvider({ children }: Props) {
   const { t } = useTranslation();
-  const { data: users, isLoading } = useUsers();
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const { data: users, isLoading: usersLoading } = useUsers();
+  const { data: session, isLoading: sessionLoading } = useSessionUser();
+  const selectUser = useSelectUser();
+  // ★選び直しの最中か。これだけは画面(このタブ)の状態である——選び終えるまで
+  // サーバのセッションは変えず、他のタブは今の利用者のまま動き続ける。
+  const [choosing, setChoosing] = useState(false);
 
-  // ★送信経路(fetch ラッパ)は同期的に読む。state ではなく ref を見せる。
-  const selectedIdRef = useRef<number | null>(null);
-  selectedIdRef.current = selectedId;
+  const sessionUserId = session?.userId ?? null;
 
+  // 428 を受けたら「いま誰か」を引き直す⇒決まらなければ選択の画面へ戻る。
+  useEffect(
+    () =>
+      onCurrentUserRequired(() => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.session.user() });
+      }),
+    [queryClient],
+  );
+
+  // ★利用者が変わったら(このタブで選び直した・他のタブで選び直したのを引き直した)、
+  // 利用者のスコープを持つ一覧(タグ・コンボのタグ等)を引き直す。前の利用者の値を残さない。
+  const previousUserIdRef = useRef<number | null | undefined>(undefined);
   useEffect(() => {
-    setUserIdProvider(() => selectedIdRef.current);
-    return () => setUserIdProvider(null);
-  }, []);
-
-  // 1 人なら自動で選ぶ(FR502)。
-  useEffect(() => {
-    if (selectedId === null && users?.length === 1) {
-      setSelectedId(users[0].id);
+    if (session === undefined) return;
+    const previous = previousUserIdRef.current;
+    previousUserIdRef.current = sessionUserId;
+    if (previous !== undefined && previous !== sessionUserId) {
+      void queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] !== SESSION_KEY_HEAD,
+      });
     }
-  }, [users, selectedId]);
+  }, [session, sessionUserId, queryClient]);
 
-  const reselect = useCallback(() => setSelectedId(null), []);
+  const reselect = useCallback(() => setChoosing(true), []);
 
-  const current = useMemo(
-    () => users?.find((u) => u.id === selectedId) ?? null,
-    [users, selectedId],
+  const handleSelect = useCallback(
+    (userId: number) => {
+      selectUser.mutate(
+        { userId },
+        {
+          onSuccess: () => setChoosing(false),
+          // ★選ぼうとした利用者が居ない(リストアで消えた等)なら、一覧を引き直して選び直させる。
+          onError: () => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.users() });
+          },
+        },
+      );
+    },
+    [selectUser, queryClient],
   );
 
   const multiUser = (users?.length ?? 0) > 1;
+
+  // ★1 人のときは、セッションが読めなくてもその 1 人を表示に使う(今までどおり)。
+  const current = useMemo<User | null>(() => {
+    if (!users) return null;
+    if (users.length === 1) return users[0];
+    return users.find((u) => u.id === sessionUserId) ?? null;
+  }, [users, sessionUserId]);
 
   const value = useMemo<CurrentUserValue>(
     () => ({ current, multiUser, reselect }),
     [current, multiUser, reselect],
   );
 
-  if (isLoading) {
+  if (usersLoading || sessionLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <p className="text-gray-500">{t("common.loading")}</p>
@@ -104,11 +141,11 @@ export default function CurrentUserProvider({ children }: Props) {
     );
   }
 
-  // ★一覧が読めなかったときはアプリを止めない。サーバ側は X-User-Id が無ければ
-  // users.id の最小値へ倒すため、いままでどおり動く。
-  const needsSelection = multiUser && selectedId === null;
+  // ★一覧が読めなかったときはアプリを止めない(M22-02 からの挙動)。
+  // 書き込みはサーバが決めるため、決まらなければ 428 で拒まれ、別の利用者としては保存されない。
+  const needsSelection = multiUser && (choosing || current === null);
   if (needsSelection && users) {
-    return <UserSelectScreen users={users} onSelect={setSelectedId} />;
+    return <UserSelectScreen users={users} onSelect={handleSelect} />;
   }
 
   return (

@@ -267,7 +267,7 @@ PRAGMA foreign_key_check;                                                       
 
 **製造は開発者の検証 DB を触っていない。** 使い捨て DB（`tmp/m39-02/repro.db`）を
 **是正前のバイナリ**で作り、実 API（`POST /api/moves/1364/rush-variant`）で違反行を 1 件作ったうえで、
-上の 2 → 3 → 4 をそのまま流した。結果は完了報告 `docs/progress/M39-02-completion-report.md` の
+上の 2 → 3 → 4 をそのまま流した。結果は完了報告 `docs/progress/phase4/M39-02-completion-report.md` の
 段 4 に出力ごと貼ってある。
 
 ### ★この手順が要らなくなる条件

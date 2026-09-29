@@ -29,12 +29,14 @@ const m1403fSeeded17 = `'ryu','ken','ingrid','terry','guile','lily','kimberly','
 //
 // ★CSV の notes_tool が独立に 3 件を裏づけている: aki「通常飛びが 45」/
 // chun_li「通常飛びが 47」/ dhalsim「ジャンプが 73F」。残りは開発者提供が唯一の根拠。
+// ★akuma の jump は当初 45 で受領したが、開発者が設定ミスと確認した(D-1041)。⇒ 000011(M43-03)で
+// 43 へ直した。本表は HEAD の不変条件(head_seed_invariants_test.go)が引くため 43 にしてある。
 var m1403fMovementTotals = []struct {
 	code                  string
 	dashForward, dashBack int
 	jump                  int
 }{
-	{"aki", 19, 23, 45}, {"akuma", 19, 23, 45}, {"alex", 22, 23, 43},
+	{"aki", 19, 23, 45}, {"akuma", 19, 23, 43}, {"alex", 22, 23, 43},
 	{"blanka", 19, 23, 43}, {"cammy", 18, 23, 43}, {"chun_li", 19, 25, 47},
 	{"dee_jay", 19, 23, 43}, {"e_honda", 19, 23, 43}, {"ed", 19, 23, 43},
 	{"elena", 20, 23, 43}, {"sagat", 23, 23, 43}, {"yasmine", 19, 23, 43},

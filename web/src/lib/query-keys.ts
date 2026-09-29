@@ -188,7 +188,16 @@ export const queryKeys = {
     status: () => ["auth", "status"] as const,
   },
   config: () => ["config"] as const,
+  /** 手動バックアップとリストアの一覧(M42-03)。 */
+  backups: () => ["backups"] as const,
   users: () => ["users"] as const,
+  /**
+   * いま誰として操作するか(M48-05)。★サーバのセッション(Cookie)が決める。
+   * 利用者が変わったら、利用者のスコープを持つ一覧(タグ・コンボ等)を引き直す。
+   */
+  session: {
+    user: () => ["session", "user"] as const,
+  },
 
   /** 起動時の告知(M28-01: データディレクトリの移行)。生涯 1 度しか出ない。 */
   notices: {

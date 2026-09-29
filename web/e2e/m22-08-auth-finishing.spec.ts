@@ -206,6 +206,8 @@ test.describe("M22-08 B: パスワードの検査", () => {
 /**
  * 利用者が 2 人いるサーバを、このコンテキストにだけ再現する。
  * PATCH が来たら一覧側の名前も差し替え、引き直しで新しい名前が返るようにする。
+ * ★M48-05 以降、選んだ利用者はサーバのセッション(GET/PUT /api/session/user)が持つ。
+ * 実サーバは 1 人なので、選んだ人を覚えるセッションもここで再現する。
  */
 async function simulateTwoUsers(page: Page): Promise<void> {
   let users = [
@@ -230,6 +232,18 @@ async function simulateTwoUsers(page: Page): Promise<void> {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify(users),
+    });
+  });
+
+  let selected: number | null = null;
+  await page.route(/^https?:\/\/[^/]+\/api\/session\/user$/, async (route) => {
+    if (route.request().method() === "PUT") {
+      selected = (route.request().postDataJSON() as { userId: number }).userId;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ userId: selected }),
     });
   });
 }

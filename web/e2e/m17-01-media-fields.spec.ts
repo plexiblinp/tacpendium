@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { saveNewComboAndOpenDetail } from "./support/new-combo";
-import { addMinimalRecipeStep } from "./support/editor-input";
+import { addMinimalRecipeStep, switchEditorTab } from "./support/editor-input";
 
 // 前提: ウィザードが完了済みのローカル開発環境で実行すること。
 // 未完了環境では /wizard へリダイレクトされ spec が失敗する。
@@ -22,7 +22,8 @@ test.describe("M17-01 メディア 3 フィールド", () => {
     await page.goto("/combos/new");
     await page.getByTestId("combo-editor-draft-checkbox").click();
     // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    await addMinimalRecipeStep(page);
+    // ★M44-03(CHANGE-240): メディア 3 欄はリンク・メディアタブへ移った。戻り先をそこにする。
+    await addMinimalRecipeStep(page, "links");
 
     await page
       .getByPlaceholder("解説ページ等の URL(任意・http/https のみリンク化)")
@@ -57,6 +58,7 @@ test.describe("M17-01 メディア 3 フィールド", () => {
     // ── 編集: link を空クリア(path 2 種は触らない) ──────────────────────
     await page.getByRole("link", { name: "編集", exact: true }).click();
     await expect(page).toHaveURL(/\/combos\/\d+\/edit$/);
+    await switchEditorTab(page, "links");
 
     const linkInput = page.getByPlaceholder(
       "解説ページ等の URL(任意・http/https のみリンク化)",
@@ -74,7 +76,7 @@ test.describe("M17-01 メディア 3 フィールド", () => {
     await expect(page.getByRole("link", { name: link })).toHaveCount(0);
 
     // ── 後始末 ──────────────────────────────────────────────────────────
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();
@@ -90,7 +92,8 @@ test.describe("M17-01 メディア 3 フィールド", () => {
     await page.goto("/combos/new");
     await page.getByTestId("combo-editor-draft-checkbox").click();
     // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    await addMinimalRecipeStep(page);
+    // ★M44-03(CHANGE-240): メディア 3 欄はリンク・メディアタブへ移った。戻り先をそこにする。
+    await addMinimalRecipeStep(page, "links");
     await page
       .getByPlaceholder("解説ページ等の URL(任意・http/https のみリンク化)")
       .fill(payload);
@@ -103,7 +106,7 @@ test.describe("M17-01 メディア 3 フィールド", () => {
     await expect(page.getByRole("link", { name: payload })).toHaveCount(0);
 
     // ── 後始末 ──────────────────────────────────────────────────────────
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();

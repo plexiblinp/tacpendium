@@ -42,19 +42,24 @@ test.describe("M30-04 必殺技ファミリー行の並び", () => {
       "luminous_dive_kick",
       "bakkai",
       "tenshin",
-      // --- is_derived=true の群(初出順のまま末尾へ回った) ---
-      "the_devil_inside_up2",
-      "the_devil_inside_up3",
-      "the_devil_inside_up4",
-      "the_devil_inside_reach_drink_lv4",
-      "the_devil_inside_up2_reach_drink_lv4",
-      "the_devil_inside_up3_reach_drink_lv4",
+      // --- is_derived=true の群(末尾へ回った) ---
+      // ★★M48-02(CHANGE-247 h・P-55): 群の中の順は技の並び順の辞書(jamie のみ・開発者指定)
+      //   に従う。旧は初出順(moves.id)で、魔身の派生が流酔拳・流酔脚より上に来ていた。
+      //   ⇒ 流酔拳(単発→2発止め→通常)→流酔脚(2発止め→通常)→疾歩仙掌→魔身→[酔いLv4]流酔拳
+      //     (開発者の手動確認の追補「[酔いLv4]版の優先度の方が正しい」)。
+      //   ★辞書の無いキャラ(下のブランカ)は初出順のまま。
       "freeflow_strikes_1hit",
       "freeflow_strikes_2hits",
       "freeflow_strikes",
       "freeflow_kicks_2hit",
       "freeflow_kicks",
       "swagger_hermit_punch",
+      "the_devil_inside_up2",
+      "the_devil_inside_up3",
+      "the_devil_inside_up4",
+      "the_devil_inside_reach_drink_lv4",
+      "the_devil_inside_up2_reach_drink_lv4",
+      "the_devil_inside_up3_reach_drink_lv4",
       "drink_level_4_freeflow_strikes_1hit",
       "drink_level_4_freeflow_strikes_2hits",
       "drink_level_4_freeflow_strikes",

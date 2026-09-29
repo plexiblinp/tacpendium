@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { HIT_TYPE_LABEL_KEYS } from "@/constants/combo-list";
 import {
   materializeDamageDescription,
+  materializeExistingDescription,
   materializeResultToastBehavior,
   MATERIALIZED_BADGE_LABEL,
   PUNISH_COUNTER_HIT_TYPES,
@@ -16,6 +17,7 @@ import { useAddCuration, useMaterialize, useRemovePunish } from "../api";
 import type { PunishList as PunishListData, PunishListMoveNode } from "../types";
 import { materializeErrorMessage } from "../materializeError";
 import PunishAttributionBadge from "./PunishAttributionBadge";
+import { PunishMovePresetAlias } from "./PunishMovePresetAlias";
 
 function moveLabel(nameJa: string | undefined, code: string): string {
   return nameJa && nameJa.length > 0 ? nameJa : code;
@@ -36,6 +38,7 @@ function countCombos(nodes: PunishListMoveNode[]): number {
 }
 
 // ★★M31-01(P4M-014): 「区分を判定できない反撃」の内側を 2 つに割る。
+//   ★M48-03(#10): その後 ① から外したぶんに ③ の見出しを付け、①②③ の 3 つを同じ段にそろえた。
 //
 // 開発者の逐語(phase4-memo.txt:41-48)＝
 //   「以下のラベル名は微妙だが、2セクションに分ける。
@@ -59,13 +62,16 @@ interface UnclassifiedSplit {
   /** ②再利用可能(PC 系。現タブの区分ではないもの)。 */
   reusable: PunishListMoveNode[];
   /**
-   * ①から外した「PC 版が既にある」コンボ。
+   * ③ ①から外した「PC 版が既にある」コンボ(M48-03 #10 で見出しを付けた)。
    *
-   * ★★件数だけを述べて**捨てない**。⇒ 捨てると、その行の「確定反撃の採用を解除」まで
+   * ★★**捨てない**。⇒ 捨てると、その行の「確定反撃の採用を解除」まで
    *   押せなくなる —— 本セクションは「そこにしか現れないコンボの解除手段を残す」ために
    *   在るのであり(下の renderCombos の注記)、除外は解除手段の剥奪を意味してはならない
    *   (M31-01 レビュー 中)。
-   * ★変換導線は出さない(既に PC 版が在るため作る必要が無い)。
+   * ★M48-03(#10 追加・開発者決定＝案 1): 「PC 版に置き換える」を出す。同じ materialize を呼び、
+   *   FR301 の分岐(Q6)で既存の PC 版がその相手技に採用され、元コンボの採用が外れる。
+   *   ★FR301 に当たらない(既存の PC 版が仮登録・ゴミ箱・キーやレシピを後から変えた)ときは、
+   *     新しい PC 版が作られる(M48-03 レビュー 中-1)。⇒ 画面の説明文もその両方を述べる。
    */
   alreadyMaterialized: PunishListMoveNode[];
 }
@@ -83,8 +89,8 @@ export function splitUnclassified(nodes: PunishListMoveNode[]): UnclassifiedSpli
       if (PUNISH_COUNTER_HIT_TYPES.has(combo.hitType ?? "")) {
         reuse.push(combo);
       } else if (combo.hasMaterializedVersion) {
-        // ★黙って消さない。折りたたんだ別枠へ回す(M18 の「silent に消さない」思想／
-        //   DES-005 §5.20 が同じ問いに「畳む ＋ バッジ」で答えた前例)。
+        // ★黙って消さない。③(PC 版を作成済みの元コンボ)へ回す(M18 の「silent に消さない」思想)。
+        //   ★M48-03(#10): ③ は ①・② と同じ段の見出しを持つ兄弟であり、単独では折りたためない。
         done.push(combo);
       } else {
         conv.push(combo);
@@ -129,7 +135,7 @@ export function PunishList({ list }: { list: PunishListData }) {
         onSuccess: (data) => {
           if (data.alreadyExisted) {
             toast.info("この確定反撃は既に登録されています", {
-              description: "登録済みのパニッシュカウンター版を開けます",
+              description: materializeExistingDescription(data.adoptedExisting),
               action: {
                 label: "開く",
                 onClick: () => navigate(`/combos/${data.comboId}`),
@@ -170,6 +176,7 @@ export function PunishList({ list }: { list: PunishListData }) {
 
   const unclassifiedCount = countCombos(list.unclassifiedNodes);
   // ★★M31-01(P4M-014): 内側を ①反撃に転用可能 / ②再利用可能 へ割る。
+  //   ★M48-03(#10): ① から外した「PC 版が既にある」ぶんは ③ として同じ段の見出しで末尾に置く。
   const split = splitUnclassified(list.unclassifiedNodes);
 
   // 採用解除は両セクションに出す。curation 登録は入力キューである区分不明セクションだけに置き、
@@ -201,6 +208,7 @@ export function PunishList({ list }: { list: PunishListData }) {
             <PunishAttributionBadge side="own" />
             <span className="text-xs text-gray-500">
               {moveLabel(combo.starterMoveNameJa, combo.starterMoveCode ?? "-")}
+              <PunishMovePresetAlias characterId={list.selfCharacterId} code={combo.starterMoveCode} />
             </span>
             {combo.damage != null && (
               <span className="text-xs text-gray-500">ダメージ {combo.damage}</span>
@@ -293,6 +301,20 @@ export function PunishList({ list }: { list: PunishListData }) {
                   </button>
                 </>
               )}
+            {/* ③(PC 版を作成済みの元コンボ)の置き換え(M48-03 #10 追加・開発者決定＝案 1)。
+                同じ materialize を呼び、FR301 の分岐で既存の PC 版が採用される(Q6)。
+                FR301 に当たらなければ新しい PC 版が作られる(どちらでも元コンボの採用は外れる)。 */}
+            {section === "materialized" &&
+              !PUNISH_COUNTER_HIT_TYPES.has(combo.hitType ?? "") && (
+                <button
+                  type="button"
+                  onClick={() => doMaterialize(combo.comboId, node.moveId)}
+                  disabled={materialize.isPending}
+                  className="rounded border border-purple-300 px-2 py-0.5 text-xs text-purple-700 hover:bg-purple-50 disabled:opacity-50"
+                >
+                  PC 版に置き換える
+                </button>
+              )}
             {/* 探す画面の「確定反撃に採用済み(解除)」と同じ結果。同じ DELETE を使う。
                 区分不明セクションにも出す(そこにしか現れないコンボの解除手段を残すため)。 */}
             <button
@@ -343,7 +365,10 @@ export function PunishList({ list }: { list: PunishListData }) {
           )}
           {/* ★★M24-07(SM-133): 帰属ラベル。この階層は相手の技である。 */}
           <PunishAttributionBadge side="opponent" />
-          <span className="font-semibold">{moveLabel(node.nameJa, node.code)}</span>
+          <span className="font-semibold">
+            {moveLabel(node.nameJa, node.code)}
+            <PunishMovePresetAlias characterId={node.opponentCharacterId} code={node.code} />
+          </span>
           <span className="text-xs text-gray-500">
             {node.opponentCharacterNameJa}
           </span>
@@ -409,50 +434,34 @@ export function PunishList({ list }: { list: PunishListData }) {
             <>
               <p className="mt-2 text-xs text-amber-900">
                 これらのコンボはガード始動／ジャストパリィ始動のどちらか判定できない記録です。
-                扱いが 2 通りに分かれるため、下で分けています。
+                扱いが分かれるため、下の ①・②・③ に分けています。
               </p>
 
               {/* ★★① 反撃に転用可能なコンボ＝パニッシュカウンター系でないもの。
-                  逐語＝「①はパニッシュカウンター版を作りつつ登録する」。 */}
-              {split.convertible.length > 0 && (
-                <div className="mt-3" data-testid="punish-unclassified-convertible">
-                  <h3 className="text-xs font-semibold text-amber-900">
-                    ① 反撃に転用可能なコンボ({countCombos(split.convertible)} 件)
-                  </h3>
-                  <p className="mt-1 text-xs text-amber-900">
-                    <span className="font-medium">「パニッシュカウンター版を作る」</span>
-                    で変換すると、別コンボとして生成され、上の一覧に出ます
-                    (生成後は元コンボと独立し、基底の変更には追従しません)。
-                  </p>
-                  <ul className="mt-2 space-y-1">
-                    {split.convertible.map((node) =>
-                      renderMoveNode(node, "convertible"),
-                    )}
-                  </ul>
-                </div>
-              )}
-
-              {/* ★★① から外した「PC 版が既にある」ぶんは、件数だけ述べる。
-                  ★★黙って消さない——M18 の「silent に消さない」思想であり、
-                    §5.20 が同じ問いに「畳む ＋ バッジ」で答えた前例に揃えてある。
-                  ★通常は materialize が基底の採用を外すため 0 件である。 */}
-              {split.alreadyMaterialized.length > 0 && (
-                <div
-                  className="mt-2"
-                  data-testid="punish-unclassified-already-materialized"
-                >
-                  <p className="text-xs text-amber-800">
-                    ※ パニッシュカウンター版が既にあるコンボ{" "}
-                    {countCombos(split.alreadyMaterialized)} 件は ① に出していません。
-                    採用を解除したい場合はこちらから操作できます。
-                  </p>
-                  <ul className="mt-1 space-y-1">
-                    {split.alreadyMaterialized.map((node) =>
-                      renderMoveNode(node, "materialized"),
-                    )}
-                  </ul>
-                </div>
-              )}
+                  逐語＝「①はパニッシュカウンター版を作りつつ登録する」。
+                  ★M48-03(#10): 0 件でも見出しを残す。⇒ ①・②・③ を同じ段の見出しにそろえ、
+                    ① が消えて「① に出していません」が宙に浮く形をなくした。 */}
+              <div className="mt-3" data-testid="punish-unclassified-convertible">
+                <h3 className="text-xs font-semibold text-amber-900">
+                  ① 反撃に転用可能なコンボ({countCombos(split.convertible)} 件)
+                </h3>
+                {split.convertible.length > 0 ? (
+                  <>
+                    <p className="mt-1 text-xs text-amber-900">
+                      <span className="font-medium">「パニッシュカウンター版を作る」</span>
+                      で変換すると、別コンボとして生成され、上の一覧に出ます
+                      (生成後は元コンボと独立し、基底の変更には追従しません)。
+                    </p>
+                    <ul className="mt-2 space-y-1">
+                      {split.convertible.map((node) =>
+                        renderMoveNode(node, "convertible"),
+                      )}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="mt-1 text-xs text-amber-800">該当するコンボはありません。</p>
+                )}
+              </div>
 
               {/* ★★② 再利用可能なコンボ＝パニッシュカウンター系だが現タブの区分ではないもの。
                   逐語＝「②はそのまま登録」。⇒ 変換導線は出さない(既に PC である)。
@@ -469,6 +478,36 @@ export function PunishList({ list }: { list: PunishListData }) {
                   </p>
                   <ul className="mt-2 space-y-1">
                     {split.reusable.map((node) => renderMoveNode(node, "reusable"))}
+                  </ul>
+                </div>
+              )}
+
+              {/* ★★③ PC 版を作成済みの元コンボ＝① から外した「PC 版が既にある」ぶん。
+                  ★★黙って消さない——M18 の「silent に消さない」思想(解除の手段を残す)。
+                  ★1 本の元コンボを 2 つ以上の相手技に採用していると、1 回の変換で必ず 1 件以上になる
+                    (materialize は変換した相手技の採用だけを外す)。
+                  ★M48-03(#10・順＝①②③・開発者選択): ①・② と同じ段の見出しを持つ兄弟として末尾に置く。
+                  ★M48-03(#10 追加・開発者決定＝案 1): 「PC 版に置き換える」で、既存の PC 版を
+                    その相手技に採用し、元コンボの採用を外す(元コンボ自体は残る)。 */}
+              {split.alreadyMaterialized.length > 0 && (
+                <div
+                  className="mt-3"
+                  data-testid="punish-unclassified-already-materialized"
+                >
+                  <h3 className="text-xs font-semibold text-amber-900">
+                    ③ パニッシュカウンター版を作成済みの元コンボ(
+                    {countCombos(split.alreadyMaterialized)} 件)
+                  </h3>
+                  <p className="mt-1 text-xs text-amber-900">
+                    PC 版への置き換えか、採用の解除ができます。
+                    <span className="font-medium">「PC 版に置き換える」</span>
+                    で、この相手技の確定反撃をパニッシュカウンター版へ置き換え、元コンボの採用を外します
+                    (登録済みの PC 版と同じ内容ならそれを採用し、同じでなければ新しく作ります。元コンボ自体は残ります)。
+                  </p>
+                  <ul className="mt-2 space-y-1">
+                    {split.alreadyMaterialized.map((node) =>
+                      renderMoveNode(node, "materialized"),
+                    )}
                   </ul>
                 </div>
               )}

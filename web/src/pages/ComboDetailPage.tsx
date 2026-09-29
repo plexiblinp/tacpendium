@@ -21,6 +21,7 @@ import { useSetupAccordionActions } from "@/features/setup/hooks/useSetupAccordi
 import { useDeleteSetup } from "@/features/setup/hooks/useDeleteSetup";
 import type { SetupSummary } from "@/features/setup/types";
 import { useLeaveWithoutConfirm } from "@/features/navigation-guard/useUnsavedChangesGuard";
+import { readGameUpdateReturnState } from "@/features/game-update/return-to";
 
 export default function ComboDetailPage() {
   const { t } = useTranslation();
@@ -71,6 +72,9 @@ export default function ComboDetailPage() {
   //   複製して積むため `history.go` を挟むとルータの位置の勘定が狂い、
   //   `M24-12 (3)` の契約（戻る 2 回で編集画面より前へ抜ける）も壊れる。
   const fromSave = (location.state as { fromSave?: boolean } | null)?.fromSave;
+  // ★M48-03 #7: 影響コンボの専用画面から来たときは、編集のリンクへ戻り先を引き継ぐ
+  //   (保存後に専用画面へ戻す)。それ以外から来たときは今のまま(state なし＝保存後はコンボ詳細)。
+  const editReturnState = readGameUpdateReturnState(location.state);
 
   const handleBack = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (fromSave) return; // href（/combos）へ素通しする
@@ -131,7 +135,7 @@ export default function ComboDetailPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
 
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-4" data-page-width="fixed">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <Link
             to="/combos"
@@ -145,6 +149,7 @@ export default function ComboDetailPage() {
             <div className="flex items-center gap-2">
               <Link
                 to={`/combos/${comboQuery.data.id}/edit`}
+                state={editReturnState}
                 className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3 py-1.5 rounded"
               >
                 {t("common.edit")}
@@ -170,7 +175,7 @@ export default function ComboDetailPage() {
                 onClick={handleDelete}
                 className="bg-red-50 hover:bg-red-100 text-red-700 text-sm font-medium px-3 py-1.5 rounded border border-red-200"
               >
-                {t("common.delete")}
+                {t("comboDetail.deleteCombo")}
               </button>
             </div>
           )}

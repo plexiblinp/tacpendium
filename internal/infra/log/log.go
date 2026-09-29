@@ -13,9 +13,18 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/plexiblinp/tacpendium/internal/config"
 	"gopkg.in/natefinch/lumberjack.v2"
+)
+
+// current は Init が最後に作ったローテーション付きの出力先。
+// ★M42-03: アプリ内リストアの再起動は同じプロセスの中で Init を呼び直す。前の出力先を
+// 閉じないとファイルハンドルが漏れ、Windows ではローテーション(rename)を妨げる。
+var (
+	currentMu sync.Mutex
+	current   *lumberjack.Logger
 )
 
 // Init は config を元に slog の既定ロガーをセットアップする。
@@ -69,6 +78,15 @@ func Init(cfg *config.LoggingConfig) error {
 	}
 
 	slog.SetDefault(slog.New(handler))
+
+	currentMu.Lock()
+	prev := current
+	current = rotator
+	currentMu.Unlock()
+	if prev != nil && prev != rotator {
+		// 新しい既定ロガーへ切り替えた後に閉じる(閉じた出力先へ書く経路を残さない)。
+		_ = prev.Close()
+	}
 	return nil
 }
 

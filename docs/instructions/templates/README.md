@@ -6,7 +6,7 @@
 
 - 各テンプレは **骨格(見出し) + 記入指針コメント(`<!-- 記入指針 -->`) + ミニ実例(`<!-- 例 -->`)** で構成され、単体で「その種別の書き方」が分かるよう自己完結しています。
 - 設計担当は該当テンプレを読み(直読または zip 展開)、コピーして `{{…}}` を埋め、`<!-- … -->` コメントを削除して完成品を作ります。
-- **節構成・運用ルールの正本は `docs/handover/design-instruction-playbook.md`**。テンプレは Playbook と重複させず「型の再掲+記入例」に留めます。矛盾時は Playbook を正とします。
+- **節の並び(骨格)の正本は各テンプレート**です(2026-09-22 是正。Playbook §2.1 はテンプレートへのポインタになりました)。**各節に何を書くか(必須要素)と運用ルールの正本は playbook の「指示書を書く」本文 `docs/handover/playbook-writing-instructions.md`**(§2.2 以降の §2 と、§3〜§5・§7・§8・§13・§4 の大半。3.0.0＝`M46-03` 以降、playbook は索引 `docs/handover/design-instruction-playbook.md` ＋ 作業の種類ごとの本文であり、他のファイルに在る節は索引で引く)で、そこと矛盾したら Playbook を正とします。
 
 ## 収録テンプレート
 
@@ -17,6 +17,8 @@
 | `M{N}-overview.template.md` | マイルストーン概要(各サブの上位) | `docs/instructions/M{N}-overview.md` |
 | `phase{N}-overview.template.md` | フェーズ概要(各 M{N}-overview の上位) | `docs/instructions/phase{N}-overview.md` |
 | `M{N}-RESEARCH-{NN}-{slug}.template.md` | read-only 調査指示書(簡易/厳格 2 系統) | `docs/instructions/M{N}-RESEARCH-{NN}-{slug}.md` |
+| `M{N}-{NN}-data.template.md` | データ系の製造指示書(マイグレーション・データ投入・データ是正を主作業とするサブ) | `docs/instructions/M{N}-{NN}-{slug}.md` |
+| `M{N}-{NN}-data-review-checklist.template.md` | データ系のレビューチェックリスト(`M{N}-{NN}-data.template.md` と 1:1) | `docs/instructions/reviews/M{N}-{NN}-review-checklist.md` |
 | `CHANGE-{num}-notification.template.md` | 設計変更通知書(CHANGE 三点セット1枚目) | `docs/change-notes/CHANGE-{num}-notification.md` |
 | `change-report-{num}.template.md` | CHANGE 反映レポート(三点セット3枚目) | `docs/change-notes/change-report-{num}.md` |
 

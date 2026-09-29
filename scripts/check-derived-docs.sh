@@ -44,6 +44,14 @@ PAIRS=(
   "docs/handover/code-facts.md :: internal web/src migrations scripts/generate-code-facts.sh"
   "docs/handover/docs-map.md :: docs :!docs/handover/code-facts.md :!docs/handover/docs-map.md scripts/generate-docs-map.sh"
   "docs/handover/retrospective-digest.md :: docs/handover/retrospective-log.md"
+  # ★2026-09-25 M46-04: digest は索引 ＋ 作業の種類ごとのファイルの群。源泉(log)はどれも同じ。
+  #   1 本だけ古いまま残るのを見るため、ファイルごとに 1 行ずつ置く(再蒸留は群をまとめて行う)。
+  "docs/handover/retrospective-digest-writing-instructions.md :: docs/handover/retrospective-log.md"
+  "docs/handover/retrospective-digest-acceptance-and-ledgers.md :: docs/handover/retrospective-log.md"
+  "docs/handover/retrospective-digest-change-and-design-docs.md :: docs/handover/retrospective-log.md"
+  "docs/handover/retrospective-digest-kits-and-handover.md :: docs/handover/retrospective-log.md"
+  "docs/handover/retrospective-digest-verify-and-report.md :: docs/handover/retrospective-log.md"
+  "docs/handover/retrospective-digest-mechanized.md :: docs/handover/retrospective-log.md"
   "docs/human-notes/custom-commands.md :: .claude/commands"
 )
 
@@ -52,7 +60,8 @@ regen_hint() {
   case "$1" in
     docs/handover/code-facts.md)             echo "/regen_code_facts" ;;
     docs/handover/docs-map.md)               echo "/regen_docs_map" ;;
-    docs/handover/retrospective-digest.md)   echo "/retrospective-digest-update" ;;
+    docs/handover/retrospective-digest.md|docs/handover/retrospective-digest-*.md)
+                                             echo "/retrospective-digest-update(群をまとめて)" ;;
     docs/human-notes/custom-commands.md)     echo "/sync_command_catalog" ;;
     *)                                       echo "(手動)" ;;
   esac

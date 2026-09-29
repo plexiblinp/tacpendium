@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/lib/i18n";
 import { Table, TableBody } from "@/components/ui/table";
-import { DEFAULT_COLUMN_VISIBILITY } from "@/constants/combo-list";
+import {
+  DEFAULT_COLUMN_VISIBILITY,
+  LIST_RECIPE_FULL_VIEW_DEFAULT,
+} from "@/constants/combo-list";
 import type { ComboDetail, ComboSummary } from "../types";
 import { __resetRecipeFullViewForTest } from "./useRecipeFullView";
 
@@ -89,11 +92,16 @@ import CompareTable from "../components/CompareTable";
 import AddComboToCompareModal from "../components/AddComboToCompareModal";
 import RecipeViewToggle from "../components/RecipeViewToggle";
 
-/** 5 面 + ページ側トグル 2 つ(一覧・マイコンボ)を同じツリーへ並べる。 */
+/**
+ * 5 面 + ページ側トグル 2 つ(一覧・マイコンボ)を同じツリーへ並べる。
+ *
+ * ★M44-02(CHANGE-239 c): 一覧・マイコンボの面の既定は縦表示(LIST_RECIPE_FULL_VIEW_DEFAULT)。
+ *   ★実ページ(ComboListPage / MyComboPage)と同じく、トグルと行の両方へ同じ値を渡す。
+ */
 function AllSurfaces() {
   return (
     <div>
-      <RecipeViewToggle surfaceDefault={false} />
+      <RecipeViewToggle surfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT} />
 
       <div data-testid="surface-list">
         <Table>
@@ -105,6 +113,7 @@ function AllSurfaces() {
               onToggleExpand={vi.fn()}
               onDelete={vi.fn()}
               visibility={DEFAULT_COLUMN_VISIBILITY}
+              recipeSurfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT}
             />
           </TableBody>
         </Table>
@@ -112,7 +121,7 @@ function AllSurfaces() {
 
       {/* ★マイコンボは一覧と同じ ComboTableRow を使うが、トグルは自前で置く。 */}
       <div data-testid="surface-mycombo">
-        <RecipeViewToggle surfaceDefault={false} />
+        <RecipeViewToggle surfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT} />
         <Table>
           <TableBody>
             <ComboTableRow
@@ -122,6 +131,7 @@ function AllSurfaces() {
               onToggleExpand={vi.fn()}
               onDelete={vi.fn()}
               visibility={DEFAULT_COLUMN_VISIBILITY}
+              recipeSurfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT}
             />
           </TableBody>
         </Table>
@@ -225,47 +235,57 @@ describe("全文表示モードは 5 面で 1 つの値を共有する(M24-03 §
     }
   });
 
-  it("★★トグルを 1 回押すと 5 面すべてが全文表示になる", () => {
+  it("★★一覧のトグル(要約表示)を 1 回押すと 5 面すべてが要約表示になる", () => {
+    // ★M44-02: 一覧の面の既定が縦表示になったため、一覧のトグルを押すと「要約表示」側へ倒れる。
     renderAll();
+    expect(pageToggle().getAttribute("aria-pressed")).toBe("false");
 
     clickToggle(pageToggle());
 
-    for (const s of SURFACES) {
-      expect(
-        recipeViewOf(s).every((v) => v === "full"),
-        `${s} が全文表示になっていない(5 面で値を共有していない)`,
-      ).toBe(true);
-    }
-  });
-
-  it("★★もう一度押すと 5 面すべてが省略表示へ戻る", () => {
-    renderAll();
-
-    clickToggle(pageToggle());
-    clickToggle(pageToggle());
-
+    expect(pageToggle().getAttribute("aria-pressed")).toBe("true");
     for (const s of SURFACES) {
       expect(
         recipeViewOf(s).every((v) => v === "compact"),
-        `${s} が省略表示へ戻っていない`,
+        `${s} が要約表示になっていない(5 面で値を共有していない)`,
       ).toBe(true);
     }
   });
 
-  it("★面ごとの既定: 未操作のときだけ効く(詳細のみ全文・他 4 面は省略)", () => {
+  it("★★もう一度押すと 5 面すべてが縦表示へ戻る", () => {
     renderAll();
-    expect(recipeViewOf("detail").every((v) => v === "full")).toBe(true);
-    for (const s of ["list", "mycombo", "compare", "modal"] as const) {
-      expect(recipeViewOf(s).every((v) => v === "compact"), `${s} の既定が省略でない`).toBe(
+
+    clickToggle(pageToggle());
+    clickToggle(pageToggle());
+
+    expect(pageToggle().getAttribute("aria-pressed")).toBe("false");
+    for (const s of SURFACES) {
+      expect(
+        recipeViewOf(s).every((v) => v === "full"),
+        `${s} が縦表示へ戻っていない`,
+      ).toBe(true);
+    }
+  });
+
+  it("★★面ごとの既定: 未操作のときだけ効く(一覧・マイコンボ・詳細は縦／比較・追加ダイアログは要約)", () => {
+    // ★M44-02(CHANGE-239 c): 面の既定を変えたのは一覧とマイコンボだけである。
+    //   詳細(縦)・比較・比較の追加ダイアログ(要約)は従来のまま(指示書 §4.3)。
+    renderAll();
+    for (const s of ["list", "mycombo", "detail"] as const) {
+      expect(recipeViewOf(s).every((v) => v === "full"), `${s} の既定が縦でない`).toBe(true);
+    }
+    for (const s of ["compare", "modal"] as const) {
+      expect(recipeViewOf(s).every((v) => v === "compact"), `${s} の既定が要約でない`).toBe(
         true,
       );
     }
+    // ★トグルの押下状態は「要約表示か」を表す(面ごとに向きが揃っている)。
+    expect(pageToggle().getAttribute("aria-pressed")).toBe("false");
+    expect(modalToggle().getAttribute("aria-pressed")).toBe("true");
   });
 
   it("★一度切り替えたら、面ごとの既定より共有された値が優先する(トグルは 1 つ)", () => {
     renderAll();
-    // 詳細は既定 true。押して false にすると、詳細も省略表示へ落ちる。
-    clickToggle(pageToggle());
+    // 詳細は既定 true。一覧のトグルで要約表示(false)へ倒すと、詳細も要約表示へ落ちる。
     clickToggle(pageToggle());
     expect(recipeViewOf("detail").every((v) => v === "compact")).toBe(true);
   });
@@ -279,9 +299,10 @@ describe("全文表示モードは 5 面で 1 つの値を共有する(M24-03 §
 
     clickToggle(myComboToggle());
 
+    // ★M44-02: マイコンボの面の既定は縦 ⇒ 押すと要約表示へ倒れる。
     for (const s of SURFACES) {
       expect(
-        recipeViewOf(s).every((v) => v === "full"),
+        recipeViewOf(s).every((v) => v === "compact"),
         `${s} へ伝わっていない(5 面で値を共有していない)`,
       ).toBe(true);
     }
@@ -306,7 +327,9 @@ describe("全文表示モードは 5 面で 1 つの値を共有する(M24-03 §
   it("★値は localStorage の公認キーへ保存される(台帳 #11)", () => {
     renderAll();
     clickToggle(pageToggle());
-    expect(window.localStorage.getItem("recipe-full-view-v1")).toBe("true");
+    // ★M44-02: 保存値の意味(true ＝ 縦)は変えていない(キーを版上げしない)。
+    //   一覧のトグルを押すと要約表示 ⇒ 保存値は false。
+    expect(window.localStorage.getItem("recipe-full-view-v1")).toBe("false");
   });
 
   it("★保存済みの値は次回の描画で 5 面すべてに効く(面ごとの既定を上書きする)", () => {
@@ -315,6 +338,18 @@ describe("全文表示モードは 5 面で 1 つの値を共有する(M24-03 §
     renderAll();
     for (const s of SURFACES) {
       expect(recipeViewOf(s).every((v) => v === "full"), `${s} が復元されていない`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("★★保存値 false(以前に要約へ切り替えた利用者)は一覧・マイコンボでもそのまま効く(版上げしない)", () => {
+    // ★M44-02: 開発者の決定＝保存キーは版上げしない。⇒ 既定の変更は未操作の利用者にだけ効く。
+    window.localStorage.setItem("recipe-full-view-v1", "false");
+    __resetRecipeFullViewForTest();
+    renderAll();
+    for (const s of SURFACES) {
+      expect(recipeViewOf(s).every((v) => v === "compact"), `${s} が保存値に従っていない`).toBe(
         true,
       );
     }

@@ -2,229 +2,91 @@
 
 ストリートファイター6(SF6)の戦術ワークベンチ。コンボ・セットプレイ・確定反撃を記録し、整理・比較・共有するための Web アプリケーション。
 
-個人 OSS として開発中。バックエンドは Go(Echo + SQLite)、フロントエンドは React + TypeScript + Vite + Tailwind CSS。Go の `embed` で配布物は単一バイナリにまとまる予定。
+English: [README.en.md](README.en.md)
 
-> **本ファイルは開発者向けです**(ビルド・CI・リポジトリ構成)。
-> **アプリの使い方・LAN 接続・トラブルシューティングは `README.txt`** を参照してください
-> (リリース zip に同梱される配布版 README です)。
-> **画面ごとの使い方は操作説明書 `docs/usermanual/tacpendium-readme.html`** にあります
-> (画面ごとに 1 章、全 21 章)。
+## 主な機能
 
-> **本アプリは「クラシック操作」を前提としている。** 技の入力表記とコンボのレシピは、
-> すべてクラシック操作のコマンドで記録・表示される。**モダン操作の入力表記には対応していない**
-> (`docs/human-notes/combmgr-prerelease-checklist.md` §3.2 = `B6`)。
+- コンボとセットプレイを紐付けて管理
+- コンボ完走時の有利フレームからセットプレイを自動提案(あえて重ねない、汚連携にも対応)
+- コンボと確定反撃を紐付けて管理（確定反撃は登録済みコンボから自動で発見）
+- 細かい状況の記録：カウンター、立ち/しゃがみ/空中ヒット、相手の体格、始動位置、強化状態。特にブランカちゃん人形やヴィーハトのような始動時の設置状態まで扱える
+- 技ごとの目押しの有無や当て方も記録可能
+- SF6のアップデートによる技性能変更で影響を受けるコンボを表示できるので確認がしやすい
+- GUI・コントローラでのコンボ入力
+- プリセットによる技名表記のカスタマイズ。公式表記、ナンバリングから、波動Kのような独自の記載まで
+- スプレッドシートやメモに書きためたコンボを、ChatGPT などお使いの AI に読み解かせて取り込める（アプリが AI 用の指示文を作り、AI の答えをアプリが技と照合してから登録する）
+- 記録したコンボを CSV・PDF・PNG・クリップボードへ書き出せる（SNS への投稿、配信の画面、表計算での見直し、別の PC への移行に）
+- 収録している技・フレームデータは、公式のフレームデータや wiki からの転載ではなく、ゲーム内のトレーニングモードで計測して手入力したもの
 
-## 必要環境
+### 開発中の機能
+時期は未定です。
 
-- Go 1.26.4 以上(devContainer / CI は 1.26.8)
-- Node.js 20 以上(devContainer は 22)
-- pnpm 9.13 以上(devContainer は corepack 経由で同梱)
-- Linux / macOS / Windows(devContainer 推奨)
+- LAN内のスマホからの操作（実装済みだが改善中）
+- 英語対応（一部対応済み）
+- モダン対応
+- UIの改善
+- ほかにも、まだ公開していない機能をいくつか準備しています
 
-> パッケージマネージャは **pnpm** を使う(`web/package.json` の `packageManager` フィールドで `pnpm@9.13.0` を固定)。npm/yarn は使わないでください。
+> **現在は「クラシック操作」が前提です。** 技の入力表記とコンボのレシピは、クラシック操作のコマンドで記録・表示します。
+> モダン操作には対応する予定ですが、まだ対応していません。
 
-## クイックスタート(開発)
+## 最近の更新
 
-```bash
-# 1) 依存取得
-go mod tidy
-cd web && pnpm install && cd ..
+- **0.2.0**(2026-09-29) — 主な改善
+  - **セットプレイ自動提案**：安全飛びの提案、条件の分かりやすい指定、提案の絞り込み、計算の中断
+  - **確定反撃**：一覧を見やすく整理し、技名にプリセットの表記を添えた
+  - **画面**：コンボ登録・編集をタブで整理し、ボタンにプリセットの表記を表示
+  - **データの安全網**：更新の前に自動でバックアップ。設定画面から手動のバックアップと復元も
+  - **キャラデータの訂正**：ダルシムの飛び道具、豪鬼のジャンプなどの誤りを直した
+  - **README などの資料**：GitHub のトップの README を利用者向けに書き直し、英語版を追加
+- **0.1.0**(2026-09-21) — 初回公開
 
-# 2) 設定ファイルを準備(任意。なければデフォルト値で起動)
-cp config.toml.example config.toml
+それより前の更新と各版の詳細は [Releases ページ](https://github.com/plexiblinp/tacpendium/releases) をご覧ください。
 
-# 3) バックエンド起動(別ターミナル、ポート 47318)
-make run-server
+## ダウンロードと使い方
 
-# 4) フロント開発サーバー起動(別ターミナル、ポート 5173)
-make run-web
+- **ダウンロード**: [Releases ページ](https://github.com/plexiblinp/tacpendium/releases) から、お使いの OS 向けのファイルを入手してください。手順は下の「ダウンロードから起動までの手順」にあります。
+- **起動・LAN 接続・トラブル対応**: zip に同梱の [`README.txt`](README.txt)(配布版 README)をお読みください。
+- **画面ごとの使い方**: 操作説明書 [`docs/usermanual/tacpendium-readme.html`](docs/usermanual/tacpendium-readme.html)(画面ごとに 1 章、全 21 章)にあります。
+  - 開発中のため画面は頻繁に変わります。説明書の画像や細かな文言は、実際の画面と違うことがあります。
 
-# 5) ブラウザで http://localhost:5173/health を開きヘルスチェック
-```
+### ダウンロードから起動までの手順（Windows）
 
-## 主なコマンド
+GitHub に慣れていない方向けの手順です。インストールは要りません。
 
-| コマンド | 内容 |
-|---------|------|
-| `make run-server` | バックエンドを `go run` で起動 |
-| `make run-web` | フロント開発サーバーを Vite で起動 |
-| `make build` | フロントビルド + Go バイナリビルド |
-| `make test` | Go テスト + フロントテスト一括実行 |
+1. [最新版のページ](https://github.com/plexiblinp/tacpendium/releases/latest)を開きます。
+2. ページの下のほうにある「**Assets**」の欄から、`tacpendium-windows-amd64.zip` をクリックしてダウンロードします。
+   - 同じ欄にある「Source code (zip)」「Source code (tar.gz)」は、プログラムの元のコードです。アプリとしては使えないため、ダウンロードは要りません。
+   - 名前が `.sha256` で終わるファイルは、ダウンロードしたファイルが壊れていないかを確かめるためのものです。通常は要りません（確かめ方は `README.txt` にあります）。
+3. ダウンロードした zip を右クリックして「**すべて展開**」を選び、ドキュメントなど、自分で書き込めるフォルダに展開します。
+   - zip を開いただけの状態では起動しないでください。設定ファイルとログは、アプリを起動したフォルダに作られます。
+4. 展開したフォルダの中の `tacpendium-windows-amd64.exe` をダブルクリックします。ブラウザが自動で開き、アプリの画面が表示されます。
+   - 画面右下の通知領域（タスクトレイ）に Tacpendium のアイコンが出ます。終了するときは、このアイコンを右クリックして「終了」を選びます。
+   - ブラウザが開かないときや、スマホからつなぎたいときは、同じフォルダの `README.txt` をお読みください。
+   - 警告が出て起動できないときは、下の「警告が出たとき」をご覧ください。
 
-## ビルド方法
+新しい版が出たときも、同じ手順でダウンロードして展開してください。
 
-### 本番ビルド（debug API なし）
+macOS 版（`tacpendium-darwin-arm64.tar.gz`）と Linux 版（`tacpendium-linux-amd64.tar.gz`）も同じ欄にあります。どちらも非公式の対応で、動作は保証していません。
 
-```bash
-go build -o tacpendium ./cmd/tacpendium
-```
+### 警告が出たとき
 
-### 開発ビルド（debug API 有効）
+Tacpendium は個人が開発しているアプリで、配布ファイルにデジタル署名をしていません。そのため、Windows の SmartScreen やウイルス対策ソフトが、見慣れないアプリとして警告を出したり、起動を止めたりすることがあります。
 
-```bash
-go build -tags=debug -o tacpendium ./cmd/tacpendium
-```
+- **SmartScreen**（「Windows によって PC が保護されました」という青い画面）：「詳細情報」を押すと「実行」ボタンが表示されます。
+- **ウイルス対策ソフト**：「疑わしいアプリ」として一時的に止められることがあります。多くの場合、ソフト側の解析が済むと起動できるようになります。
+  - 例：開発者の環境（ノートン・`0.1.0`）では、疑わしいアプリとして検知され、解析のためにファイルが送信され、1 時間ほどたって安全と判定されてから起動できるようになりました。
+- 検知された後、時間を空けても起動できない場合は、`plexiblinp.contact@gmail.com` へご連絡ください。お使いのソフトの名前、表示された検知名、ダウンロードしたファイルの名前を添えていただけると助かります。
+- ウイルス対策ソフトの除外（例外）設定に登録する場合は、**自己責任**でお願いします。登録する前に、ファイルを公式の [Releases ページ](https://github.com/plexiblinp/tacpendium/releases) から入手したことを確かめてください。
 
-### 開発実行（debug API 有効）
+## 開発について
 
-```bash
-go run -tags=debug ./cmd/tacpendium
-# または
-make run-server-debug
-```
+開発は非公開のリポジトリで行い、リリースのたびにこちらへまとめて反映しています。そのため、コミットは間隔を空けてまとめて届きます。
 
-> **注意:** `debug` タグを付けてビルドした場合のみ `/api/debug/tables` および `/api/debug/dump/:table` が有効になる。本番ビルドではこれらのエンドポイントは存在しない(404)。
-
-## 設定
-
-`config.toml` をリポジトリルートに配置すると読み込まれる。存在しない場合はデフォルト値で動作する。サンプルは `config.toml.example` を参照。環境変数 `TACPENDIUM_LOG_LEVEL` でログレベルを上書きできる。
-
-## CI
-
-GitHub Actions を **目的の違う 2 本**で運用する(M24-09a / D-480)。1 本にまとめないのは、
-PR ごとのフィードバックと 3 OS ビルドの健全性確認とで、求める速さも赤の意味も違うため。
-
-| ワークフロー | ファイル | 起動 | 目的 | 必須 check |
-|---|---|---|---|---|
-| PR 高速検査 | `.github/workflows/pr-checks.yml` | PR ／ `main` への push ／ 手動 | `go vet` ・ `go build` ・ `go test -count=1` ・ Vitest を並列に回す | **する** |
-| nightly | `.github/workflows/nightly-crossbuild.yml` | 毎日 18:00 UTC(翌 03:00 JST) ／ 手動 | job 2 本。**crossbuild** = Windows / macOS / Linux 向け `go build` が通ることを確認し成果物を artifact に残す ／ **e2e** = Playwright スイートを回す(**`main` の E2E が緑かを観測する唯一の経路**。M24-09d) | **しない** |
-
-### 受入条件
-
-- **time-to-green 10 分以内**(DORA の推奨上限)。
-- **5 分は目標に置かない。** 事前計測で `go test` 単体が 2 コア相当 245.6 秒・4 コアで 142 秒であり、
-  5 分は最初から未達と分かっている。達成できない数字を受入条件に置くと、以後の判断が
-  「未達のまま」で固定される。短縮の余地は `internal/infra/migration` の内訳が分かってから議論する。
-
-### 必須 check として扱う範囲
-
-**PR 高速検査だけを必須にする。** nightly は必須にしない。
-nightly が赤いとき、壊れているのは当該 PR ではない場合がある(クロスビルド、あるいは
-別の PR が入れた E2E の回帰)。必須にすると無関係な PR が止まる。
-**nightly の赤は通知として扱い、`followup-backlog` へ 1 行足す。**
-
-### 全 job を毎 PR 回すことについて（`paths` フィルタを入れない判断）
-
-このリポジトリは docs の変更比率が高く（直近 20 コミット中 16 本が `docs:`）、
-docs だけの PR でも `go test` と Vitest が回る。分数の無駄ではある。
-それでも `paths` / `paths-ignore` を入れていないのは、**フィルタで skip された job は
-必須 check として「pending のまま」になり、PR がマージできなくなる**ため。
-フィルタを掛けない薄い job で必須 check の受け皿を作る形が要るが、それは必須 check を
-実際に登録してから決めるべきで、未登録のいま入れると壊れ方だけが増える。
-**⇒ 必須 check を登録したあとに再検討する。** 各 job には `timeout-minutes` を置いてあるので、
-ハングによる分数の垂れ流しは起きない。
-
-### 赤いときの扱い
-
-**1. まず「本当に実行されたか」を見る。**
-`go test` job の所要が数秒なら、テストは実行されていない。`-count=1` が外れると Go の
-結果キャッシュが効き、**exit 0 のまま「実行せず緑」**になる(実測: `-count=1` 付き 142.2 秒 ／
-外すと 0.385 秒・53/53 が `(cached)`・**どちらも exit 0**)。終了コードでは区別できない。
-
-**2. 再実行してよい条件は次の 3 つだけ。**
-
-- テスト本体に入る前に落ちた場合(checkout / setup-go / setup-node / `pnpm install` の失敗)。
-- 同一コミットで一度緑になった実績がある場合。
-- ランナー自体が消えた場合。
-
-**上記のいずれでもない赤は、再実行せず原因を追うこと。**
-
-**3. ★「flaky だから再実行」を既定にしない。**
-事前計測(`docs/progress/20260810-ci-baseline-measurement.md` §1.3)では全検査が 3 回とも
-exit 0 で、**flaky を理由に CI 非搭載とした検査は 1 件も無い(非搭載一覧は空)**。
-⇒ **現時点で「flaky だから」という説明は成り立たない。** 赤が出たら、それは新しい情報である。
-
-**4. ★ただし「3 回緑」は「flaky でない」の証明ではない。**
-同計測 §5-5 が自ら記録しているとおり、3 回の実行は flaky 検出としては弱い。
-上の 3 と 4 は矛盾しない —— **「flaky を再実行の言い訳にしない」ことと、「flaky が無いと断定しない」
-ことは両立する。** 実際に flaky が観測されたら、再実行で流さず記録して恒久対策へ回す。
-
-**5. 赤いまま進めてよい場合。**
-nightly の赤(必須ではない)と、変更と無関係だと**根拠を示して**説明できる赤に限る。
-その場合も `followup-backlog` へ 1 行残し、赤を放置しない。
-
-### nightly の成果物(macOS / Linux の実機起動確認)
-
-macOS・Linux は非公式対応であり、**ビルドが通ることまでを CI が見て、実際に起動するかは人が見る**
-(DES-002 §11.1)。実機確認の手順は次のとおり。
-
-1. Actions → **Nightly** → 最新の成功した実行を開く(job は `cross-build (windows / macos / linux)`)。
-2. ページ下部の Artifacts から **`tacpendium-crossbuild`** を落とす（zip。保存期間はワークフローの
-   `retention-days` が正本）。
-3. 中身は 3 点。
-   - `tacpendium-windows-amd64.exe` (公式サポート)
-   - `tacpendium-darwin-arm64` (非公式・Apple Silicon)
-   - `tacpendium-linux-amd64` (非公式)
-4. 対象 OS で起動し（macOS / Linux 版は先に `chmod +x` が要る。Windows の `.exe` は不要）、
-   **ブラウザが自動で開き、コンボ一覧が表示される**ことを確認する。
-   ここまで確認できれば、その OS 向けバイナリは「起動する」と言ってよい。
-5. 結果は `followup-backlog` §F へ記録する(CI は起動可否を判定していない)。
-
-なお 3 OS 分はいずれも **ubuntu ランナー 1 台からのクロスコンパイル**で生成している
-(`modernc.org/sqlite` が純 Go で CGO 不要)。macOS / Windows ランナーを使わないのは、
-private リポジトリでは実行時間が macOS 10 倍・Windows 2 倍で課金されるため。
-
-### 受入確認の手順（初回は 2026-08-22 に完了）
-
-> **★順序に注意。** `workflow_dispatch`（手動起動）は既定ブランチに在るファイルしか
-> Actions UI に現れないため、**新しいワークフローを足したときは先に `main` へマージする**。
-
-1. **緑を確認する。** PR を 1 本開く（`pull_request` トリガ。マージ後なら手動起動でもよい）。
-   3 job すべてが緑になること、job summary の所要秒の最大が 10 分以内であることを確認する。
-   **あわせて `go test` job の summary の「(cached) パッケージ」が 0 であることを見る**
-   —— 0 でなければ `-count=1` が効いていない。
-2. **赤になることを確認する。** 一時ファイル `internal/citest_temp_test.go` を新規に置いて push し、
-   `go test` job だけが赤になることを確認する。`internal/` 直下は `.go` を持たないため
-   **package 宣言が要る**。
-
-   ```go
-   package internal
-
-   import "testing"
-
-   func TestCIRedCheck(t *testing.T) { t.Fatal("intentional failure: CI red check") }
-   ```
-
-   この形なら `go build ./...` と `go vet ./...` は緑のまま `go test` だけが赤になる（実測確認済み）。
-   **確認したらファイルごと削除し、痕跡を残さない**(既存のテストファイルは書き換えないこと)。
-   これは「緑になった」と「検査が働いている」を分ける唯一の根拠である。
-3. **nightly を手動起動する。** `workflow_dispatch` で 1 回走らせ、artifact に 3 点が残ることと、
-   job summary の `file(1)` 出力が PE32+ / Mach-O arm64 / ELF x86-64 になっていることを確認する。
-4. **必須 check を登録する。** `main` の branch protection で
-   **`go vet + go build` ／ `go test` ／ `web test (Vitest)`** の 3 つを必須 check にする。
-   **登録名は job の表示名（`name:` の値）である**（`go-vet-build` のような job ID ではない）。
-   nightly は登録しない。
-5. 1〜4 が済んだら、両ワークフロー冒頭の `★★ 未検証 ★★` ブロックと
-   上の表の「（予定・branch protection 未設定）」を削除し、
-   job summary の実測値を `docs/progress/progress-log.md` へ追記する。
-
-## ドキュメント
-
-- 設計書: `docs/design/`
-- マイルストーン別指示書: `docs/instructions/`
-- Claude Code 向け指針: `CLAUDE.md`
-- データについて: `DATA-LICENSE.md` / 告知: `NOTICE`
-- 脆弱性の報告: `SECURITY.md` / サポート方針: `SUPPORT.md` / 貢献: `CONTRIBUTING.md`
-
-### 利用者向けの文書と `README` 系の役割分担
-
-名前の似たファイルが 4 つあるため、どれが何の正本かをここに示す。
-
-| ファイル | 読み手 | 内容 | 正本か |
-|---|---|---|---|
-| `README.md`(本ファイル) | 開発者・貢献者 | ビルド・CI・リポジトリ構成・ライセンス | **正本** |
-| `README.txt` | 配布物の利用者 | 起動方法・LAN 接続・トラブルシューティング・データの保存場所 | **生成物**(下記の正本から作る) |
-| `docs/usermanual/dist-readme.txt` | — | 上の `README.txt` の**正本** | **正本** |
-| `docs/usermanual/tacpendium-readme.html` | 利用者 | **操作説明書**(画面ごとの使い方。全 21 章)。スクリーンショットは `images/` に配置済み(M38-03。撮影は開発者の手番) | **正本** |
-
-`README.txt` は配布 zip の必須成果物であるためルートから動かせない(`DES-002` §11.2 /
-`.github/workflows/nightly-crossbuild.yml` / `cmd/tacpendium/main.go` の LAN 起動バナー)。
-一方でリポジトリ上の正本は操作説明書と同じ場所に置く。両者のずれは検査で捕まえる。
-
-```bash
-bash scripts/check-dist-readme.sh           # 照合(既定)。README.txt が正本と一致するか
-bash scripts/check-dist-readme.sh --write   # 正本から README.txt を作り直す
-```
+- 開発環境・ビルド・CI: [`DEVELOPMENT.md`](DEVELOPMENT.md)
+- 受け付けているもの（Pull Request は受け付けていません。セキュリティ上の問題の通報やフレームデータの誤りの指摘など）: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- 脆弱性の報告: [`SECURITY.md`](SECURITY.md)
+- サポート方針: [`SUPPORT.md`](SUPPORT.md)
 
 ## ライセンス
 
@@ -235,6 +97,8 @@ bash scripts/check-dist-readme.sh --write   # 正本から README.txt を作り�
 | A. アプリ本体 | Go / React のコード、スキーマ、アプリの設計物 | `AGPL-3.0-or-later` |
 | B. ゲームデータ | 技・フレームデータ・コマンド・派生関係(`character_data/` と該当マイグレーション) | `CC-BY-SA-4.0` |
 | C. 開発運用の文書・道具 | AI 運用ルール群、`scripts/`、開発の引継ぎ資料 | `MIT` |
+
+層 B は、ゲーム内で計測して手入力した事実情報を、本プロジェクトが整理してまとめたものです。ゲームそのものや、技名などの権利を主張するものではありません。**カプコンをはじめとする権利者から申し出があった場合は、該当するデータを速やかに削除します**(`NOTICE` §3)。
 
 **三層は「何の内容か」で切る軸である。** これと直交する軸として、**「誰の著作物か(来歴)」**
 を `REUSE.toml` の (6) に置いてある。第三者が著作権者であるファイルは、層の割当より先に
@@ -248,10 +112,4 @@ bash scripts/check-dist-readme.sh --write   # 正本から README.txt を作り�
 > **本アプリは LAN 内での利用を前提としている。インターネットへ直接公開しないこと**
 > (`SECURITY.md` §1)。
 
-検査:
-
-```bash
-bash scripts/check-migration-license.sh       # migrations/ の割当に漏れが無いか
-bash scripts/check-public-snapshot.sh         # 公開スナップショットの許可リストの網羅
-bash scripts/check-third-party-attribution.sh # 来歴の軸の宣言と NOTICE の帰属が実態と合うか
-```
+ライセンスの割当を確かめる検査は [`DEVELOPMENT.md`](DEVELOPMENT.md) の「ライセンスの検査」にあります。

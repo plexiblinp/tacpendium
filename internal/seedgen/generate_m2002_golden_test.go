@@ -157,8 +157,10 @@ func TestM2002_GenerationMeasurements(t *testing.T) {
 		},
 	} {
 		t.Run(tc.rule.PresetCode, func(t *testing.T) {
+			// ★M48-08: 本表は M20-02 の as-built(旧規則)の実測である。⇒ FormatPreM4808 で測る。
+			//   新しい規則の実測は generate_m4808_test.go の TestM4808_GenerationMeasurements。
 			res, err := GenerateAliases(tc.rule, m2002CharOrder, rows, m2002MovementChars,
-				AliasHeader("measure", "measure"))
+				AliasHeader("measure", "measure"), WithFormat(FormatPreM4808))
 			if err != nil {
 				t.Fatalf("GenerateAliases: %v", err)
 			}
@@ -246,14 +248,29 @@ func TestM2002_GenerationMeasurements(t *testing.T) {
 //
 // ★OD 技 4 件の command 補記(000071)で穴は解消した。ここが 0 でなくなったら、
 // 新しい穴ができたということである(規則の穴であり、推測で埋めてはならない)。
+//
+// ★M48-08 以降は派生技も層 A の対象になり、派生技の穴(例 guile の cond{ を含む OD ソニッククロス 3 件
+// ＝index-skip)も Unfilled に現れる。⇒ 本テストの主張は「非派生」の穴であるため、派生技を除いて数える。
 func TestM2002_NoUnfilledNonDerivedNonRush(t *testing.T) {
-	res, err := GenerateAliases(NumericRule, m2002CharOrder, readM2002Rows(t), m2002MovementChars,
+	rows := readM2002Rows(t)
+	res, err := GenerateAliases(NumericRule, m2002CharOrder, rows, m2002MovementChars,
 		AliasHeader("measure", "measure"))
 	if err != nil {
 		t.Fatalf("GenerateAliases: %v", err)
 	}
+	derived := map[string]bool{}
+	for char, rs := range rows {
+		for _, r := range rs {
+			if r.IsDerived {
+				derived[char+"/"+r.MoveCode] = true
+			}
+		}
+	}
 	var holes []UnfilledRow
 	for _, u := range res.Unfilled {
+		if derived[u.CharCode+"/"+u.MoveCode] {
+			continue
+		}
 		switch u.Reason {
 		case ReasonNoCommand, ReasonIndexSkip:
 			holes = append(holes, u)

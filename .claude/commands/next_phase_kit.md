@@ -9,7 +9,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash(ls:*), Bash(grep:*), Bash(rg:
 (`phase{N+1}-kickoff-startup-kit.md`)を、入力として指定された **フェーズキックオフ handover**
 (`phase{N+1}-kickoff-handover.md`)を一次資料として生成します。
 
-> **★親の面は Claude Code(メインツリー)です**(開発者裁定 2026-08-11。正本 `docs/progress/20260811-design-desk-surface-study.md`)。
+> **★親の面は Claude Code(メインツリー)です**(開発者裁定 2026-08-11。正本 `docs/handover/roles-and-routing.md` の設計卓の項。経緯は `docs/progress/phase3/20260811-design-desk-surface-study.md`)。
 > Web 版は親をやめ、`parallel-ops` §06 の**個別設計チャット**へ配置換えされました。**生成規則 17 が面の読み替えを定めます**。
 > **本コマンドの役割自体は変わりません**——フェーズ境界で作るもの(マイルストーン分割の策定 = phase-overview)は
 > **ボードから導出できない**ため、キットの必要性は面と独立です。変わるのは資料の渡し方と武装手順の有無だけです。
@@ -130,8 +130,8 @@ digest 再蒸留の未適用提案一覧・progress-summary 付随更新案・St
 2. §「設定」の **キット格納ディレクトリ** を `ls` で確認し、**キットファイル名パターン** に
    合致するファイル一覧から最大の N を **base phase** として特定する。
 3. **既存 kit が無い場合は bootstrap モード**: 構造ベース = `docs/human-notes/milestone-startup-kit/`
-   の最新 `m{N}-startup-kit.md`、フェーズ粒度の体裁の範 = 同フォルダ
-   `phase1-completion-restructure-startup-kit.md`。
+   の最新 `m{N}-startup-kit.md`、フェーズ粒度の体裁の範 =
+   `docs/human-notes/archive/phase1/phase1-completion-restructure-startup-kit.md`(2026-09-23 に同フォルダから移設)。
 
 例(combomgr 初回): `phase-startup-kit/` は空 → bootstrap モード、入力 = `phase2-kickoff-handover.md`。
 
@@ -150,13 +150,13 @@ allowed-tools で許可済みのため承認プロンプトなしで実行でき
 生成物の commit は開発者が行う)。**失敗時(抽出破損
 ガードで `exit 1`)は停止し、stderr の内容をそのまま開発者に報告する**(手編集で取り繕わない)。
 
-**Step 3-0b(Step 3-0 の直後に実行): `retrospective-digest.md` の再蒸留。**
+**Step 3-0b(Step 3-0 の直後に実行): digest(索引 `retrospective-digest.md` ＋ 作業の種類ごとのファイル `retrospective-digest-*.md`)の再蒸留。**
 `.claude/commands/retrospective-digest-update.md` を Read し、その手順に厳密に従って実行する
 (引数なし=現行 retrospective-log 全体から再蒸留)。これにより B グループで設計担当へ投入する
 digest(現役教訓の蒸留版)が現状の機構化状況に最新化される。
 - **前提**: 直前フェーズ/マイルストーンの新教訓が `retrospective-log.md` に **記録済み** であること。
   未記録なら記録完了を待ってから実行する(未記録のまま走らせない)。
-- **権限境界の継承(重要)**: 当該サブコマンドは **`retrospective-digest.md` のみ編集**。retrospective-log
+- **権限境界の継承(重要)**: 当該サブコマンドは **digest の群(`retrospective-digest.md` ＋ `retrospective-digest-*.md`)のみ編集**。retrospective-log
   本体・playbook への改訂は **提案として出力するだけ**(適用しない)。本キットコマンドもこの 2 ファイルを編集しない。
 - **提案の繰り込み**: サブコマンドが出力した提案(log §1 昇格 / §8 圧縮 / playbook §4.x 等)は破棄せず、
   本キットの Plan Mode 提示に「digest 再蒸留結果 + 未適用の提案一覧」として繰り込み、開発者の承認/保留を
@@ -242,7 +242,7 @@ commit 対象外)。**失敗時(`exit 1`)は停止し、stderr の内容をそ�
    - `README.md` の改訂履歴更新(初回は新フォルダの README 新設)
    - `docs/human-notes/custom-commands.md` への本コマンド追記
 6. **digest 再蒸留結果と未適用の提案**(Step 3-0b 由来):
-   - `retrospective-digest.md` の更新差分サマリ(現役教訓の増減 / 機構化済みへ移動した項目)
+   - digest の群(`retrospective-digest.md` ＋ `retrospective-digest-*.md`)の更新差分サマリ(現役教訓の増減 / 機構化済みへ移動した項目 / 落とさない検査の結果)
    - サブコマンドが出した **未適用の提案**(retrospective-log §1 昇格 / §8 圧縮 / playbook §4.x 等)を一覧提示し、開発者の承認/保留を仰ぐ。**承認されたものは本キット完了後に別工程で反映**(本コマンドは log/playbook を編集しない)
 7. **progress-summary 更新結果と提案**(Step 3-0c 由来):
    - `progress-summary.md` に追加された新節(当該フェーズ末尾までの未要約マイルストーン分)の内容サマリ
@@ -290,11 +290,11 @@ Step 5 で承認後、以下を **新規作成**:
 | 10 | 「主な改訂点 / 前提事実メモ」節 | 本コマンドが実施した反映項目(フェーズ番号、持ち越し更新、CHANGE/設計書現行版反映、bootstrap 注記)を記載 |
 | 11 | bootstrap 注記 | 初回(前フェーズ kit が無い)は `m{N}-startup-kit.md` 構造から起こした旨を明記 |
 | 12 | code-facts.md の投入(必須) | B グループに `docs/handover/code-facts.md`(設計担当=コード閲覧不可向けの **機械的事実の参照元**: Props / queryKey / ルート / Go ハンドラ↔ルート / config / 共通ナビリンク)を必須投入として加える。併せて「**投入直前に `/regen_code_facts` で再生成し、開発者が commit+push した版を直読させる(添付フォールバック時は再生成版を貼る)**」「最終的な正は実コードで本資料には静的抽出の限界がある」旨の注記を付す |
-| 13 | retrospective-digest.md の投入(必須) | B グループに `docs/handover/retrospective-digest.md`(設計担当が指示書執筆時に毎回読む **現役教訓の蒸留版**)を必須投入として加える。併せて「**投入直前に `/retrospective-digest-update` で再蒸留(Step 3-0b)し、開発者が commit+push した版を直読させる(添付フォールバック時は最新版を貼る)**」「機構化済みの教訓は本書から除外され code-facts / playbook が自動で強制する」旨の注記を付す。**`retrospective-log.md` は『全期間の全量記録=アーカイブ参照』に位置づけ直し**、設計担当の必読は digest とする |
+| 13 | retrospective-digest の投入(必須) | B グループに `docs/handover/retrospective-digest.md`(索引。§0・§1 は全作業に共通。設計担当が指示書執筆時に毎回読む **現役教訓の蒸留版**)と、設計卓の作業のファイル `retrospective-digest-writing-instructions.md` ／ `-acceptance-and-ledgers.md` ／ `-change-and-design-docs.md` ／ `-kits-and-handover.md` を必須投入として加える(`M46-04`。★どのファイルが何を持つかは索引の §「作業の種類 → 読むファイル」の表が正本)。併せて「**投入直前に `/retrospective-digest-update` で再蒸留(Step 3-0b)し、開発者が commit+push した版を直読させる(添付フォールバック時は最新版を貼る)**」「機構化済みの教訓は本書から除外され code-facts / playbook が自動で強制する」旨の注記を付す。**`retrospective-log.md` は『全期間の全量記録=アーカイブ参照』に位置づけ直し**、設計担当の必読は digest とする |
 | 14 | docs-map.md の投入(必須) | B グループに `docs/handover/docs-map.md`(設計担当=リポジトリのファイル構成を直接見られない向けの **文書ID ⇄ 実パス・役割マップ**: `DES-002` 等の文書ID → 実パス逆引き + docs 配下のディレクトリ別役割)を必須投入として加える。設計担当が指示書で文書ID 参照した資料の実パス確認に使い、実装担当の無駄な探索・「読まずに着手」による品質低下を防ぐ目的。併せて「**投入直前に `/regen_docs_map` で再生成(Step 3-0d)し、開発者が commit+push した版を直読させる(添付フォールバック時は再生成版を貼る)**」「最終的な正は実ファイルで本資料には静的抽出の限界がある」旨の注記を付す |
 | 15 | 投入資料の確認ブロック(直読方式・必須) | §2 最初のプロンプトの **末尾に「投入資料の確認」ブロックを必ず置く**。既定は GitHub 直読方式で、手順を定義する: **(1)** A〜E 群の **必須パスを「直読マニフェスト」とみなし**、GitHub 連携(プロジェクトナレッジ等)で各パスが実際に読めるかを確認し、読めたものを列挙(読めた分は読み込み開始可)。**(2)** 読めないパスは即「欠落」と断定せず、**開発者側の Sync now 未実施・ナレッジ選択漏れ・push 漏れを疑い、パス単位で具体的に** 報告して同期・追加を求める(曖昧報告は禁止)。**(3)** **必須パスが全て読めるまで CHANGE 通知書・指示書・設計判断などの成果物生成を開始しない**(不足のまま想定で進めない=最警戒のアンチパターン。読み込み・内容理解・確認に留める。任意資料は未読でも着手可)。**(4)** 必須分が揃ったら「直読版の鮮度=最終 push+Sync 時点」の認識を含め一行で報告し、本フェーズの第一成果物(phase-overview ドラフト)着手前の確認事項提案へ進む。**必須パス件数・着手前確認の具体項目は生成するキットの実値に置換する**。設計テンプレ集は `docs/instructions/templates/` **1 件(ディレクトリ)** として数える。併せて投入ファイル節・本文の「アップロード」「添付」文言を直読前提へ改める。**フォールバック(添付投入時)**: 手動添付で投入する場合は従来の「添付ファイルの受領確認」手順(受領マニフェスト照合→添付の再走査→ファイル名単位の不足報告→必須揃うまで成果物生成ゲート。`m10-startup-kit.md` §2 末尾を範とする。テンプレ集は `design-templates.zip` 1 件として数える)を用いる。base が添付方式のままなら直読方式へ置換する(2026-07-20 切替) |
-| **17** | **親の面が Claude Code になったことによる読み替え(必須・2026-08-11)** | **親(設計卓)は Claude Code(メインツリー)で動く**(開発者裁定 2026-08-11。正本 `docs/progress/20260811-design-desk-surface-study.md` §9)。`next_milestone_kit` の**変換規則 19 と同趣旨**であり、フェーズ版にも同じ読み替えを当てる。**(A) A〜E 群の「プロジェクトナレッジ常設 / 直読」区分を廃し、「起動時に必ず読む」「必要時に引く」の 2 列にする**——Code 版にナレッジも Sync now も無く、線引きの根拠だった「検索は取りこぼす」(`parallel-ops` §10)が消えるため。**新しい理由は「読ませすぎを防ぐ」**。**(B) §2 プロンプトの冒頭に武装手順を置く**＝`bash scripts/design-desk-arm.sh` を最初の 1 手として実行させ `--status` を報告させる。**規則 15 の受領確認ゲートを、資料の受領確認から武装の確認へ置き換える**。**(C) 規則 12(code-facts)は有効のまま維持**——「設計担当はコード閲覧不可」は武装により今も真である(見えるのは `docs/` `.claude/` `scripts/` だけ)。ただし「commit + push して直読させる / Sync now」の手順は削る。**(D) 規則 14(docs-map)の根拠を書き換える**＝「ファイル構成を直接見られない」ためではなく、**文書ID ⇄ 実パスの逆引きと docs 配下の役割マップ**として要る。**(E) 規則 16(CLAUDE.md 任意化)は維持**——Code では読めるが、**読ませないことが目的**なので任意のままにする。**(F) 添付フォールバックの記述は個別設計チャット向けとして残す**。**(G) ★§2 プロンプトの冒頭(武装の直後)に `bash scripts/check-derived-docs.sh` を置く**——**派生資料のメンテはこれまで起動キット生成の Step 3-0 に埋まっており、トリガがマイルストーン/フェーズ境界に固定されていた**。並列期は境界が来ず、`retrospective-digest` 等が長期間止まって**設計卓が「完全に陳腐化した」と誤解し資料を使わなくなった実害が出ている**。**セッション起動ごとに回せば境界から切り離せる。** 出力の読み方も §2 に書く(**変化量が小さければ変わった領域だけ実物確認し、他の節はそのまま使う**)。**★`code-facts` は武装中に再生成できない**(源泉が作業ツリーに無く `generate-code-facts.sh` が exit 2 で停止する)——武装していないセッションまたは開発者へ回す。**★本コマンドの役割自体は変わらない**——フェーズ境界で作る phase-overview(マイルストーン分割の策定)は**ボードから導出できない**ため、キットの必要性は面と独立である |
-| **18** | **節限定の読み方を機構にする(必須・2026-08-12)** | `next_milestone_kit` の**変換規則 20 と同趣旨**であり、フェーズ版にも同じ機構を当てる。投入ファイル節は `change-number-registry.md §1(counter)` のように**節を限定して指示している**が、**`Read` は既定でファイル全体を読む**——**節限定が散文にとどまっており、機構になっていない**。**(A) 「起動時に必ず読む」側の各行に「読む単位」を明示する**(**全文** / **節限定**。既定は全文。節限定にするのは**現在値と履歴・経緯が同じ平面に並んでいる**資料)。**(B) 節限定の行は実行可能な 2 手で書く**——**`grep -n '^## ' <path>` で節の開始行を得る → `Read(<path>, offset=<当該節の行>, limit=<次節の行 − 当該節の行>)`**。**★行番号を直書きしない**(資料が伸びた瞬間に失効し、本規則が直そうとしている陳腐化そのものを持ち込む)。**(C) 履歴節を「読まない」と明記する**——**該当は 5 本**(`parallel-board` §9 ／ `change-number-registry` §4 ／ `architecture-patterns` §12 ／ `design-instruction-playbook` 更新履歴 ／ `progress-summary` §20)。必要になったら「必要時に引く」側から引く。**★効果を「量が減る」で説明しないこと**——A/B 実測で読ませる量と総トークンの相関は **+0.03%／+1.9% しかない**(開発者裁定 15・`docs/progress/20260811-context-load-ab-pilot.md`)。**書いてよい効果は (a) 起動時のコンテキスト占有(必読指定されたファイルは全体が読まれうる)と (b) 現在値と履歴が同じ平面に並ぶことによる正確性の問題(検索で引いた 1 行が「今もそう」か「当時そうだった」か区別できない。2026-08-12 に実際に 2 回踏んだ)の 2 つだけ**。**★生成時に節番号を実査する**(`grep -n '^## '`)——base の節指定を写すと、改訂で動いた節番号のまま誤った節を読ませる |
+| **17** | **親の面が Claude Code になったことによる読み替え(必須・2026-08-11)** | **親(設計卓)は Claude Code(メインツリー)で動く**(開発者裁定 2026-08-11。正本 `docs/handover/roles-and-routing.md` の設計卓の項。裁定の経緯は `docs/progress/phase3/20260811-design-desk-surface-study.md` §9)。`next_milestone_kit` の**変換規則 19 と同趣旨**であり、フェーズ版にも同じ読み替えを当てる。**(A) A〜E 群の「プロジェクトナレッジ常設 / 直読」区分を廃し、「起動時に必ず読む」「必要時に引く」の 2 列にする**——Code 版にナレッジも Sync now も無く、線引きの根拠だった「検索は取りこぼす」(`parallel-ops` §10)が消えるため。**新しい理由は「読ませすぎを防ぐ」**。**(B) §2 プロンプトの冒頭に武装手順を置く**＝`bash scripts/design-desk-arm.sh` を最初の 1 手として実行させ `--status` を報告させる。**規則 15 の受領確認ゲートを、資料の受領確認から武装の確認へ置き換える**。**(C) 規則 12(code-facts)は有効のまま維持**——「設計担当はコード閲覧不可」は武装により今も真である(見えるのは `docs/` `.claude/` `scripts/` だけ)。ただし「commit + push して直読させる / Sync now」の手順は削る。**(D) 規則 14(docs-map)の根拠を書き換える**＝「ファイル構成を直接見られない」ためではなく、**文書ID ⇄ 実パスの逆引きと docs 配下の役割マップ**として要る。**(E) 規則 16(CLAUDE.md 任意化)は維持**——Code では読めるが、**読ませないことが目的**なので任意のままにする。**(F) 添付フォールバックの記述は個別設計チャット向けとして残す**。**(G) ★§2 プロンプトの冒頭(武装の直後)に `bash scripts/check-derived-docs.sh` を置く**——**派生資料のメンテはこれまで起動キット生成の Step 3-0 に埋まっており、トリガがマイルストーン/フェーズ境界に固定されていた**。並列期は境界が来ず、`retrospective-digest` 等が長期間止まって**設計卓が「完全に陳腐化した」と誤解し資料を使わなくなった実害が出ている**。**セッション起動ごとに回せば境界から切り離せる。** 出力の読み方も §2 に書く(**変化量が小さければ変わった領域だけ実物確認し、他の節はそのまま使う**)。**★`code-facts` は武装中に再生成できない**(源泉が作業ツリーに無く `generate-code-facts.sh` が exit 2 で停止する)——武装していないセッションまたは開発者へ回す。**★本コマンドの役割自体は変わらない**——フェーズ境界で作る phase-overview(マイルストーン分割の策定)は**ボードから導出できない**ため、キットの必要性は面と独立である |
+| **18** | **節限定の読み方を機構にする(必須・2026-08-12)** | `next_milestone_kit` の**変換規則 20 と同趣旨**であり、フェーズ版にも同じ機構を当てる。投入ファイル節は `change-number-registry.md §1(counter)` のように**節を限定して指示している**が、**`Read` は既定でファイル全体を読む**——**節限定が散文にとどまっており、機構になっていない**。**(A) 「起動時に必ず読む」側の各行に「読む単位」を明示する**(**全文** / **節限定**。既定は全文。節限定にするのは**現在値と履歴・経緯が同じ平面に並んでいる**資料)。**(B) 節限定の行は実行可能な 2 手で書く**——**`grep -n '^## ' <path>` で節の開始行を得る → `Read(<path>, offset=<当該節の行>, limit=<次節の行 − 当該節の行>)`**。**★行番号を直書きしない**(資料が伸びた瞬間に失効し、本規則が直そうとしている陳腐化そのものを持ち込む)。**(C) 履歴節を「読まない」と明記する**——**該当は 5 本**(`parallel-board` §9 ／ `change-number-registry` §4 ／ `architecture-patterns` §12 ／ `design-instruction-playbook` 更新履歴 ／ `progress-summary` §20)。必要になったら「必要時に引く」側から引く。**★効果を「量が減る」で説明しないこと**——A/B 実測で読ませる量と総トークンの相関は **+0.03%／+1.9% しかない**(開発者裁定 15・`docs/progress/phase3/20260811-context-load-ab-pilot.md`)。**書いてよい効果は (a) 起動時のコンテキスト占有(必読指定されたファイルは全体が読まれうる)と (b) 現在値と履歴が同じ平面に並ぶことによる正確性の問題(検索で引いた 1 行が「今もそう」か「当時そうだった」か区別できない。2026-08-12 に実際に 2 回踏んだ)の 2 つだけ**。**★playbook は 3.0.0（`M46-03`）以降、索引 `design-instruction-playbook.md` ＋ 作業の種類ごとの本文 `docs/handover/playbook-*.md` である。⇒ 索引の `## N.` の下は在り処の 1 行だけであり、索引を節限定で読んでも本文は得られない。** **playbook を読ませる行は「索引 §0.4 の表に従い `playbook-common.md` ＋ その作業の種類の本文ファイル（全文）」と書く。** 節限定にするなら**本文ファイル**に対して `grep -nE '^#{2,4} '` で開始行を取る（§4 の小節は `###`・`####` であり `^## ` では取れない）。**★生成時に節番号を実査する**(`grep -n '^## '`)——base の節指定を写すと、改訂で動いた節番号のまま誤った節を読ませる |
 | 16 | CLAUDE.md の任意化(必須→任意へ降格・必須) | 生成するキットで **CLAUDE.md(E グループ)を必須投入から外し、任意(要望時投入)へ降格する**。「Web 版設計担当が CLAUDE.md を改訂する運用は終息・安定したため任意化(2026-07-16 開発者方針)。概要把握・改訂支援等で必要になったら開発者へ投入を請求する」旨の注記を付す。§2 プロンプト本文のマニフェスト列挙からも必須扱いを外し、**起動時未投入=請求時投入** とする(retrospective-log と同じパターン)。**投入資料の確認ブロック(規則 15)の必須件数から CLAUDE.md を除いて計算する**。§2 依頼事項に「CLAUDE.md・settings.json は整備済み。改訂が要れば改訂支援」相当の記述がある場合は維持してよいが、CLAUDE.md 本体は起動時未投入である前提に文言を整合させる |
 
 ### 投入ファイルのグループ構成(A〜E)
@@ -302,9 +302,9 @@ Step 5 で承認後、以下を **新規作成**:
 `phase1-completion-restructure-startup-kit.md` / `m{N}-startup-kit.md` の A〜E 構成を踏襲:
 
 - **A 設計書本体**(必須): REQ-001(§7 = フェーズ定義の正本)/ DES-001〜006 / SUPP-001
-- **B 設計担当恒久資料**(必須): design-instruction-playbook / **retrospective-digest.md**(現役教訓の蒸留版=設計担当の必読。**投入直前に `/retrospective-digest-update` で再蒸留**)/ retrospective-log(全期間の全量記録=アーカイブ参照、毎回通読しない)/ architecture-patterns / change-number-registry / **code-facts.md**(機械的事実の参照元。**投入直前に `/regen_code_facts` で再生成**して現行コードと一致させる)/ **docs-map.md**(文書ID ⇄ 実パス・役割マップ。**投入直前に `/regen_docs_map` で再生成**して現行 docs 構成と一致させる)/ **設計テンプレ集 `docs/instructions/templates/`**(各成果物の書式・粒度の手本。GitHub 直読=生成規則 7。添付フォールバック時のみ `bash scripts/generate-template-zip.sh` で `design-templates.zip` を再生成して添付)
+- **B 設計担当恒久資料**(必須): design-instruction-playbook(**3.0.0 以降は索引。★本文は `docs/handover/playbook-*.md`**——`playbook-common.md` は必ず、他は索引 §0.4 の表で作業の種類ごとに投入する)/ **retrospective-digest.md**(現役教訓の蒸留版=設計担当の必読。**`M46-04` 以降は索引。★本文は `docs/handover/retrospective-digest-*.md`**——索引の §0・§1 は必ず、設計卓の作業のファイル 4 本を併せて投入する。**投入直前に `/retrospective-digest-update` で再蒸留**)/ retrospective-log(全期間の全量記録=アーカイブ参照、毎回通読しない)/ architecture-patterns / change-number-registry / **code-facts.md**(機械的事実の参照元。**投入直前に `/regen_code_facts` で再生成**して現行コードと一致させる)/ **docs-map.md**(文書ID ⇄ 実パス・役割マップ。**投入直前に `/regen_docs_map` で再生成**して現行 docs 構成と一致させる)/ **設計テンプレ集 `docs/instructions/templates/`**(各成果物の書式・粒度の手本。GitHub 直読=生成規則 7。添付フォールバック時のみ `bash scripts/generate-template-zip.sh` で `design-templates.zip` を再生成して添付)
 - **C フェーズ固有**(必須): 入力 `phase{N+1}-kickoff-handover.md`(live)+ フェーズ末 completion handover(archive、持ち越し逐条正本)
-- **D 進捗・配分**(必須): progress-summary(**投入直前に `/update_progress_summary` で当該フェーズ末尾の完了マイルストーンまで更新**)/ model-allocation
+- **D 進捗・配分**(必須): progress-summary(**投入直前に `/update_progress_summary` で当該フェーズ末尾の完了マイルストーンまで更新**)
 - **E プロジェクト指針**(任意): CLAUDE.md(Web 版設計担当が CLAUDE.md を改訂する運用は終息・安定したため任意化〔2026-07-16 開発者方針・生成規則 16〕。起動時未投入=概要把握・改訂支援等で必要になったら開発者へ投入を請求)
 - **任意**: (書式手本は B 群の `design-templates.zip` が代替するため、実物の参照が要る場合のみ)直近指示書 + レビューチェックリスト、progress-log、archive の旧 handover 群、CHANGE 通知書過去分
 
@@ -350,7 +350,7 @@ Step 5 で承認後、以下を **新規作成**:
   - `<関連 README.md>`(初回は新規作成、以降は改訂履歴追記)
   - `docs/human-notes/custom-commands.md`(本コマンドのエントリ追記)
 - **委譲サブコマンド経由の更新**(本コマンド本体は直接編集しない):
-  - `docs/handover/retrospective-digest.md` は Step 3-0b で `/retrospective-digest-update` を実行することで更新される。同サブコマンドの権限境界(digest のみ編集・retrospective-log/playbook は提案のみ)に従う。
+  - `docs/handover/retrospective-digest.md`(索引)と `docs/handover/retrospective-digest-*.md`(作業の種類ごと)は Step 3-0b で `/retrospective-digest-update` を実行することで更新される。同サブコマンドの権限境界(digest の群のみ編集・retrospective-log/playbook は提案のみ)に従う。
   - `docs/progress/progress-summary.md` は Step 3-0c で `/update_progress_summary` を実行することで更新される。同サブコマンドの権限境界(progress-summary.md のみ編集・progress-log.md は読み取り専用)に従う。
 - **スクリプト生成物(commit 対象外)**:
   - `docs/instructions/templates/design-templates.zip` は Step 3-0e で `bash scripts/generate-template-zip.sh` により再生成される(テンプレ本体からの決定論生成・.gitignore 済み)。テンプレ本体(`docs/instructions/templates/*.template.md` / `README.md`)は設計担当・整備担当が保守し、本コマンドは編集しない。

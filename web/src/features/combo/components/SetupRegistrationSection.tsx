@@ -6,6 +6,7 @@ import type {
   SetupSummary,
 } from "@/features/setup/types";
 
+import type { AliasLookup } from "../moveLabel";
 import RecipeText from "./RecipeText";
 import { CollapsibleFieldset } from "./CollapsibleFieldset";
 import { SetupInputRow } from "./SetupInputRow";
@@ -21,6 +22,8 @@ interface Props {
   onLinkedSetupsChange: (setups: SetupSummary[]) => void;
   // M15-05 追補: 各セットプレイ行の技名 1 行プレビュー用(steps→技名解決)。省略時は空。
   moves?: Move[];
+  /** M44-04 追補: 各行のレシピ行を既定のプリセットの表記で出す。省略時は技名(従来どおり)。 */
+  aliasLookup?: AliasLookup;
 }
 
 export function SetupRegistrationSection({
@@ -31,6 +34,7 @@ export function SetupRegistrationSection({
   linkedSetups,
   onLinkedSetupsChange,
   moves = [],
+  aliasLookup,
 }: Props) {
   const [selectorOpen, setSelectorOpen] = useState(false);
 
@@ -75,6 +79,7 @@ export function SetupRegistrationSection({
           characterId={characterId}
           index={i}
           moves={moves}
+          aliasLookup={aliasLookup}
         />
       ))}
 

@@ -114,6 +114,62 @@ describe("ComboImportPage", () => {
     });
   });
 
+  // ★M48-03 #5: 親解決の記号は本番(commit)の結果と一致させる。
+  //   重複の親は skip なら「重複で飛ばす」、setups_only なら ○。重複しない親は今のまま ○。
+  describe("セットプレイの親解決(M48-03 #5)", () => {
+    function previewWithSetups(): ComboImportPreviewResponse {
+      const p = makePreview([
+        makeRow({ localId: "r1", duplicate: true, duplicateComboId: 9 }),
+        makeRow({ rowNumber: 2, localId: "r2" }),
+      ]);
+      p.setups = [
+        {
+          rowNumber: 1,
+          parentComboLocalId: "r1",
+          name: "重複の親",
+          stepCount: 1,
+          parentResolvable: true,
+          warnings: [],
+          errors: [],
+          importable: true,
+        },
+        {
+          rowNumber: 2,
+          parentComboLocalId: "r2",
+          name: "重複しない親",
+          stepCount: 1,
+          parentResolvable: true,
+          warnings: [],
+          errors: [],
+          importable: true,
+        },
+      ];
+      p.summary.setupTotal = 2;
+      return p;
+    }
+    const cellOf = (name: string) =>
+      screen.getByText(name).closest("tr")!.querySelectorAll("td")[3]!.textContent;
+
+    it("スキップ(既定)では重複の親の配下を「重複で飛ばす」にし、重複しない親は ○ のまま", () => {
+      previewState.isSuccess = true;
+      previewState.data = previewWithSetups();
+      renderPage();
+
+      expect(cellOf("重複の親")).toBe("重複で飛ばす");
+      expect(cellOf("重複しない親")).toBe("○");
+    });
+
+    it("「セットプレイのみ取込」では重複の親の配下も ○(既存の重複相手へ解決される)", async () => {
+      previewState.isSuccess = true;
+      previewState.data = previewWithSetups();
+      renderPage();
+
+      await userEvent.setup().click(screen.getByLabelText("セットプレイのみ取込"));
+      expect(cellOf("重複の親")).toBe("○");
+      expect(cellOf("重複しない親")).toBe("○");
+    });
+  });
+
   describe("仮登録の除外(SM-071)", () => {
     it("仮登録の行を取込対象に数えない", () => {
       previewState.isSuccess = true;

@@ -17,6 +17,7 @@ import {
 //   test 2: 破壊確認 (b) 延期してもバナーだけが消え、一覧のボタンは消えないこと
 //   test 3: 専用画面の行アクション ——［コピー］は出さず［削除］を出す。
 //           削除で件数が減り、復元すると基準はそのままで件数が戻る
+//   test 4/5: ［詳細］→ 編集 → 保存でも専用画面へ戻る(M48-03 #7)と、その対照
 //
 // ★★初回は必ず 0 件である(D-725 により既存コンボの基準は最新)。
 //   ⇒ 「0 件だったから正しい」は証拠にならない。人工的に古い基準を作ってから確かめる。
@@ -302,5 +303,128 @@ test.describe("M28-02c ゲーム更新の影響コンボ", () => {
       .toBe(before);
 
     await request.delete(`/api/combos/${third}`);
+  });
+
+  // ★M48-03 #7(CHANGE-248 §2-c): ［詳細］→ 編集 で保存したときも、専用画面へ戻る。
+  //   着手前は詳細画面が戻り先を持たず、保存後はコンボ詳細へ着地した(［編集］からだけ戻れた)。
+  test("［詳細］→ 編集 → 保存でも専用画面へ戻る", async ({ page, request }) => {
+    const fifth = await createCombo(request, {
+      characterId,
+      isDraft: false,
+      memo: `${STAMP}-e`,
+      steps: [{ stepOrder: 1, moveId: moves[2].id }],
+      starterMoveId: moves[2].id,
+      hitType: "counter",
+      position: "mid_screen",
+      opponentStance: "standing",
+      opponentSize: "standard",
+      damage: 1600,
+      knockdownAdvantage: 29,
+      driveGaugeConsumed: 1,
+      saGaugeConsumed: 0,
+    });
+    try {
+      await setComboBaselineVersion(request, fifth, OLD_BASELINE);
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto("/game-update/combos");
+      const row = page.locator("tr", {
+        has: page.locator(`a[href="/combos/${fifth}"]`),
+      });
+      await expect(row).toHaveCount(1);
+
+      await row.getByRole("link", { name: "詳細", exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/combos/${fifth}$`));
+      await page.getByRole("link", { name: "編集", exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/combos/${fifth}/edit$`));
+
+      // メモだけ変える(重複判定キーに触れない＝同じ id のまま保存される)。
+      const memoArea = page.getByPlaceholder("このコンボに関するメモ(任意)");
+      await memoArea.clear();
+      await memoArea.fill(`${STAMP}-e-edited`);
+      await page.getByRole("button", { name: "保存" }).click();
+
+      await expect(page).toHaveURL(/\/game-update\/combos$/);
+    } finally {
+      await request.delete(`/api/combos/${fifth}`);
+    }
+  });
+
+  // ★対照: 専用画面を経由しない詳細 → 編集 → 保存は今のまま(コンボ詳細へ戻る)。
+  test("対照: 専用画面を経由しない詳細 → 編集 → 保存はコンボ詳細へ戻る", async ({
+    page,
+    request,
+  }) => {
+    const sixth = await createCombo(request, {
+      characterId,
+      isDraft: false,
+      memo: `${STAMP}-f`,
+      steps: [{ stepOrder: 1, moveId: moves[2].id }],
+      starterMoveId: moves[2].id,
+      hitType: "counter",
+      position: "corner_self",
+      opponentStance: "standing",
+      opponentSize: "standard",
+      damage: 1700,
+      knockdownAdvantage: 30,
+      driveGaugeConsumed: 1,
+      saGaugeConsumed: 0,
+    });
+    try {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`/combos/${sixth}`);
+      await page.getByRole("link", { name: "編集", exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/combos/${sixth}/edit$`));
+      const memoArea = page.getByPlaceholder("このコンボに関するメモ(任意)");
+      await memoArea.clear();
+      await memoArea.fill(`${STAMP}-f-edited`);
+      await page.getByRole("button", { name: "保存" }).click();
+
+      await expect(page).toHaveURL(/\/combos\/\d+$/);
+    } finally {
+      await request.delete(`/api/combos/${sixth}`);
+    }
+  });
+
+  // ★M44-05(指示書 §4.6 ／ followup game-update-card-copy-action-unverified): 幅 639px 以下は
+  //   表ではなくカードで描かれる(ComboTable の isMobile 分岐)。上の test は幅 1280(表)だけを
+  //   見ていたため、カードの操作欄にコピーが出ないことは確かめられていなかった。
+  test("幅 390 のカードでも［コピー］は出さず、［削除］は出す", async ({ page, request }) => {
+    const fourth = await createCombo(request, {
+      characterId,
+      isDraft: false,
+      memo: `${STAMP}-d`,
+      steps: [{ stepOrder: 1, moveId: moves[1].id }],
+      starterMoveId: moves[1].id,
+      hitType: "normal",
+      position: "corner_self",
+      opponentStance: "standing",
+      opponentSize: "standard",
+      damage: 1500,
+      knockdownAdvantage: 28,
+      driveGaugeConsumed: 1,
+      saGaugeConsumed: 0,
+    });
+    // ★失敗しても片付ける(残すと retry が VAL-C02 の重複で落ち、本来の失敗が読めなくなる)。
+    try {
+      await setComboBaselineVersion(request, fourth, OLD_BASELINE);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/game-update/combos");
+
+      await expect(page.getByTestId("combo-card-list").first()).toBeVisible();
+      const card = page.getByTestId("combo-card").filter({
+        has: page.locator(`a[href="/combos/${fourth}"]`),
+      });
+      await expect(card).toHaveCount(1);
+      // ★操作欄が描かれていること(コピーが「無い」ことの前提)。
+      await expect(
+        card.getByRole("link", { name: "削除" }).or(card.getByRole("button", { name: "削除" })),
+      ).toHaveCount(1);
+      await expect(card.getByRole("link", { name: "コピー" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "コピー" })).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/combos/${fourth}`);
+    }
   });
 });

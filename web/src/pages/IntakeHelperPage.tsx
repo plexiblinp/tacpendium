@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import Header from "@/components/Header";
+import PageTitle from "@/components/PageTitle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -157,10 +158,10 @@ export default function IntakeHelperPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6" data-page-width="fixed">
         <div>
-          <h1 className="text-xl font-bold">他から引っ越し(他のアプリ・メモ・表計算から)</h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <PageTitle className="text-xl font-bold">他から引っ越し(他のアプリ・メモ・表計算から)</PageTitle>
+          <p className="text-sm text-slate-600 mt-1 sm:mt-0">
             自分の形式で記録したコンボを取り込むための補助画面です。
             ① キャラとコンボのメモを入力して「プロンプトをコピー」で得たプロンプトをお使いの AI に貼り、メモを正規化してもらいます(メモは AI 側で貼り付けても構いません)。
             ② その出力(表)をここに貼って「照合」すると、技コードへの厳密照合を行います。

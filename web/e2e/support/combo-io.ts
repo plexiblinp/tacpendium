@@ -103,7 +103,7 @@ export async function commitImport(page: Page): Promise<void> {
   await confirm.getByRole("button", { name: "取り込む" }).click();
 }
 
-/** 一覧・マイコンボからエクスポートダイアログを開く。 */
+/** 一覧・マイコンボから書き出しダイアログ(M48-02 まで「エクスポート」)を開く。 */
 export async function openExportDialog(page: Page): Promise<Locator> {
   await page.getByTestId("export-open-button").click();
   const dialog = page.getByRole("dialog");

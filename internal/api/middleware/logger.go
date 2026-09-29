@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+
+	"github.com/plexiblinp/tacpendium/internal/model"
 )
 
 // HeaderRequestID はリクエスト ID の HTTP ヘッダ名。
@@ -49,12 +51,7 @@ func Logger() echo.MiddlewareFunc {
 
 			rid, _ := c.Get(requestIDContextKey).(string)
 
-			level := slog.LevelInfo
-			if res.Status >= 500 {
-				level = slog.LevelError
-			} else if res.Status >= 400 {
-				level = slog.LevelWarn
-			}
+			level := accessLogLevel(res.Status)
 
 			attrs := []slog.Attr{
 				slog.String("method", req.Method),
@@ -72,6 +69,24 @@ func Logger() echo.MiddlewareFunc {
 			slog.LogAttrs(req.Context(), level, "http.request", attrs...)
 			return err
 		}
+	}
+}
+
+// accessLogLevel はアクセスログの水準をステータスから決める。
+//
+// 5xx は ERROR、4xx は WARN、それ以外は INFO。
+// ★例外＝model.StatusClientClosedRequest(499。利用者の取り消し)は INFO(M47-03・CHANGE-253 d)。
+// 取り消しは利用者の正当な操作であり、誤りのログに出さない。
+func accessLogLevel(status int) slog.Level {
+	switch {
+	case status == model.StatusClientClosedRequest:
+		return slog.LevelInfo
+	case status >= 500:
+		return slog.LevelError
+	case status >= 400:
+		return slog.LevelWarn
+	default:
+		return slog.LevelInfo
 	}
 }
 

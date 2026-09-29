@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useRemoveCuration, useRemovePruning } from "../api";
 import type { PunishList as PunishListData } from "../types";
 import PunishAttributionBadge from "./PunishAttributionBadge";
+import { PunishMovePresetAlias } from "./PunishMovePresetAlias";
 
 function moveLabel(nameJa: string | undefined, code: string): string {
   return nameJa && nameJa.length > 0 ? nameJa : code;
@@ -39,7 +40,10 @@ export function HiddenItemsPanel({
                 key={p.opponentMoveId}
                 className="flex flex-wrap items-center gap-2 rounded border border-gray-200 p-2 text-sm"
               >
-                <span className="font-medium">{moveLabel(p.nameJa, p.code)}</span>
+                <span className="font-medium">
+                  {moveLabel(p.nameJa, p.code)}
+                  <PunishMovePresetAlias characterId={p.opponentCharacterId} code={p.code} />
+                </span>
                 <span className="text-xs text-gray-500">
                   {p.opponentCharacterNameJa}
                 </span>
@@ -85,7 +89,10 @@ export function HiddenItemsPanel({
               >
                 {/* ★M24-07(SM-133): 帰属ラベル。1 行に相手の技と自分の始動技が並ぶ。 */}
                 <PunishAttributionBadge side="opponent" />
-                <span className="font-medium">{moveLabel(c.nameJa, c.code)}</span>
+                <span className="font-medium">
+                  {moveLabel(c.nameJa, c.code)}
+                  <PunishMovePresetAlias characterId={c.opponentCharacterId} code={c.code} />
+                </span>
                 <span className="text-xs text-gray-500">
                   {c.opponentCharacterNameJa}
                 </span>
@@ -93,6 +100,7 @@ export function HiddenItemsPanel({
                 <PunishAttributionBadge side="own" />
                 <span className="text-xs text-gray-500">
                   {moveLabel(c.starterMoveNameJa, c.starterMoveCode ?? "-")}
+                  <PunishMovePresetAlias characterId={selfCharacterId} code={c.starterMoveCode} />
                 </span>
                 {c.note != null && c.note.length > 0 && (
                   <span className="text-xs text-gray-500">理由: {c.note}</span>

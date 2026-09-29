@@ -1,7 +1,6 @@
 package preset_test
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -18,6 +17,7 @@ import (
 	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
 	presetsvc "github.com/plexiblinp/tacpendium/internal/service/preset"
 	"github.com/plexiblinp/tacpendium/internal/testutil/dbtest"
+	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
 // M20-04: 書き込み API のハンドラテスト(正常系 + 主要異常系)。
@@ -28,19 +28,13 @@ import (
 
 // newRouter は実際のルーティングを通して叩けるテスト用サーバを組み立てる。
 // ★ルート定義(routes.go)ごと通すことで、パスやメソッドの取り違えも検出する。
-// stubUserResolver は X-User-Id 未指定時の既定利用者を固定で返す。
-// ★本番では usersvc が users.id の最小値を返す(M22-02)。
-type stubUserResolver struct{ id int64 }
-
-func (s stubUserResolver) DefaultUserID(context.Context) (int64, error) { return s.id, nil }
-
 func newRouter(t *testing.T) (*sql.DB, *echo.Echo) {
 	t.Helper()
 	db := dbtest.Setup(t)
 	e := echo.New()
-	// ★本番と同じく利用者の解決を通す。通さないと userID が 0 になり、
-	// presets.user_id の FK 制約で落ちる(M22-02 で供給元を差し替えたため)。
-	e.Use(mw.UserContext(stubUserResolver{id: 1}))
+	// ★本番と同じく利用者の解決を通す。通さないと mw.RequireUserID が
+	// 500 を返す(M48-05。利用者はセッションで決まり、ここでは既定 1 として操作する)。
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	h := presethandler.NewHandler(presetsvc.New(db, presetrepo.New(db), nil, nil), nil)
 	presethandler.RegisterRoutes(e.Group("/api"), h)
 	return db, e
@@ -336,7 +330,7 @@ func TestHandler_Delete_InUseByConfig_409(t *testing.T) {
 	db := dbtest.Setup(t)
 	var currentDefault int64
 	e := echo.New()
-	e.Use(mw.UserContext(stubUserResolver{id: 1}))
+	e.Use(mw.UserContext(usertest.Resolver{Default: 1}))
 	h := presethandler.NewHandler(presetsvc.New(db, presetrepo.New(db), func() int64 { return currentDefault }, nil), nil)
 	presethandler.RegisterRoutes(e.Group("/api"), h)
 

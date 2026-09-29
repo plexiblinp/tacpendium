@@ -514,4 +514,15 @@ describe("formatRecipeLine", () => {
     expect(formatRecipeLine([], moves)).toBe("");
     expect(formatRecipeLine(undefined, moves)).toBe("");
   });
+
+  it("★M44-04 追補: 既定のプリセットの表記を渡すと表記だけで出す(無い技は技名・非技はラベル)", () => {
+    const lookup = (id: number) => ({ 10: "2MK", 20: "236HP" })[id];
+    const steps = [
+      { moveId: 10 },
+      { moveId: 20 },
+      { moveId: 30 },
+      { moveId: null, modifiers: { type: "parry_drive_rush" } },
+    ];
+    expect(formatRecipeLine(steps, moves, lookup)).toBe("2MK > 236HP > 623P > 生ラッシュ");
+  });
 });

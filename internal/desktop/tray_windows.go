@@ -27,6 +27,7 @@ var (
 	procDefWindowProcW           = user32.NewProc("DefWindowProcW")
 	procDestroyWindow            = user32.NewProc("DestroyWindow")
 	procGetMessageW              = user32.NewProc("GetMessageW")
+	procPeekMessageW             = user32.NewProc("PeekMessageW")
 	procTranslateMessage         = user32.NewProc("TranslateMessage")
 	procDispatchMessageW         = user32.NewProc("DispatchMessageW")
 	procPostMessageW             = user32.NewProc("PostMessageW")
@@ -51,6 +52,7 @@ var (
 const (
 	wmNull          = 0x0000
 	wmDestroy       = 0x0002
+	wmQuit          = 0x0012
 	wmRButtonUp     = 0x0205
 	wmLButtonDblClk = 0x0203
 	wmApp           = 0x8000
@@ -58,6 +60,8 @@ const (
 	// Icon callbacks land on wmTrayCallback; StopTray posts wmTrayQuit.
 	wmTrayCallback = wmApp + 1
 	wmTrayQuit     = wmApp + 2
+
+	pmRemove = 0x0001
 
 	nimAdd    = 0x0
 	nimDelete = 0x2
@@ -174,14 +178,14 @@ func RunTray(m TrayMenu) error {
 	tray.mu.Unlock()
 
 	if err := addIcon(hwnd, hicon, m.Tooltip); err != nil {
-		destroyTray()
+		destroyTrayOnThisThread()
 		return err
 	}
 	if stopped { // RunTray とほぼ同時に StopTray が来た場合
-		destroyTray()
+		destroyTrayOnThisThread()
 		return nil
 	}
-	defer destroyTray()
+	defer destroyTrayOnThisThread()
 
 	var msg msgW
 	for {
@@ -194,6 +198,31 @@ func RunTray(m TrayMenu) error {
 		}
 		procTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		procDispatchMessageW.Call(uintptr(unsafe.Pointer(&msg)))
+	}
+}
+
+// ResetTray lets RunTray be called again after StopTray (M42-03: the app restarts
+// in the same process after an in-app restore). Call it only after RunTray has returned.
+func ResetTray() {
+	tray.mu.Lock()
+	defer tray.mu.Unlock()
+	tray.stopped = false
+	tray.menu = TrayMenu{}
+}
+
+// destroyTrayOnThisThread tears the icon down and then drops the WM_QUIT that
+// DestroyWindow leaves behind (wndProc answers WM_DESTROY with PostQuitMessage).
+// ★Must run on the thread that pumped the loop. Without the drain, a later
+// RunTray on the same OS thread (M42-03 restart) would see the stale WM_QUIT
+// at once and stop the restarted app.
+func destroyTrayOnThisThread() {
+	destroyTray()
+	var msg msgW
+	for {
+		r, _, _ := procPeekMessageW.Call(uintptr(unsafe.Pointer(&msg)), 0, wmQuit, wmQuit, pmRemove)
+		if r == 0 {
+			return
+		}
 	}
 }
 

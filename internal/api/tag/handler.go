@@ -34,6 +34,11 @@ func NewHandler(service tagsvc.Service) *Handler {
 //   - include_usage: true の場合 usageCount フィールドを付与
 //   - character_id: 正の整数の場合、usageCount を当該キャラのコンボのみで集計(E-3、任意)
 func (h *Handler) List(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	category := c.QueryParam("category")
 	includeUsage := c.QueryParam("include_usage") == "true"
 
@@ -46,7 +51,7 @@ func (h *Handler) List(c echo.Context) error {
 		characterID = &id
 	}
 
-	tags, err := h.service.ListTags(c.Request().Context(), mw.UserIDFrom(c), category, includeUsage, characterID)
+	tags, err := h.service.ListTags(c.Request().Context(), userID, category, includeUsage, characterID)
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "list tags", slog.String("err", err.Error()))
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "タグ一覧の取得中にサーバーエラーが発生しました"))
@@ -60,12 +65,17 @@ func (h *Handler) List(c echo.Context) error {
 
 // Get は単一タグを返す。
 func (h *Handler) Get(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseID(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
 	}
 
-	tag, err := h.service.GetTag(c.Request().Context(), mw.UserIDFrom(c), id)
+	tag, err := h.service.GetTag(c.Request().Context(), userID, id)
 	if err != nil {
 		if errors.Is(err, tagsvc.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "タグが見つかりません"))
@@ -82,12 +92,17 @@ func (h *Handler) Get(c echo.Context) error {
 
 // Create は新規タグを作成する。
 func (h *Handler) Create(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	var input model.CreateTagInput
 	if err := c.Bind(&input); err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", "リクエスト形式が不正です: "+err.Error()))
 	}
 
-	tag, err := h.service.CreateTag(c.Request().Context(), mw.UserIDFrom(c), input)
+	tag, err := h.service.CreateTag(c.Request().Context(), userID, input)
 	if err != nil {
 		switch {
 		case errors.Is(err, tagsvc.ErrTagNameEmpty):
@@ -108,6 +123,11 @@ func (h *Handler) Create(c echo.Context) error {
 
 // Update はタグを部分更新する。
 func (h *Handler) Update(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseID(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -118,7 +138,7 @@ func (h *Handler) Update(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", "リクエスト形式が不正です: "+err.Error()))
 	}
 
-	tag, err := h.service.UpdateTag(c.Request().Context(), mw.UserIDFrom(c), id, input)
+	tag, err := h.service.UpdateTag(c.Request().Context(), userID, id, input)
 	if err != nil {
 		switch {
 		case errors.Is(err, tagsvc.ErrNotFound):
@@ -143,13 +163,18 @@ func (h *Handler) Update(c echo.Context) error {
 // クエリパラメータ:
 //   - force: true の場合、使用中タグも強制削除する(VAL-T03)
 func (h *Handler) Delete(c echo.Context) error {
+	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
+	userID, uerr := mw.RequireUserID(c)
+	if uerr != nil {
+		return mw.RespondUserError(c, uerr)
+	}
 	id, err := parseID(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
 	}
 	force := c.QueryParam("force") == "true"
 
-	err = h.service.DeleteTag(c.Request().Context(), mw.UserIDFrom(c), id, force)
+	err = h.service.DeleteTag(c.Request().Context(), userID, id, force)
 	if err != nil {
 		switch {
 		case errors.Is(err, tagsvc.ErrNotFound):

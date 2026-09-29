@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M44-01 モック：仮想コントローラの技ボタン（不満 02）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0}
+.opt h3{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:840px}
+.btn{border:1px solid #cbd5e1;border-radius:6px;background:#fff;padding:8px;text-align:center;font-size:14px}
+.sub{display:block;font-size:12px;color:#475569;font-family:ui-monospace,monospace}
+.cmd{display:inline-flex;gap:2px;align-items:center;justify-content:center;margin-top:4px}
+.k{display:inline-block;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700;color:#fff}
+.kp{background:#2563eb}.kk{background:#dc2626}.kx{background:#64748b}
+.muted{color:#64748b;font-size:13px}
+table{border-collapse:collapse;font-size:13px;background:#fff}td,th{border:1px solid #cbd5e1;padding:4px 8px;text-align:left}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+<h1>不満 02：特殊技〜キャラ固有状態の技ボタンにプリセット ／ アイコンでコマンドを示す</h1>
+<p class="quote">開発者の逐語（followup §EE）：「仮想コントローラのレシピ、特殊技〜キャラ固有状態の技ボタンにもプリセットを適用したい。またフリーのアイコン等でコマンドを示したい。（示せるものだけ）自キャラの正式な技名を把握していないプレイヤーも多いため、何の技かわからない場合がある。」</p>
+
+<h2>現況（HEAD・リュウ・幅 1280）</h2>
+<div class="fact">
+<ul>
+<li><b>プリセットは、どのタブの技ボタンにも効いていない。</b>
+<ul>
+<li>ボタンの表示名は <code>m.nameJa ?? m.code</code> である（<code>DirectSpecPanel</code>、<code>SpecialMovePanel</code> の <code>fam.nameJa ?? fam.family</code>）。</li>
+<li><code>nameJa</code> は、バックエンドが <code>official_ja_move</code> プリセットの別名を<b>固定で</b>結合した値である（<code>internal/repository/move/queries.go</code>）。</li>
+<li><code>web/src/features/combo/components/VirtualController/</code> 配下で <code>preset</code> を grep すると 0 件である。</li>
+</ul></li>
+<li>通常技タブは方向とボタンの 2 段入力であり、技名のボタンを持たない。</li>
+<li><b>プリセットが効いているのはレシピ文字列の方である。</b>設定の「既定のプリセット」（<code>defaults.presetId</code>）を変えると <code>recipe_cache</code> が作り直され、一覧などのレシピ文字列に効く。コンボ詳細では <code>PresetSwitcher</code> で一時的に切り替えられる。</li>
+<li>コマンドを示すアイコンの素材は、リポジトリに 0 件である（<code>web/public</code> は <code>.gitkeep</code> のみ、SVG・PNG は無い）。<code>HitBoxLayout.tsx</code> の注記は、矢印記号を「指摘6 の経緯により」<b>意図的に使っていない</b>と述べている。</li>
+</ul>
+</div>
+<p><img src="02-now-vc-unique.png" alt="現況：特殊技タブ"><br><span class="muted">特殊技タブ（5 ボタン、技名のみ）</span></p>
+<p><img src="02-now-vc-special.png" alt="現況：必殺技タブ"><br><span class="muted">必殺技タブ（系統ボタン ＋ 強度ボタン）</span></p>
+<p><img src="02-now-vc-super-art.png" alt="現況：SAタブ"><br><span class="muted">SA タブ</span></p>
+
+<h3>「示せる技／示せない技」の境目（全 31 キャラ・3,057 技。<code>move_commands.token_key</code> で分類）</h3>
+<table>
+<tr><th>技の種類（category）</th><th>技数</th><th>方向＋ボタンで示せる</th><th>溜め・hold・360・連打・派生を含む</th><th>コマンドが無い</th></tr>
+<tr><td>special（必殺技）</td><td>1024</td><td>538</td><td>97</td><td>389</td></tr>
+<tr><td>normal</td><td>579</td><td>564</td><td>10</td><td>5</td></tr>
+<tr><td>rush_variant</td><td>514</td><td>0</td><td>0</td><td>514</td></tr>
+<tr><td>system</td><td>341</td><td>31</td><td>0</td><td>310</td></tr>
+<tr><td>unique（特殊技）</td><td>193</td><td>126</td><td>5</td><td>62</td></tr>
+<tr><td>super_art</td><td>138</td><td>100</td><td>15</td><td>23</td></tr>
+<tr><td>target_combo</td><td>126</td><td>0</td><td>8</td><td>118</td></tr>
+<tr><td>throw</td><td>79</td><td>77</td><td>0</td><td>2</td></tr>
+<tr><td>critical_art</td><td>32</td><td>29</td><td>3</td><td>0</td></tr>
+<tr><td>drive_impact</td><td>31</td><td>31</td><td>0</td><td>0</td></tr>
+<tr><th>計</th><th>3057</th><th>1496</th><th>138</th><th>1423</th></tr>
+</table>
+<p class="muted">分類の規則（報告 §1.1 に逐語で載せた）：<code>token_key</code> が正規表現 <code>^([1-9]+|[1-9]/[1-9])?(LP|MP|HP|LK|MK|HK|P|K)(\+(LP|…|K))*$</code> に一致する技を「示せる」とした。一致しない 59 種類（<code>(hold)</code> ／ <code>[4]6</code> ／ <code>360</code> ／ <code>&gt;</code> による連続入力 ／ <code>|</code> による選択入力 など）を持つ技は「含む」に数えた。ただし選択入力 <code>214MP|214HP</code>（special の 3 技）は、<code>|</code> で分けて判定したため「示せる」に入っている。</p>
+
+<h2>案 A：技名の下に、設定の既定のプリセットの表記を小さく添える（アイコンなし）</h2>
+<div class="opt"><h3>案 A</h3>
+<div class="grid">
+<div class="btn">波動拳<span class="sub">236P</span></div><div class="btn">昇龍拳<span class="sub">623P</span></div><div class="btn">竜巻旋風脚<span class="sub">214K</span></div>
+<div class="btn">鎖骨割り<span class="sub">6MP</span></div><div class="btn">鳩尾砕き<span class="sub">6HP</span></div><div class="btn">[電刃錬気]波動拳<span class="sub">（表記なし）</span></div>
+</div>
+<p class="muted">
+・<code>numeric</code> ／ <code>srk</code> の別名がある技だけ、2 行目に出す。別名が無い技は技名だけにする。リュウの特殊技・TC・必殺技・SA・CA は 45 技あり、そのうち <code>numeric</code> の別名が無いのは 16 技である（<code>[電刃錬気]</code> 付き 8 ／ SA2 の Lv1〜3 が 3 ／ OD 竜巻の 2 ／ ターゲットコンボ 3）。<br>
+・必殺技タブは「系統」のボタンであるため、系統を代表する別名（例 <code>236P</code>）を導く規則が要る。<br>
+・素材は要らない。
+</p></div>
+
+<h2>案 B：技名に、コマンドのアイコン列を添える（示せる技だけ）</h2>
+<div class="opt"><h3>案 B</h3>
+<div class="grid">
+<div class="btn">波動拳<br><span class="cmd"><svg width="54" height="16" viewBox="0 0 54 16"><path d="M8 2v11M3 8l5 5 5-5" stroke="#0f172a" fill="none" stroke-width="2"/><path d="M20 3l9 9M22 13h8V5" stroke="#0f172a" fill="none" stroke-width="2"/><path d="M37 8h14M45 3l6 5-6 5" stroke="#0f172a" fill="none" stroke-width="2"/></svg><span class="k kp">P</span></span></div>
+<div class="btn">昇龍拳<br><span class="cmd"><svg width="54" height="16" viewBox="0 0 54 16"><path d="M2 8h14M10 3l6 5-6 5" stroke="#0f172a" fill="none" stroke-width="2"/><path d="M26 2v11M21 8l5 5 5-5" stroke="#0f172a" fill="none" stroke-width="2"/><path d="M38 3l9 9M40 13h8V5" stroke="#0f172a" fill="none" stroke-width="2"/></svg><span class="k kp">P</span></span></div>
+<div class="btn">竜巻旋風脚<br><span class="cmd"><svg width="54" height="16" viewBox="0 0 54 16"><path d="M8 2v11M3 8l5 5 5-5" stroke="#0f172a" fill="none" stroke-width="2"/><path d="M30 3l-9 9M28 13h-8V5" stroke="#0f172a" fill="none" stroke-width="2"/><path d="M52 8H38M44 3l-6 5 6 5" stroke="#0f172a" fill="none" stroke-width="2"/></svg><span class="k kk">K</span></span></div>
+<div class="btn">鎖骨割り<br><span class="cmd"><svg width="18" height="16" viewBox="0 0 18 16"><path d="M2 8h14M10 3l6 5-6 5" stroke="#0f172a" fill="none" stroke-width="2"/></svg><span class="k kp">中P</span></span></div>
+<div class="btn">SA2 真波掌撃(Lv1)<br><span class="cmd"><svg width="18" height="16" viewBox="0 0 18 16"><path d="M8 2v11M3 8l5 5 5-5" stroke="#0f172a" fill="none" stroke-width="2"/></svg><span class="k kx">214214</span><span class="k kp">P</span></span><span class="sub">（numeric の別名は無いが、コマンド 214214P はある）</span></div>
+<div class="btn">[電刃錬気]波動拳<br><span class="sub">（コマンドなし）</span></div>
+</div>
+<p class="muted">
+・矢印の素材の出所は 2 通りある。<br>
+　(1) <b>lucide-react 0.460.0</b> の <code>ArrowDown</code> ／ <code>ArrowDownRight</code> ／ <code>ArrowRight</code> 等。ISC ライセンスで、依存に既にある。<code>REUSE.toml</code> の層は依存側であり、リポジトリの層に入らない。<br>
+　(2) 自作のインライン SVG。リポジトリの既定の層（AGPL-3.0-or-later）に入る。<br>
+・<b>本モックの矢印は自作の SVG で描いた。新規の素材は取り込んでいない。</b><br>
+・ゲームの公式アイコンは借用できない（<code>DES-004</code> §3.2）。ゲームデータ由来の層 B（CC-BY-SA-4.0）には該当しない。<br>
+・<b>過去判断の反転</b>になる：矢印記号は <code>M15-03</code> 指摘6 で意図的に外した経緯がある（<code>HitBoxLayout.tsx</code> の注記。followup §G-3）。
+</p></div>
+
+<h2>案 C：技ボタンのラベルそのものを、設定の既定のプリセットの表記に置き換える</h2>
+<div class="opt"><h3>案 C（例：設定の既定のプリセットに「ナンバリング記法」を選んでいるとき）</h3>
+<div class="grid">
+<div class="btn">236P</div><div class="btn">623P</div><div class="btn">214K</div>
+<div class="btn">6MP</div><div class="btn">6HP</div><div class="btn">[電刃錬気]波動拳</div>
+</div>
+<p class="muted">
+・設定の既定のプリセットを初期値（組み込みの <code>official_ja_move</code>）のまま使っている利用者には、いまと何も変わらない。<br>
+・技名を知らない利用者（開発者の逐語）には、プリセットを切り替えない限り効かない。<br>
+・別名が無い技は、公式名へフォールバックする（<code>DES-004</code> §5.3 の規則と同じ）。
+</p></div>
+</main></body></html>

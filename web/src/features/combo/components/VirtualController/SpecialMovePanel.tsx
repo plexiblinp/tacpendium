@@ -12,6 +12,8 @@ import {
   OD_VARIANT_ORDER,
   deriveSpecialFamilies,
 } from "../../inputResolution";
+import type { AliasLookup } from "../../moveLabel";
+import { NO_ALIAS, labelAria, resolveFamilyLabel } from "../../moveLabel";
 import { DisclosureToggleButton } from "../DisclosureToggleButton";
 import type { ButtonTone } from "./ControllerButton";
 import { ControllerButton } from "./ControllerButton";
@@ -97,9 +99,18 @@ const VARIANT_LABEL_KEY: Record<SpecialVariant, string> = {
 interface Props {
   moves: Move[];
   onAdd: (moveId: number, flags?: string[]) => void;
+  /**
+   * 設定の既定のプリセットの表記(M44-04 / CHANGE-241)。系統ボタンと選択中の名前に使う。
+   * ★見える名前だけを決める。系統の選択と `onAdd` の move id は従来どおり。未指定なら公式名。
+   */
+  aliasLookup?: AliasLookup;
 }
 
-export function SpecialMovePanel({ moves, onAdd }: Props) {
+export function SpecialMovePanel({
+  moves,
+  onAdd,
+  aliasLookup = NO_ALIAS,
+}: Props) {
   const { t } = useTranslation();
   const families = deriveSpecialFamilies(moves);
   const [selectedFamily, setSelectedFamily] = useState<string | null>(null);
@@ -126,7 +137,10 @@ export function SpecialMovePanel({ moves, onAdd }: Props) {
   //     index 0 が derived になるキャラは 0 件であり、既定選択は M30-04 で動いていない。
   const selected =
     families.find((f) => f.family === selectedFamily) ?? families[0];
-  const selectedName = selected.nameJa ?? selected.family;
+  const selectedLabel = resolveFamilyLabel(selected, aliasLookup);
+  // ★読み上げ名(強度・変種・OD の aria の接頭)は見える順の「公式名 表記」。
+  //   表記が無ければ従来どおり公式名だけになる。
+  const selectedName = labelAria(selectedLabel, t);
   // 選択中の変種(そのファミリーに無ければ通常へフォールバック)。
   const variant = selected.variants.includes(selectedVariant)
     ? selectedVariant
@@ -185,12 +199,13 @@ export function SpecialMovePanel({ moves, onAdd }: Props) {
               `m30-04` の床が DOM 順で全 21 件を読んでいる。 */}
           <div className="grid grid-cols-3 gap-1.5">
             {families.map((fam) => {
-              const name = fam.nameJa ?? fam.family;
+              const famLabel = resolveFamilyLabel(fam, aliasLookup);
               return (
                 <ControllerButton
                   key={fam.family}
-                  label={name}
-                  aria={name}
+                  label={famLabel.official}
+                  subLabel={famLabel.alias ?? undefined}
+                  aria={labelAria(famLabel, t)}
                   size="move"
                   active={fam.family === selected.family}
                   onClick={() => {
@@ -218,7 +233,13 @@ export function SpecialMovePanel({ moves, onAdd }: Props) {
             title={selectedName}
             data-testid="recipe-special-selected-name"
           >
-            {selectedName}
+            {selectedLabel.official}
+            {/* ★M44-04 追補: 技名の横に既定のプリセットの表記を小さく添える(1 行の truncate は維持)。 */}
+            {selectedLabel.alias != null && (
+              <span className="ml-1 font-normal text-gray-500">
+                {selectedLabel.alias}
+              </span>
+            )}
           </p>
 
           {selected.variants.length > 1 && (

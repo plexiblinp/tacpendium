@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M44-01 モック：コンボ一覧（不満 04 / 05 / 07）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.muted{color:#64748b;font-size:13px}
+table.m{border-collapse:collapse;font-size:13px;background:#fff;width:100%}
+table.m th{background:#f8fafc;color:#64748b;font-size:12px;font-weight:500;text-align:left;padding:8px;border-bottom:1px solid #e2e8f0}
+table.m td{padding:8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.nw{white-space:nowrap}
+.rec{color:#2563eb}.memo{color:#94a3b8;font-size:12px}
+.badge{background:#dcfce7;color:#166534;border-radius:4px;padding:0 4px;font-size:12px}
+.flt{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;font-size:12px}
+.flt label{display:block;color:#64748b}.flt .sel{border:1px solid #cbd5e1;border-radius:4px;background:#fff;padding:2px 8px;font-size:13px;min-width:90px}
+.row{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 6px}
+.chip{border:1px solid #cbd5e1;border-radius:999px;padding:0 8px;font-size:12px;background:#fff}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+<h1>コンボ一覧 <code>/combos</code>（不満 04 ／ 05 ／ 07）</h1>
+<p class="quote"><b>04</b>「折り返しが不自然な部分を修正する。一覧で『ダメー（改行）ジ』『備（改行）考』となっているとか。」<br>
+<b>05</b>「複数の選択肢が並んでいる時の改行位置。例えば、一覧フィルタで、ソートと順序だけ改行しているが、その後に広い余白が空いていて、上段と比べて不自然。…」<br>
+<b>07</b>「一覧のレシピを縦表示をデフォルトにする。また縦表示ボタン相当の部分は要約表示としたい。これがヘッダ列の折り返しの不自然さの対応にもなる認識。」</p>
+
+<h2>現況：04 見出しの折り返し（幅 1280、既定の表示列、省略表示）</h2>
+<p><img src="04-now-list-table-1280.png" alt="現況：一覧の表"></p>
+<div class="fact">
+<p><b>再現した。</b>「ダメー／ジ」「ヒッ／ト種別」「相手の／状態」「タ／グ」「登録状／態」の 5 見出しが 2 行に折れた（幅 1920 でも同じ）。表示列をすべて ON にすると 7 見出しが折れ、最大は「セットプレイ数」の 7 行である。<br>
+<b>「備（改行）考」は、本データでは再現しなかった。</b>備考列を ON にしても 1 行で、列幅は 320px だった（備考の既定は OFF）。</p>
+<p><b>原因（実装の値）</b>：</p>
+<ul>
+<li>見出しセル <code>TableHead</code>（<code>web/src/components/ui/table.tsx</code>）と <code>ComboTable.tsx</code> の見出しには、<code>whitespace-nowrap</code> が無い。</li>
+<li>ルート列の幅は <b>352px で固定</b>されている。<code>ComboTableRow</code> の <code>MemoFirstLine className="max-w-xs"</code> と <code>RecipeText compactClassName="max-w-xs"</code>（320px）に左右の余白 32px が足された値である。</li>
+<li>表の全体幅は、コンテナ <code>max-w-7xl</code>（1280px）から左右の余白を引いた 1246px で頭打ちになる。</li>
+<li>⇒ 残りの列が狭くなり、見出しが語の途中で折れる。</li>
+</ul>
+</div>
+<table class="d">
+<tr><th>条件（幅 1280。1920 も同じ値）</th><th>折れた見出しの数</th><th>表の幅</th><th>表の中の横スクロール</th></tr>
+<tr><td>現況（既定の列）</td><td>5</td><td>1246</td><td>なし</td></tr>
+<tr><td>現況（全列 ON）</td><td>7</td><td>1419</td><td>あり</td></tr>
+<tr><td>見出しだけ <code>nowrap</code>（既定の列）</td><td>0</td><td>1246</td><td>なし</td></tr>
+<tr><td>見出しだけ <code>nowrap</code>（全列 ON）</td><td>0</td><td>1684</td><td>あり</td></tr>
+<tr><td>見出しとセルを <code>nowrap</code>（既定の列）</td><td>0</td><td>1315</td><td><b>あり</b></td></tr>
+<tr><td>ルート列の上限を 320→192px（既定の列）</td><td>0</td><td>1246</td><td>なし</td></tr>
+<tr><td>ルート列の上限を 320→192px（全列 ON）</td><td>7</td><td>1291</td><td>あり</td></tr>
+<tr><td>縦表示（全文）へ切り替えただけ（既定の列。見本は 6 行すべてにメモあり）</td><td><b>5（減らない）</b></td><td>1246</td><td>なし</td></tr>
+<tr><td>メモの 1 行目を非表示にして縦表示（既定の列）</td><td><b>0</b>（ルート列 352→172px）</td><td>1246</td><td>なし</td></tr>
+<tr><td>幅 1920 で <code>max-w-7xl</code> を外す（既定の列 ／ 全列）</td><td>0 ／ 0</td><td>1886</td><td>なし</td></tr>
+</table>
+<p class="muted">測り方：CSS をブラウザ上で差し込んで測った。コードは変えていない（手順は報告 §0.2）。縦表示へ切り替えても見本データで減らなかったのは、メモの 1 行目（<code>MemoFirstLine</code>）の <code>max-w-xs</code> が、縦表示でもルート列の幅を 352px に保つためである。メモの 1 行目を消して測ると、縦表示では 0 になった。<b>結果は、画面に出ている行のメモの長さで分かれる。</b></p>
+<p class="muted">備考：セルの中でも語の途中の折り返しが出ている（「相手画面／端」「本登／録」のバッジ等）。見出しだけを <code>nowrap</code> にしても、セル側の折り返しは残る。</p>
+
+<h2>04 案 A：見出しを語の途中で折らない（<code>nowrap</code>）</h2>
+<div class="opt"><h3>案 A（既定の列。表の幅は変わらない）</h3>
+<table class="m"><tr><th></th><th>ルート</th><th class="nw">ダメージ</th><th class="nw">ヒット種別</th><th class="nw">始動位置</th><th class="nw">相手の状態</th><th class="nw">タグ</th><th class="nw">登録状態</th><th>ステータス</th><th>操作</th></tr>
+<tr><td></td><td><div class="memo">✎ CA 締め</div><span class="rec">しゃがみ強P &gt; 強竜巻旋風脚 &gt; CA 真・昇龍拳</span></td><td>5210</td><td>-</td><td>相手画面端</td><td>-</td><td></td><td><span class="badge">本登録</span></td><td><span class="chip">マイコンボから…</span></td><td class="nw">詳細 編集 コピー 削除</td></tr></table>
+<p class="muted">・触る面は見出し（<code>ComboTable.tsx</code> の <code>TableHead</code> 群）だけで済む。セルまで <code>nowrap</code> にすると、幅 1280 で表に横スクロールが出る（実測 1315px）。<br>・全列 ON では表が 1684px になり、横スクロールが長くなる。</p></div>
+
+<h2>04 案 B：列幅の配分を変える（ルート列を細くする）</h2>
+<div class="opt"><h3>案 B（ルート列の上限を 12rem＝192px に）</h3>
+<table class="m"><tr><th></th><th style="width:192px">ルート</th><th>ダメージ</th><th>ヒット種別</th><th>始動位置</th><th>相手の状態</th><th>タグ</th><th>登録状態</th><th>ステータス</th><th>操作</th></tr>
+<tr><td></td><td style="max-width:192px"><div class="memo" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✎ CA 締め</div><span class="rec" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">しゃがみ強P &gt; 強竜巻旋風脚 &gt; CA…</span></td><td>5210</td><td>-</td><td>相手画面端</td><td>-</td><td></td><td><span class="badge">本登録</span></td><td><span class="chip">マイコンボから…</span></td><td>詳細 編集 コピー 削除</td></tr></table>
+<p class="muted">・既定の列では、折れる見出しは 0 になった（実測）。全列 ON では 7 のまま減らない。<br>・省略表示で見えるレシピが短くなる（切り捨てが増える）。<br>・07 の縦表示と組むと、縦表示ではレシピの 1 手が 1 行になるため、192px でも読める幅に収まりやすい。</p></div>
+
+<h2>現況：05 フィルタの並び（幅 1280）</h2>
+<p><img src="05-now-list-filter-1280.png" alt="現況：フィルタ"></p>
+<div class="fact">
+<p><b>再現した。</b>幅 1280 と 1920 では、1 行目に 8 項目が並び、2 行目に「セットプレイの画面端」「ソート」「順序」の 3 項目が落ちる。2 行目の右端には「フィルタを解除」「表示列」が <code>ml-auto</code> で寄る。<br>
+開発者の逐語は「ソートと順序だけ改行」であり、本データでは 2 行目にもう 1 項目「セットプレイの画面端」が並ぶ。<br>
+<b>並びはデータで変わる。</b>タグのフィルタは、タグが 1 件以上あるときだけ出る（<code>availableTags.length &gt; 0</code>）。見本にはタグが 0 件のため、本測定には出ていない。<br>
+幅 1024 では 2 行目が 4 項目になる。幅 390 では全 11 項目が縦に 1 列で並ぶ。</p>
+<p><b>原因</b>：<code>ComboListFilters.tsx</code> の外枠 <code>flex flex-col md:flex-row flex-wrap gap-4</code> の中に、絞り込みの項目と <code>ComboSortControls</code>（ソート・順序）が同じ流れで並んでいる。折り返しの位置は、各項目の幅の合計だけで決まる。</p>
+</div>
+
+<h2>05 案 A：「絞り込み」と「並び・表示」を 2 段に分ける</h2>
+<div class="opt"><h3>案 A</h3>
+<div class="flt" style="margin-bottom:8px"><span style="font-weight:600;color:#334155;width:100%">絞り込み</span>
+<div><label>登録状態</label><span class="sel">すべて ▾</span></div><div><label>始動位置</label><span class="sel">全て ▾</span></div><div><label>ヒット種別</label><span class="sel">全て ▾</span></div><div><label>始動技</label><span class="sel">全て ▾</span></div><div><label>相手の状態</label><span class="sel">全て ▾</span></div><div><label>持続当て（始動技）</label><span class="sel">全て ▾</span></div><div><label>セットプレイの成立条件</label><span class="sel">全て ▾</span></div><div><label>セットプレイの受け身種別</label><span class="sel">全て ▾</span></div><div><label>セットプレイの画面端</label><span class="sel">全て ▾</span></div></div>
+<div class="flt" style="border-top:1px solid #e2e8f0;padding-top:8px"><span style="font-weight:600;color:#334155">並び</span><div><label>ソート</label><span class="sel">更新日時 ▾</span></div><div><label>順序</label><span class="sel">最近 ▾</span></div><span style="margin-left:auto" class="chip">フィルタを解除</span><span class="chip">⚙ 表示列</span></div>
+<p class="muted">・「ソート・順序・解除・表示列」を独立した 1 行に置く。1 行目の折り返しは項目の数で決まるままである（幅 1280 で 9 項目が 1〜2 行に収まる）。<br>・触る面は <code>ComboListFilters.tsx</code> の JSX の並び。<code>ComboSortControls</code> は <code>MyComboPage.tsx</code> と共有しているため、マイコンボ側も同じ形にするかを決める。</p></div>
+
+<h2>05 案 B：格子にして、各行の項目数を揃える</h2>
+<div class="opt"><h3>案 B（6 列の格子）</h3>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;font-size:12px">
+<div><label>登録状態</label><div class="sel">すべて ▾</div></div><div><label>始動位置</label><div class="sel">全て ▾</div></div><div><label>ヒット種別</label><div class="sel">全て ▾</div></div><div><label>始動技</label><div class="sel">全て ▾</div></div><div><label>相手の状態</label><div class="sel">全て ▾</div></div><div><label>持続当て（始動技）</label><div class="sel">全て ▾</div></div>
+<div><label>セットプレイの成立条件</label><div class="sel">全て ▾</div></div><div><label>受け身種別</label><div class="sel">全て ▾</div></div><div><label>セットプレイの画面端</label><div class="sel">全て ▾</div></div><div><label>ソート</label><div class="sel">更新日時 ▾</div></div><div><label>順序</label><div class="sel">最近 ▾</div></div><div style="align-self:end;text-align:right"><span class="chip">解除</span> <span class="chip">⚙ 表示列</span></div>
+</div>
+<p class="muted">・2 行目が項目で埋まるため、右側の広い空白が消える。<br>・項目の数が変わる（キャラによって出るフィルタが変わる）と、格子の行が不揃いになる。<br>・幅に応じて <code>grid-cols-2</code> / <code>md:grid-cols-4</code> / <code>xl:grid-cols-6</code> のように段を切り替える。</p></div>
+
+<h2>現況：07 レシピの表示</h2>
+<div class="fact">
+<ul>
+<li>トグルは <code>RecipeViewToggle</code>（文言 <code>comboCommon.recipeView.label</code>「レシピを縦に表示」）。</li>
+<li>状態は <code>useRecipeFullView</code> が持つ。</li>
+<li>保存先は localStorage の <b><code>recipe-full-view-v1</code></b>（<code>web/CLAUDE.md</code> §1 台帳 #11・実装済）。<b>既定の保存の仕組みはある。</b></li>
+<li>値が <code>null</code>（一度も切り替えていない）のときは、面ごとの既定が効く：一覧・マイコンボ・比較・追加ダイアログは省略表示（<code>surfaceDefault={false}</code>）、詳細だけ全文表示。</li>
+<li><b>値は 5 面で共有される</b>（台帳 #11）。一覧で切り替えると、比較と詳細にも及ぶ。</li>
+<li>04 との関係（実測）：縦表示にすると、メモの 1 行目が無い状態では折れる見出しが 5→0 になった。見本データ（全行にメモあり、うち 1 行は 30 字超）では 5 のままだった。⇒ 開発者の認識「これがヘッダ列の折り返しの対応にもなる」は、<b>条件つきで成り立つ</b>（画面に長いメモの行が 1 行でもあると成り立たない）。メモ行の幅の扱い（案 B など）と組むと、条件が外れる見込みである（見積り）。</li>
+</ul>
+</div>
+
+<h2>07 案 A：縦表示を既定にし、トグルを「要約表示」に替える（要約＝始動技 … 締め技 ＋ 手数）</h2>
+<div class="opt"><h3>案 A</h3>
+<table class="m" style="max-width:560px"><tr><th>ルート</th><th>ダメージ</th></tr>
+<tr><td><div class="memo">✎ ジャンプ強K始動のSA1</div><span class="rec">1. ジャンプ強K<br>2. 立ち強P<br>3. 鎖骨割り<br>4. 中竜巻旋風脚<br>5. SA1 真空波動拳</span></td><td>3890</td></tr>
+<tr><td colspan="2" class="muted">▼ トグル「要約表示」を ON にした場合</td></tr>
+<tr><td><span class="rec">ジャンプ強K … SA1 真空波動拳</span> <span class="chip">5 手</span></td><td>3890</td></tr></table>
+<p class="muted">・要約の形は新しい表示であり、i18n のキーが増える（見積り：<code>ja</code> ／ <code>en</code> に各 2 キー＝トグル名と「N 手」）。<br>・既定を替える方法は 2 つある。<code>surfaceDefault</code> を <code>true</code> にする方法は、<b>一度も切り替えていない利用者にしか効かない</b>。全員に効かせるなら、保存キーの版を上げる（<code>recipe-full-view-v2</code>）。その場合は台帳 #11 の addendum が要る（<code>web/CLAUDE.md</code> §1）。</p></div>
+
+<h2>07 案 B：縦表示を既定にし、要約＝横 1 行（いまの省略表示）を残す</h2>
+<div class="opt"><h3>案 B</h3>
+<table class="m" style="max-width:560px"><tr><th>ルート <span class="chip">縦</span> <span class="chip" style="background:#e2e8f0">要約</span></th><th>ダメージ</th></tr>
+<tr><td><span class="rec" style="display:block;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">ジャンプ強K &gt; 立ち強P &gt; 鎖骨割り &gt; 中竜巻旋風脚 &gt; SA1 真空波動拳</span></td><td>3890</td></tr></table>
+<p class="muted">・トグルの名前と既定を入れ替えるだけで、新しい表示は作らない（いまの省略表示を「要約」と呼ぶ）。i18n はトグル名 1 キーの文言が変わる（キーの増減 0）。</p></div>
+
+<h2>07 案 C：縦表示を既定にし、要約＝始動技と締め技だけを 2 行で出す</h2>
+<div class="opt"><h3>案 C</h3>
+<table class="m" style="max-width:560px"><tr><th>ルート</th><th>ダメージ</th></tr>
+<tr><td><span class="rec">ジャンプ強K</span><br><span class="muted">… 3 手 …</span><br><span class="rec">SA1 真空波動拳</span></td><td>3890</td></tr></table>
+<p class="muted">・行の高さが揃う（常に 3 行）。<br>・i18n のキーの増減は案 A と同程度（見積り）。</p></div>
+</main></body></html>

@@ -63,7 +63,7 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => window.localStorage.removeItem("recipe-full-view-v1"));
 });
 
-test("(1) 一覧でモードを切り替えると、省略されていたレシピが全部読める(SM-130)", async ({
+test("(1) 一覧は既定で全部読め、要約表示へ切り替えると省略され、戻すとまた全部読める(SM-130・M44-02)", async ({
   page,
 }) => {
   await page.goto(`/combos?character_id=${characterId}`);
@@ -72,7 +72,12 @@ test("(1) 一覧でモードを切り替えると、省略されていたレシ�
   });
   const recipe = recipeTexts(row).first();
 
-  // 既定は省略表示(開発者裁定 案A)。全文は title(ホバー)にしか入っていない。
+  // ★★M44-02(CHANGE-239 c・開発者選択 07 案B): 一覧の既定は縦表示(全文)になった。
+  //   ★旧: 「既定は省略表示(開発者裁定 案A)」——本サブで開発者が 案B を選び直した。
+  await expect(recipe).toHaveAttribute("data-recipe-view", "full");
+
+  // 要約表示(横 1 行)へ切り替えると省略される。全文は title(ホバー)にしか入っていない。
+  await setRecipeFullView(page, false);
   await expect(recipe).toHaveAttribute("data-recipe-view", "compact");
   const full = await recipe.getAttribute("title");
   expect(full, "省略表示のときは title に全文が入る").toBeTruthy();
@@ -104,11 +109,12 @@ test("(1) 一覧でモードを切り替えると、省略されていたレシ�
   await expect(memo).not.toContainText("2 行目は出さない");
 
   // ★★M24-03 手動確認(開発者判断 2026-08-26): 備考列は既定 OFF。
-  //   メモがレシピの直上と備考列の 2 か所に出る状態を作らない。
   //   ⇒ 既定を true へ戻すとここが赤くなる(破壊確認 6)。
+  //   ★旧注記「メモが 2 か所に出る状態を作らない」は M44-02 追補で失効した —— 備考列を ON に
+  //     するとメモの 1 行目は出さない(2 か所には並ばない)。既定 OFF は開発者判断として残る。
   await expect(
     page.getByRole("columnheader", { name: "備考" }),
-    "備考列が既定で出ている(メモが 1 画面に 2 か所並ぶ)",
+    "備考列が既定で出ている(既定は OFF＝M24-03 開発者判断)",
   ).toHaveCount(0);
 });
 
@@ -202,16 +208,23 @@ test("(6) ★長いレシピでも画面は横へ溢れない(SM-096 の成立�
     await page.setViewportSize({ width, height: 800 });
 
     await page.goto(`/combos?character_id=${characterId}`);
-    await expect(page.locator("tbody tr").first()).toBeVisible();
+    // ★★M44-02(CHANGE-239 d): 幅 639px 以下の一覧は表ではなくカードを出す。
+    //   ⇒ 390 では `tbody tr` が存在しないため、カードの出現を待つ。
+    await expect(
+      width <= 639
+        ? page.getByTestId("combo-card").first()
+        : page.locator("tbody tr").first(),
+    ).toBeVisible();
+    // ★M44-02(CHANGE-239 c): 一覧の既定は縦表示(全文)になった。⇒ 既定＝全文、切り替え後＝要約。
     expect(
       await pageOverflowsHorizontally(page),
-      `一覧(省略表示・幅 ${width})でページが横へ溢れた`,
+      `一覧(既定＝全文表示・幅 ${width})でページが横へ溢れた`,
     ).toBe(false);
 
-    await setRecipeFullView(page, true);
+    await setRecipeFullView(page, false);
     expect(
       await pageOverflowsHorizontally(page),
-      `一覧(全文表示・幅 ${width})でページが横へ溢れた`,
+      `一覧(要約表示・幅 ${width})でページが横へ溢れた`,
     ).toBe(false);
 
     await page.goto(`/combos/${longComboId}`);

@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 
 import Header from "@/components/Header";
+import PageTitle from "@/components/PageTitle";
 import CharacterSelector from "@/features/mycombo/components/CharacterSelector";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -56,8 +57,9 @@ export default function PunishSearchPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
-      <div className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="mb-4 text-xl font-semibold">確定反撃サーチ</h1>
+      {/* ★M48-07(CHANGE-255 a): 広めのページ(wide)。長い技名が改行しにくいよう、旧 max-w-4xl から広げた。画面いっぱい(表のページ)ではない */}
+      <div className="mx-auto max-w-7xl px-4 py-6" data-page-width="wide">
+      <PageTitle className="mb-4 text-xl font-semibold">確定反撃サーチ</PageTitle>
 
       {/* 本機能の前提と限界。キャラ選択前のみ表示し、両キャラ選択で項目ごと消える
           (走査結果の邪魔にならないよう折り畳みではなく条件表示)。注意を読んでから走査する導線。 */}

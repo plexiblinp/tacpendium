@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 import { gotoNewComboFor } from "./support/character";
 import { saveNewComboAndOpenDetail } from "./support/new-combo";
-import { addMinimalRecipeStep } from "./support/editor-input";
+import { addMinimalRecipeStep, switchEditorTab } from "./support/editor-input";
 
 // 前提: ウィザードが完了済みのローカル開発環境で実行すること。
 // 未完了環境では /wizard へリダイレクトされ spec が失敗する。
@@ -64,7 +64,7 @@ test.describe("コンボ CRUD スモーク", () => {
     await expect(page.getByText(memo, { exact: true })).not.toBeVisible();
 
     // ── 削除 ────────────────────────────────────────────────────────────
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
 
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
@@ -95,6 +95,8 @@ test.describe("コンボ CRUD スモーク", () => {
       .getByPlaceholder("このコンボに関するメモ(任意)")
       .fill(memo);
     // ★M24-12(§4.12): Switch からボタン群へ替えたので「はい」を押す。
+    // ★M44-03(CHANGE-240): キャラ固有状態は独立のタブへ移った。先にタブを開く。
+    await switchEditorTab(page, "customStates");
     await page.getByTestId("combo-editor-custom-state-denjin_charge-yes").click();
     await saveNewComboAndOpenDetail(page, () =>
       page.getByRole("button", { name: "保存" }).click(),
@@ -121,7 +123,7 @@ test.describe("コンボ CRUD スモーク", () => {
     await expect(page.getByText("電刃錬気")).toBeVisible();
 
     // ── 後始末 ──────────────────────────────────────────────────────────
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();

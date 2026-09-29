@@ -47,6 +47,28 @@ describe("ComboEditorCharacterField", () => {
     expect(screen.getByRole("combobox")).toBeDefined();
   });
 
+  // ★M44-05(CHANGE-244 c): 画面名の見出しの代わりに、欄のラベル行へモードを出す。
+  it("modeLabel を渡すとラベル行にモードが出る", () => {
+    render(
+      <ComboEditorCharacterField
+        characterId={3}
+        mode="edit"
+        modeLabel="コンボ編集"
+        onChange={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+    expect(screen.getByTestId("combo-editor-mode").textContent).toBe("コンボ編集");
+  });
+
+  it("modeLabel が無ければモードの札は出ない", () => {
+    render(
+      <ComboEditorCharacterField characterId={1} mode="new" onChange={vi.fn()} />,
+      { wrapper: createWrapper() },
+    );
+    expect(screen.queryByTestId("combo-editor-mode")).toBeNull();
+  });
+
   it("編集モードは固定表示でプルダウンを出さない", () => {
     render(
       <ComboEditorCharacterField characterId={3} mode="edit" onChange={vi.fn()} />,

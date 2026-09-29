@@ -77,12 +77,12 @@ afterEach(() => vi.clearAllMocks());
 
 describe("SetupAccordionItem", () => {
   // C-13: 展開機構(アコーディオン)を撤去し、レシピ等を常時表示する。
-  it("レシピと紐付け解除ボタンがクリックなしで常時表示される", () => {
+  it("レシピと「コンボから紐付け解除」ボタンがクリックなしで常時表示される", () => {
     renderItem();
     expect(screen.getByText("テストセットプレイ", { exact: false })).toBeTruthy();
     expect(screen.getByText("レシピ")).toBeTruthy();
     expect(screen.getByText("↓↘→P")).toBeTruthy();
-    expect(screen.getByText("紐付け解除")).toBeTruthy();
+    expect(screen.getByText("コンボから紐付け解除")).toBeTruthy();
   });
 
   // ★★M24-05 §4.2: レシピが共通部品 RecipeText を通っていることを固定する。
@@ -120,10 +120,10 @@ describe("SetupAccordionItem", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("紐付け解除ボタンクリックで確認ダイアログが表示される", async () => {
+  it("「コンボから紐付け解除」ボタンのクリックで確認ダイアログが表示される", async () => {
     const user = userEvent.setup();
     renderItem();
-    await user.click(screen.getByText("紐付け解除"));
+    await user.click(screen.getByText("コンボから紐付け解除"));
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(screen.getByText("このセットプレイの紐付けを解除しますか？")).toBeTruthy();
   });
@@ -131,7 +131,7 @@ describe("SetupAccordionItem", () => {
   it("確認ダイアログで「解除」をクリックすると onUnlink が呼ばれる", async () => {
     const user = userEvent.setup();
     const { onUnlink } = renderItem();
-    await user.click(screen.getByText("紐付け解除"));
+    await user.click(screen.getByText("コンボから紐付け解除"));
     await user.click(screen.getByRole("button", { name: "解除" }));
     expect(onUnlink).toHaveBeenCalledWith(1);
   });
@@ -204,7 +204,7 @@ describe("SetupAccordionItem の成立条件(M19-03)", () => {
     await user.click(rowButton);
     expect(mockNavigate).toHaveBeenCalledWith("/setups/1");
 
-    await user.click(screen.getByText("紐付け解除"));
+    await user.click(screen.getByText("コンボから紐付け解除"));
     await user.click(screen.getByRole("button", { name: "解除" }));
     expect(onUnlink).toHaveBeenCalledWith(1);
   });
@@ -213,13 +213,25 @@ describe("SetupAccordionItem の成立条件(M19-03)", () => {
   // ★★M23-07 §4.1: セットプレイをゴミ箱へ入れる導線
   // =========================================================================
 
+  // ★★M48-02(CHANGE-247 d・D-1004): ラベルに「何が消えるか」を書いた(開発者の逐語)。
+  //   ★確認ダイアログの決定ボタン(confirmAction)は変えていない(指示書 §4.4)。
+  it("M48-02: 削除系のラベルは「セットプレイを削除」「コンボから紐付け解除」", () => {
+    renderItem({ onDelete: vi.fn() });
+    expect(ja.setup.delete.action).toBe("セットプレイを削除");
+    expect(ja.setup.item.unlink).toBe("コンボから紐付け解除");
+    expect(screen.getByTestId("setup-soft-delete").textContent).toBe("セットプレイを削除");
+    expect(screen.getByRole("button", { name: "コンボから紐付け解除" })).toBeTruthy();
+    // ★ダイアログの文言は据え置き。
+    expect(ja.setup.delete.confirmAction).toBe("ゴミ箱へ移動");
+  });
+
   // ★opt-in である。onDelete を渡さない面には破壊的な操作が付いてこない。
-  it("onDelete を渡さないとゴミ箱へ移動ボタンが出ない", () => {
+  it("onDelete を渡さないと「セットプレイを削除」(ゴミ箱へ移す)ボタンが出ない", () => {
     renderItem();
     expect(screen.queryByTestId("setup-soft-delete")).toBeNull();
   });
 
-  it("onDelete を渡すとゴミ箱へ移動ボタンが出る", () => {
+  it("onDelete を渡すと「セットプレイを削除」(ゴミ箱へ移す)ボタンが出る", () => {
     renderItem({ onDelete: vi.fn() });
     expect(screen.getByTestId("setup-soft-delete")).toBeTruthy();
     expect(screen.getByTestId("setup-soft-delete").textContent).toContain(
@@ -228,7 +240,7 @@ describe("SetupAccordionItem の成立条件(M19-03)", () => {
   });
 
   // ★★§4.1-2: 論理削除の前に確認を挟む。押しただけでは消えない。
-  it("ゴミ箱へ移動ボタンを押しただけでは onDelete が呼ばれない(確認を挟む)", async () => {
+  it("「セットプレイを削除」を押しただけでは onDelete が呼ばれない(確認を挟む)", async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
     renderItem({ onDelete });
@@ -320,7 +332,7 @@ describe("SetupAccordionItem の成立条件(M19-03)", () => {
 
   // ★★削除と紐付け解除は別物である。取り違えると、消したつもりが外れただけ
   //   (あるいはその逆)になる。
-  it("ゴミ箱へ移動は onUnlink を呼ばない", async () => {
+  it("「セットプレイを削除」(ゴミ箱へ移す)は onUnlink を呼ばない", async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
     const { onUnlink } = renderItem({ onDelete });

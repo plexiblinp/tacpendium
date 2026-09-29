@@ -3,7 +3,7 @@
 # ★本ファイルはパス単位の宣言に集約している（ボード D-702 (f)）。
 #   ファイル 1 本ずつに SPDX ヘッダは書かない。
 #
-# 三層（docs/human-notes/future-notes/combmgr-license-strategy-outline.md §0）:
+# 三層（docs/legal/combmgr-license-strategy-outline.md §0）:
 #   層 A アプリ本体        AGPL-3.0-or-later
 #   層 B ゲームデータ      CC-BY-SA-4.0
 #   層 C 開発運用文書・道具 MIT
@@ -60,10 +60,12 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 [[annotations]]
 path = [
   "CLAUDE.md", "AGENTS.md",
+  "DEVELOPMENT.md",  # ★2026-09-26 追加(D-996・M43-01): 旧 README.md の開発者向けの節を移した開発運用の文書。英語版の README.en.md / CONTRIBUTING.en.md は日本語版と同じ既定(層 A)のまま
   ".claude/**", ".codex/**", ".agents/**",
   "human-notes/**", "docs/human-notes/**",
   "scripts/**",
   "docs/handover/**", "docs/process/**",
+  "docs/legal/**",  # ★2026-09-23 追加: 法務の決定 3 本を docs/human-notes/future-notes/(層 C)から移した先。公開済みの宣言(MIT)を変えないため
   "docs/instructions/templates/**",
 ]
 precedence = "override"
@@ -131,6 +133,23 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 # ---------------------------------------------------------------------------
 [[annotations]]
 path = "character_data/seed-progress.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 plexiblinp"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# ---------------------------------------------------------------------------
+# (5b) 層 A への差し戻し（★2026-09-23・/cleanup_docs の移設で層 C の置き場へ入った 3 本）
+#     いずれも公開済みの版では docs/progress/(層 A)にあった。開発者判断「同期する予定の公開済み
+#     リポジトリへの影響がない変更へ」に従い、移設前の宣言(AGPL)を保つ。
+#     design-desk-isolation.md は層 A の原本 docs/progress/phase3/20260811-design-desk-surface-study.md
+#     から現役部分を原文のまま抜き出した新設ファイルのため、原本と同じ層にそろえる。
+# ---------------------------------------------------------------------------
+[[annotations]]
+path = [
+  "docs/process/design-desk-isolation.md",
+  "docs/handover/phase3/20260810-improvement-lane-handover.md",
+  "docs/handover/phase3/20260811-improvement-lane-handover.md",
+]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 plexiblinp"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

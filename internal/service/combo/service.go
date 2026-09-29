@@ -190,8 +190,11 @@ const (
 
 // MaterializeResult は materialize の結果(M18-03b §4.4)。
 type MaterializeResult struct {
-	ComboID          int64  // 生成コンボ or 既存コンボ(FR301 一致時)の id
-	AlreadyExisted   bool   // FR301 で既存が見つかり生成しなかった
+	ComboID        int64 // 生成コンボ or 既存コンボ(FR301 一致時)の id
+	AlreadyExisted bool  // FR301 で既存が見つかり生成しなかった
+	// AdoptedExisting は FR301 の経路で、既存の PC 版をその相手の技へ新しく採用したか
+	// (M48-03 Q6)。既に採用済みだった / 生成経路では false。
+	AdoptedExisting  bool
 	DamageAdded      bool   // 始動技ダメージ × 0.2 を加算した
 	DamageSkipReason string // 加算しなかった理由コード(上記定数。空=加算した or counter で不変)
 }
@@ -257,7 +260,8 @@ type Service interface {
 	PermanentDelete(ctx context.Context, id int64) error
 	CheckDuplicate(ctx context.Context, input CheckDuplicateInput) (*CheckDuplicateResult, error)
 	// Materialize は基底コンボから確定反撃(パニッシュカウンター版)を別コンボとして生成し、
-	// 既存があれば生成せず既存 id を返す。対象外の hit_type は ErrMaterializeIneligibleHitType。
+	// 既存があれば生成せず既存 id を返す(その場合も既存をその相手技へ採用し基底の採用を外す＝M48-03 Q6)。
+	// 対象外の hit_type は ErrMaterializeIneligibleHitType。
 	//
 	// ★★M31-01: 戻り値に ValidationResult を足した。生成物は本登録になりうるため
 	//   VAL-C15(本登録の必須 4 欄)が掛かる。⇒ 検証エラーは err ではなく結果で返し、
@@ -524,7 +528,8 @@ func (s *service) resolveRecipeWithoutCache(ctx context.Context, combo *model.Co
 //     同名の並存は正常)、A の「使用中」が B 自身のステータスとして判定されうる。
 //     ⇒ B が設定していない状態が、B のものとして表示される。
 //
-// ★userID が 0(解決できなかった)なら 1 件も返さない。緩めると「絞り忘れても
+// ★userID が 0(呼び出し側の誤り。ハンドラは mw.RequireUserID で決まらなければ 428 に
+// するため、通常は来ない＝M48-05)なら 1 件も返さない。緩めると「絞り忘れても
 // 見た目は動く」形になり、破れても緑のままになるためである。
 func filterTagsByUser(combo *model.Combo, userID int64) {
 	if combo == nil || combo.Tags == nil {
@@ -1518,6 +1523,8 @@ func (s *service) CheckDuplicate(ctx context.Context, input CheckDuplicateInput)
 // 処理順(§4.4): 基底読込 → 対象判定(§4.1) → FR301(§4.5) → ダメージ計算(§4.3) →
 // combos INSERT → 子テーブル複製 → combo_punishes INSERT を単一トランザクションで行う。
 // FR301 で既存が見つかった場合は生成せず既存 id を返す(AlreadyExisted=true)。
+// ★M48-03 Q6: その経路でも、基底のその相手技への採用を外し、既存の PC 版をその相手技へ
+// 採用する(既に採用済みなら何もしない＝AdoptedExisting=false)。2 つは同じ短い Tx で行う。
 //
 // 規則は BE に一元化する(FE はダメージ計算や hit_type 決定を持たない・DES-002 §4.2)。
 // steps はサーバ内で基底の Steps をそのまま複製するため recipe_hash が構造的に基底と一致する。
@@ -1589,6 +1596,9 @@ func (s *service) Materialize(ctx context.Context, input MaterializeInput) (*Mat
 		if c.RecipeHash == baseHash {
 			// 生成せず既存 id を返す(§4.5-3)。基底自身は hit_type が違うため衝突しない。
 			// ただし入力キューは処理する(§5.3-A/§1.1): 基底の採用を解除し第3セクションから外す。
+			// ★M48-03 Q6: あわせて既存の PC 版をその相手の技へ採用する(既に採用済みなら何もしない)。
+			//   ⇒ 着手前は基底の採用だけを外していたため、その相手の技の採用が黙って 1 件減っていた
+			//   (M48-01 報告 §3 の実測＝0 件になった)。
 			//
 			// ★★drainBasePunish を呼ぶ前に、必ず自分の tx を閉じること———————————
 			// 同関数は自前で書き込みトランザクションを開く。BEGIN IMMEDIATE 下では
@@ -1599,10 +1609,11 @@ func (s *service) Materialize(ctx context.Context, input MaterializeInput) (*Mat
 			if rbErr := tx.Rollback(); rbErr != nil {
 				return nil, vres, fmt.Errorf("materialize rollback before drain: %w", rbErr)
 			}
-			if drainErr := s.drainBasePunish(ctx, input.BaseComboID, input.OpponentMoveID); drainErr != nil {
+			adopted, drainErr := s.drainBasePunish(ctx, input.BaseComboID, c.ID, input.OpponentMoveID, input.Note)
+			if drainErr != nil {
 				return nil, vres, drainErr
 			}
-			return &MaterializeResult{ComboID: c.ID, AlreadyExisted: true}, vres, nil
+			return &MaterializeResult{ComboID: c.ID, AlreadyExisted: true, AdoptedExisting: adopted}, vres, nil
 		}
 	}
 
@@ -1759,29 +1770,37 @@ func (s *service) Materialize(ctx context.Context, input MaterializeInput) (*Mat
 }
 
 // drainBasePunish は FR301 で既存が見つかった経路(生成しない)でも、基底の採用(と同キー
-// curation)を解除して入力キューから外す(§5.3-A/§1.1)。生成経路は同一 Tx 内で
-// RemovePunishLink を直接呼ぶため本ヘルパは使わない。単一の DELETE 対なので短い Tx で閉じる。
-func (s *service) drainBasePunish(ctx context.Context, baseComboID, opponentMoveID int64) error {
+// curation)を解除して入力キューから外す(§5.3-A/§1.1)。あわせて既存の PC 版をその相手の技へ
+// 採用する(M48-03 Q6。既に採用済みなら何もしない)。生成経路は同一 Tx 内で InsertPunish と
+// RemovePunishLink を直接呼ぶため本ヘルパは使わない。短い Tx で閉じる。
+// 戻り値は既存の PC 版を新しく採用したかどうか。
+// note は新しく採用するときだけ保存する(既に採用済みなら既存の note を残す)。
+func (s *service) drainBasePunish(ctx context.Context, baseComboID, existingComboID, opponentMoveID int64, note *string) (adopted bool, err error) {
 	// ★本関数は Materialize の「既存 id を返す」経路から、呼出元が自分の tx を閉じた直後に
 	// 呼ばれる(§4.3 の入れ子回避)。⇒ 同一リクエストの中で 2 回目の write lock 取得になるため、
 	// ここも混雑に当たりうる。★busyOr を通さないと、同じエンドポイントの応答が
 	// 503 と 500 の 2 通りに割れる(レビュー指摘 中-1)。
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return busyOr(err, "materialize drain begin tx")
+		return false, busyOr(err, "materialize drain begin tx")
 	}
 	defer func() {
 		if err != nil {
 			_ = tx.Rollback()
 		}
 	}()
+	// ★外すのと採用するのを同じ Tx に置く——片方だけ残ると、採用が減る(着手前の欠け)か
+	//   同じ相手の技に基底と PC 版が並ぶ。
 	if err = s.repo.RemovePunishLink(ctx, tx, baseComboID, opponentMoveID); err != nil {
-		return fmt.Errorf("materialize drain base punish: %w", err)
+		return false, fmt.Errorf("materialize drain base punish: %w", err)
+	}
+	if adopted, err = s.repo.InsertPunishIfAbsent(ctx, tx, existingComboID, opponentMoveID, note); err != nil {
+		return false, fmt.Errorf("materialize adopt existing punish: %w", err)
 	}
 	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("materialize drain commit: %w", err)
+		return false, fmt.Errorf("materialize drain commit: %w", err)
 	}
-	return nil
+	return adopted, nil
 }
 
 // getMaterializeStarter は materialize のダメージ分岐に必要な始動技の damage と category を返す。

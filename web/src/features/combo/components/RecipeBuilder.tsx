@@ -8,6 +8,7 @@ import {
   MOVE_CATEGORY_ORDER,
 } from "@/features/moves/types";
 
+import { useMoveAliasLookup } from "../hooks/useMoveAliasLookup";
 import { isOdVariantApplicable } from "../inputResolution";
 import {
   MODIFIER_FLAGS_COMMON,
@@ -187,7 +188,10 @@ export function RecipeBuilder({
 
   // M15-05 追補: 折りたたんでも一目で分かるよう、編集中 steps の技名 1 行プレビューを
   // 常時表示する(サーバ正規 notation は保存後のみ・プリセット未実装のため技名で近似)。
-  const recipeLine = formatRecipeLine(steps, moves);
+  // ★M44-04 追補: 上部のレシピ行は既定のプリセットの表記だけで出し、ステップ一覧は技名の横に
+  //   表記を添える。★lookup は仮想コントローラと同じフック(同じ queryKey)で共有する。
+  const aliasLookup = useMoveAliasLookup(characterId) ?? undefined;
+  const recipeLine = formatRecipeLine(steps, moves, aliasLookup);
   // ★B12: サマリを縦へ展開しているか。既定は 1 行(truncate)。
   const [recipeExpanded, setRecipeExpanded] = useState(false);
 
@@ -459,6 +463,7 @@ export function RecipeBuilder({
               index={idx}
               total={steps.length}
               movesById={movesById}
+              aliasLookup={aliasLookup}
               onMoveUp={() => handleMoveUp(idx)}
               onMoveDown={() => handleMoveDown(idx)}
               onDelete={() => handleDelete(idx)}

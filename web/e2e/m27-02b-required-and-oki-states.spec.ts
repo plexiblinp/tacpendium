@@ -191,6 +191,8 @@ test.describe("M27-02b 起き攻めを調べたかのフラグ(P4M-011 / 旧マ�
     await expect(page.locator("ol > li")).toHaveCount(1);
 
     await fillRequiredComboFields(page);
+    // ★M44-03(CHANGE-240): 起き攻めは独立のタブへ移った。
+    await switchEditorTab(page, "oki");
     // ★チェックは 1 つも付けず、トグルだけを押す。
     await page.getByTestId("combo-editor-oki-verified").check();
 
@@ -235,6 +237,8 @@ test.describe("M27-02b 起き攻めを調べたかのフラグ(P4M-011 / 旧マ�
     await expect(page.locator("ol > li")).toHaveCount(1);
 
     await fillRequiredComboFields(page);
+    // ★M44-03(CHANGE-240): 起き攻めは独立のタブへ移った。
+    await switchEditorTab(page, "oki");
     await page
       .getByTestId("combo-editor-oki-throw_meaty-neutral_tech-nogauge")
       .click();
@@ -283,7 +287,8 @@ test.describe("M27-02b 起き攻めを調べたかのフラグ(P4M-011 / 旧マ�
   // ★★開発者の要求そのもの——チェックが付いた状態での解除は一度止める。
   test("★★チェックが付いた状態で解除しようとすると確認を挟む", async ({ page }) => {
     await gotoNewComboRecipeFor(page, CODE);
-    await switchEditorTab(page, "basic");
+    // ★M44-03(CHANGE-240): 起き攻めは独立のタブへ移った(旧: 基本情報タブ)。
+    await switchEditorTab(page, "oki");
     await page
       .getByTestId("combo-editor-oki-throw_meaty-neutral_tech-nogauge")
       .click();
@@ -312,12 +317,15 @@ test.describe("M27-02b 起き攻めを調べたかのフラグ(P4M-011 / 旧マ�
     await page.getByRole("button", { name: "弱パンチ" }).click();
     await expect(page.locator("ol > li")).toHaveCount(1);
     await fillRequiredComboFields(page);
+    // ★M44-03(CHANGE-240): 起き攻めは独立のタブへ移った。
+    await switchEditorTab(page, "oki");
     await page.getByTestId("combo-editor-oki-verified").check();
     await openRecipeTab(page);
     const id = await saveAndGetId(page);
 
     await page.goto(`/combos/${id}/edit`);
-    await switchEditorTab(page, "basic");
+    // ★M44-03(CHANGE-240): 起き攻めは独立のタブへ移った(旧: 基本情報タブ)。
+    await switchEditorTab(page, "oki");
     await expect(page.getByTestId("combo-editor-oki-verified")).toBeChecked();
 
     await deleteCombo(page, id);

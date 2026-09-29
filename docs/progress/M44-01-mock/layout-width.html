@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M44-01 モック：左右の余白（不満 06）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 6px}
+.scr{width:480px;height:120px;background:#e2e8f0;border:1px solid #94a3b8;position:relative;margin:6px 0}
+.cnt{position:absolute;top:18px;bottom:8px;background:#fff;border:1px solid #2563eb}
+.hd{position:absolute;top:0;left:0;right:0;height:14px;background:#cbd5e1;font-size:10px;padding-left:4px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+<h1>左右の余白（不満 06）</h1>
+<p class="quote">「左右の余白が広すぎるのではないかという疑惑。（これは色んな画面環境に対応させる場合そうなる？）デスクトップなら画面いっぱいを利用してもいいのでは？」</p>
+
+<h2>開発者の問いへの答え（実装の値）</h2>
+<div class="fact">
+<p><b>余白は「いろいろな画面環境に対応させた結果」ではない。各ページが自分で決めた最大幅（<code>max-w-*</code>）で中身を中央に寄せているため、画面がその幅より広いと、差がそのまま左右の余白になる。</b></p>
+<ul>
+<li><b>共通のレイアウト部品は無い。</b>各ページが自前で <code>max-w-*</code> と <code>px-4</code>（左右 16px）を書いている。<code>tailwind.config.js</code> に <code>container</code> の設定は無い。</li>
+<li>最大幅の値はページによって <b>8 種類</b>ある（下表）。<code>Header</code> は <code>max-w-7xl mx-auto px-4</code> である。</li>
+<li>設計書 <code>DES-005</code> §4.4 はブレークポイント（スマホ〜639 ／ タブレット 640〜1279 ／ PC 1280〜）を定めているが、<b>ページの最大幅を定めた節は無い</b>。<code>05-screen-design.md</code> を <code>max-w</code> と「余白」で grep して確かめた。
+<ul>
+<li><code>max-w</code> が出るのは 2 行だけで、どちらも個別の部品の幅である（L426 のレシピ省略の <code>max-w-xs</code>、L1178 の追加モーダルの <code>max-w-2xl</code>）。</li>
+<li>「余白」は §8「実装時に決定する項目」に「具体的なビジュアルデザイン、色、フォント、余白」として挙がっている。<b>設計書は余白を実装に委ねている。</b></li>
+</ul></li>
+<li>⇒ 幅 1280 では、<code>max-w-7xl</code>（1280px）のページは画面いっぱいになり、余白は 0 である。<b>余白が出るのは、画面がページの最大幅より広いときだけである。</b></li>
+</ul>
+</div>
+
+<h2>実測：3 幅での中身の幅と左の余白（px）</h2>
+<table class="d">
+<tr><th>ページ</th><th>最大幅</th><th>幅 1920：中身 / 左余白</th><th>幅 1280：中身 / 左余白</th><th>幅 390：中身 / 左余白</th></tr>
+<tr><td>コンボ一覧 <code>/combos</code></td><td>max-w-7xl</td><td>1280 / 320</td><td>1280 / 0</td><td>390 / 0</td></tr>
+<tr><td>コンボ詳細 <code>/combos/:id</code></td><td>max-w-7xl</td><td>1280 / 320</td><td>1280 / 0</td><td>390 / 0</td></tr>
+<tr><td>マイコンボ・比較・タグ管理・取込・他から引っ越し・ゴミ箱のコンボ詳細</td><td>max-w-7xl</td><td>1280 / 320</td><td>1280 / 0</td><td>390 / 0</td></tr>
+<tr><td>コンボ登録・編集、ゲーム更新の影響コンボ</td><td>max-w-6xl</td><td>1152 / 384</td><td>1152 / 64</td><td>390 / 0</td></tr>
+<tr><td>ゴミ箱、プリセット管理・編集</td><td>max-w-5xl</td><td>1024 / 448</td><td>1024 / 128</td><td>390 / 0</td></tr>
+<tr><td>確定反撃サーチ・マイリスト</td><td>max-w-4xl</td><td>896 / 512</td><td>896 / 192</td><td>390 / 0</td></tr>
+<tr><td>設定、セットプレイ登録・編集</td><td>max-w-3xl</td><td>768 / 576</td><td>768 / 256</td><td>390 / 0</td></tr>
+<tr><td>技マスタ編集 <code>/moves/edit</code></td><td>max-w-screen-2xl</td><td>1536 / 192</td><td>1280 / 0</td><td>390 / 0</td></tr>
+<tr><td>初期設定（カード）</td><td>max-w-lg</td><td>512 / 704</td><td>512 / 384</td><td>358 / 16</td></tr>
+<tr><td>ヘルスチェック（カード）</td><td>max-w-md</td><td>448 / 736</td><td>448 / 416</td><td>390 / 0</td></tr>
+</table>
+<p class="muted">・中身の幅＝最大幅の要素の <code>getBoundingClientRect().width</code>（左右の <code>px-4</code> 16px を含む）。左余白＝同じ要素の <code>left</code>。<br>・幅 1920 と 1280 の <code>/</code> は、PC 幅では <code>/combos</code> へ転送されるため一覧を測った。全 23 ページの値は報告 §1.4。</p>
+<p><img src="06-now-1920-list.png" alt="現況 1920 一覧" style="max-width:480px"> <img src="06-now-1920-settings.png" alt="現況 1920 設定" style="max-width:480px"> <img src="06-now-1920-editor.png" alt="現況 1920 コンボ登録" style="max-width:480px"><br><span class="muted">幅 1920（縮尺 1/2）。一覧（左右に 320px）、設定（左右に 576px）、コンボ登録（左右に 384px）</span></p>
+<p class="muted">関連する実測（<code>combo-list.html</code>）：幅 1920 で一覧の <code>max-w-7xl</code> を外すと、表は 1886px に広がり、折れていた見出し 5（全列 ON なら 7）がすべて 1 行に収まる。</p>
+
+<h2>案 A：デスクトップでは画面いっぱいを使う（一覧・表のページだけ）</h2>
+<div class="opt"><h3>案 A</h3>
+<div class="scr"><div class="hd">ヘッダ（画面いっぱい）</div><div class="cnt" style="left:8px;right:8px">一覧・詳細・比較・マイコンボ＝左右 16px だけ</div></div>
+<div class="scr"><div class="hd">ヘッダ</div><div class="cnt" style="left:132px;right:132px">設定・フォーム類＝いまの幅</div></div>
+<p class="muted">・表を持つページ（一覧・マイコンボ・比較・ゴミ箱・取込・ゲーム更新・技マスタ編集）は <code>max-w-none</code> にする。入力フォーム（設定・セットプレイ・プリセット編集）は、1 行が長くなりすぎないよう、いまの幅を保つ。<br>・触る面：各ページの外枠のクラス（ページごとに 1 か所）と <code>Header.tsx</code>。</p></div>
+
+<h2>案 B：全ページで 1 つの共通レイアウトにし、上限を 1 つにする（例 1536px）</h2>
+<div class="opt"><h3>案 B</h3>
+<div class="scr"><div class="hd">ヘッダ（上限 1536）</div><div class="cnt" style="left:48px;right:48px">全ページ＝上限 1536px（幅 1920 で左右 192px）</div></div>
+<p class="muted">・ページごとの外枠の書き方（8 種類）を 1 つの部品（例 <code>PageLayout</code>）にまとめる。09（ヘッダの画面名）と同じ部品で揃えられる。<br>・設定などのフォームも広がるため、中の欄の幅（入力欄の <code>max-w</code>）を別に抑える必要がある。<br>・触る面：新しい共通部品 1 つ＋全 21 ページ部品の外枠。</p></div>
+
+<h2>案 C：いまの形を保ち、ページの種類ごとに 3 段階へ揃えるだけ</h2>
+<div class="opt"><h3>案 C</h3>
+<div class="scr"><div class="hd">ヘッダ</div><div class="cnt" style="left:80px;right:80px">一覧系＝max-w-7xl（いまと同じ）</div></div>
+<p class="muted">・8 種類を「一覧系 ／ 編集系 ／ カード」の 3 種類に減らす。余白の広さは変わらない（幅 1920 で 320px）。<br>・開発者の問い「画面いっぱいを使ってもいいのでは」には応えない。不揃いを減らすだけの案である。</p></div>
+</main></body></html>

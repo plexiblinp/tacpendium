@@ -32,7 +32,7 @@ func exportWithResult(t *testing.T, res *comboiosvc.ExportResult) *httptest.Resp
 	e := echo.New()
 	req := httptest.NewRequest(http.MethodGet, "/api/export/csv?range=all", nil)
 	rec := httptest.NewRecorder()
-	if err := h.Export(e.NewContext(req, rec)); err != nil {
+	if err := withUser(h.Export)(e.NewContext(req, rec)); err != nil {
 		t.Fatalf("Export: %v", err)
 	}
 	return rec

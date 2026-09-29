@@ -87,7 +87,10 @@ const QUERIES: ReadonlyArray<{ name: string; key: readonly unknown[] }> = [
   { name: "characters.list", key: queryKeys.characters.list(1) },
   { name: "auth.status", key: queryKeys.auth.status() },
   { name: "config", key: queryKeys.config() },
+  // M42-03: 手動バックアップとリストアの一覧(useBackups)。
+  { name: "backups", key: queryKeys.backups() },
   { name: "users", key: queryKeys.users() },
+  { name: "session.user", key: queryKeys.session.user() },
   {
     name: "notices.dataMigration",
     key: queryKeys.notices.dataMigration(),
@@ -215,7 +218,10 @@ const INVALIDATIONS: ReadonlyArray<{
   },
   { name: "auth.status", key: queryKeys.auth.status(), expects: ["auth.status"] },
   { name: "users", key: queryKeys.users(), expects: ["users"] },
+  { name: "session.user", key: queryKeys.session.user(), expects: ["session.user"] },
   { name: "config", key: queryKeys.config(), expects: ["config"] },
+  // M42-03: 手動バックアップを取ったら一覧を取り直す(useCreateBackup)。
+  { name: "backups", key: queryKeys.backups(), expects: ["backups"] },
 ];
 
 describe("invalidateQueries が実在の query に当たること(M24-08 / CO-009)", () => {

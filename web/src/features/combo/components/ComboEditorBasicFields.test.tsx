@@ -5,9 +5,11 @@ import type { KeyboardEvent, ReactNode } from "react";
 import React from "react";
 
 import {
+  ALL_BASIC_FIELDS_SECTIONS,
   ComboEditorBasicFields,
   blockNonNumericKeys,
   clampNumericString,
+  type BasicFieldsSection,
   type BasicFieldsValue,
 } from "./ComboEditorBasicFields";
 import {
@@ -1051,7 +1053,7 @@ describe("ComboEditorBasicFields 全項目温存(M15-05/FB① 削除なし回帰
     for (const spec of OKI_OPTION_SPECS) {
       expect(screen.getByTestId(okiTestId(spec))).toBeTruthy();
     }
-    // 各節(基本情報/起き攻め/その他情報)。マイコンボ・タグは「その他情報」に統合。
+    // 各節。★M44-03: 旧「その他情報」はマイコンボ・タグ・メモ(memo)とリンク・メディア(links)へ割った。
     //
     // ★★★M38-01 追補2(2026-09-18): 「始動技」の読み取り専用表示を**削除した**。
     //   ⇒ `expect(screen.getByText("始動技")).toBeTruthy()` は失効した主張である。
@@ -1062,7 +1064,18 @@ describe("ComboEditorBasicFields 全項目温存(M15-05/FB① 削除なし回帰
     expect(screen.queryByText("始動技")).toBeNull();
     expect(screen.getByTestId("combo-editor-basic-section")).toBeTruthy();
     expect(screen.getByTestId("combo-editor-oki-section")).toBeTruthy();
-    expect(screen.getByTestId("combo-editor-other-section")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-memo-section")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-links-section")).toBeTruthy();
+    expect(screen.queryByTestId("combo-editor-other-section")).toBeNull();
+    // ★M44-03: メディア 3 欄も温存されている(リンク・メディアの節へ移っただけ)。
+    for (const testId of [
+      "combo-editor-link",
+      "combo-editor-video-path",
+      "combo-editor-image-path",
+      "combo-editor-mycombo-status",
+    ]) {
+      expect(screen.getByTestId(testId)).toBeTruthy();
+    }
   });
 });
 
@@ -1433,12 +1446,14 @@ describe("ComboEditorBasicFields 起き攻めオプション(M16-03 正規化)",
 });
 
 describe("ComboEditorBasicFields 折りたたみ節(M15-05/FB①)", () => {
-  it("基本情報/起き攻め/その他情報は初期状態で展開している", () => {
+  it("基本情報/起き攻め/マイコンボ・タグ・メモ/リンク・メディアは初期状態で展開している", () => {
     renderFields([]);
     // 各節が折りたたみ節(section)として存在
     expect(screen.getByTestId("combo-editor-basic-section")).toBeTruthy();
     expect(screen.getByTestId("combo-editor-oki-section")).toBeTruthy();
-    expect(screen.getByTestId("combo-editor-other-section")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-memo-section")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-links-section")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-link")).toBeTruthy();
     // 初期展開(全展開): 起き攻めの中身(チェックボックス)・メモが見えている
     expect(
       screen.getByTestId(FIRST_OKI_TESTID),
@@ -1500,7 +1515,7 @@ describe("ComboEditorBasicFields 仮登録トグル(C-15 / showDraftToggle)", ()
     expect(screen.getByTestId("combo-editor-draft-checkbox")).toBeTruthy();
   });
 
-  it("showDraftToggle=false では仮登録トグルを描画しない(新規=最上部へ移譲)", () => {
+  it("showDraftToggle=false では仮登録トグルを描画しない(保存ボタンの行へ移譲。M48-02 まで最上部)", () => {
     renderWithDraft(false);
     expect(screen.queryByTestId("combo-editor-draft-checkbox")).toBeNull();
   });
@@ -1508,7 +1523,8 @@ describe("ComboEditorBasicFields 仮登録トグル(C-15 / showDraftToggle)", ()
 
 // ★★M24-12(第 3 段): キーボードの順送り。
 describe("M24-12 キーボードの順送り", () => {
-  function renderWithGoToRecipe(onGoToRecipe: () => void) {
+  // ★M48-02: 旧 renderWithGoToRecipe。「レシピへ」ボタンは ComboEditor の EditorTabNav へ移った。
+  function renderBasicMemo() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) =>
       React.createElement(QueryClientProvider, { client: qc }, children);
@@ -1517,7 +1533,9 @@ describe("M24-12 キーボードの順送り", () => {
         value={baseValue()}
         customStateDefs={[]}
         onChange={vi.fn()}
-        onGoToRecipe={onGoToRecipe}
+        // ★M44-03: 本番の基本情報タブと同じ節の組(基本情報 ＋ マイコンボ・タグ・メモ)。
+        //   順送りはタブごとのインスタンスに閉じるため、ここで見る順送りはこの 2 節である。
+        sections={["basic", "memo"]}
       />,
       { wrapper },
     );
@@ -1531,7 +1549,7 @@ describe("M24-12 キーボードの順送り", () => {
   }
 
   it("Enter で次の欄へ進む", () => {
-    const { container } = renderWithGoToRecipe(vi.fn());
+    const { container } = renderBasicMemo();
     const stops = container.querySelectorAll("[data-seq-stop]");
     const first = focusableIn(stops[0]);
     first.focus();
@@ -1574,7 +1592,7 @@ describe("M24-12 キーボードの順送り", () => {
   //       ★★【2026-09-17】いまの [3]/[4] は「**開始SA**」と「**始動位置(入力方式)**」である
   //         (不問が停止点でなくなり 1 つずつ繰り上がった)。
   it("↓ で次へ、↑ で前へ進む", () => {
-    const { container } = renderWithGoToRecipe(vi.fn());
+    const { container } = renderBasicMemo();
     const stops = container.querySelectorAll("[data-seq-stop]");
     focusableIn(stops[3]).focus();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
@@ -1588,7 +1606,7 @@ describe("M24-12 キーボードの順送り", () => {
   //   ★置かないと、順送りは方式ボタンだけを踏んで **値の入力欄を飛ばす**。
   //     ⇒ 型検査もテストも E2E も緑のまま、キーボード経路だけが落ちる型である。
   it("★★順送りで、方式ボタンの次に「値の入力欄」へ入る(入れ子の停止点の証跡)", () => {
-    const { container } = renderWithGoToRecipe(vi.fn());
+    const { container } = renderBasicMemo();
     const stops = container.querySelectorAll("[data-seq-stop]");
     // ★★M38-01: 並び替えで [1]/[2] → [6]/[7]、さらに不問の停止点を畳んで [4]/[5] へ。
     //   ★見ているものは 1 度も変えていない —— 「方式ボタンの次に値の入力欄へ入る」。
@@ -1605,7 +1623,7 @@ describe("M24-12 キーボードの順送り", () => {
   // ★★M38-01: 対象が [3]/[2] → [8]/[7] → **[6]/[5]** へ移った(上の表)。
   //   ⇒ [5] が「始動位置(値)」であり、見ているもの(値の入力欄へ戻れる)は不変である。
   it("★順送りの復路でも値の入力欄へ戻れる", () => {
-    const { container } = renderWithGoToRecipe(vi.fn());
+    const { container } = renderBasicMemo();
     const stops = container.querySelectorAll("[data-seq-stop]");
     focusableIn(stops[6]).focus();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
@@ -1614,7 +1632,7 @@ describe("M24-12 キーボードの順送り", () => {
 
   // ★★指示書 §4.4.1 / D-578(5)。抜けるのは Tab かクリックだけである。
   it("★★メモ欄では順送りが効かない(Enter は改行・↓ はカーソル移動のため)", () => {
-    renderWithGoToRecipe(vi.fn());
+    renderBasicMemo();
     const memo = screen.getByTestId("combo-editor-memo");
     memo.focus();
     expect(document.activeElement).toBe(memo);
@@ -1637,7 +1655,7 @@ describe("M24-12 キーボードの順送り", () => {
   //   ことを示す。jsdom は number の増減を実装しないため、value を見ても何も言えない。
   //   ⇒ `keyIsClaimedByField` へ number 分岐を戻すと、この行が赤くなる。
   it("★★数値入力でも ↑↓ で順送りし、既定の増減は抑止される", () => {
-    const { container } = renderWithGoToRecipe(vi.fn());
+    const { container } = renderBasicMemo();
     const stops = container.querySelectorAll("[data-seq-stop]");
     const damage = screen.getByTestId("combo-editor-damage") as HTMLInputElement;
     damage.focus();
@@ -1659,22 +1677,24 @@ describe("M24-12 キーボードの順送り", () => {
 
   // ★★指示書 §4.4.2 の落とせない条件。飛ばさない・止まらない。
   it("★★畳まれたセクションへ移ると、そのセクションが開いてから移る", () => {
-    const { container } = renderWithGoToRecipe(vi.fn());
+    const { container } = renderBasicMemo();
 
-    // 「その他情報」を畳む。
-    const otherSection = container.querySelector('[data-seq-section="other"]')!;
-    fireEvent.click(otherSection.querySelector("button")!);
+    // 「マイコンボ・タグ・メモ」を畳む。
+    // ★M44-03: 旧「その他情報」→ 起き攻め の組は、タブが分かれて同じ順送りに乗らなくなった。
+    //   ⇒ 基本情報タブの中の 2 節(基本情報 → マイコンボ・タグ・メモ)で同じ契約を見る。
+    const memoSection = container.querySelector('[data-seq-section="memo"]')!;
+    fireEvent.click(memoSection.querySelector("button")!);
     // 畳まれた＝中身がアンマウントされている。
-    expect(otherSection.querySelectorAll("[data-seq-stop]")).toHaveLength(0);
+    expect(memoSection.querySelectorAll("[data-seq-stop]")).toHaveLength(0);
 
-    // 起き攻めの最後の停止点から次へ進む。
-    const okiSection = container.querySelector('[data-seq-section="oki"]')!;
-    const okiStops = okiSection.querySelectorAll("[data-seq-stop]");
-    focusableIn(okiStops[okiStops.length - 1]).focus();
+    // 基本情報の最後の停止点から次へ進む。
+    const basicSection = container.querySelector('[data-seq-section="basic"]')!;
+    const basicStops = basicSection.querySelectorAll("[data-seq-stop]");
+    focusableIn(basicStops[basicStops.length - 1]).focus();
     fireEvent.keyDown(document.activeElement!, { key: "Enter" });
 
     // ★開いた。
-    const reopened = otherSection.querySelectorAll("[data-seq-stop]");
+    const reopened = memoSection.querySelectorAll("[data-seq-stop]");
     expect(reopened.length).toBeGreaterThan(0);
     // ★★開いたうえで、その先頭へフォーカスが移っている(飛ばしても止まってもいない)。
     expect(document.activeElement).toBe(focusableIn(reopened[0]));
@@ -1684,9 +1704,8 @@ describe("M24-12 キーボードの順送り", () => {
   //   ★「末尾より先へ進んだら自動でレシピタブへ移す」形は採っていない——
   //     開発者の逐語は「タブのみ。あるいは普通にクリックでレシピ遷移のボタンを
   //     押す。」(D-578(5)) であり、自動遷移は求められていない。
-  it("★末尾はメモ欄で、そこから自動でタブは移らない(出口はボタンかタブ)", () => {
-    const onGoToRecipe = vi.fn();
-    const { container } = renderWithGoToRecipe(onGoToRecipe);
+  it("★末尾はメモ欄で、そこから自動でタブは移らない(出口はタブの移動の群かタブ)", () => {
+    const { container } = renderBasicMemo();
     const stops = container.querySelectorAll("[data-seq-stop]");
     const last = focusableIn(stops[stops.length - 1]);
     expect(last).toBe(screen.getByTestId("combo-editor-memo"));
@@ -1695,27 +1714,15 @@ describe("M24-12 キーボードの順送り", () => {
     fireEvent.keyDown(last, { key: "Enter" });
     // ★留まる。勝手に移らない。
     expect(document.activeElement).toBe(last);
-    expect(onGoToRecipe).not.toHaveBeenCalled();
-
-    // ★出口はボタンである。
-    fireEvent.click(screen.getByTestId("combo-editor-go-to-recipe"));
-    expect(onGoToRecipe).toHaveBeenCalledTimes(1);
-  });
-
-  it("★「レシピへ」ボタンがメモ欄より後ろにある", () => {
-    renderWithGoToRecipe(vi.fn());
-    const memo = screen.getByTestId("combo-editor-memo");
-    const button = screen.getByTestId("combo-editor-go-to-recipe");
-    // ★DOM 順で メモ → ボタン であること。
-    expect(
-      memo.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    // ★M48-02: 出口(1 前 ／ 2 次 ／ 3 レシピ)は本部品ではなく ComboEditor が描く
+    //   (ComboEditor.test.tsx の「M48-02 タブの移動」)。⇒ 本部品は何も描かない。
+    expect(screen.queryByTestId("combo-editor-go-to-recipe")).toBeNull();
   });
 
   // ★編集モードで順送りを強制しない(開発者逐語＝「必要な箇所を直接クリックして
   //   変更すればいい」)。⇒ クリックしただけで勝手に動かない。
   it("★クリックした欄にそのまま留まる(順送りを強制しない)", () => {
-    renderWithGoToRecipe(vi.fn());
+    renderBasicMemo();
     const memo = screen.getByTestId("combo-editor-memo");
     fireEvent.click(memo);
     memo.focus();
@@ -2293,5 +2300,205 @@ describe("M37-05 マス数を空のまま離れると代表値が入る(D-864)",
     expect(probe("start-mass")).toBe("102");
     fireEvent.click(elsewhere());
     expect(bandIsOn("mid_opponent")).toBe(true);
+  });
+});
+
+// ★M44-03(CHANGE-240): タブごとに描く節と、選択肢の列。
+describe("M44-03 節の絞り込みと選択肢の列", () => {
+  function renderSections(sections: readonly BasicFieldsSection[]) {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+    return render(
+      <ComboEditorBasicFields
+        value={baseValue()}
+        customStateDefs={[]}
+        onChange={vi.fn()}
+        sections={sections}
+      />,
+      { wrapper },
+    );
+  }
+
+  const SECTION_TESTIDS: Record<BasicFieldsSection, string> = {
+    basic: "combo-editor-basic-section",
+    customStates: "combo-editor-custom-states-section",
+    oki: "combo-editor-oki-section",
+    memo: "combo-editor-memo-section",
+    links: "combo-editor-links-section",
+  };
+
+  it.each([
+    [["basic", "memo"]],
+    [["oki"]],
+    [["links"]],
+  ] as const)("sections=%j のときはその節だけを描く", (sections) => {
+    renderSections(sections);
+    for (const key of ALL_BASIC_FIELDS_SECTIONS) {
+      if (key === "customStates") continue; // defs が空なので常に描かない
+      const shown = screen.queryByTestId(SECTION_TESTIDS[key]) !== null;
+      expect(shown, key).toBe((sections as readonly string[]).includes(key));
+    }
+  });
+
+  it("★基本情報タブの組(basic ＋ memo)にマイコンボ・タグ・メモが在り、リンク系は無い", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+    render(
+      <ComboEditorBasicFields
+        value={baseValue()}
+        customStateDefs={[]}
+        onChange={vi.fn()}
+        sections={["basic", "memo"]}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByTestId("combo-editor-mycombo-status")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-memo")).toBeTruthy();
+    // ★M48-02: 「レシピへ」は ComboEditor の EditorTabNav へ移った。
+    expect(screen.queryByTestId("combo-editor-link")).toBeNull();
+    expect(screen.queryByTestId("combo-editor-video-path")).toBeNull();
+    expect(screen.queryByTestId("combo-editor-image-path")).toBeNull();
+  });
+
+  it("リンク・メディアの組には 3 欄だけがある", () => {
+    renderSections(["links"]);
+    expect(screen.getByTestId("combo-editor-link")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-video-path")).toBeTruthy();
+    expect(screen.getByTestId("combo-editor-image-path")).toBeTruthy();
+    expect(screen.queryByTestId("combo-editor-memo")).toBeNull();
+  });
+
+  // ★★始動位置・ヒット種別は 4 列(sm 以上)・狭い幅で 2 列。
+  it.each(["combo-editor-position", "combo-editor-hit-type"])(
+    "%s は 4 列の格子・狭い幅で 2 列",
+    (testId) => {
+      renderSections(["basic"]);
+      const cls = screen.getByTestId(testId).className;
+      expect(cls).toContain("sm:grid-cols-[repeat(4,minmax(0,max-content))]");
+      expect(cls).toContain("grid-cols-[repeat(2,minmax(0,max-content))]");
+    },
+  );
+
+  // ★値の選択肢は狭い幅で 2 列、sm 以上は従来の折り返し(開発者回答 2026-09-23＝値の選択肢すべて)。
+  it.each([
+    "combo-editor-opponent-stance",
+    "combo-editor-starter-meaty",
+    "combo-editor-opponent-size",
+  ])("%s は狭い幅で 2 列・sm 以上は従来の折り返し", (testId) => {
+    renderSections(["basic"]);
+    const cls = screen.getByTestId(testId).className;
+    expect(cls).toContain("grid-cols-[repeat(2,minmax(0,max-content))]");
+    expect(cls).toContain("sm:flex sm:flex-wrap");
+  });
+
+  it("キャラ固有状態の値の群も狭い幅で 2 列", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+    render(
+      <ComboEditorBasicFields
+        value={baseValue()}
+        customStateDefs={[flagDef]}
+        onChange={vi.fn()}
+        sections={["customStates"]}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByTestId("combo-editor-custom-states-section")).toBeTruthy();
+    expect(screen.queryByTestId("combo-editor-basic-section")).toBeNull();
+    expect(
+      screen.getByTestId(`combo-editor-custom-state-${flagDef.code}`).className,
+    ).toContain("grid-cols-[repeat(2,minmax(0,max-content))]");
+  });
+
+  it("マイコンボも狭い幅で 2 列", () => {
+    renderSections(["memo"]);
+    expect(screen.getByTestId("combo-editor-mycombo-status").className).toContain(
+      "grid-cols-[repeat(2,minmax(0,max-content))]",
+    );
+  });
+
+  // ★★口を使わない呼び出しは変わらない: 起き攻め(columns=2)と入力方式の丸ピル。
+  it("★起き攻めは狭い幅でも columns=2 のまま(従来の style・クラス)", () => {
+    renderSections(["oki"]);
+    const groups = screen.getAllByTestId("combo-editor-oki");
+    expect(groups.length).toBe(3);
+    for (const g of groups) {
+      expect(g.className).toBe("gap-1 grid");
+      expect(g.style.gridTemplateColumns).toBe(
+        "repeat(2, minmax(0, max-content))",
+      );
+    }
+  });
+
+  it("★入力方式の丸ピルは従来の折り返しのまま", () => {
+    renderSections(["basic"]);
+    for (const id of ["combo-editor-position-mode", "combo-editor-carry-mode"]) {
+      expect(screen.getByTestId(id).className).toBe("gap-1 flex flex-wrap");
+    }
+  });
+});
+
+// ★★M48-02 追補②(開発者の依頼): 最後の欄から ↓ ／ Enter で、タブの移動の群へ進む
+//   (onSequenceEnd を呼ぶ。群へフォーカスを渡すのは ComboEditor)。
+//   ★メモ欄(基本情報タブの末尾)は対応しない——開発者の裁定「基本情報のメモ欄は下矢印、
+//     エンターどちらも対応しなくていい。メモ欄の入力に下矢印を利用する可能性があるため」。
+describe("M48-02 追補② 最後の欄から群へ", () => {
+  function renderWithEnd(sections: readonly BasicFieldsSection[], onSequenceEnd: () => void) {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+    return render(
+      <ComboEditorBasicFields
+        value={baseValue()}
+        customStateDefs={[]}
+        onChange={vi.fn()}
+        sections={sections}
+        onSequenceEnd={onSequenceEnd}
+      />,
+      { wrapper },
+    );
+  }
+  const focusables = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll("[data-seq-stop]"))
+      .map((stop) =>
+        stop.querySelector<HTMLElement>(
+          'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]',
+        ),
+      )
+      .filter((el): el is HTMLElement => el !== null);
+
+  it.each(["Enter", "ArrowDown"])("リンク・メディアの最後の欄で %s → onSequenceEnd", (key) => {
+    const onEnd = vi.fn();
+    const { container } = renderWithEnd(["links"], onEnd);
+    const stops = focusables(container);
+    const last = stops[stops.length - 1];
+    expect(last).toBe(screen.getByTestId("combo-editor-image-path"));
+    last.focus();
+    fireEvent.keyDown(last, { key });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("途中の欄では呼ばない(次の欄へ進むだけ)", () => {
+    const onEnd = vi.fn();
+    const { container } = renderWithEnd(["links"], onEnd);
+    const stops = focusables(container);
+    stops[0].focus();
+    fireEvent.keyDown(stops[0], { key: "Enter" });
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(stops[1]);
+  });
+
+  it("★メモ欄(基本情報の末尾)では ↓ ／ Enter とも呼ばない(開発者の裁定)", () => {
+    const onEnd = vi.fn();
+    renderWithEnd(["basic", "memo"], onEnd);
+    const memo = screen.getByTestId("combo-editor-memo");
+    memo.focus();
+    fireEvent.keyDown(memo, { key: "Enter" });
+    fireEvent.keyDown(memo, { key: "ArrowDown" });
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(memo);
   });
 });

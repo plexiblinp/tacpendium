@@ -343,7 +343,7 @@ test.describe("M19-03 セットプレイ成立条件の記録", () => {
     await page.goto(`/combos/${comboId}`);
     // セットプレイ行自体は出る(既存の項目10 の挙動は不変)。
     await expect(page.getByText("e2e-e-setup")).toBeVisible();
-    await expect(page.getByText("紐付け解除")).toBeVisible();
+    await expect(page.getByText("コンボから紐付け解除")).toBeVisible();
     // グリッドだけが出ない。
     await expect(page.getByTestId("setup-result-grid")).toHaveCount(0);
 

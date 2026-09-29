@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 
 import Header from "@/components/Header";
+import PageTitle from "@/components/PageTitle";
 import CharacterSelector from "@/features/mycombo/components/CharacterSelector";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -67,8 +68,9 @@ export default function PunishListPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <h1 className="mb-4 text-xl font-semibold">確定反撃マイリスト</h1>
+      {/* ★M48-07(CHANGE-255 a): 広めのページ(wide)。長い技名が改行しにくいよう、旧 max-w-4xl から広げた。画面いっぱい(表のページ)ではない */}
+      <div className="mx-auto max-w-7xl px-4 py-6" data-page-width="wide">
+        <PageTitle className="mb-4 text-xl font-semibold">確定反撃マイリスト</PageTitle>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm">

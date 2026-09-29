@@ -19,6 +19,11 @@ import ComboListPage from "./ComboListPage";
 //   本テストは「マウント先が 2 か所ある」ことそのものを固定する。
 
 vi.mock("@/components/Header", () => ({ default: () => null }));
+// ★M44-02: ComboTable は幅 639px 以下でカードへ切り替える(useIsMobile)。jsdom には
+//   matchMedia が無いため、既定は表(false)に固定する(先例 = App.test.tsx)。
+vi.mock("@/hooks/useIsMobile", () => ({
+  useIsMobile: vi.fn(() => false),
+}));
 
 function renderPage(affectedCount: number) {
   vi.spyOn(globalThis, "fetch").mockImplementation((input) => {

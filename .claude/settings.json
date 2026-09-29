@@ -18,8 +18,8 @@
     "Stop(応答完了時): 作業ツリーの差分に応じて make test-go / test-web を実行(差分ゲート)。失敗は systemMessage で警告し、応答はブロックしない。",
     "Stop 第2ブロック + Notification: notify-bell.sh による端末ベル通知(応答完了時・承認待ち等の Notification 発生時に鳴らす)。非ブロック・タイムアウト5秒・ファイル変更なし(2026-07-20 記載追加。フック自体は以前から登録済み)。",
     "PreToolUse(Bash): pre-push-guard.sh が git push を実行前検査し、「git push origin claude/<branch>」の単一形以外(main・refspec 形 HEAD:xxx・フラグ・複合コマンド)を exit 2 で機械ブロック(2026-07-20 追加)。allow/deny のプレフィックス一致では refspec 形が漏れること、クラウド(Claude Code on the web)では ask が実質機能せず任意ブランチ push が通ることの実測(V-2)への対策。クラウドにもコミット経由で配布・発火する。",
-    "PreToolUse(Bash): design-desk-guard.sh が設計卓の武装中(tmp/.design-desk-armed が存在するとき)だけ発火し、実装ソースへの回り込みを exit 2 でブロックする(2026-08-11 追加)。マーカーが無ければ即 exit 0 で、製造・レビュー・改善セッションには一切影響しない。背景: 設計卓を Claude Code へ移すと旧「全ソース不可視」の物理的担保が外れる。ところが本 allow リストは Bash(cat:*) Bash(sed:*) Bash(head:*) Bash(grep:*) Bash(rg:*) Bash(find:*) をパス制限なしで許可しているため、Read ツールだけを塞いでも sed -n '1,200p' internal/... が承認プロンプトすら出さずに通る(=チャネル別ガードはチャネルを跨がれる。MCP を一括 deny した理由と同じ型)。そこで scripts/design-desk-arm.sh が sparse-checkout で実装ソースを作業ツリーから物理排除し、テキストツール群をまとめて空振りさせる。残る漏れ経路は git のオブジェクト読み出しだけで、本フックがそれを許可リスト方式(安全な verb のみ通す)で閉じる。列挙方式では show/log -p/diff <rev>/grep/blame/cat-file/archive/format-patch/bundle/read-tree/checkout-index を取りこぼすため。正本 docs/progress/20260811-design-desk-surface-study.md §3.6。自己検査 = bash .claude/hooks/design-desk-guard.sh --self-test(29 ケース)。",
-    "SessionStart(startup|resume): session-start.sh が、クリーンなクローン直後に欠けている 3 件(markdown-it-py / govulncheck / web/node_modules)を冪等に揃える(2026-08-19 追加=IMPROVE-01)。背景: クリーンな環境では検査とテストが人手の前準備なしに回らず、M22 期だけで 4 サブ連続、markdown-it-py 単体では M22-01 から数えて 6 回目の再発だった(D-433 / D-435)。★直すのは環境であって検査ではない——scripts/ 配下の検査スクリプトは 1 行も緩めていない。devContainer は Dockerfile で markdown-it-py と govulncheck を持つがクラウド実行環境には効かないため、3 件すべてを両環境で揃えられる経路として hook を選んだ(git 経由で配布・発火する。pre-push-guard.sh と同じ型)。★node_modules については Makefile の前提ターゲット ensure-web-deps も併用する——hook はセッション起動時にしか走らないため、セッション中に消した場合や Claude Code を介さない素の端末から make を打つ場合は Makefile 側だけが効く。★冪等・非致命・静音: 既に入っていれば何もせず(2 回目は 0.08 秒)、あらゆる失敗を警告に留めて必ず exit 0 し(環境整備が転けてセッションが起動しないのが最悪)、出力はすべて stderr のため何もしなければ無音。★設計卓の武装中は web/ が sparse-checkout で不在のため pnpm ステップは丸ごと no-op になる。★復旧手順は docs/progress/improve-01-completion-report.md。下の SessionStart ブロックを削除すれば発火しなくなる。",
+    "PreToolUse(Bash): design-desk-guard.sh が設計卓の武装中(tmp/.design-desk-armed が存在するとき)だけ発火し、実装ソースへの回り込みを exit 2 でブロックする(2026-08-11 追加)。マーカーが無ければ即 exit 0 で、製造・レビュー・改善セッションには一切影響しない。背景: 設計卓を Claude Code へ移すと旧「全ソース不可視」の物理的担保が外れる。ところが本 allow リストは Bash(cat:*) Bash(sed:*) Bash(head:*) Bash(grep:*) Bash(rg:*) Bash(find:*) をパス制限なしで許可しているため、Read ツールだけを塞いでも sed -n '1,200p' internal/... が承認プロンプトすら出さずに通る(=チャネル別ガードはチャネルを跨がれる。MCP を一括 deny した理由と同じ型)。そこで scripts/design-desk-arm.sh が sparse-checkout で実装ソースを作業ツリーから物理排除し、テキストツール群をまとめて空振りさせる。残る漏れ経路は git のオブジェクト読み出しだけで、本フックがそれを許可リスト方式(安全な verb のみ通す)で閉じる。列挙方式では show/log -p/diff <rev>/grep/blame/cat-file/archive/format-patch/bundle/read-tree/checkout-index を取りこぼすため。正本 docs/process/design-desk-isolation.md §3.6。自己検査 = bash .claude/hooks/design-desk-guard.sh --self-test(29 ケース)。",
+    "SessionStart(startup|resume): session-start.sh が、クリーンなクローン直後に欠けている 3 件(markdown-it-py / govulncheck / web/node_modules)を冪等に揃える(2026-08-19 追加=IMPROVE-01)。背景: クリーンな環境では検査とテストが人手の前準備なしに回らず、M22 期だけで 4 サブ連続、markdown-it-py 単体では M22-01 から数えて 6 回目の再発だった(D-433 / D-435)。★直すのは環境であって検査ではない——scripts/ 配下の検査スクリプトは 1 行も緩めていない。devContainer は Dockerfile で markdown-it-py と govulncheck を持つがクラウド実行環境には効かないため、3 件すべてを両環境で揃えられる経路として hook を選んだ(git 経由で配布・発火する。pre-push-guard.sh と同じ型)。★node_modules については Makefile の前提ターゲット ensure-web-deps も併用する——hook はセッション起動時にしか走らないため、セッション中に消した場合や Claude Code を介さない素の端末から make を打つ場合は Makefile 側だけが効く。★冪等・非致命・静音: 既に入っていれば何もせず(2 回目は 0.08 秒)、あらゆる失敗を警告に留めて必ず exit 0 し(環境整備が転けてセッションが起動しないのが最悪)、出力はすべて stderr のため何もしなければ無音。★設計卓の武装中は web/ が sparse-checkout で不在のため pnpm ステップは丸ごと no-op になる。★復旧手順は docs/progress/phase3/improve-01-completion-report.md。下の SessionStart ブロックを削除すれば発火しなくなる。",
     "重要: フックはパーミッション層をバイパスして実行されるため deny リストはフック内コマンドに効かない。安全性は各スクリプト本体(ソース改変・git 書込を行わないこと)で担保する。CLAUDE.md §10 の趣旨に整合。★2026-08-19 更新: 旧文は「読み取り系の検査 + テスト実行のみ。ネットワーク無し」と書いていたが、SessionStart の session-start.sh が pip / go install / pnpm install でネットワークへ出るため事実に合わなくなった。現在の担保は「ソース改変なし・git 書込なし・取得先は公式のパッケージレジストリのみ・sudo なし・パイプ実行なし」である。",
     "TEMPLATE NOTE: 他プロジェクト流用時はスクリプト内のコマンド(gofmt/go vet/tsc/make ターゲット)を当該プロジェクトの実コマンドへ差し替えること。"
   ],
@@ -38,7 +38,9 @@
           "matcher": "Bash",
           "hooks": [
             { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-push-guard.sh\"", "timeout": 10 },
+            { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/git-integrate-guard.sh\"", "timeout": 10 },
             { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/design-desk-guard.sh\"", "timeout": 10 }
+
           ]
         }
       ],
@@ -59,6 +61,11 @@
         {
           "hooks": [
             { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/notify-bell.sh\"", "timeout": 5 }
+          ]
+        },
+        {
+          "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/merge-state-check.sh\"", "timeout": 10 }
           ]
         }
       ],
@@ -156,6 +163,9 @@
       "Bash(git remote:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
+      "Bash(git fetch:*)",
+      "Bash(git pull:*)",
+      "Bash(git merge:*)",
       "Bash(git push origin claude/*)",
 
       "Bash(mkdir:*)",
@@ -184,7 +194,6 @@
       "Bash(gh pr merge:*)",
       "Bash(gh api:*)",
 
-      "Bash(git merge:*)",
       "Bash(git rebase:*)",
       "Bash(git reset:*)",
       "Bash(git reset)",
@@ -199,8 +208,6 @@
       "Bash(git clean:*)",
       "Bash(git restore:*)",
       "Bash(git clone:*)",
-      "Bash(git pull:*)",
-      "Bash(git fetch:*)",
       "Bash(git submodule:*)",
       "Bash(git config:*)",
 
@@ -248,13 +255,6 @@
       "Edit(~/.ssh/**)",
       "Edit(~/.aws/**)",
       "Edit(~/.gnupg/**)",
-
-      "Write(./.env)",
-      "Write(./.env.*)",
-      "Write(.env)",
-      "Write(.env.*)",
-      "Write(./secrets/**)",
-      "Write(secrets/**)",
 
       "Bash(rm *.db)",
       "Bash(rm -f *.db)",

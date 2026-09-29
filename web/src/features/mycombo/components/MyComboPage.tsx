@@ -20,6 +20,7 @@ import {
   SORT_FIELD_VALUES,
   DEFAULT_SORT_FIELD,
   DEFAULT_SORT_ORDER,
+  LIST_RECIPE_FULL_VIEW_DEFAULT,
   type SortField,
   type SortOrder,
 } from "@/constants/combo-list";
@@ -31,13 +32,11 @@ import { tagApi } from "@/features/tag/api/tagApi";
 import { queryKeys } from "@/lib/query-keys";
 
 import { useMyComboStatusCounts } from "../hooks/useMyComboStatusCounts";
+import { useMyComboViewRetention } from "../hooks/useMyComboViewRetention";
 import { useUpdateMyComboStatus } from "../hooks/useUpdateMyComboStatus";
 import ComboTable from "@/features/combo/components/ComboTable";
-import RecipeViewToggle from "@/features/combo/components/RecipeViewToggle";
-import ComboSortControls from "@/features/combo/components/ComboSortControls";
-import ColumnVisibilityMenu from "@/features/combo/components/ColumnVisibilityMenu";
+import ComboSortDisplayRow from "@/features/combo/components/ComboSortDisplayRow";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
-import CharacterInfoBar from "./CharacterInfoBar";
 import CharacterSelector from "./CharacterSelector";
 import MyComboStatusTabs from "./MyComboStatusTabs";
 
@@ -53,6 +52,8 @@ export default function MyComboPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  // ★M48-02(CHANGE-247 b): 寄り道して戻ったときの保持を一覧とそろえる(専用キー)。
+  useMyComboViewRetention(searchParams, setSearchParams);
   const {
     isSelectMode,
     selectedIds,
@@ -78,26 +79,39 @@ export default function MyComboPage() {
   const orderParam = searchParams.get("order");
   const order: SortOrder = orderParam === "asc" ? "asc" : "desc";
 
-  // M7-04-2: 複数キャラ対応。キャラ選択を state 化し CharacterSelector の onChange を実配線する。
+  // M7-04-2: 複数キャラ対応。CharacterSelector の onChange を実配線する。
   //
   // M24-01 §4.1-7(SM-058 / D-545): コンボ一覧での選択キャラを引き継ぐ。
-  // ★引き継ぐのは対象キャラだけである。タグ・状況・仮登録トグル・ソートは持ち込まない
-  //   ——持ち込むと DES-005 §5.5 のステータス切替タブ(使用中/練習中/頻度低下)と衝突し、
-  //   同 §5.4 / §5.5 の「戻り時のフィルタ/ソート保持は対象外」を破る。
+  // ★引き継ぐのは対象キャラだけである。タグ・状況・仮登録トグル・ソートは一覧のキーから
+  //   持ち込まない——持ち込むと DES-005 §5.5 のステータス切替タブ(使用中/練習中/頻度低下)と
+  //   衝突し、2 画面の絞り込み・並びが混ざる。
+  //   ★M48-02 でマイコンボ自身の並び・ステータスは専用キーで保持するようになった
+  //     (旧「戻り時のフィルタ/ソート保持は一覧のみ」は失効)。一覧のキーからは今もキャラだけを読む。
   // ★画面内で切り替えたら、その手動選択(override)が解決順より優先される。
   // ★useState の初期化子で 1 回だけ読む形は採らない——config(GET /api/config)の到着が
   //   初回描画より後になるため、初期化子で読むと設定の既定キャラが永久に効かない。
+  // ★★M48-02(CHANGE-247 b): 画面内の手動選択は URL(`character_id`)に載せる(旧は state)。
+  //   ⇒ 詳細から履歴の「戻る」で戻ったときに、選んだキャラが消えない(一覧と同じ)。
+  //   ★セッションの保存値からは復元しない(useMyComboViewRetention の注記)。
   const resolvedCharacterId = useResolvedCharacterId();
-  const [characterOverride, setCharacterOverride] = useState<number | null>(null);
+  const characterOverrideRaw = Number(searchParams.get("character_id"));
+  const characterOverride =
+    Number.isInteger(characterOverrideRaw) && characterOverrideRaw > 0
+      ? characterOverrideRaw
+      : null;
   const characterId = characterOverride ?? resolvedCharacterId;
 
   const handleCharacterChange = useCallback(
     (next: number) => {
       clearSelection();
       setSelectModeMessage(null);
-      setCharacterOverride(next);
+      setSearchParams((prev) => {
+        const p = new URLSearchParams(prev);
+        p.set("character_id", String(next));
+        return p;
+      });
     },
-    [clearSelection],
+    [clearSelection, setSearchParams],
   );
 
   const setStatus = useCallback(
@@ -249,19 +263,16 @@ export default function MyComboPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-7xl)。px-4 は残す */}
+      <div className="max-w-none mx-auto px-4 py-6" data-page-width="table">
         <div className="flex items-center justify-between mb-4">
           <CharacterSelector
             selectedCharacterId={characterId}
             onChange={handleCharacterChange}
           />
           <div className="flex items-center gap-2">
-            {/* ★★M24-03 レビュー 中-1: 本画面は ComboTable / ComboTableRow を一覧と
-                共有しているため、レシピの見せ方もメモ 1 行目も一覧と同じ規則で描かれる。
-                ⇒ 切り替えの口をここにも置く。置かないと、この面にいる利用者だけが
-                  他の面へ移動しないとモードを変えられない。
-                ★値は他の面と同じ 1 つを共有する(トグルが増えるだけで値は増えない)。 */}
-            <RecipeViewToggle surfaceDefault={false} />
+            {/* ★M44-02: レシピの見せ方のトグル(要約表示)は並びのパネル
+                (並び替え・表示の段)へ移した(ComboSortDisplayRow・一覧とそろえる)。 */}
             <button
               type="button"
               onClick={() => setExportDialogOpen(true)}
@@ -323,35 +334,35 @@ export default function MyComboPage() {
           </div>
         ) : (
           <>
-            <CharacterInfoBar
-              characterId={characterId}
-              statusCounts={statusCounts}
-            />
-
+            {/* ★M44-05(CHANGE-244 d): ヘッダ 3 行(キャラ名 — マイコンボ ／ 説明文 ／ 登録コンボの
+                合計)を置かない(開発者「過剰で縦スクロールを使う」)。合計の件数も要らない——
+                ステータスのタブの横にそれぞれの件数が出ている(D-971 の追記)。
+                ★ヘッダにしか無い操作は無かった(表示だけの部品 CharacterInfoBar であった)。
+                件数 0 のときは下の表の空表示(myCombo.emptyStatus)が出る。 */}
             <MyComboStatusTabs
               selected={status}
               onSelect={setStatus}
               counts={statusCounts}
             />
 
-            <div className="bg-white border border-slate-200 rounded-lg px-4 py-3 mb-4">
-              <div className="flex flex-wrap items-end gap-4">
-                {/* C-17: コンボ一覧と共通のソート部品 */}
-                <ComboSortControls
-                  sort={sort}
-                  order={order}
-                  onSortChange={setSort}
-                  onOrderChange={setOrder}
-                />
-
-                <div className="ml-auto">
-                  <ColumnVisibilityMenu
-                    visibility={visibility}
-                    onChange={updateVisibility}
-                    onReset={resetVisibility}
-                  />
-                </div>
-              </div>
+            {/* ★★M44-02(CHANGE-239 b・開発者「マイコンボもそろえる」): 一覧の 2 段目
+                (並び替え・表示の段)と同じ部品を置く。
+                ★本画面には絞り込みの項目が無い(ステータスはタブで選ぶ)ため、1 段目は置かない。
+                ★★本画面は ComboTable / ComboTableRow を一覧と共有しているため、レシピの見せ方も
+                  一覧と同じ規則で描かれる ⇒ 要約表示のトグルもここに在る(M24-03 レビュー 中-1)。 */}
+            <div
+              className="bg-white border border-slate-200 rounded-lg px-4 py-3 mb-4"
+              data-testid="mycombo-sort-panel"
+            >
+              <ComboSortDisplayRow
+                sort={sort}
+                order={order}
+                onSortChange={setSort}
+                onOrderChange={setOrder}
+                visibility={visibility}
+                onVisibilityChange={updateVisibility}
+                onVisibilityReset={resetVisibility}
+              />
             </div>
 
             {(combosQuery.isLoading || tagId === undefined) && (
@@ -393,6 +404,7 @@ export default function MyComboPage() {
                 selectedIds={selectedIds}
                 onToggleSelect={handleToggleSelect}
                 isSelectionAtMax={isAtMax}
+                recipeSurfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT}
               />
             )}
           </>

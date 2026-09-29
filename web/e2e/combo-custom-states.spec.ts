@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 import { gotoNewComboFor } from "./support/character";
 import { saveNewComboAndOpenDetail } from "./support/new-combo";
-import { addMinimalRecipeStep } from "./support/editor-input";
+import { addMinimalRecipeStep, switchEditorTab } from "./support/editor-input";
 
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される
 //      (既定はバックエンド :47390 / Vite :5273。worktree ごとに決定的にオフセットされる)。
@@ -30,6 +30,8 @@ test.describe("custom_states 編集の永続化(電刃錬気 あり→なし)", 
       .getByPlaceholder("このコンボに関するメモ(任意)")
       .fill(memo);
     // ★M24-12(§4.12): Switch からボタン群へ替えたので「はい」を押す。
+    // ★M44-03(CHANGE-240): キャラ固有状態は独立のタブへ移った。先にタブを開く。
+    await switchEditorTab(page, "customStates");
     await page.getByTestId("combo-editor-custom-state-denjin_charge-yes").click();
 
     await saveNewComboAndOpenDetail(page, () =>
@@ -48,6 +50,7 @@ test.describe("custom_states 編集の永続化(電刃錬気 あり→なし)", 
 
     // ★M24-12(§4.12): 外すのは「いいえ」を押す(トグルの 2 度押しではない)。
     //   ★★保存されるのは `false` ではなく `undefined`＝キーごと消える(§4.12.2)。
+    await switchEditorTab(page, "customStates");
     await page.getByTestId("combo-editor-custom-state-denjin_charge-no").click();
     await page.getByRole("button", { name: "保存" }).click();
 
@@ -59,7 +62,7 @@ test.describe("custom_states 編集の永続化(電刃錬気 あり→なし)", 
     await expect(page.getByText("電刃錬気")).not.toBeVisible();
 
     // ── 後始末 ──────────────────────────────────────────────────────────
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();

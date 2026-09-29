@@ -12,7 +12,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(ls:*), Bash(date:*), Bash(git rev-p
 >
 > **親が読まないもの(ファイル名単位・2026-08-11 開発者裁定①)**: `docs/progress/progress-log.md` ／ 個別の完了報告・レビュー報告(`docs/progress/<id>-completion-report.md` 等)。
 > **例外**: `docs/progress/progress-summary.md` は**親が読む**。ただし**起動キットの投入資材として起動時に読む**ものであり、**進行中の随時参照はしない**(進行中の現在地の正本は `docs/process/parallel-board.md`)。
-> 旧記載は「親は完了報告・progress ログを読まない」だったが、「progress ログ」が `progress-log.md` と `progress-summary.md` の双方を指しうるため、**起動キットが `progress-summary.md` を必須投入に含んでいる実態と衝突していた**。裁定の全文は `docs/progress/20260811-progress-doc-responsibility-rulings.md`。
+> 旧記載は「親は完了報告・progress ログを読まない」だったが、「progress ログ」が `progress-log.md` と `progress-summary.md` の双方を指しうるため、**起動キットが `progress-summary.md` を必須投入に含んでいる実態と衝突していた**。裁定の全文は `docs/progress/phase3/20260811-progress-doc-responsibility-rulings.md`。
 
 ---
 
@@ -39,6 +39,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(ls:*), Bash(date:*), Bash(git rev-p
 | リポジトリの `tmp/`(`combomgr/tmp/`) | ❌ 旧運用 | 2026-07-20 以前の手交置き場。開発者から明示指示があった場合のみフォールバックとして使用 |
 | OS の `/tmp`(workspace 外)・セッション scratchpad(`/tmp/claude-*/…`) | ❌ 禁止 | コンテナ再作成で消え、**設計卓からも開発者からも見えない** |
 
+- **★新しいレポートは常に直下（`docs/handover/design-reports/`）へ書く。** 完了したフェーズのレポートは `design-reports/phase{N}/` へ仕分け済みである（2026-09-22・`/cleanup_docs`。フェーズ3＝〜2026-08-31、フェーズ4＝2026-09-01〜09-22）。**`phase{N}/` へは書かない**——そこは凍結された置き場であり、設計卓は受理の手番で直下を見る。
 - worktree で作業中は **worktree 自身の** `docs/handover/design-reports/` へ出力してよい(ブランチとして main へマージされるため移動不要。旧 tmp 運用時代の「本体 tmp へ直接出力する例外」は docs 昇格に伴い廃止)。
 - ファイル名: **`YYYYMMDD-<ID 小文字>-design-exceptions.md`**(例 `20260801-m19-04-design-exceptions.md`)。日付は `date +%Y%m%d`。同名ファイルが既にあれば上書きせず `-2` 等の連番を付けて報告する。
   - **2026-07-30 に `-design-handover.md` から改称**した。「例外だけ」を名前に書くことで、生成側も受取側も契約を思い出せるため(移行指示書 §5)。
@@ -52,7 +53,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(ls:*), Bash(date:*), Bash(git rev-p
 2. `docs/progress/<id>-review.md`(`-report.md` 等の関連報告があればそれも) — 低指摘の繰越・制約事項
 3. `docs/change-notes/` のうち当該サブに関連する CHANGE 通知書(あれば。特に §4 確定した設計判断・§7 開発者への確認事項)
 4. `docs/instructions/<id>-*.md`(指示書) — **指示書明文と実装の乖離** の特定(乖離があれば最重要トピック候補)
-5. 文体・粒度の手本として、`docs/handover/design-reports/` の直近レポート(無ければ旧運用の `tmp/` にある `*-design-handover.md`)を 1 つ読む
+5. 文体・粒度の手本として、`docs/handover/design-reports/` の直近レポートを 1 つ読む(**直下に無ければ、番号の最も大きい `design-reports/phase{N}/` の最新**。2026-09-22 にフェーズ別へ仕分けたため、フェーズの始めは直下が空である)
 6. 実装直後のセッション内で実行された場合は、セッション中に得た知識(開発者とのやり取りで確定した判断等)も反映する。後日単独で実行された場合はファイル源泉のみで作成し、その旨をヘッダ表に注記する
 
 ---
@@ -116,7 +117,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(ls:*), Bash(date:*), Bash(git rev-p
 - **差分主義**: 指示書・設計書に既に書いてあることは繰り返さない。親チャットが読んで新情報になるものだけを書く。**該当が無い節は「なし」の一行で終える(埋めるために書かない)**
 - 事実には根拠(ファイルパス:行、テスト名、コミット)を付ける。裏取りできない記憶は「要確認」と明示する
 - **設計判断はしない**: 設計変更が必要と考える箇所は「〜へ補正が必要」「設計判断事項として申し送り」の形で、判断を**親チャット**・開発者へ委ねる。**やむを得ず実装が判断を下していた場合は §2 に挙げる**(黙って §3 へ混ぜない)
-- **節番号・節名は本テンプレート固定**(2026-08-11 開発者裁定③)。§1〜§7 の番号と名前を独自に振り直さない。**やむを得ずずらす場合**(他文書が既に別番号を参照している等)は、**冒頭に「テンプレ ↔ 本書」の対応表を必須**とする。前例＝`docs/handover/design-reports/20260809-m19-05-design-exceptions.md` の冒頭注記(テンプレ §1〜§7 と本書 §1〜§10 の対応を明記した形)。**この形なら許容する。対応表の無いずれは不可。**
+- **節番号・節名は本テンプレート固定**(2026-08-11 開発者裁定③)。§1〜§7 の番号と名前を独自に振り直さない。**やむを得ずずらす場合**(他文書が既に別番号を参照している等)は、**冒頭に「テンプレ ↔ 本書」の対応表を必須**とする。前例＝`docs/handover/design-reports/phase3/20260809-m19-05-design-exceptions.md` の冒頭注記(テンプレ §1〜§7 と本書 §1〜§10 の対応を明記した形)。**この形なら許容する。対応表の無いずれは不可。**
 - **`followup-backlog` の項目は番号でなくスラッグで参照する**(playbook §4.20)。番号は動きうる。
 - **★`followup-backlog.md` の本表は製造が編集しない**(2026-08-14 改訂・board **D-382**。**D-362 を狭めた**)。
   **理由は git である** — 同ファイルは設計卓と製造が書く**唯一の共有ファイル**であり、
@@ -152,8 +153,8 @@ allowed-tools: Read, Glob, Grep, Write, Bash(ls:*), Bash(date:*), Bash(git rev-p
 
 ## 経緯メモ
 
-- 2026-07-20 以前は開発者の都度依頼で `combomgr/tmp/`(非コミット)に手書き作成→手交していた。リモート運用 Step 2(GitHub 直読切替)に伴い docs 昇格・コマンド化。※ `docs/process/remote-ops-proposal.md` §4.3 は当時の提案文書であり、**本コマンド定義(本ファイル)が正本**である。
-- **2026-07-30 改訂(親チャット方式への移行)**: 移行指示書 `docs/process/m18-19-midstream-migration.md` §5 に基づき 4 点を反映 —(1) §7 教訓節を追加し「親は読まなくてよい」と明記(2) 「契約・設計に反する独自判断」を §2 の独立カテゴリへ(3) 該当が無い節は「なし」の一行で終える規則を明文化(4) 新規分のファイル名を `-design-exceptions.md` へ改称。**あわせて宛先の呼称を「Web 版設計担当」→「親チャット(設計卓)」へ**(「中央」は反映係を指すため使わない)。
+- 2026-07-20 以前は開発者の都度依頼で `combomgr/tmp/`(非コミット)に手書き作成→手交していた。リモート運用 Step 2(GitHub 直読切替)に伴い docs 昇格・コマンド化。※ `docs/process/archive/remote-ops-proposal.md` §4.3 は当時の提案文書であり、**本コマンド定義(本ファイル)が正本**である。
+- **2026-07-30 改訂(親チャット方式への移行)**: 移行指示書 `docs/process/archive/m18-19-midstream-migration.md` §5 に基づき 4 点を反映 —(1) §7 教訓節を追加し「親は読まなくてよい」と明記(2) 「契約・設計に反する独自判断」を §2 の独立カテゴリへ(3) 該当が無い節は「なし」の一行で終える規則を明文化(4) 新規分のファイル名を `-design-exceptions.md` へ改称。**あわせて宛先の呼称を「Web 版設計担当」→「親チャット(設計卓)」へ**(「中央」は反映係を指すため使わない)。
   - **持ち越し(M20 で適用)**: §6 の「番号は起票時に registry で採番」→「契約ファイルの予約レンジから採る」への書き換え。**M18/M19 は registry 採番のまま完走させる**ため今は変えない(移行指示書 §2)。
   - **不採用**: 出力先の `docs/design-reports/` への移動。**`docs/handover/design-reports/` を維持する**(開発者判断 2026-07-30。統合 1 チャットではチャット間リレー自体が消滅し、v2 §03 が防ごうとした「同じ語が二つを指す」問題が発生しないため。M20 の複数レーン運用開始時に再検討 = ボード §4 の保留 P-05)。
 - **2026-09-02 是正(面の読み替え漏れ)**: 本ファイルに残っていた **Web 版前提の記述 4 か所**(出力先の導入文・出力先表の 2 セル・「完了時」の push 理由と報告文言)を、**設計卓が HEAD を直読する現行の実態**へ合わせた。**★親の面は 2026-08-11 に Claude Web → Claude Code へ移っており**(正本 `docs/process/remote-ops.md` メタ表・§2 チェックリスト。「**GitHub 直読・Sync now は個別設計チャットの手順であり、親には要らない(HEAD をそのまま読む)**」)、**本ファイルだけが移行前の文言のまま残っていた**。

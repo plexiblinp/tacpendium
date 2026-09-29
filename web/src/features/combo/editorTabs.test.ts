@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 
-import { countErrorsByTab, tabOfIssueField } from "./editorTabs";
+import {
+  adjacentTabs,
+  COMBO_EDITOR_TABS,
+  COMBO_EDITOR_TAB_LABEL_JA,
+  countErrorsByTab,
+  tabOfIssueField,
+} from "./editorTabs";
 import type { ValidationIssue } from "./types";
 
 function issue(over: Partial<ValidationIssue>): ValidationIssue {
@@ -12,6 +18,21 @@ function issue(over: Partial<ValidationIssue>): ValidationIssue {
   } as ValidationIssue;
 }
 
+const ZERO = { basic: 0, customStates: 0, recipe: 0, oki: 0, links: 0 };
+
+// M44-03(CHANGE-240): 5 タブの並びと名前。
+describe("COMBO_EDITOR_TABS", () => {
+  it("基本情報 → キャラ固有状態 → レシピ → 起き攻め → リンク・メディア の順", () => {
+    expect(COMBO_EDITOR_TABS.map((t) => COMBO_EDITOR_TAB_LABEL_JA[t])).toEqual([
+      "基本情報",
+      "キャラ固有状態",
+      "レシピ",
+      "起き攻め",
+      "リンク・メディア",
+    ]);
+  });
+});
+
 // M24-04(SM-148): エラーが「今見ていないタブ」に在ることが分かるための振り分け。
 describe("tabOfIssueField", () => {
   it("レシピで直すものはレシピ側", () => {
@@ -22,7 +43,26 @@ describe("tabOfIssueField", () => {
     expect(tabOfIssueField("starterMoveId")).toBe("recipe");
   });
 
-  it.each(["damage", "opponentStance", "driveAvailableAtStart", "memo"])(
+  // ★M44-03: マイコンボ・タグ・メモは基本情報タブへ移した(旧「その他情報」)。
+  it.each([
+    "damage",
+    "knockdownAdvantage",
+    "driveAvailableAtStart",
+    "saAvailableAtStart",
+    "position",
+    "startPositionMass",
+    "opponentStance",
+    "hitType",
+    "starterMeaty",
+    "opponentSize",
+    "carryDistanceMass",
+    "driveDamage",
+    "saGaugeConsumed",
+    "driveGaugeConsumed",
+    "memo",
+    "tagIds",
+    "characterId",
+  ])(
     "%s は基本情報側",
     (field) => {
       expect(tabOfIssueField(field)).toBe("basic");
@@ -67,8 +107,35 @@ describe("tabOfIssueField", () => {
     expect(tabOfIssueField("setupsCount")).toBe("basic");
   });
 
+  // ★M44-03: 起き攻めタブ。BE は okiOptions(warning)、FE zod は添字付きと okiVerified。
+  it.each([
+    "okiOptions",
+    "okiOptions.0.attackType",
+    "okiOptions[1]",
+    "okiVerified",
+  ])("%s は起き攻め側", (field) => {
+    expect(tabOfIssueField(field)).toBe("oki");
+  });
+
+  // ★M44-03: リンク・メディアタブ(FE zod の max(2000))。
+  it.each(["link", "videoPath", "imagePath"])("%s はリンク・メディア側", (field) => {
+    expect(tabOfIssueField(field)).toBe("links");
+  });
+
+  it.each(["customStates", "customStates.denjin_charge", "customStates[0]"])(
+    "%s はキャラ固有状態側",
+    (field) => {
+      expect(tabOfIssueField(field)).toBe("customStates");
+    },
+  );
+
+  it("★oki / link で始まるだけの別フィールドは巻き込まない", () => {
+    expect(tabOfIssueField("okiOptionsCount")).toBe("basic");
+    expect(tabOfIssueField("linkCount")).toBe("basic");
+  });
+
   it.each([undefined, null, ""])(
-    "field が無いもの(%s)はどちらとも言えない",
+    "field が無いもの(%s)はどのタブとも言えない",
     (field) => {
       expect(tabOfIssueField(field)).toBeNull();
     },
@@ -82,7 +149,7 @@ describe("countErrorsByTab", () => {
       issue({ field: "damage" }),
       issue({ field: "memo" }),
     ]);
-    expect(counts).toEqual({ basic: 2, recipe: 1 });
+    expect(counts).toEqual({ basic: 2, customStates: 0, recipe: 1, oki: 0, links: 0 });
   });
 
   it("★警告は数えない(保存を止めないため、原因の指し示しには混ぜない)", () => {
@@ -90,14 +157,11 @@ describe("countErrorsByTab", () => {
       issue({ field: "steps", severity: "warning" }),
       issue({ field: "damage", severity: "info" }),
     ]);
-    expect(counts).toEqual({ basic: 0, recipe: 0 });
+    expect(counts).toEqual(ZERO);
   });
 
-  it("どちらとも言えないものは数に入らない(リスト本体には出る)", () => {
-    expect(countErrorsByTab([issue({ field: undefined })])).toEqual({
-      basic: 0,
-      recipe: 0,
-    });
+  it("どのタブとも言えないものは数に入らない(リスト本体には出る)", () => {
+    expect(countErrorsByTab([issue({ field: undefined })])).toEqual(ZERO);
   });
 
   it("★添字付きの ERROR はレシピ側に数える(誤って基本情報へ載せない)", () => {
@@ -106,7 +170,7 @@ describe("countErrorsByTab", () => {
       issue({ code: "CLIENT", field: "steps.0.moveId" }),
       issue({ field: "damage" }),
     ]);
-    expect(counts).toEqual({ basic: 1, recipe: 2 });
+    expect(counts).toEqual({ basic: 1, customStates: 0, recipe: 2, oki: 0, links: 0 });
   });
 
   it("★同梱セットプレイの ERROR はレシピ側に数える(直す欄が在るタブを指す)", () => {
@@ -115,10 +179,46 @@ describe("countErrorsByTab", () => {
       issue({ code: "VAL-S04", field: "setups[1]" }),
       issue({ field: "damage" }),
     ]);
-    expect(counts).toEqual({ basic: 1, recipe: 2 });
+    expect(counts).toEqual({ basic: 1, customStates: 0, recipe: 2, oki: 0, links: 0 });
+  });
+
+  // ★M44-03(§5): 各タブの項目にエラーを起こすと、そのタブの件数に数えられる。
+  it("★5 タブそれぞれに数える", () => {
+    const counts = countErrorsByTab([
+      issue({ field: "damage" }),
+      issue({ field: "memo" }),
+      issue({ field: "customStates.denjin_charge" }),
+      issue({ field: "steps.0.moveId" }),
+      issue({ field: "okiOptions.0.attackType" }),
+      issue({ field: "okiVerified" }),
+      issue({ field: "videoPath" }),
+    ]);
+    expect(counts).toEqual({ basic: 2, customStates: 1, recipe: 1, oki: 2, links: 1 });
   });
 
   it("issues が無くても落ちない", () => {
-    expect(countErrorsByTab(undefined)).toEqual({ basic: 0, recipe: 0 });
+    expect(countErrorsByTab(undefined)).toEqual(ZERO);
+  });
+});
+
+// ★M48-02(CHANGE-247 g): 「1 前 ／ 2 次」の行き先。いま出ているタブの並びで決める。
+describe("adjacentTabs", () => {
+  it("5 タブの中ほどでは前後がある", () => {
+    expect(adjacentTabs(COMBO_EDITOR_TABS, "recipe")).toEqual({
+      prev: "customStates",
+      next: "oki",
+    });
+  });
+  it("端では片方が null", () => {
+    expect(adjacentTabs(COMBO_EDITOR_TABS, "basic")).toEqual({ prev: null, next: "customStates" });
+    expect(adjacentTabs(COMBO_EDITOR_TABS, "links")).toEqual({ prev: "oki", next: null });
+  });
+  it("出ていないタブ(キャラ固有状態)は飛ばす", () => {
+    const four = COMBO_EDITOR_TABS.filter((t) => t !== "customStates");
+    expect(adjacentTabs(four, "basic")).toEqual({ prev: null, next: "recipe" });
+    expect(adjacentTabs(four, "recipe")).toEqual({ prev: "basic", next: "oki" });
+  });
+  it("並びに無いタブなら両方 null", () => {
+    expect(adjacentTabs(["basic", "recipe"], "oki")).toEqual({ prev: null, next: null });
   });
 });

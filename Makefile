@@ -1,4 +1,4 @@
-.PHONY: run-server run-server-debug run-web build build-debug build-windows build-darwin build-linux build-all check-windows test test-go test-go-debug test-web e2e e2e-only tidy ensure-web-deps release-archives
+.PHONY: run-server run-server-debug run-web build build-debug build-windows build-darwin build-linux build-all check-windows test test-go test-go-debug test-web test-web-related e2e e2e-only tidy ensure-web-deps release-archives
 
 # ensure-web-deps: 起動前提の 3 件目を吸収する(2026-08-19 改善レーン IMPROVE-01)。
 #
@@ -132,6 +132,33 @@ test-go:
 
 test-web: ensure-web-deps
 	cd web && pnpm test -- --run
+
+# test-web-related: 触ったファイルに関係する Vitest だけを回す(M46-02・テストの段 (i) 作業中)。
+#
+#   vitest related は import を推移的にたどって関係するテストを選ぶ(Vitest 3.2.7 の標準機能。
+#   新規依存なし)。例: src/lib/browser-storage.ts → 54 ファイル・775 テスト・33.7 秒
+#   (全数は 234 ファイル・95.7 秒。M46-RESEARCH-01 §4.0・§3.2・2026-09-23 計測)。
+#   ★サブ完了の段 (ii) では使わない——完了時は test-web(全数)を回す
+#     (docs/process/rules-work-map.md §2)。
+#
+# 使い方: make test-web-related F="<web/ からの相対パス>..."
+#   例) make test-web-related F=src/lib/browser-storage.ts
+#       make test-web-related F="src/lib/a.ts src/components/B.tsx"
+#
+# ★先頭の web/ は外して渡す(リポジトリのルートからのパスでもよい)。
+#   vitest の root は web/ であり、web/src/... のまま渡すと 1 件も当たらない。
+# ★--passWithNoTests=false を付ける——付けないと、1 件も当たらなかったとき
+#   `No test files found` のまま EXIT=0 で終わる(偽の緑。M46-02 レビュー 中-1 で実測)。
+#
+# ★F を省略すると「何に関係するテストを回したか」が記録に残らないため、e2e-only と同じく
+#   空のときは使い方を出して落とす。
+test-web-related: ensure-web-deps
+	@if [ -z "$(F)" ]; then \
+		echo 'usage: make test-web-related F="<web/ からの相対パス>..."' >&2; \
+		echo '  例: make test-web-related F=src/lib/browser-storage.ts' >&2; \
+		exit 1; \
+	fi
+	cd web && pnpm exec vitest related --run --passWithNoTests=false $(patsubst web/%,%,$(F))
 
 run-server-debug:
 	go run -tags=debug ./cmd/tacpendium

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   materializeDamageDescription,
+  materializeExistingDescription,
   materializeResultToastBehavior,
   PUNISH_COUNTER_HIT_TYPES,
   PUNISH_HIT_TYPE_BY_GUARD,
@@ -29,6 +30,7 @@ import type {
 } from "../types";
 import { materializeErrorMessage } from "../materializeError";
 import PunishAttributionBadge from "./PunishAttributionBadge";
+import { PunishMovePresetAlias } from "./PunishMovePresetAlias";
 
 function moveLabel(nameJa: string | undefined, code: string): string {
   return nameJa && nameJa.length > 0 ? nameJa : code;
@@ -83,7 +85,7 @@ export function PunishTree({
   // 採否・pruning の理由(note)入力。始動技は starterKey、pruning は相手技 moveId をキーにする。
   const [starterNotes, setStarterNotes] = useState<Record<string, string>>({});
   const [pruneNotes, setPruneNotes] = useState<Record<number, string>>({});
-  // ブラウザ内の一時非表示(DB 非保存・再読込/再走査でリセット)。永続 pruning とは別軸。
+  // ブラウザ内の「今だけ隠す」(DB 非保存・再読込/再走査でリセット)。永続 pruning とは別軸。
   const [hiddenStarters, setHiddenStarters] = useState<Set<string>>(new Set());
   const [hiddenCombos, setHiddenCombos] = useState<Set<number>>(new Set());
 
@@ -183,7 +185,7 @@ export function PunishTree({
         onSuccess: (data) => {
           if (data.alreadyExisted) {
             toast.info("この確定反撃は既に登録されています", {
-              description: "登録済みのパニッシュカウンター版を開けます",
+              description: materializeExistingDescription(data.adoptedExisting),
               action: {
                 label: "開く",
                 onClick: () => navigate(`/combos/${data.comboId}`),
@@ -288,13 +290,13 @@ export function PunishTree({
           )}
         <button
           type="button"
-          aria-label="このコンボを一時非表示にする"
+          aria-label="このコンボを今だけ隠す"
           title="この端末のみ・画面更新で戻ります"
           onClick={() => hideCombo(combo.comboId)}
           className="flex items-center gap-1 rounded border border-gray-200 px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-50"
         >
           <EyeOff className="h-3.5 w-3.5" />
-          一時非表示
+          今だけ隠す
         </button>
       </li>
     );
@@ -319,7 +321,10 @@ export function PunishTree({
             )}
             {/* ★M24-07(SM-133): 帰属ラベル。上の階層(相手の技)と読み分けられるようにする。 */}
             <PunishAttributionBadge side="own" />
-            <span className="font-medium">{moveLabel(st.nameJa, st.code)}</span>
+            <span className="font-medium">
+              {moveLabel(st.nameJa, st.code)}
+              <PunishMovePresetAlias characterId={self} code={st.code} />
+            </span>
             <span className="rounded bg-blue-100 px-1.5 py-0.5 text-xs text-blue-800">
               {PUNISH_LANE_LABELS[st.lane] ?? st.lane}
             </span>
@@ -351,7 +356,8 @@ export function PunishTree({
             onClick={() => toggleVerdict(om, st, key, PUNISH_VERDICT_UNREACHABLE)}
             className={toggleClass(st.verdict === PUNISH_VERDICT_UNREACHABLE, "gray")}
           >
-            不採用
+            {/* ★M48-03(#20): 保存されることを語に出す(再クリックで解除。挙動は変えていない)。 */}
+            不採用として記録
           </button>
           {/* 不採用の理由(任意)。空で送ると note はクリアされる。 */}
           <input
@@ -365,16 +371,18 @@ export function PunishTree({
             className="w-40 rounded border border-gray-300 px-1.5 py-0.5 text-xs"
           />
           {/* DB に残る pruning / curation と紛れないよう、アイコンだけでなく
-              「一時非表示」の文字を添える(2026-07-26 開発者フィードバック 3)。 */}
+              文字を添える(2026-07-26 開発者フィードバック 3)。
+              ★M48-03(#20): 語を「今だけ隠す」とし、保存する「不採用として記録」と書き分けた
+                (挙動は変えていない＝保存しない・画面更新で戻る)。 */}
           <button
             type="button"
-            aria-label="この始動技を一時非表示にする"
+            aria-label="この始動技を今だけ隠す"
             title="この端末のみ・画面更新で戻ります"
             onClick={() => hideStarter(key)}
             className="flex items-center gap-1 rounded border border-gray-200 px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-50"
           >
             <EyeOff className="h-3.5 w-3.5" />
-            一時非表示
+            今だけ隠す
           </button>
         </div>
 
@@ -432,11 +440,11 @@ export function PunishTree({
       {/* 反撃候補(旧「成立レーン」) */}
       <section>
         <h2 className="mb-2 text-sm font-semibold text-gray-700">反撃候補</h2>
-        {/* 一時非表示がある時だけ再表示コントロールを出す(永続 pruning とは別軸)。 */}
+        {/* 今だけ隠したものがある時だけ再表示コントロールを出す(永続 pruning とは別軸)。 */}
         {hiddenCount > 0 && (
           <div className="mb-2 flex items-center gap-2 text-xs text-gray-500">
             <span>
-              一時的に非表示: 始動技 {hiddenStarters.size} 件・コンボ{" "}
+              今だけ隠しているもの: 始動技 {hiddenStarters.size} 件・コンボ{" "}
               {hiddenCombos.size} 件
             </span>
             <button
@@ -482,6 +490,7 @@ export function PunishTree({
                       <PunishAttributionBadge side="opponent" />
                       <span className="font-semibold">
                         {moveLabel(om.nameJa, om.code)}
+                        <PunishMovePresetAlias characterId={opp} code={om.code} />
                       </span>
                       <span className="text-xs text-gray-500">
                         有利 +{om.advantage}F
@@ -551,7 +560,10 @@ export function PunishTree({
                 className="rounded border border-dashed border-gray-300 p-2"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span>{moveLabel(mn.nameJa, mn.code)}</span>
+                  <span>
+                    {moveLabel(mn.nameJa, mn.code)}
+                    <PunishMovePresetAlias characterId={opp} code={mn.code} />
+                  </span>
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
                     {PUNISH_REASON_LABELS[mn.reasonCode] ?? mn.reasonCode}
                   </span>
@@ -565,7 +577,9 @@ export function PunishTree({
                     }
                     className="ml-auto rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-50"
                   >
-                    手動で確定反撃を登録
+                    {/* ★M48-03(#9): この導線だけ保存後に自動で採用される(CHANGE-090・非対称は保つ)。
+                        ⇒ ツリーの「このコンボを新規登録する」と見分けられるよう語に出す。 */}
+                    登録して採用
                   </button>
                 </div>
                 {/* 既登録の確定反撃(§4.5)。フレーム判定の結果ではないことが分かるよう見出しを置き、
@@ -592,6 +606,7 @@ export function PunishTree({
                           <span className="text-xs text-gray-500">
                             始動{" "}
                             {moveLabel(rc.starterMoveNameJa, rc.starterMoveCode ?? "-")}
+                            <PunishMovePresetAlias characterId={self} code={rc.starterMoveCode} />
                           </span>
                           {rc.damage != null && (
                             <span className="text-xs text-gray-500">

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M48-01：撮影とモックの一覧</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+.guess{background:#f5f3ff;border:1px solid #ddd6fe;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 8px;vertical-align:top;text-align:left}
+.ui{font-size:13px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:inline-block;min-width:220px}
+.menu div{padding:2px 4px}.menu .sep{border-top:1px solid #e2e8f0;margin:4px 0}
+.btn{display:inline-block;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.btnp{display:inline-block;border:1px solid #d8b4fe;color:#7e22ce;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.new{background:#fef9c3;outline:2px solid #eab308;border-radius:3px;padding:0 3px}
+.amber{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-size:13px}
+.amber h4{font-size:12px;margin:8px 0 2px;color:#78350f}
+.node{border:1px solid #e5e7eb;border-radius:4px;background:#fff;padding:4px 8px;margin:4px 0}
+.sw{display:inline-block;width:18px;height:18px;border-radius:999px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:4px}
+code{background:#f1f5f9;padding:0 3px;border-radius:3px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+
+<h1>M48-01 撮影とモックの一覧</h1>
+<table class="d"><tr><th>ページ</th><th>扱う行（<code>M48-overview</code> の #）</th><th>画面（ルート）</th><th>案の数</th></tr>
+<tr><td><a href="column-default.html">column-default.html</a></td><td>#1</td><td><code>/combos</code> ・ <code>/mycombo</code></td><td>3（A・B・直さない）</td></tr>
+<tr><td><a href="punish-search.html">punish-search.html</a></td><td>#8 ・ #12 ・ #9</td><td><code>/punish/search</code> → <code>/combos/new</code></td><td>#8：3 ／ #12：2 ／ #9：案なし（点検だけ）</td></tr>
+<tr><td><a href="dmg0-list.html">dmg0-list.html</a></td><td>#8（Q1 の材料・開発者の依頼で追加）</td><td>—（データの一覧）</td><td>—（ダメージ 0 の技 200 件）</td></tr>
+<tr><td><a href="punish-list.html">punish-list.html</a></td><td>#10（＋ #9 の導線 (ii)）</td><td><code>/punish/list</code></td><td>3</td></tr>
+<tr><td><a href="user-select.html">user-select.html</a></td><td>#21</td><td>ルートなし（<code>UserSelectScreen</code>）</td><td>3</td></tr>
+<tr><td><a href="tag-color.html">tag-color.html</a></td><td>#22</td><td><code>/tags/manage</code></td><td>3 ＋ 戻したくなる場面の例 3（推測）</td></tr>
+<tr><td><a href="settings-log.html">settings-log.html</a></td><td>#17（ログのパスとバージョンの事実）</td><td><code>/settings</code></td><td>2</td></tr></table>
+<p class="muted"><b>寿命＝<code>M48</code> のクローズまで。消すのは開発者の手番である（<code>D-196</code>）。</b> 本体は <code>docs/progress/M48-01-report.md</code>。</p>
+
+<p class="muted">撮影＝HEAD <code>cf4a470</code> を使い捨ての DB で起動（報告 §0.2）。「案」は見た目の案であり、実装ではない。推しは報告 §6 に書いた（決めるのは開発者）。</p>
+</main></body></html>

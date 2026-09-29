@@ -16,3 +16,15 @@ export interface CreateUserRequest {
 export interface UpdateUserRequest {
   name: string;
 }
+
+/**
+ * いま誰として操作するか(M48-05)。Go 側 internal/api/usersession/dto.go と対応。
+ * userId が null なら「決まらない」＝選択の画面を出す。
+ */
+export interface SessionUser {
+  userId: number | null;
+}
+
+export interface SelectUserRequest {
+  userId: number;
+}

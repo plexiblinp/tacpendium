@@ -31,6 +31,9 @@ func RunTray(TrayMenu) error { return ErrUnsupported }
 // StopTray is a no-op: nothing was ever shown.
 func StopTray() {}
 
+// ResetTray is a no-op: there is no tray state to reset (M42-03).
+func ResetTray() {}
+
 // spawn ignores HideWindow: that flag only exists on Windows.
 func spawn(c launchCmd) error {
 	return exec.Command(c.Name, c.Args...).Start()

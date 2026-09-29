@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 //   (VirtualController.test.tsx と同じ流儀)。
 import "@/lib/i18n";
 import type { Move } from "@/features/moves/types";
+import { queryKeys } from "@/lib/query-keys";
 
 import { RecipeBuilder } from "./RecipeBuilder";
 import { RECIPE_EMPTY_LABEL } from "../recipeDisplay";
@@ -765,5 +766,65 @@ describe("M37-02 B12: レシピサマリの全文表示", () => {
     expect(
       screen.queryByTestId("combo-editor-recipe-summary-toggle"),
     ).toBeNull();
+  });
+});
+
+// ★M44-04 追補(2026-09-23 開発者の実機確認): ステップ一覧は技名の横に既定のプリセットの表記を添え、
+//   上部のレシピ行は表記だけで出す。★既定が公式表記なら従来どおり(表記を取得しない)。
+describe("M44-04 追補: ステップ一覧と上部のレシピ行のプリセット表記", () => {
+  const MOVES_A: Move[] = [
+    makeMove(30, "hadoken_heavy", "special", "強波動拳"),
+    makeMove(160, "high_double_strike", "target_combo", "上段二連撃"),
+  ];
+  const STEPS = [
+    { stepOrder: 1, moveId: 30 },
+    { stepOrder: 2, moveId: 160 },
+  ];
+
+  function renderWithPreset(presetId: number) {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+    });
+    qc.setQueryData(["command-index", 1], { characterId: 1, entries: {} });
+    qc.setQueryData(queryKeys.config(), { defaults: { characterId: 1, presetId } });
+    qc.setQueryData(queryKeys.presets.all(), [
+      { id: 1, code: "official_ja_move", name: "公式", isBuiltin: true },
+      { id: 3, code: "numeric", name: "ナンバリング記法", isBuiltin: true },
+    ]);
+    // ★上段二連撃(160)には表記を置かない(実データでも TC は表記が無い技が多い)。
+    qc.setQueryData(queryKeys.presets.aliases(3, 1, undefined), [
+      { moveId: 30, moveCode: "hadoken_heavy", moveCategory: "special", characterId: 1, aliasText: "236HP" },
+    ]);
+    return rtlRender(
+      <QueryClientProvider client={qc}>
+        <RecipeBuilder
+          characterId={1}
+          steps={STEPS}
+          moves={MOVES_A}
+          movesLoading={false}
+          onChange={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+  }
+
+  it("既定が numeric なら、ステップ一覧は技名の横に表記を添え、表記の無い技は技名だけ", () => {
+    renderWithPreset(3);
+    const rows = screen.getByTestId("recipe-step-list").querySelectorAll("li");
+    expect(rows[0].textContent).toContain("強波動拳");
+    expect(rows[0].querySelector('[data-testid="recipe-step-preset-alias"]')?.textContent).toBe("236HP");
+    expect(rows[1].textContent).toContain("上段二連撃");
+    expect(rows[1].querySelector('[data-testid="recipe-step-preset-alias"]')).toBeNull();
+  });
+
+  it("既定が numeric なら、上部のレシピ行は表記だけ(無い技は技名)", () => {
+    renderWithPreset(3);
+    expect(screen.getByTestId("combo-editor-recipe-summary").textContent).toBe("236HP > 上段二連撃");
+  });
+
+  it("既定が公式表記なら、ステップ一覧・上部のレシピ行とも従来どおり", () => {
+    renderWithPreset(1);
+    expect(screen.queryAllByTestId("recipe-step-preset-alias")).toHaveLength(0);
+    expect(screen.getByTestId("combo-editor-recipe-summary").textContent).toBe("強波動拳 > 上段二連撃");
   });
 });

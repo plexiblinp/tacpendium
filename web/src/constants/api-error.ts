@@ -55,3 +55,45 @@ export const API_ERROR_CODE_SETUP_IN_USE = "setup_in_use";
  *   (1 人利用では busy_timeout(5 秒)を使い切ることは実質起きない)。
  */
 export const API_ERROR_CODE_DATABASE_BUSY = "database_busy";
+
+// ─── 手動バックアップとアプリ内リストア(M42-03 / CHANGE-242) ───────────────────
+
+/**
+ * 手動バックアップを取れなかった(HTTP 500)。internal/model.ErrorCodeBackupFailed と同値。
+ * ★details.cause(disk_full / permission / in_use / other)で原因ごとの手順を出す。
+ */
+export const API_ERROR_CODE_BACKUP_FAILED = "backup_failed";
+
+/** 指定のバックアップが一覧に無い(HTTP 404)。internal/model.ErrorCodeBackupNotFound と同値。 */
+export const API_ERROR_CODE_BACKUP_NOT_FOUND = "backup_not_found";
+
+/**
+ * 選べないバックアップが指定された(HTTP 422)。internal/model.ErrorCodeBackupNotRestorable と同値。
+ * ★details.reason = newerVersion(VAL-B02)/ noVersion(版の記録が無い)。
+ */
+export const API_ERROR_CODE_BACKUP_NOT_RESTORABLE = "backup_not_restorable";
+
+/** SQLite として開けないバックアップ(HTTP 422。VAL-B01)。internal/model.ErrorCodeBackupUnreadable と同値。 */
+export const API_ERROR_CODE_BACKUP_UNREADABLE = "backup_unreadable";
+
+/** リストア(再起動)が既に要求されている(HTTP 409)。internal/model.ErrorCodeRestoreInProgress と同値。 */
+export const API_ERROR_CODE_RESTORE_IN_PROGRESS = "restore_in_progress";
+
+// ─── 他のサイトからの書き込みの拒否(M42-06 / CHANGE-250) ────────────────────────
+
+/**
+ * 他のサイトのページから送られた書き込み系の要求を入口のミドルウェア(全経路)で拒んだ(HTTP 403)。
+ * internal/model.ErrorCodeCrossOriginRejected と同値。
+ * ★同じアプリの画面(LAN の IP で開いた画面を含む)からの操作では返らない。
+ */
+export const API_ERROR_CODE_CROSS_ORIGIN_REJECTED = "cross_origin_rejected";
+
+// ─── 誰として操作するかが決まらない(M48-05 / CHANGE-249) ───────────────────────
+
+/**
+ * 利用者のスコープを持つ API で「誰として操作するか」が決まらない(HTTP 428)。
+ * internal/model.ErrorCodeCurrentUserRequired と同値。
+ * ★利用者が 2 人以上いて、選んだ利用者のセッションが無い・無効(再起動・リストアの後)のとき。
+ * 画面は status 428 で判別し、選択の画面へ戻る(lib/http-interceptor.ts)。
+ */
+export const API_ERROR_CODE_CURRENT_USER_REQUIRED = "current_user_required";

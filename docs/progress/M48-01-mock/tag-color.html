@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M48-01：タグのカテゴリと色（#22）</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.6}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px}h2{font-size:17px;border-left:4px solid #2563eb;padding-left:8px;margin-top:32px}h3{font-size:15px;margin:0 0 8px}
+.quote{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:6px}
+.fact{background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:6px}
+.guess{background:#f5f3ff;border:1px solid #ddd6fe;padding:8px 12px;border-radius:6px}
+img{max-width:100%;border:1px solid #cbd5e1}
+.opt{background:#fff;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.muted{color:#64748b;font-size:13px}
+table.d{border-collapse:collapse;font-size:13px;background:#fff}table.d td,table.d th{border:1px solid #cbd5e1;padding:3px 8px;vertical-align:top;text-align:left}
+.ui{font-size:13px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:inline-block;min-width:220px}
+.menu div{padding:2px 4px}.menu .sep{border-top:1px solid #e2e8f0;margin:4px 0}
+.btn{display:inline-block;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.btnp{display:inline-block;border:1px solid #d8b4fe;color:#7e22ce;border-radius:4px;padding:1px 8px;font-size:12px;background:#fff}
+.new{background:#fef9c3;outline:2px solid #eab308;border-radius:3px;padding:0 3px}
+.amber{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-size:13px}
+.amber h4{font-size:12px;margin:8px 0 2px;color:#78350f}
+.node{border:1px solid #e5e7eb;border-radius:4px;background:#fff;padding:4px 8px;margin:4px 0}
+.sw{display:inline-block;width:18px;height:18px;border-radius:999px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:4px}
+code{background:#f1f5f9;padding:0 3px;border-radius:3px}
+</style></head><body><main>
+<p><a href="index.html">← 一覧へ</a></p>
+
+<h1>タグ管理 <code>/tags/manage</code>（#22 <code>tag-category-color-one-way-only</code>）</h1>
+<p class="quote">開発者：「未設定に戻したくなることはそもそもどういう時に訪れるかイメージが出来ていない」</p>
+<h2>場面</h2>
+<ol>
+<li>タグ管理で、カテゴリ「用途」・色「赤」を付けたタグ（例＝「大会で使う」）の［編集］を押す。</li>
+<li>カテゴリ欄を空にし、色の HEX 欄も空にする（パレットに「なし」の色は無い）。［保存］を押す。</li>
+<li><b>「タグを更新しました」と出るが、表のカテゴリと色は元のまま。</b>画面は送った中身を <code>{"name":"大会で使う"}</code> だけにしている（空欄は送らない）。</li>
+</ol>
+<h2>今の画面</h2>
+<div class="fact">(前) 表。一番上の「試験用タグ(#22)」は API へ空文字を直接送った行（カテゴリ欄が空白で、「―」にならない）<br><img src="22-now-a-table.png" alt="タグ一覧 前"></div>
+<div class="fact">編集ダイアログで 2 欄を空にした<br><img src="22-now-b-dialog-cleared.png" alt="編集ダイアログ"></div>
+<div class="fact">(後) 保存しても変わらない<br><img src="22-now-c-after.png" alt="タグ一覧 後"></div>
+<h2>戻したくなる場面の例（<b>推測</b>）</h2>
+<div class="guess"><ol>
+<li><b>推測：</b>取り込んだタグや試しに作ったタグに色を付けた後、「色で目立たせたいのは一部だけ」と思い直し、他のタグを灰色（未設定の表示色）へ戻したくなったとき。</li>
+<li><b>推測：</b>カテゴリ欄に仮の分類名を入れた後、分類をやめたくなったとき。<b>ただし HEAD では、利用者が付けたカテゴリはタグ管理の表にしか出ない</b>（一覧・選択・書き出しで使う <code>category</code> はマイコンボの状態 <code>mycombo_status</code> だけ）。⇒ 戻せなくても困る場面はほぼ無い。</li>
+<li><b>推測：</b>カテゴリに打ち間違いがあり、消したくなったとき（別の文字へ書き換えることはできる）。</li>
+</ol></div>
+<h2>案</h2>
+<div class="opt"><h3>案 A：「未設定に戻す」を選べるようにする</h3>
+<div class="ui">カテゴリ <span class="btn">用途</span> <span class="new">× 消す</span><br>色 <span class="sw" style="background:#ef4444"></span><span class="sw" style="background:#3b82f6"></span>… <span class="new"><span class="sw" style="background:#fff"></span>なし</span></div>
+<p class="muted">触る面：<code>web/src/features/tag/hooks/useTagFormDialog.ts</code>（空欄を送る）／ <code>TagFormDialog.tsx</code> ／ <code>TagColorPalette.tsx</code> ／ サーバ <code>internal/repository/tag/repository.go</code>（空文字を NULL として書くか）。<b><code>CHANGE-172</code> §2・<code>DES-006</code> §5 の「戻せない＝仕様」（2026-09-08 開発者判断）を覆す判断になる。</b></p></div>
+<div class="opt"><h3>案 B：戻せないことを画面で先に言う ＋ 何も変わらない保存で「更新しました」と出さない</h3>
+<div class="ui">カテゴリ [　　　]<br><span class="new" style="font-size:12px">カテゴリと色は、一度決めると空には戻せません</span></div>
+<p class="muted">触る面：<code>TagFormDialog.tsx</code> ／ <code>ja.json</code>・<code>en.json</code> の <code>tag.form.*</code>。サーバは変えない。</p></div>
+<div class="opt"><h3>案 C：直さない</h3><p>2026-09-08 の開発者判断（「未設定へ戻す処理はいらない」）のまま。</p></div>
+
+<p class="muted">撮影＝HEAD <code>cf4a470</code> を使い捨ての DB で起動（報告 §0.2）。「案」は見た目の案であり、実装ではない。推しは報告 §6 に書いた（決めるのは開発者）。</p>
+</main></body></html>

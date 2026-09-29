@@ -150,7 +150,7 @@ describe("ExportDialog", () => {
       { wrapper: createWrapper() },
     );
     expect(
-      (screen.getByText("エクスポート実行") as HTMLButtonElement).disabled,
+      (screen.getByText("書き出しを実行") as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 
@@ -168,7 +168,7 @@ describe("ExportDialog", () => {
       { wrapper: createWrapper() },
     );
 
-    await user.click(screen.getByText("エクスポート実行"));
+    await user.click(screen.getByText("書き出しを実行"));
 
     expect(runExportMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -201,7 +201,7 @@ describe("ExportDialog", () => {
     );
 
     await user.click(screen.getByTestId("export-format-pdf"));
-    await user.click(screen.getByText("エクスポート実行"));
+    await user.click(screen.getByText("書き出しを実行"));
 
     expect(toast.warning).toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
@@ -309,7 +309,7 @@ describe("ExportDialog", () => {
       );
       await user.clear(nameInput());
       await user.type(nameInput(), "my-combos");
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
 
       expect(runExportMock).toHaveBeenCalledTimes(1);
       expect(runExportMock.mock.calls[0][0].baseName).toBe("my-combos");
@@ -328,7 +328,7 @@ describe("ExportDialog", () => {
         { wrapper: createWrapper() },
       );
       await user.clear(nameInput());
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
 
       expect(runExportMock.mock.calls[0][0].baseName).toMatch(NAME_RE);
     });
@@ -375,7 +375,7 @@ describe("ExportDialog", () => {
       );
       await user.clear(nameInput());
       await user.type(nameInput(), "my-combos");
-      const run = screen.getByRole("button", { name: "エクスポート実行" });
+      const run = screen.getByRole("button", { name: "書き出しを実行" });
       await user.click(run);
       await user.click(run);
 
@@ -398,7 +398,7 @@ describe("ExportDialog", () => {
         />,
         { wrapper: createWrapper() },
       );
-      const run = screen.getByRole("button", { name: "エクスポート実行" });
+      const run = screen.getByRole("button", { name: "書き出しを実行" });
       await user.click(run);
       await user.click(run);
 
@@ -430,7 +430,7 @@ describe("ExportDialog", () => {
         { wrapper: createWrapper() },
       );
 
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
 
       // ★★出力は始まっていない。黙って一部だけ出すことが事故の形である。
       expect(runExportMock).not.toHaveBeenCalled();
@@ -453,7 +453,7 @@ describe("ExportDialog", () => {
         { wrapper: createWrapper() },
       );
 
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
       await user.click(screen.getByRole("button", { name: "このまま出力する" }));
 
       expect(runExportMock).toHaveBeenCalledTimes(1);
@@ -473,7 +473,7 @@ describe("ExportDialog", () => {
         { wrapper: createWrapper() },
       );
 
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
       await user.click(screen.getByRole("button", { name: "キャンセル" }));
 
       expect(runExportMock).not.toHaveBeenCalled();
@@ -496,7 +496,7 @@ describe("ExportDialog", () => {
         { wrapper: createWrapper() },
       );
 
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
 
       expect(screen.queryByTestId("export-truncation-confirm")).toBeNull();
       expect(runExportMock).toHaveBeenCalledTimes(1);
@@ -519,7 +519,7 @@ describe("ExportDialog", () => {
         { wrapper: createWrapper() },
       );
 
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
 
       expect(toast.warning).toHaveBeenCalledWith(
         expect.stringContaining("500"),
@@ -543,7 +543,7 @@ describe("ExportDialog", () => {
         { wrapper: createWrapper() },
       );
 
-      await user.click(screen.getByRole("button", { name: "エクスポート実行" }));
+      await user.click(screen.getByRole("button", { name: "書き出しを実行" }));
 
       expect(toast.warning).toHaveBeenCalledWith(
         expect.stringContaining("取込"),

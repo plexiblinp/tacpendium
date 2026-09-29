@@ -6,11 +6,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "@/App";
 import AuthGate from "@/features/auth/AuthGate";
 import CurrentUserProvider from "@/features/user/CurrentUserProvider";
-import { installHttpInterceptor, isUnauthorizedError } from "@/lib/http-interceptor";
+import {
+  installHttpInterceptor,
+  isCurrentUserRequiredError,
+  isUnauthorizedError,
+} from "@/lib/http-interceptor";
 import "@/lib/i18n";
 import "@/index.css";
 
-// ★401 の検知と X-User-Id の付与を 1 か所で行う(指示書 §4.3-2 / §4.5)。
+// ★401 と 428(誰として操作するかが決まらない＝M48-05)の検知を 1 か所で行う(指示書 §4.3-2)。
 // render より前に設置する——設置前に飛んだ問い合わせは素通りしてしまうため。
 installHttpInterceptor();
 
@@ -19,7 +23,9 @@ const queryClient = new QueryClient({
     queries: {
       // ★401 は再試行しない。認証が要るという応答は繰り返しても変わらず、
       // 既定の 3 回再試行は空転になる(実測で約 7 秒)。それ以外は既定どおり。
-      retry: (failureCount, error) => !isUnauthorizedError(error) && failureCount < 3,
+      // ★428(誰として操作するかが決まらない＝M48-05)も同じ理由で再試行しない。
+      retry: (failureCount, error) =>
+        !isUnauthorizedError(error) && !isCurrentUserRequiredError(error) && failureCount < 3,
     },
   },
 });

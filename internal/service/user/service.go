@@ -34,8 +34,6 @@ type Service interface {
 	Create(ctx context.Context, name string) (*model.User, error)
 	// Rename は利用者名を変更する。
 	Rename(ctx context.Context, id int64, name string) (*model.User, error)
-	// DefaultUserID は「選ばれていないとき」に使う既定の利用者 ID を返す。
-	DefaultUserID(ctx context.Context) (int64, error)
 }
 
 type service struct {
@@ -51,16 +49,6 @@ func New(db *sql.DB, repo userrepo.Repository, tagRepo tagrepo.Repository) Servi
 
 func (s *service) List(ctx context.Context) ([]model.User, error) {
 	return s.repo.List(ctx)
-}
-
-// DefaultUserID は最小の users.id を返す。
-//
-// ★利用者が 1 人なら選択画面を出さない(FR502)。また X-User-Id を送らない
-// 呼び出し元(既存の E2E・curl 等)も居る。そのときに何を使うかを 1 か所で決める。
-// ⇒ 既存環境では常に 1 になり、いままでの挙動と 1 バイトも変わらない
-// (users の初期行は migrations/000009 が入れる id=1 の 'default' のみ)。
-func (s *service) DefaultUserID(ctx context.Context) (int64, error) {
-	return s.repo.MinID(ctx)
 }
 
 func normalizeName(name string) string {

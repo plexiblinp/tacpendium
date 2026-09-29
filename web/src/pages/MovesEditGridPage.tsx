@@ -43,7 +43,10 @@ export default function MovesEditGridPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-screen-2xl space-y-4 p-4">
+      {/* ★M44-05(CHANGE-244 a): 表(編集グリッド)のページ。画面いっぱい(旧 max-w-screen-2xl)。
+          ★見出しは見せたまま残す(CHANGE-244 b)——ナビから外した画面であり(M38-02)、
+          見出しを外すと現在の画面を示す手がかりが無くなる。 */}
+      <main className="mx-auto max-w-none space-y-4 p-4" data-page-width="table">
         <h1 className="text-xl font-bold">技マスタ編集</h1>
         <p className="text-sm text-muted-foreground">
           取込済みの技を手動修正します(total・各フレーム・属性・空中判定・notes

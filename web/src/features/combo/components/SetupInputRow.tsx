@@ -7,6 +7,7 @@ import type {
 import { SetupRecipeEditor } from "@/features/setup/components/SetupRecipeEditor";
 import { VerifiedConditionsField } from "@/features/setup/components/VerifiedConditionsField";
 
+import type { AliasLookup } from "../moveLabel";
 import { formatRecipeLine } from "../utils";
 import { RECIPE_EMPTY_LABEL } from "../recipeDisplay";
 
@@ -18,6 +19,12 @@ interface Props {
   index: number;
   // M15-05 追補: 技名 1 行プレビュー用(省略時は空)。
   moves?: Move[];
+  /**
+   * M44-04 追補: レシピ行を既定のプリセットの表記で出すための lookup(親の ComboEditor が引く)。
+   * ★本行の中で引かない —— 本行の床(`SetupInputRow.test.tsx`)が fetch を全面監視し(保存経路を
+   *   叩かない＝fetch 0 回)、しかも QueryClientProvider を持たないためである。
+   */
+  aliasLookup?: AliasLookup;
 }
 
 export function SetupInputRow({
@@ -27,6 +34,7 @@ export function SetupInputRow({
   characterId,
   index,
   moves = [],
+  aliasLookup,
 }: Props) {
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
@@ -51,7 +59,8 @@ export function SetupInputRow({
   };
 
   // M15-05 追補: セットプレイのレシピを技名 1 行で常時プレビュー(一目で分かる欄)。
-  const recipeLine = formatRecipeLine(value.steps, moves);
+  // ★M44-04 追補: レシピ行は既定のプリセットの表記だけで出す(コンボ側の上部レシピ行と同じ)。
+  const recipeLine = formatRecipeLine(value.steps, moves, aliasLookup);
 
   return (
     <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4">

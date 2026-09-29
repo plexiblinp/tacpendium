@@ -8,6 +8,12 @@ import "@/lib/i18n";
 
 import GameUpdateCombosPage from "./GameUpdateCombosPage";
 
+// ★M44-02: ComboTable は幅 639px 以下でカードへ切り替える(useIsMobile)。jsdom には
+//   matchMedia が無いため、既定は表(false)に固定する(先例 = App.test.tsx)。
+vi.mock("@/hooks/useIsMobile", () => ({
+  useIsMobile: vi.fn(() => false),
+}));
+
 // M28-02c: 専用画面(DES-005 §5.19b)。
 //
 // ★★最重要は「取得に失敗したときに 0 件として扱わない」ことである

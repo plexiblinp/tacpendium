@@ -219,3 +219,126 @@ func TestHandler_ResponseCarriesTotalFoundAndGapFields(t *testing.T) {
 		t.Errorf("gap fields wrong: mode=%q g=%d", out.Items[0].Mode, out.Items[0].G)
 	}
 }
+
+// M47-04: mode=filler と remain を解析して渡す。
+func TestHandler_ParsesFillerParams(t *testing.T) {
+	fs := &fakeService{res: &setplaysvc.SuggestResult{Proposals: []setplaysvc.Proposal{}}}
+	h := NewHandler(fs)
+	rec := doReq(t, h, "/api/combos/9/setplay-suggestions?mode=filler&remain=4")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d", rec.Code)
+	}
+	if fs.gotParams.Mode != setplaysvc.ModeFiller {
+		t.Errorf("Mode want filler, got %q", fs.gotParams.Mode)
+	}
+	if fs.gotParams.Remain != 4 {
+		t.Errorf("Remain want 4, got %d", fs.gotParams.Remain)
+	}
+}
+
+// M47-04: remain=0 は正当値(繋ぎで KA をちょうど使い切る)。
+func TestHandler_FillerRemainZeroAccepted(t *testing.T) {
+	fs := &fakeService{res: &setplaysvc.SuggestResult{Proposals: []setplaysvc.Proposal{}}}
+	h := NewHandler(fs)
+	rec := doReq(t, h, "/api/combos/9/setplay-suggestions?mode=filler&remain=0")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200 for remain=0, got %d", rec.Code)
+	}
+	if fs.gotParams.Remain != 0 {
+		t.Errorf("Remain want 0, got %d", fs.gotParams.Remain)
+	}
+}
+
+// M47-04: filler で remain が無い・整数でない・負は 400。サービスは呼ばない。
+func TestHandler_FillerInvalidRemain_Returns400(t *testing.T) {
+	for _, q := range []string{"mode=filler", "mode=filler&remain=", "mode=filler&remain=x", "mode=filler&remain=-1"} {
+		fs := &fakeService{res: &setplaysvc.SuggestResult{}}
+		h := NewHandler(fs)
+		rec := doReq(t, h, "/api/combos/5/setplay-suggestions?"+q)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: want 400, got %d", q, rec.Code)
+		}
+		if fs.gotCombo != 0 {
+			t.Errorf("%s: service must not be called", q)
+		}
+	}
+}
+
+// M47-04: filler 以外のモードでは remain を読まない(既存の呼び出しは変わらない)。
+func TestHandler_RemainIgnoredOutsideFiller(t *testing.T) {
+	fs := &fakeService{res: &setplaysvc.SuggestResult{Proposals: []setplaysvc.Proposal{}}}
+	h := NewHandler(fs)
+	rec := doReq(t, h, "/api/combos/9/setplay-suggestions?mode=meaty&remain=-1")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d", rec.Code)
+	}
+	if fs.gotParams.Remain != 0 {
+		t.Errorf("Remain must stay 0 outside filler, got %d", fs.gotParams.Remain)
+	}
+}
+
+// M47-04: filler の行は remain を返し、当てる技の値(n / targetActive / g)は 0。
+func TestHandler_FillerResponseCarriesRemain(t *testing.T) {
+	res := &setplaysvc.SuggestResult{
+		Proposals: []setplaysvc.Proposal{{
+			Steps:   []setplaysvc.ProposalStep{{MoveID: 10, Code: "f", Role: setplaysvc.RoleFiller, Counted: true}},
+			Landing: 41, Mode: setplaysvc.ModeFiller, Remain: 4,
+		}},
+		TotalFound: 1,
+	}
+	h := NewHandler(&fakeService{res: res})
+	rec := doReq(t, h, "/api/combos/5/setplay-suggestions?mode=filler&remain=4")
+	var body SuggestionsResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(body.Items) != 1 || body.Items[0].Mode != "filler" || body.Items[0].Remain != 4 {
+		t.Fatalf("unexpected body: %s", rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"remain":4`) {
+		t.Errorf("remain must be serialized as camelCase key: %s", rec.Body.String())
+	}
+}
+
+// M47-04: サービスの ErrInvalidRemain(防御)も 400 へ写す。
+func TestHandler_ServiceInvalidRemain_Returns400(t *testing.T) {
+	h := NewHandler(&fakeService{err: setplaysvc.ErrInvalidRemain})
+	rec := doReq(t, h, "/api/combos/5/setplay-suggestions?mode=filler&remain=1")
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("want 400, got %d", rec.Code)
+	}
+}
+
+// TestHandler_ParsesRefineFilters は M47-05 の絞り込み 3 つのクエリが SuggestParams へ届くことを固定する。
+func TestHandler_ParsesRefineFilters(t *testing.T) {
+	f := &fakeService{res: &setplaysvc.SuggestResult{}}
+	h := NewHandler(f)
+	rec := doReq(t, h, "/api/combos/9/setplay-suggestions?approach_only=true&block_safe_only=true&chain_cancel_only=true")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d", rec.Code)
+	}
+	if !f.gotParams.ApproachOnly || !f.gotParams.BlockSafeOnly || !f.gotParams.ChainCancelOnly {
+		t.Errorf("絞り込みが届いていない: %+v", f.gotParams)
+	}
+}
+
+// TestHandler_RefineFiltersDefaultFalse は、省略時は 3 つとも false(＝絞らない＝今と同じ)であることを固定する。
+func TestHandler_RefineFiltersDefaultFalse(t *testing.T) {
+	f := &fakeService{res: &setplaysvc.SuggestResult{}}
+	h := NewHandler(f)
+	doReq(t, h, "/api/combos/9/setplay-suggestions?chain_cancel_only=false")
+	if f.gotParams.ApproachOnly || f.gotParams.BlockSafeOnly || f.gotParams.ChainCancelOnly {
+		t.Errorf("省略・false のときは絞らないこと: %+v", f.gotParams)
+	}
+}
+
+// TestHandler_InvalidRefineFilter_Returns400 は、真偽値でない値を 400 にすることを固定する。
+func TestHandler_InvalidRefineFilter_Returns400(t *testing.T) {
+	for _, key := range []string{"approach_only", "block_safe_only", "chain_cancel_only"} {
+		h := NewHandler(&fakeService{res: &setplaysvc.SuggestResult{}})
+		rec := doReq(t, h, "/api/combos/9/setplay-suggestions?"+key+"=maybe")
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s=maybe: want 400, got %d", key, rec.Code)
+		}
+	}
+}

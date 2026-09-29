@@ -9,7 +9,10 @@ import { pickCharacterByCode } from "./support/characters";
 //
 // 使う実データ(seed 済み・全キャラ共通の形):
 //   - ingrid `サンバニッシュ（上）` … 辞書側が全角括弧。利用者は半角で打つ(D-307)
-//   - ryu    `236236P (SA1)`      … 注記を省いた `236236P` は 1 件に解ける
+//   - luke   `236236P (SA1)`      … 注記を省いた `236236P` は 1 件に解ける
+//     ★★【2026-09-27・M48-08 / CHANGE-256】旧は ryu で書いていたが、ryu は [電刃錬気]SA1 真空波動拳(派生技)も
+//       `236236P (SA1)` に被るようになり(優先で SA1 真空波動拳が残る)、取込では 2 候補になる(黙って決めない＝D-1037)。
+//       ⇒ 被りの無い luke へ付け替えた。主張(1 件に解ければ確定・割れれば候補)は変えていない。
 //   - ryu    `236236K (CA)` / `236236K (SA3)` … 注記を省くと 2 件へ割れる(全 17 キャラで同じ形)
 
 const PASTE_LABEL = "AI が出力した表(Markdown のパイプ表)をそのまま貼り付けてください";
@@ -43,9 +46,9 @@ test.describe("逆引きの正規化と両引き(M20-07)", () => {
   });
 
   test("SA 注記を省いた入力は 1 件に解ければ確定し、割れれば候補として出る", async ({ page }) => {
-    await resolve(page, "ryu", [
+    await resolve(page, "luke", [
       // `236236P (SA1)` の注記を省いた入力 → 第 2 段で 1 件に解ける。
-      row("1", "1", "真空波動", "?", "236236P", "中", ""),
+      row("1", "1", "SA1", "?", "236236P", "中", ""),
       // `236236K` は CA と SA3 の 2 件へ割れる → ★勝手に選ばず未解決のまま候補を出す。
       row("1", "2", "SA3?", "?", "236236K", "低", ""),
     ]);
@@ -61,7 +64,7 @@ test.describe("逆引きの正規化と両引き(M20-07)", () => {
     // 候補が選択肢として実際に出ており、人が選べること。
     const select = page.getByLabel("ステップ 2 の技を指定");
     await expect(select.locator('optgroup[label="候補(2 件)"] option')).toHaveCount(2);
-    await select.selectOption("sa3_shin_shoryuken");
+    await select.selectOption("sa3_pale_rider");
     await expect(rows.nth(1)).toHaveAttribute("data-resolved", "true");
   });
 

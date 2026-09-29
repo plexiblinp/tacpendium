@@ -19,6 +19,8 @@ const (
 	//
 	// 新しい seed 波(character_data/seed-progress.md の手順)は必ずこちらを使う。
 	// cmd/seedgen はオプションを渡さないため自動的に本形式になる。
+	// ★M48-08 以降、表記の規則は「派生技も層 A ・被ったら優先の 1 つだけ残す」である
+	// (旧規則は FormatPreM4808)。
 	FormatCurrent SQLFormat = iota
 
 	// FormatPreM2003 は character_id を含まない旧形式。
@@ -41,10 +43,28 @@ const (
 	// UNIQUE(preset_id, character_id, alias_text) をすり抜ける。
 	// 指定してよいのは、上記 6 ファイルとの byte 一致を主張する golden テストだけである。
 	FormatPreM2003
+
+	// FormatPreM4808 は M48-08 より前の表記の規則(★SQL の形は FormatCurrent と同じ)。
+	//
+	// M48-08(CHANGE-256・開発者決定 D-1037)が 2 つの規則を変えた:
+	//   (1) 派生技(is_derived=true かつ command あり)も層 A の対象にする(裁定 U-2 の撤回)
+	//   (2) 同一キャラ内で表記が被ったら、全部落とすのではなく優先の 1 つだけ残す
+	//       (優先 = 派生でない技 → 派生技、同順位は CSV の行順＝moves.id の小さい順)
+	// ⇒ 規則を変えれば適用済みの生成物の再生成結果も変わる。FormatPreM2003 と同じく、
+	//   旧規則を「当時の生成器の挙動」として名前付きで凍結する。
+	//
+	// ★対象は閉じた集合である:
+	//
+	//	000090_seed_aliases_numeric_fourth_wave / 000091_seed_aliases_srk_fourth_wave
+	//	  … 凍結 golden(internal/seedgen/testdata/)との byte 一致
+	//	migrations/000008 の numeric / srk の行 … M48-08 の差分マイグレ(000012)の引き算の基準
+	//
+	// ★新規生成では使わないこと。使うと派生技の表記が作られず、被った表記が両方とも落ちる。
+	FormatPreM4808
 )
 
 // includesCharacterID は本形式が preset_aliases へ character_id を出すかを返す。
-func (f SQLFormat) includesCharacterID() bool { return f == FormatCurrent }
+func (f SQLFormat) includesCharacterID() bool { return f != FormatPreM2003 }
 
 // includesNoInputDerived は本形式が層 C-3(P-34 の 13 件・M20-06)を出すかを返す。
 //
@@ -52,7 +72,11 @@ func (f SQLFormat) includesCharacterID() bool { return f == FormatCurrent }
 // 層 C-3 が存在しない時点で生成・適用済みであり、出すと golden テストが主張する
 // byte 一致が崩れる。★「規則を足したら適用済みマイグレの再生成結果が変わる」のは
 // 生成器を持つ以上つねに起きるため、旧形式を「当時の生成器の挙動」として凍結してある。
-func (f SQLFormat) includesNoInputDerived() bool { return f == FormatCurrent }
+func (f SQLFormat) includesNoInputDerived() bool { return f != FormatPreM2003 }
+
+// resolvesDerivedWithPriority は本形式が M48-08 の規則(派生技も層 A ・被ったら優先の
+// 1 つだけ残す)で表記を解決するかを返す(FormatPreM4808 の注記)。
+func (f SQLFormat) resolvesDerivedWithPriority() bool { return f == FormatCurrent }
 
 // Option は生成の任意設定。可変長で受けるため、既存の呼び出しは無改変で
 // 既定(FormatCurrent)になる。

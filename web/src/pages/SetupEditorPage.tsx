@@ -436,7 +436,7 @@ export function SetupEditorPage() {
         : t("setup.editor.createTitle");
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 space-y-4">
+    <main className="mx-auto max-w-3xl px-4 py-6 space-y-4" data-page-width="fixed">
       {/* ★★M31-01(P4M-004): 戻る導線を左端へ移した。
           逐語＝「セットプレイ編集画面で元の画面に戻るボタンが他と不統一で
           左上ではなく右上にある」(phase4-memo.txt:18)。
@@ -447,22 +447,29 @@ export function SetupEditorPage() {
           ★★モード分岐は 1 文字も変えていない——create は <Link>、edit は
             離脱ガードを通す <button> のままである(M24-04 / CO-003)。
             移したのは配置だけである。 */}
+      {/* ★M44-05(CHANGE-244 c): 画面名(h1)は戻る導線と同じ行へ小さく入れた(旧＝この行の下に
+          text-xl の 1 行)。共通ヘッダの無い画面で現在の画面を示しつつ、縦を 1 行ぶん減らす。 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {mode === "create" ? (
-          <Link to={`/combos/${comboId}`} className="text-sm text-blue-600 hover:underline">
-            {t("setup.editor.backCancel")}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="text-sm text-blue-600 hover:underline"
-            /* ★M24-04(CO-003): リンクではないので click キャプチャに掛からない。
-               離脱ガードを通す(未保存の変更が無ければそのまま遷移する)。 */
-            onClick={handleCancel}
-          >
-            {t("setup.editor.backCancel")}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {mode === "create" ? (
+            <Link to={`/combos/${comboId}`} className="text-sm text-blue-600 hover:underline">
+              {t("setup.editor.backCancel")}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="text-sm text-blue-600 hover:underline"
+              /* ★M24-04(CO-003): リンクではないので click キャプチャに掛からない。
+                 離脱ガードを通す(未保存の変更が無ければそのまま遷移する)。 */
+              onClick={handleCancel}
+            >
+              {t("setup.editor.backCancel")}
+            </button>
+          )}
+          <h1 className="text-sm font-semibold text-slate-700" data-testid="setup-editor-title">
+            {title}
+          </h1>
+        </div>
         <div className="flex items-center gap-3">
           {/* ★★M24-05(SM-011): セットプレイ編集にもコピー。
               ★コンボ側と同じ形である——新規登録モードへ ?copyFrom= で初期値を投入する
@@ -485,8 +492,6 @@ export function SetupEditorPage() {
           )}
         </div>
       </div>
-
-      <h1 className="text-xl font-semibold">{title}</h1>
 
       {/* ★同一レシピ重複(duplicate_setup)。版不一致とは別物であり、別の文言で出す。
           M22-04 以前は status === 409 だけで判定していたため、ここが「他のタブで

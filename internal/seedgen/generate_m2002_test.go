@@ -26,11 +26,11 @@ func mkRush(char, code, nameJA, originalCode string) MoveRow {
 	return r
 }
 
-// genOne は 1 キャラ分を生成して結果を返す。
-func genOne(t *testing.T, rule AliasPresetRule, char string, rows []MoveRow) *AliasResult {
+// genOne は 1 キャラ分を生成して結果を返す(opts は GenerateAliases へそのまま渡す)。
+func genOne(t *testing.T, rule AliasPresetRule, char string, rows []MoveRow, opts ...Option) *AliasResult {
 	t.Helper()
 	res, err := GenerateAliases(rule, []string{char}, map[string][]MoveRow{char: rows},
-		[]string{char}, AliasHeader("test_stem", "unit test"))
+		[]string{char}, AliasHeader("test_stem", "unit test", opts...), opts...)
 	if err != nil {
 		t.Fatalf("GenerateAliases: %v", err)
 	}
@@ -181,9 +181,13 @@ func TestAliases_LayerB_IncompleteFormFallsThrough(t *testing.T) {
 }
 
 // TestAliases_DoNotGuess は「埋めずに返す」ことを固定する(★推測で埋めない)。
+//
+// ★M48-08 で U-2 を撤回したため、派生技の行(1 件目)が ReasonDerived になるのは旧規則
+// (FormatPreM4808)だけである。⇒ 本テストは旧規則を凍結した形で回す。新しい規則で派生技が
+// 層 A の対象になることは generate_m4808_test.go の TestM4808_DerivedMoveGetsLayerA が固定する。
 func TestAliases_DoNotGuess(t *testing.T) {
 	rows := []MoveRow{
-		// 派生技は層 A の対象外(U-2)。
+		// 派生技は層 A の対象外(U-2。旧規則)。
 		// ★★【2026-09-12 注記・M30-07】この code は seed から消えた(guile の【ジャスト】版は
 		//   接尾形 `sonic_boom_perfect_light` へ揃った)。**本ファイルは合成 fixture であり、
 		//   実在しない code を入力に使うこと自体が主張の趣旨である**(同じ配列の
@@ -196,7 +200,7 @@ func TestAliases_DoNotGuess(t *testing.T) {
 		// cond{ を含む → 正規化できない → 埋めない。
 		mkRow("guile", "sonic_cross_conditional", "special", "条件付き", "r plus p or cond{（条件）} r plus p p", false),
 	}
-	res := genOne(t, NumericRule, "guile", rows)
+	res := genOne(t, NumericRule, "guile", rows, WithFormat(FormatPreM4808))
 
 	for _, c := range []struct {
 		code string
@@ -274,16 +278,18 @@ func TestAliases_SAAnnotationResolvesSA3vsCA(t *testing.T) {
 	}
 }
 
-// TestAliases_CollisionDropsBothSides は衝突した組を両方落とすことを固定する(§9.3-5)。
+// TestAliases_CollisionDropsBothSides は旧規則で衝突した組を両方落とすことを固定する(§9.3-5)。
 //
-// ★製造は独断で片方を捨てない。規則を調整して衝突を解くか、その行だけ外すかは設計卓が決める。
+// ★★M48-08(開発者決定 D-1037)で規則は「優先の 1 つだけ残す」へ変わった
+// (generate_m4808_test.go の TestM4808_CollisionKeepsPrior)。⇒ 本テストは旧規則を凍結した
+// FormatPreM4808 で回し、凍結 golden が再現する挙動を守る。
 func TestAliases_CollisionDropsBothSides(t *testing.T) {
 	rows := []MoveRow{
 		mkRow("zangief", "crouching_heavy_punch", "normal", "しゃがみ強P", "d plus p_h", false),
 		// 空中版。numeric では層 B の 2HP と層 A の 2HP がぶつかる。
 		mkRow("zangief", "flying_body_press", "unique", "フライングボディプレス", "d plus p_h", false),
 	}
-	res := genOne(t, NumericRule, "zangief", rows)
+	res := genOne(t, NumericRule, "zangief", rows, WithFormat(FormatPreM4808))
 	if len(res.Rows) != 0 {
 		t.Errorf("投入行 = %d, want 0(衝突した組は両方落とす)。got=%v", len(res.Rows), res.Rows)
 	}
@@ -298,7 +304,7 @@ func TestAliases_CollisionDropsBothSides(t *testing.T) {
 	}
 
 	// ★srk では cr. 接頭辞のおかげで衝突しない(地上/空中の曖昧が偶然解ける)。
-	resSRK := genOne(t, SRKRule, "zangief", rows)
+	resSRK := genOne(t, SRKRule, "zangief", rows, WithFormat(FormatPreM4808))
 	if len(resSRK.Rows) != 2 {
 		t.Errorf("srk の投入行 = %d, want 2(cr.HP と 2HP で衝突しない)。Unfilled=%v",
 			len(resSRK.Rows), resSRK.Unfilled)

@@ -117,7 +117,7 @@ test.describe("M19-02 セットプレイ提案テコ入れ", () => {
     await expect(page.getByTestId("setplay-adopted").first()).toBeVisible();
   });
 
-  // E: 最大持続(n_max)で候補が減る。持続の長い技の深い N を切り落とす(§06)。
+  // E: 重ねる持続の位置の最大(n_max)で候補が減る。持続の長い技の深い N を切り落とす(§06)。
   test("E: n_max で候補件数が減る", async ({ page }) => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-02-e-${Date.now()}`);
@@ -137,7 +137,7 @@ test.describe("M19-02 セットプレイ提案テコ入れ", () => {
     const before = await totalOf();
     expect(before).toBeGreaterThan(0);
 
-    // 最大持続を 2 に絞って再取得 → 総数が減る。
+    // 最大(n_max)を 2 に絞って再取得 → 総数が減る。
     await page.getByTestId("setplay-n-max").fill("2");
     await page.getByTestId("setplay-generate").click();
     await expect

@@ -96,7 +96,7 @@ test.describe("M24-12 エディタの作り替え", () => {
 
     // 後始末。
     await page.goto(`/combos/${comboId}`);
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();
@@ -146,6 +146,7 @@ test.describe("M24-12 エディタの作り替え", () => {
     ).toBeFocused();
 
     // ★出口は「レシピへ」ボタンである(D-578(5))。
+    //   ★M48-02: タブの移動の群「1 前 ／ 2 次 ／ 3 レシピ」の「3 レシピ」になった(testid は同じ)。
     await page.getByTestId("combo-editor-go-to-recipe").click();
     await expect(page.getByTestId("combo-editor-panel-recipe")).toBeVisible();
     await expect(page.getByTestId("combo-editor-panel-basic")).toBeHidden();
@@ -159,30 +160,37 @@ test.describe("M24-12 エディタの作り替え", () => {
   }) => {
     await gotoNewComboFor(page, "ryu");
 
-    // 「その他情報」を畳む。
-    const otherSection = page.getByTestId("combo-editor-other-section");
-    await otherSection.getByRole("button").first().click();
+    // 「マイコンボ・タグ・メモ」を畳む。
+    // ★M44-03(CHANGE-240): 旧「その他情報」→ 起き攻め の組は、タブが分かれて同じ順送りに
+    //   乗らなくなった(順送りはタブごとに閉じる)。⇒ 基本情報タブの中の 2 節
+    //   (基本情報 → マイコンボ・タグ・メモ)で同じ契約を見る。
+    const memoSection = page.getByTestId("combo-editor-memo-section");
+    await memoSection.getByRole("button").first().click();
     await expect(page.getByTestId("combo-editor-memo")).toHaveCount(0);
 
-    // 起き攻めの最後の停止点から Enter で進む。
-    const okiGroups = page
-      .getByTestId("combo-editor-oki-section")
-      .locator('[data-seq-stop]');
-    await okiGroups.last().locator("button").first().focus();
+    // 基本情報の最後の停止点から Enter で進む。
+    const basicStops = page
+      .getByTestId("combo-editor-basic-section")
+      .locator("[data-seq-stop]");
+    await basicStops.last().locator("input, button").first().focus();
     await page.keyboard.press("Enter");
 
-    // ★開いたうえで、その先頭へフォーカスが移っている。
+    // ★開いたうえで、その先頭(マイコンボ)へフォーカスが移っている。
     await expect(
       page.getByTestId("combo-editor-memo"),
       "★畳まれたセクションが開いていない(飛ばしたか、止まった)",
     ).toBeVisible();
-    await expect(page.getByTestId("combo-editor-link")).toBeFocused();
+    await expect(
+      page.getByTestId("combo-editor-mycombo-status").locator("button:focus"),
+    ).toHaveCount(1);
   });
 
   // ★★指示書 v1.2.0 §5.1 (6)（2026-08-29 追加・D-582）。
   //   `DES-005` §5.7 項目3 の「編集モードは末尾を維持」を撤回した結果を固定する。
   //   ★破壊確認 6＝編集モードだけ末尾へ戻すと、ここが赤くなる。
-  test("(6) 編集モードでも仮登録トグルが最上部に在る", async ({ page }) => {
+  // ★★M48-02(CHANGE-247 f): 置き場は最上部から保存ボタンの行(キャンセル・保存の隣)へ移った。
+  //   ★見ている命題「編集モードでも新規と同じ場所に在る」は変えていない。
+  test("(6) 編集モードでも仮登録トグルが保存ボタンの行に在る", async ({ page }) => {
     const memo = `${STAMP}-draft-pos`;
     const characterId = await gotoNewComboRecipeFor(page, "ryu");
     const moveId = await firstMoveIdOf(page, characterId);
@@ -202,17 +210,15 @@ test.describe("M24-12 エディタの作り替え", () => {
     await page.goto(`/combos/${comboId}/edit`);
     await expect(page).toHaveURL(/\/combos\/\d+\/edit$/);
 
-    // ★「最上部」の実体＝「← キャンセル」と同じ行に在ること。
+    // ★置き場の実体＝キャンセル・保存と同じ行(combo-editor-save-row)に在ること。
     const draft = page.getByTestId("combo-editor-draft-checkbox");
     await expect(draft).toBeVisible();
-    const sameRow = await page.evaluate(() => {
-      const sw = document.querySelector('[data-testid="combo-editor-draft-checkbox"]');
-      const cancel = Array.from(document.querySelectorAll("button")).find(
-        (b) => b.textContent?.trim() === "← キャンセル",
-      );
-      return !!(sw && cancel && cancel.parentElement?.contains(sw));
-    });
-    expect(sameRow).toBe(true);
+    const row = page.getByTestId("combo-editor-save-row");
+    await expect(row.getByTestId("combo-editor-draft-checkbox")).toBeVisible();
+    await expect(row.getByRole("button", { name: "キャンセル", exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "保存" })).toBeVisible();
+    // ★左上の「← キャンセル」は無い。
+    await expect(page.getByRole("button", { name: "← キャンセル" })).toHaveCount(0);
 
     // ★★ラベルが 2 つの版で同一であること(§4.10.2)。inline 版でも補足が出る。
     //   ★M24-13: 括弧の中から「レシピ未入力」を落とした(仮登録でもレシピが要る
@@ -230,7 +236,8 @@ test.describe("M24-12 エディタの作り替え", () => {
   //     （こちらは作法＝数字で選べることを見る）。
   test("(7) キャラ固有状態(type=flag)が数字キーだけで選べる", async ({ page }) => {
     await gotoNewComboRecipeFor(page, "ryu");
-    await switchEditorTab(page, "basic");
+    // ★M44-03(CHANGE-240): キャラ固有状態は独立のタブへ移った(旧: 基本情報タブ)。
+    await switchEditorTab(page, "customStates");
 
     const yes = page.getByTestId("combo-editor-custom-state-denjin_charge-yes");
     const no = page.getByTestId("combo-editor-custom-state-denjin_charge-no");
@@ -247,6 +254,8 @@ test.describe("M24-12 エディタの作り替え", () => {
     await expect(no).toHaveAttribute("aria-checked", "true");
 
     // ★対照: 単一選択 5 欄のうち 1 つが同じ打鍵で動くこと(作法が割れていない)。
+    // ★M44-03: 始動位置は基本情報タブに在る。
+    await switchEditorTab(page, "basic");
     const posUnspecified = page.getByTestId("combo-editor-position-unspecified");
     await posUnspecified.focus();
     await page.keyboard.press("Digit2");

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { saveNewComboAndOpenDetail } from "./support/new-combo";
-import { addMinimalRecipeStep } from "./support/editor-input";
+import { addMinimalRecipeStep, switchEditorTab } from "./support/editor-input";
 
 // M14-03b: 第一波 seed の custom_states(int・show_delta)実データ反映を確認する。
 // ingrid の sun_crest(level 0-4・show_delta=true。000003_data_seed_characters)で ①始動最低 / ②終了 / ③増減 の
@@ -31,6 +31,8 @@ test.describe("M14-03b custom_states int ①②③(ingrid sun_crest 実データ
     expect(ingrid, "ingrid が seed 済みであること").toBeTruthy();
 
     await page.goto(`/combos/new?character=${ingrid!.id}`);
+    // ★M44-03(CHANGE-240): キャラ固有状態は独立のタブへ移った。先にタブを開く。
+    await switchEditorTab(page, "customStates");
 
     // int state ①②③ の 3 欄が表示される(show_delta=true のため ③増減も出る)。
     await expect(
@@ -60,7 +62,7 @@ test.describe("M14-03b custom_states int ①②③(ingrid sun_crest 実データ
     await expect(page.getByText(memo, { exact: true })).toBeVisible();
 
     // 後始末。
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();

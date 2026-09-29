@@ -32,6 +32,7 @@ func newAuthServer(v *stubValidator) *echo.Echo {
 	e.Use(mw.RequestID())
 	e.Use(mw.Logger())
 	e.Use(mw.CORS([]string{"http://localhost:5173"}))
+	e.Use(mw.CrossOrigin())
 	e.Use(mw.Auth(v))
 
 	ok := func(c echo.Context) error { return c.String(http.StatusOK, "reached") }

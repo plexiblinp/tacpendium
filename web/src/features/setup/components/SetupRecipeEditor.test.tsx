@@ -8,6 +8,7 @@ import type { SetupStepInput } from "../types";
 
 import "@/lib/i18n";
 import { RECIPE_STEPS_EMPTY_LABEL } from "@/features/combo/recipeDisplay";
+import { queryKeys } from "@/lib/query-keys";
 
 vi.mock("@/features/moves/api", () => ({
   useMovesByCharacter: vi.fn(),
@@ -391,5 +392,53 @@ describe("★★SetupRecipeEditor — 仮想コントローラへ渡す面(M31-0
     // ★★"combo" へ倒すとここが赤になる。⇒ タブの中身は
     //   VirtualController.test.tsx の「setup_only の配線」describe が持つ。
     expect(mockVcProps.context).toBe("setup");
+  });
+});
+
+// ★M44-04 追補(2026-09-23 開発者の実機確認): セットプレイ側のステップ一覧も、技名の横に
+//   既定のプリセットの表記を添える(コンボ側の StepRow と同じ見せ方)。
+describe("SetupRecipeEditor — M44-04 追補: ステップ一覧のプリセット表記", () => {
+  function seededWrapper(presetId: number) {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+    });
+    qc.setQueryData(queryKeys.config(), { defaults: { characterId: 1, presetId } });
+    qc.setQueryData(queryKeys.presets.all(), [
+      { id: 1, code: "official_ja_move", name: "公式", isBuiltin: true },
+      { id: 3, code: "numeric", name: "ナンバリング記法", isBuiltin: true },
+    ]);
+    qc.setQueryData(queryKeys.presets.aliases(3, 1, undefined), [
+      { moveId: 5, moveCode: "standing_light_punch", moveCategory: "normal", characterId: 1, aliasText: "5LP" },
+    ]);
+    return ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+  }
+
+  beforeEach(() => {
+    mockUseMoves.mockReturnValue({
+      data: [
+        { id: 5, characterId: 1, code: "standing_light_punch", category: "normal", nameJa: "立ち弱P" },
+        { id: 6, characterId: 1, code: "standing_medium_punch", category: "normal", nameJa: "立ち中P" },
+      ],
+      isLoading: false,
+    } as never);
+  });
+
+  it("既定が numeric なら技名の横に表記を添え、表記の無い技は技名だけ", () => {
+    render(
+      <SetupRecipeEditor characterId={1} steps={[{ moveId: 5 }, { moveId: 6 }]} onChange={vi.fn()} />,
+      { wrapper: seededWrapper(3) },
+    );
+    const aliases = screen.getAllByTestId("recipe-step-preset-alias");
+    expect(aliases.map((a) => a.textContent)).toEqual(["5LP"]);
+    expect(aliases[0].closest("li")?.textContent).toContain("立ち弱P");
+  });
+
+  it("既定が公式表記なら従来どおり(表記を添えない)", () => {
+    render(
+      <SetupRecipeEditor characterId={1} steps={[{ moveId: 5 }]} onChange={vi.fn()} />,
+      { wrapper: seededWrapper(1) },
+    );
+    expect(screen.queryAllByTestId("recipe-step-preset-alias")).toHaveLength(0);
   });
 });

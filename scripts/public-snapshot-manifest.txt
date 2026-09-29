@@ -53,6 +53,7 @@ ALLOW	REUSE.toml	パス単位のライセンス宣言
 ALLOW	NOTICE	非公式表示・第三者ライセンス・撤退ポリシー
 ALLOW	DATA-LICENSE.md	データ層の説明と FAQ
 ALLOW	CONTRIBUTING.md	DCO・inbound=outbound・素材由来の注意
+ALLOW	CONTRIBUTING.en.md	CONTRIBUTING.md の英語版(日本語版が正本。M43-01)
 ALLOW	SECURITY.md	報告窓口・LAN 前提の警告
 ALLOW	SUPPORT.md	無保証・SLA なしの明示
 
@@ -70,7 +71,9 @@ ALLOW	go.mod	依存の正本
 ALLOW	go.sum	依存の正本
 ALLOW	Makefile	ビルド・テストの入口
 ALLOW	config.toml.example	設定の雛形(config.toml 本体は .gitignore 済み)
-ALLOW	README.md	開発者向け README
+ALLOW	README.md	利用者向け README(主な機能・開発中・導線・ライセンス。M43-01 で開発者向けの内容を DEVELOPMENT.md へ分離)
+ALLOW	README.en.md	README.md の短い英語版(日本語版が正本。M43-01)
+ALLOW	DEVELOPMENT.md	開発者向けガイド(ビルド・CI・リポジトリ構成。M43-01 で旧 README.md から移設)
 ALLOW	README.txt	★配布版 README(リリース zip に同梱。LAN の FW/AV トラブルシューティングの本体)
 ALLOW	.github/**	CI ワークフロー(公開リポジトリからビルドするため公開が要る＝骨子 §10.6)
 ALLOW	.editorconfig	エディタ設定
@@ -87,12 +90,11 @@ ALLOW	character_data/**	★データの正本(手入力 CSV 31 本 ＋ 測定記
 #   ★D-637 (3) で「CLAUDE.md / .claude/ / AGENTS.md / .codex/ も公開してよい」と確定した。
 #     設計卓の除外推奨は撤回済みである。
 # ---------------------------------------------------------------------------
-ALLOW	CLAUDE.md	製造担当 AI 向けのプロジェクト指針
-ALLOW	AGENTS.md	Codex 向けの入口
+ALLOW	CLAUDE.md	@AGENTS.md インポートの入口(2026-09-21 反転。規約本文は持たない)
+ALLOW	AGENTS.md	プロジェクト規約の正本(Claude Code は CLAUDE.md の @AGENTS.md 経由・Codex は直接読む。§6/§8/§11 の本文は docs/process/rules-*.md)
 ALLOW	.claude/**	カスタムコマンド・フック・設定(settings.local.json は .gitignore 済み)
 ALLOW	.codex/**	Codex 派生物(auth / history / sessions は .gitignore 済み)
 ALLOW	.agents/**	Codex 側の skill 定義
-ALLOW	human-notes/**	Codex 運用ルール(ルート直下)
 ALLOW	scripts/**	検査・生成スクリプト
 
 # ---------------------------------------------------------------------------

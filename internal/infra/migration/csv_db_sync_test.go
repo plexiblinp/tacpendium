@@ -189,7 +189,8 @@ func repoRootForCSV(t *testing.T) string {
 }
 
 // TestRun_HEAD_SeedValuesMatchCSV は character_data/*.csv と DB が、
-// **seedgen が SQL へ投入する側の列**で一致することを固定する。
+// **seedgen が SQL へ投入する側の列**(＋ M43-03 で足した `is_projectile`。seedgen は投入しないが、
+// 訂正マイグレと CSV の両方で直す列＝下の注記)で一致することを固定する。
 //
 // ★★★なぜ本テストが要るか(M33-03)——着手時点はこの主張を golden が受け持っていた。
 // `internal/seedgen` の 17 stem が「CSV から再生成した SQL」と「コミット済みの
@@ -209,15 +210,22 @@ func repoRootForCSV(t *testing.T) string {
 //
 //	「seedgen が読むだけで SQL へ出力しない列」(startup_basis / chain_cancel_total /
 //	 fastest_unreachable / first_hit_startup ＋ 例外的に投入する last_changed_game_version)
-//	を見る。本テストは seedgen が INSERT する列のうち、CSV に 1 対 1 で対応する 9 列を見る。
+//	を見る。本テストは seedgen が INSERT する列のうち、CSV に 1 対 1 で対応する 9 列 ＋
+//	`is_projectile`(M43-03 で足した)の 10 列を見る。
 //
 // ★★★2 本あわせても CSV の全列は覆えない(M33-03 レビュー 中-5 の是正)。
 //
 //	覆っていない列＝`name_ja`(moves に列が無い。official_ja_move alias 側へ入る) /
-//	`is_projectile` / `is_derived`(seedgen は SQL 非投入・seed が値を持つ) /
+//	`is_derived`(seedgen は SQL 非投入・seed が値を持つ) /
 //	`original_move_code`(id へ解決される) / `command`(move_commands へ入る) /
 //	`notes` / `notes_tool` / `condition_ja` / `condition_en`(raw_data へ JSON で畳まれる)。
 //	⇒ 「全列を覆った」と書くと、次に列が増えたときに「もう見ている」と誤読される。
+//
+// ★★`is_projectile` は seedgen が SQL へ出さない列だが、M43-03(000011)がダルシムの弾 22 行を
+//
+//	CSV とマイグレの両方で直した(D-892＝両方を直す)。⇒ その一致の守りとして本テストへ足した。
+//	★これが無いと「マイグレだけ直して CSV を直し忘れる」「CSV だけ直してマイグレを書き忘れる」が
+//	どのテストにも出ない(M43-03 の着手時点で、全 2743 行が一致していたことを実測している)。
 //
 // ★CSV に行が無い move は対象外(移動 system move・連打版)。上のテストと同じ理由である。
 func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
@@ -227,14 +235,16 @@ func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
 		t.Fatalf("migrate up: %v", err)
 	}
 
-	// seedgen が INSERT する列のうち、CSV に対応列を持つもの。
+	// seedgen が INSERT する列のうち、CSV に対応列を持つもの ＋ is_projectile(seedgen は INSERT しない。M43-03)。
 	// ★raw_data は CSV の複数列(notes / condition 等)を JSON へ畳んだ派生値なので外す。
 	// ★name_ja は moves に列が無い(official_ja_move alias 側に入る)ので外す。
-	type vals struct{ category, damage, startup, active, total, onHit, onBlock, recovery, isAerial string }
+	type vals struct {
+		category, damage, startup, active, total, onHit, onBlock, recovery, isAerial, isProjectile string
+	}
 
 	dbVals := map[[2]string]vals{}
 	rows, err := db.Query(`SELECT c.code, m.code, m.category, m.damage, m.startup, m.active,
-			m.total, m.on_hit, m.on_block, m.recovery, m.is_aerial
+			m.total, m.on_hit, m.on_block, m.recovery, m.is_aerial, m.is_projectile
 		FROM moves m JOIN characters c ON c.id = m.character_id
 		JOIN games g ON g.id = c.game_id AND g.code = 'sf6'`)
 	if err != nil {
@@ -250,15 +260,15 @@ func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
 	for rows.Next() {
 		var ch, mc, category string
 		var damage, startup, active, total, onHit, onBlock, recovery sql.NullInt64
-		var isAerial int
+		var isAerial, isProjectile int
 		if err := rows.Scan(&ch, &mc, &category, &damage, &startup, &active,
-			&total, &onHit, &onBlock, &recovery, &isAerial); err != nil {
+			&total, &onHit, &onBlock, &recovery, &isAerial, &isProjectile); err != nil {
 			t.Fatalf("scan: %v", err)
 		}
 		dbVals[[2]string{ch, mc}] = vals{
 			category: category, damage: num(damage), startup: num(startup), active: num(active),
 			total: num(total), onHit: num(onHit), onBlock: num(onBlock), recovery: num(recovery),
-			isAerial: fmt.Sprint(isAerial != 0),
+			isAerial: fmt.Sprint(isAerial != 0), isProjectile: fmt.Sprint(isProjectile != 0),
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -287,11 +297,13 @@ func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
 		iOnBlock  = 9
 		iDamage   = 10
 		iIsAerial = 11
+		iIsProj   = 12
 	)
 	wantHeader := map[int]string{
 		iChar: "character_code", iMove: "move_code", iCategory: "category",
 		iStartup: "startup", iActive: "active", iRecovery: "recovery", iTotal: "total",
 		iOnHit: "on_hit", iOnBlock: "on_block", iDamage: "damage", iIsAerial: "is_aerial",
+		iIsProj: "is_projectile",
 	}
 
 	var diffs []string
@@ -333,6 +345,7 @@ func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
 				{"on_block", rec[iOnBlock], got.onBlock},
 				{"damage", rec[iDamage], got.damage},
 				{"is_aerial", rec[iIsAerial], got.isAerial},
+				{"is_projectile", rec[iIsProj], got.isProjectile},
 			} {
 				if c.csv != c.db {
 					diffs = append(diffs, fmt.Sprintf("%s/%s %s: CSV=%q DB=%q",
@@ -351,7 +364,7 @@ func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
 		t.Errorf("CSV と配布シードが %d 件食い違う(突き合わせ %d 行):\n  %s",
 			len(diffs), checked, strings.Join(capDiffs(diffs), "\n  "))
 	}
-	t.Logf("CSV と配布シードの一致を %d 行 × 9 列で確認した", checked)
+	t.Logf("CSV と配布シードの一致を %d 行 × 10 列で確認した", checked)
 }
 
 // capDiffs は差分の列挙を先頭 30 件へ丸める(全件は件数で示す)。

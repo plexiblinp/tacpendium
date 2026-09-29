@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |------|------|
 | 文書ID | PUBLIC-RELEASE-RUNBOOK |
-| バージョン | **1.5.1**（2026-09-21・`A-0` 完了と、非公開開発リポジトリの SHA・日付を含む進捗資料の公開許容を反映） ／ **1.5.0**（2026-09-21・private staging の実施結果、公開側機能の無効化、`A-1` / `A-2` の完了を反映） ／ **1.4.0**（2026-09-21・**★★★`A-0` の走査方法を明記した。⇒ 列数を決め打ちした走査は 3 行を取りこぼす。★あわせて `M16-06` の目視確認を `2.C` へ相乗りさせた。`D-926` / 計測点 `M-215`**） ／ **1.3.0**（2026-09-21・**★★★§2.A.1 の完了条件 4 を「件数」から「disposition」へ改めた。⇒ KB は日次で育つため「新規 match 0」は時間が経つほど満たせない。★あわせて完了条件 6 を KB まで見る形にした。`D-925` / 計測点 `M-214`**） ／ **1.2.0**（2026-09-21・**★★★`M40` の着地を受けて §2.A.1 の完了条件 2 / 3 を具体化した。⇒ 再スキャンの合否基準が「5 件とも一致が消える」ではなくなった。`D-924` / `M40-02` §4-1**） ／ **1.1.0**（2026-09-20・**★★§2.A.3 を足した＝`docs/progress/**` に日常的に載る非公開リポの SHA と日付の扱い。`D-923` / `M40-01` §4-5**） ／ **1.0.0**（2026-09-20・新設） |
+| バージョン | **1.7.0**（2026-09-26・**§3 に「リリースのたびに見直す文書」を足した＝`D-994`**〔`M43-01` の申し送り §4-6・§4-10・§4-5〕）／ 1.6.0（2026-09-22・**★★★設計卓の整合手番＝`D-941`**。§3 へ「同期の半自動化」「削除も同期される」「必須ファイルの正本」「`.ps1` は常設検査の母集団に入らない」を追記 ／ §4 へ同期スクリプトの詰まりどころ 3 行 ／ §2.A.2 の未決注記を §2.A.3 の決着へ追随） ／ **1.5.4**（2026-09-21・**★★★§2.D 完了＝`v0.1.0` を初回公開**。`D-1`〜`D-3` ☑。§3 に次回向けの注意 1 行〔`ubuntu-latest` の Ubuntu 26 移行〕） ／ **1.5.3**（2026-09-21・`C-4` 完了で §2.C 全数 ☑。★rc 版の Windows 実機起動で踏んだ 2 件〔旧世代 DB の自動移行 ／ 既定ポート占有でウィザードが飛ぶ〕を §4 へ足した） ／ **1.5.2**（2026-09-21・public 化と `B-5`〜`B-7`、rc 実走 `C-1`〜`C-3` の結果を反映。**⇒ `C-3` 通過により `M36` クローズ**） ／ **1.5.1**（2026-09-21・`A-0` 完了と、非公開開発リポジトリの SHA・日付を含む進捗資料の公開許容を反映） ／ **1.5.0**（2026-09-21・private staging の実施結果、公開側機能の無効化、`A-1` / `A-2` の完了を反映） ／ **1.4.0**（2026-09-21・**★★★`A-0` の走査方法を明記した。⇒ 列数を決め打ちした走査は 3 行を取りこぼす。★あわせて `M16-06` の目視確認を `2.C` へ相乗りさせた。`D-926` / 計測点 `M-215`**） ／ **1.3.0**（2026-09-21・**★★★§2.A.1 の完了条件 4 を「件数」から「disposition」へ改めた。⇒ KB は日次で育つため「新規 match 0」は時間が経つほど満たせない。★あわせて完了条件 6 を KB まで見る形にした。`D-925` / 計測点 `M-214`**） ／ **1.2.0**（2026-09-21・**★★★`M40` の着地を受けて §2.A.1 の完了条件 2 / 3 を具体化した。⇒ 再スキャンの合否基準が「5 件とも一致が消える」ではなくなった。`D-924` / `M40-02` §4-1**） ／ **1.1.0**（2026-09-20・**★★§2.A.3 を足した＝`docs/progress/**` に日常的に載る非公開リポの SHA と日付の扱い。`D-923` / `M40-01` §4-5**） ／ **1.0.0**（2026-09-20・新設） |
 | 位置づけ | **公開リポジトリ `tacpendium` への公開と、リリースを打つ手順の正本** |
 | 承認 | **★開発者承認済み**（2026-09-20・`D-917`。**⇒ `CLAUDE.md` §10.Y の「型に無い恒久ファイル」の承認**） |
 | 実行者 | **★★開発者**。**⇒ Claude ができるのは手順の更新と、走らせる前の確認までである** |
@@ -88,6 +88,8 @@
 
 **★★★本方針と `ALLOW docs/**` が食い違っている**（2026-09-20 に設計卓が検出＝`D-919`）**。⇒ evidence をどこまで公開するかは `M40-01` 段 5 で候補と根拠を出し、開発者が決める。**
 
+**★★【2026-09-22 追随＝`D-941`】この食い違いは §2.A.3 で決着している。⇒ 2026-09-21 に開発者が「SHA も日付も公開を許容する」と判断したため、`ALLOW docs/**` を狭める必要は無くなった**（理由＝SHA は資格情報ではなく、公開する設計・進捗資料の検証可能性を保つためである）**。★★ただし本節の方針そのもの**〔非公開履歴*全体*は開示しない ／ 問い合わせには限定して提示する〕**は生きている。⇒ 「SHA を撒いている」ことと「履歴を開示する」ことは別である。**
+
 
 ### 2.A.3 ★★★`docs/progress/**` に載る非公開リポの SHA と日付
 
@@ -114,9 +116,9 @@
 | **B-2** | **公開側の Issues / Discussions / Projects / Wiki / Pull requests を無効化する。⇒ 公開側は配布専用であり、開発・文書管理の第二正本を作らない** | ☑（2026-09-21） |
 | **B-3** | **公開スナップショットを生成して private の `tacpendium` へ一方向同期し、`main` を作る**（`bash scripts/check-public-snapshot.sh` で ALLOW / DENY の網羅を確かめてから） | ☑（2026-09-21・公開側初回commit `4ab389f`） |
 | **B-4** | **`main` の保護を設定する。⇒ 初回同期前は対象ブランチが存在しないため、B-3 の後に行う** | **設定済み・未強制**（2026-09-21。`protect-main`、対象＝default branch、削除・force push禁止、linear history必須。private中はプラン制約で強制されないためB-6で確認） |
-| **B-5** | **private のまま snapshot の内容と設定を確認し、確認後に public へ変更する** | ☐ |
-| **★★B-6** | **public 化直後に `main` の保護・ruleset を再確認し、無効なら再有効化する。⇒ 可視性変更で push ruleset が無効化されうるため** | ☐ |
-| **★★B-7** | **private vulnerability reporting と Dependabot alerts を有効化する。⇒ public リポジトリでも既定は off の opt-in である**（`followup` の `private-vuln-reporting-not-enabled`） | ☐ |
+| **B-5** | **private のまま snapshot の内容と設定を確認し、確認後に public へ変更する** | ☑（2026-09-21・public 化済み。公開側 `main`＝`3b6ecb8a9fa458f70b2b1deeb3bb4231dfc8540e`「Release v0.1.0-rc.1」。ローカル／tracking／remote 一致・作業ツリー clean） |
+| **★★B-6** | **public 化直後に `main` の保護・ruleset を再確認し、無効なら再有効化する。⇒ 可視性変更で push ruleset が無効化されうるため** | ☑（2026-09-21・`protect-main` ruleset **Active** を再確認。対象 default branch `main`、deletion 禁止・force push 禁止・linear history 必須） |
+| **★★B-7** | **private vulnerability reporting と Dependabot alerts を有効化する。⇒ public リポジトリでも既定は off の opt-in である**（`followup` の `private-vuln-reporting-not-enabled`） | ☑（2026-09-21・Private vulnerability reporting **Enabled** ／ Dependency graph **Enabled** ／ Dependabot alerts **Enabled**。Dependabot security updates・grouped security updates・version updates は **Disabled** のまま〔Pull requests 無効のため自動 PR は使えない〕。**★alerts は 5 件 open のまま保持する**＝実質 3 GHSA〔`GHSA-337j-9hxr-rhxg` React Router SSR hydration＝`BrowserRouter` のみで SSR 不使用 ／ `GHSA-wrjc-x8rr-h8h6` React Router open redirect＝遷移先は固定内部パス・数値 ID・制御済み列挙値から構築し離脱ガードも same-origin 検証あり ／ `GHSA-82fw-gwwq-j7x9` Vitest mocker＝開発依存のみ・jsdom・browser mode 不使用〕で現行利用形態では非該当と判定。**Dismiss すると将来コード経路が変わっても自動再 open される保証が無いため、見張りとして open 保持**。React Router 7 ／ Vitest 4 への更新は公開後） |
 
 **★★★B-7 は「public 化した手番で有効化し、忘れると気づけない」型である。⇒ 忘れても何も赤くならない。★だから本書に在る。**
 
@@ -130,12 +132,12 @@
 
 | # | やること | 済 |
 |---|---|---|
-| **★★★C-1** | **公開リポ側で*署名付き注釈タグ*（rc）を打つ。⇒ 例＝`v0.1.0-rc.1`** | ☐ |
-| **★★C-2** | **リリースのワークフローが通ることを見る。⇒ タグ署名の検証 → 門 → クロスビルド → 配布アーカイブ → SBOM → attestation → リリース本文 → 作成** | ☐ |
-| **★★★C-3** | **`gh attestation verify <archive> --repo <owner>/<repo>` を配布アーカイブ 3 本に対して実行し、出力を残す** | ☐ |
-| **★★C-4** | **★★【2026-09-21 相乗り＝`D-926`】長い日本語ラベル**〔「コンボ開始時の◯◯ゲージ残量」〕**をスマートフォン幅とエクスポート画像 / PDF で*目視*する**（followup `M16-06-notation-followup` (a)）**。⇒ 公開ブロッカーではないが、rc を触るこの手番なら追加費用がほぼ無い。★静的解析では崩れなしを確認済みであり、見て崩れていなければそのまま閉じる** | ☐ |
+| **★★★C-1** | **公開リポ側で*署名付き注釈タグ*（rc）を打つ。⇒ 例＝`v0.1.0-rc.1`** | ☑（2026-09-21・`v0.1.0-rc.1` → `3b6ecb8a9fa458f70b2b1deeb3bb4231dfc8540e`。annotated tag・SSH 署名・principal `tacpendium-release`・fingerprint `SHA256:DNUzCgb4rQfdgruuOyJHnBQAn1fm6xJEymA3DCn0fEE`・`git verify-tag`＝Good "git" signature・remote の peeled commit も一致） |
+| **★★C-2** | **リリースのワークフローが通ることを見る。⇒ タグ署名の検証 → 門 → クロスビルド → 配布アーカイブ → SBOM → attestation → リリース本文 → 作成** | ☑（2026-09-21・Release workflow 全段緑。GitHub Release `v0.1.0-rc.1`＝Pre-release・資産 7 件〔3 アーカイブ ＋ 3 `.sha256` ＋ `tacpendium.spdx.json`〕・本文に 3 OS 一覧／SHA-256 手順／`gh attestation verify` 3 コマンド／Authenticode 非署名の旨。**★`artifact-metadata` 無しで attestation 段が通った**＝`CHANGE-234` §6 の権限判断は実走で裏づけられた） |
+| **★★★C-3** | **`gh attestation verify <archive> --repo <owner>/<repo>` を配布アーカイブ 3 本に対して実行し、出力を残す** | ☑（2026-09-21・開発者の Windows ホスト〔gh 2.101〕で 3 本とも `✓ Verification succeeded!`。Build/Signer workflow＝`.github/workflows/release.yml@refs/tags/v0.1.0-rc.1`。**逐語出力は `docs/progress/phase4/M36-02-completion-report.md` §7.3 の追補**。あわせて `.sha256` と `Get-FileHash` の SHA-256 も 3 本一致） |
+| **★★C-4** | **★★【2026-09-21 相乗り＝`D-926`】長い日本語ラベル**〔「コンボ開始時の◯◯ゲージ残量」〕**をスマートフォン幅とエクスポート画像 / PDF で*目視*する**（followup `M16-06-notation-followup` (a)）**。⇒ 公開ブロッカーではないが、rc を触るこの手番なら追加費用がほぼ無い。★静的解析では崩れなしを確認済みであり、見て崩れていなければそのまま閉じる** | ☑（2026-09-21・**rc 版 `tacpendium-windows-amd64.zip` の実バイナリ**を開発者の Windows ホストで起動し目視。**ラベルの崩れなし**＝編集フォーム〔375px〕／詳細〔375px〕／比較表〔375px〕／エクスポート PNG・PDF〔単独・比較の両レイアウト〕。**★観点外の所見 3 件**〔比較表はスマホ幅で左端の固定列により対象コンボが見にくい ／ ドライブ始動欄で 6 のとき小数 `6.0` が打てない ／ **比較レイアウトの PNG のみ** 2 コンボの列幅が不均一（2 つ目が広い。PDF は均一）〕**は公開ブロッカーではなく起票候補**として `progress-log` へ） |
 
-**★★★C-3 が通った時点で `M36` がクローズする**（`followup` §J の `m36-02-attestation-verify-output-pending`）**。⇒ それまで `M36` は「仕組みは在るが効くか確かめていない」状態である**（`D-890`）**。**
+**★★★C-3 が通った時点で `M36` がクローズする**（`followup` §J の `m36-02-attestation-verify-output-pending`）**。⇒ それまで `M36` は「仕組みは在るが効くか確かめていない」状態である**（`D-890`）**。** **☑ 2026-09-21・`C-3` 通過＝`M36` クローズ。⇒ §J 行の完了への更新は設計卓の手番**（`D-838`）**。**
 
 **★★C で `artifact-metadata` の権限不足が出たら、理由ごと `release.yml` の `permissions` へ足すこと。⇒ 外した判断は実走で未確認である**（`CHANGE-234` §6。**★その旨はワークフローのコメントに在る**）**。**
 
@@ -143,9 +145,9 @@
 
 | # | やること | 済 |
 |---|---|---|
-| **D-1** | **公開リポ側で*署名付き注釈タグ*（`v*`）を打つ** | ☐ |
-| **D-2** | **ワークフローが組み終わるのを待つ。⇒ 手元のマシンからは何もアップロードしない** | ☐ |
-| **★D-3** | **配布物を 1 本ダウンロードし、SHA-256 と attestation を*利用者の立場で*検証する。⇒ 手順はリリースページ本文とアーカイブ内の `README.txt` に在る** | ☐ |
+| **D-1** | **公開リポ側で*署名付き注釈タグ*（`v*`）を打つ** | ☑（2026-09-21・**`v0.1.0` → `3b6ecb8a9fa458f70b2b1deeb3bb4231dfc8540e`＝rc と同一 commit**〔開発者確定「(a) で進める」。§2.C で通したソースそのもの〕。annotated・SSH 署名・principal `tacpendium-release`・`git verify-tag` Good signature を push 前にローカルで確認） |
+| **D-2** | **ワークフローが組み終わるのを待つ。⇒ 手元のマシンからは何もアップロードしない** | ☑（2026-09-21・Release run `35598527170` 全段 success〔1m58s〕。GitHub Release `v0.1.0`＝**Pre-release 表記なし**・`github-actions[bot]` が作成・資産 7 件。手元からのアップロード 0） |
+| **★D-3** | **配布物を 1 本ダウンロードし、SHA-256 と attestation を*利用者の立場で*検証する。⇒ 手順はリリースページ本文とアーカイブ内の `README.txt` に在る** | ☑（2026-09-21・`tacpendium-windows-amd64.zip`＝SHA-256 `dadf5e18…04beb6` が `.sha256` と一致 ／ `gh attestation verify` `✓ Verification succeeded!`・Build/Signer workflow `release.yml@refs/tags/v0.1.0`。リリース本文の手順どおりに実施） |
 
 ---
 
@@ -160,6 +162,53 @@
 
 **★★★あわせて、公開スナップショットの同期は毎回要る。⇒ 公開リポに内容が渡るのは同期したときだけである**（§1）**。**
 
+#### ★★【2026-09-22 追記＝`D-941`】同期の定型部分は半自動化されている
+
+| 段 | 道具 |
+|---|---|
+| **devContainer 側** | `bash scripts/make-public-snapshot.sh --ref <確定 SHA> --out tmp/public-snapshot --force --zip tmp/public-snapshot.zip` |
+| **Windows 側** | `pwsh -File .\scripts\sync-public-snapshot.ps1 -ZipPath ... -ExpectedSha256 ... -PublicRepo ...` |
+
+**★ZIP の SHA-256 と件数は bash 側の出力末尾に 1 行で出る。⇒ そのまま写す。**
+
+**★★`.ps1` は dry-run が既定である。⇒ 内容を見てから `-Apply` を足す。** **★★★`commit` と `push` は行わない。⇒ 表示されたコマンドを開発者が打つ。**
+
+**★★★同スクリプトは開発者の Windows ホストと実物の公開リポジトリに対して*未実走*である**（2026-09-22 時点。`followup` の `public-release-sync-automation`＝「実装済み・実走待ち」）**。⇒ 最初の 1 回は必ず dry-run から始めること。**
+
+#### ★★★【2026-09-22 新設＝`D-941`】同期は「足す」だけではない — **削除も運ばれる**
+
+**★★★2 段とも削除を運ぶ。⇒ 同期は全量の鏡であり、add と modify だけではない。**
+
+| 段 | 削除がどう運ばれるか |
+|---|---|
+| **1 段目**（`make-public-snapshot.sh --force`） | **出力先を `rm -rf` してから `git ls-files` で作り直す。⇒ 出力は常にその ref の完全なツリーであり、消えたファイルは*初めから入らない*** |
+| **2 段目**（Windows 側の `robocopy /MIR`） | **purge を含む。⇒ 同期先の余剰ファイルを消す。★`.ps1` はさらに集合比較で削除・追加・上書きを全件列挙し、実行前に見せる** |
+
+**⇒ 帰結＝アーカイブでのファイル移動は、公開側では「削除 ＋ 追加」の 1 コミットになる。★旧パスは公開側の履歴に残る**（開発者の意図どおり）**。**
+
+#### ★★【2026-09-22 新設＝`D-941`】必須ファイルの一覧と、機械が守らない範囲
+
+**★公開スナップショットに必ず入っていなければならないファイルの一覧は `scripts/sync-public-snapshot.ps1` の `-RequiredFile` の既定値である。⇒ 増えたらそこを直す。**
+
+**★★これは許可リストの二重化ではない。⇒ 許可リストは「出してよいか」を決めるが「在るか」は決めない。★`ALLOW .github/**` が在っても `.github/allowed_signers` が消えたら黙って通る。**
+
+**★★★`scripts/*.ps1` は `check-artifact-integrity.sh` の母集団に入らない**（同スクリプトは `find scripts -maxdepth 1 -name 'check-*.sh'` で集める）**。⇒ `sync-public-snapshot.ps1` は `--self-test` を持たず、誰も赤くできない。★開発者判断で `pwsh` は devContainer へ入れない**（2026-09-22・`D-937`。例外として受け入れる）**。**
+
+**⇒ `.ps1` を直す担当は、機械が守ってくれないことを知っている必要がある。★束 E が走らせた対照**〔構文検査 ／ 関数単位 34 件 ／ 通し 2 通り ／ 拒否側 13 件〕**の内訳は `docs/progress/phase4/20260921-improvement-lane-e-completion-report.md` §5.3 に在る。⇒ 次に直す人はそれを手で再現することになる。**
+
+#### ★★【2026-09-26 新設＝`D-994`】リリースのたびに見直す文書
+
+| # | 文書 | すること | 誰が |
+|---|---|---|---|
+| 1 | `README.md` ／ `README.en.md` の「最近の更新」 | **直近 3 回分**を「版・日付・2〜3 行」で置く。**それより古い分は Releases ページへ回す** | **中身は開発者が書き、設計卓が整形する**（`D-989`）。置くのはリリースのサブ |
+| 2 | `SECURITY.md` §3 の「意図的に開いたままにしている警告」の表 | **Dependabot alerts の開いている警告と表を突き合わせる。** 表に無いものは判断して載せるか対処する ／ 閉じたものは表から外す ／ 見直す条件に当たる変更が入った行は判断し直す | リリースのサブ（判断は開発者） |
+
+**★2 は、表を置いただけでは古くなる。⇒ 見直す手番がここにしか無い。** 表に無い開いた警告は、`SECURITY.md` が「未対応の可能性がある」と外へ示している（`M43-01`）。
+
+**★【`M43-01` の後の最初の同期だけ】`sync-public-snapshot.ps1` の `-RequiredFile` の既定値が 7 → 10 件になった**（`DEVELOPMENT.md` ／ `README.en.md` ／ `CONTRIBUTING.en.md`）。**同スクリプトは本変更の後に実走していない**（`pwsh` の無い環境で直した）。**⇒ dry-run（`-Apply` なし）で 10 件がそろうことを見てから `-Apply` を足す。**
+
+**★【2026-09-21 追記】次回（SF6 更新・10 月見込み）は `ubuntu-latest` が Ubuntu 26 へ移る境（2026-10-19〜）を跨ぐ**（`v0.1.0` の run の annotation＝`actions/runner-images#14748`）**。⇒ `release.yml` の runner 指定を触るかは設計卓の判断だが、★2.C を「触っていないなら飛ばしてよい」と読む前に、runner 側が変わっていることを勘定に入れること。**
+
 ---
 
 ## 4. ★★詰まったときの見どころ
@@ -171,6 +220,12 @@
 | **リリース区分がそもそも起動しない** | **★開発リポ `combomgr` でタグを打っていないか。⇒ public 限定ガードが効いている** |
 | **門で落ちる** | **★`docs/usermanual/` の図が欠けている。⇒ 源泉とアーカイブの両方を見る**（`M36-02` のレビュー 中-4） |
 | **配布 `README.txt` の名前で落ちる** | **★`scripts/release-targets.sh` の 1 列目と `docs/usermanual/dist-readme.txt` がずれている** |
+| **★rc 版を実機で起動すると `migration: up: no migration found for version N` で止まる** | **★旧世代の DB を開いている**（2026-09-21 実測＝`N=77`・`M20-06` 世代。**ベースライン化で現行は `000001`〜`000009`**）**。⇒ 新パス `%APPDATA%\tacpendium\tacpendium.db` を消しても、旧名 `%APPDATA%\combomgr\combomgr.db` が残っていれば `M28-01` の一度きり自動移行が*コピーして復活させる***（旧は `combomgr.migrated-<日付>` へ退避される）**。★スキーマ互換は移行が見ない。⇒ 開発者環境では新旧*両方*を消す。★外部利用者には起きない**（公開前の DB は開発者環境にしか無い＝`D-910`） |
+| **同期スクリプトが `同期先が開発リポジトリの配下です` で止まる** | **★公開側クローンが `combomgr` の中にある。⇒ 外の独立ディレクトリへ移す**（2026-09-21 の事故） |
+| **同期スクリプトが `origin が想定外です` で止まる** | **★公開側クローンの remote を見る。⇒ `git init` しただけのディレクトリには origin が無い** |
+| **同期スクリプトが `作業ツリーが clean ではありません` で止まる** | **★前回の同期を commit していない。⇒ 先に片づける**（同期は前回の結果の上に重ねない） |
+| **`-Apply` を中断した後、展開先ディレクトリが残る** | **★`finally` が走らなかった。⇒ 次の実行は別の時刻印のディレクトリを作るので詰まらない。`-KeepStaging` を付けていないのに残っていたら手で消してよい**（`followup` の `ps1-staging-dir-leaks-on-interrupt`） |
+| **★rc 版を実機で起動しても初回起動ウィザードが出ない** | **★ウィザードの判定は `config.toml` の存在だけ**（`isInitialized`）**。⇒ 既定ポート 47318 が Tacpendium 以外**（2026-09-21 実測＝**VS Code の devContainer ポート転送**）**に占有されていると、退避ポートを記録するため `config.toml` が自動生成され、その瞬間にウィザードが飛ぶ。ブラウザ側には何も残っていない。⇒ `netstat -ano \| findstr :47318` で占有プロセスを見て解放し、`config.toml` と DB を消して 1 回だけ起動する。★トレイ常駐の古いインスタンスが居ると再ダブルクリックは*その画面を開くだけ*で新プロセスは退く**（`main.go` の二重起動判別）**ので、先に「終了」する** |
 
 ---
 
@@ -195,9 +250,9 @@
 | — | `docs/change-notes/CHANGE-234-notification.md` | **来歴の as-built。★SBOM の母集団が配布物より広いこと** |
 | — | `docs/handover/followup-backlog.md` | **§J の `m36-02-attestation-verify-output-pending` ／ `release-rc-run-belongs-to-public-opening`** ／ `private-vuln-reporting-not-enabled` |
 | — | `docs/process/parallel-board.md` | `D-637`（一方向生成） ／ `D-890` ／ `D-914` ／ `D-915` ／ `D-917`（本書の新設） |
-| — | `docs/progress/M36-02-completion-report.md` | **§7**（実走の具体の手順） |
-| — | `docs/instructions/M36-overview.md` | 完了の判定 |
+| — | `docs/progress/phase4/M36-02-completion-report.md` | **§7**（実走の具体の手順） |
+| — | `docs/instructions/phase4/M36-overview.md` | 完了の判定 |
 
 ---
 
-*以上、公開リリース手順書 **v1.5.0**。* **★★★初回は §2 を 1 つも飛ばさないこと。⇒ とくに §2.C は「一度も通していない経路で本番を打たない」ためだけに在る。**
+*以上、公開リリース手順書 **v1.7.0**。* **★★★初回は §2 を 1 つも飛ばさないこと。⇒ とくに §2.C は「一度も通していない経路で本番を打たない」ためだけに在る。**

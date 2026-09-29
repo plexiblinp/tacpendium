@@ -49,6 +49,24 @@ describe("Footer", () => {
     expect(combosLink?.className).toContain("text-blue-600");
   });
 
+  // ★M44-05(CHANGE-244 b): 下位ルートでも親のボタンが光る。登録画面では［コンボ］は光らない。
+  it.each([
+    ["/combos/12", "/combos"],
+    ["/combos/12/edit", "/combos"],
+    ["/settings", "/settings"],
+    ["/mycombo", "/mycombo"],
+  ])("%s では %s のボタンが光る", (path, to) => {
+    renderFooter([path]);
+    const link = screen.getAllByRole("link").find((a) => a.getAttribute("href") === to);
+    expect(link?.className).toContain("text-blue-600");
+  });
+
+  it("/combos/new では［コンボ］は光らない", () => {
+    renderFooter(["/combos/new"]);
+    const link = screen.getAllByRole("link").find((a) => a.getAttribute("href") === "/combos");
+    expect(link?.className).not.toContain("text-blue-600");
+  });
+
   it("has sm:hidden class for mobile-only visibility", () => {
     renderFooter();
 

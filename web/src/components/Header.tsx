@@ -1,6 +1,8 @@
+import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { findCurrentNavLink, type NavMatch } from "@/lib/nav-current";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/features/user/CurrentUserProvider";
 import {
@@ -46,6 +48,20 @@ const NAV_LINKS: NavLink[] = [
   { to: "/settings", label: "設定" },
 ];
 
+const NAV_LINK_PATHS = NAV_LINKS.map((link) => link.to);
+
+// ★M44-05(CHANGE-244 b): 画面名の見出しを外し、現在の画面はナビの現在地で示す。
+//   - 完全一致(page): 従来どおり太字の青・押せない・aria-current="page"。
+//   - 下位ルート(ancestor。例 /combos/:id → コンボ一覧): 同じ太字の青で光らせるが、
+//     ★押せるまま残す——pointer-events-none にすると詳細から一覧へ戻る導線が消える。
+//     aria-current は "true"(「このページそのもの」ではなく「この中にいる」)。
+function navLinkState(match: NavMatch | null, to: string) {
+  if (match?.to !== to) return { active: false, disabled: false, ariaCurrent: undefined };
+  return match.kind === "page"
+    ? { active: true, disabled: true, ariaCurrent: "page" as const }
+    : { active: true, disabled: false, ariaCurrent: "true" as const };
+}
+
 interface HeaderProps {
   sticky?: boolean;
 }
@@ -61,6 +77,28 @@ export default function Header({ sticky }: HeaderProps) {
   // ★Provider の外で描かれたとき(既存の Header 単体テスト)は context の既定値が
   // multiUser: false のため、ここは描かれない。
   const showCurrentUser = multiUser && current !== null;
+  const match = findCurrentNavLink(pathname, NAV_LINK_PATHS);
+
+  // ★M44-05: 幅 640〜1100 ではナビが横にはみ出し、nav の中の横スクロールになる(M44-01 報告 §1.7。
+  //   はみ出しそのものは本サブのスコープ外)。画面名を外したため、現在地のリンクがスクロールの
+  //   外に隠れると現在の画面を示す手がかりが消える。⇒ 現在地のリンクが見える位置まで nav だけを
+  //   横に送る(scrollIntoView はページ全体も動かすため使わない)。
+  //   ★ウィンドウの幅を変えたときも送り直す(広い幅で開いてから縮めると、はみ出しが後から生じる)。
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const revealCurrent = () => {
+      const nav = navRef.current;
+      const el = nav?.querySelector<HTMLElement>("[data-nav-current]");
+      if (!nav || !el) return;
+      const left = el.offsetLeft - nav.offsetLeft;
+      const right = left + el.offsetWidth;
+      if (left < nav.scrollLeft) nav.scrollLeft = left;
+      else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
+    };
+    revealCurrent();
+    window.addEventListener("resize", revealCurrent);
+    return () => window.removeEventListener("resize", revealCurrent);
+  }, [pathname]);
 
   return (
     <header
@@ -69,7 +107,10 @@ export default function Header({ sticky }: HeaderProps) {
         sticky && "sticky top-0 z-10"
       )}
     >
-      <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
+      {/* ★M44-05(Plan 承認 2026-09-25): ヘッダの帯は全ページで画面いっぱい(旧 max-w-7xl)。
+          表のページだけが広がるため(§4.1)、帯の幅をページに合わせると画面を移るたびに
+          ロゴとナビの位置が動く。⇒ 帯は常に同じ幅にする。 */}
+      <div className="px-4 h-14 flex items-center justify-between">
         <Link to="/combos" className="font-bold text-lg text-slate-800">
           Tacpendium
         </Link>
@@ -78,18 +119,23 @@ export default function Header({ sticky }: HeaderProps) {
             はみ出して本文のクリックを妨げるのではなく nav 内でスクロールさせる(M18-03a で
             13 本目を足した際、1280px 幅ではみ出し全画面のクリックが詰まった)。収まる幅では
             見た目は従来どおり。 */}
-        <nav className="hidden sm:flex items-center gap-4 min-w-0 overflow-x-auto whitespace-nowrap">
+        <nav
+          ref={navRef}
+          className="hidden sm:flex items-center gap-4 min-w-0 overflow-x-auto whitespace-nowrap"
+        >
           {NAV_LINKS.map((link) => {
-            const isCurrent = pathname === link.to;
+            const state = navLinkState(match, link.to);
             return (
               <Link
                 key={link.to}
                 to={link.to}
                 className={cn(
                   "text-sm text-slate-600 hover:text-blue-600",
-                  isCurrent && "font-bold text-blue-600 pointer-events-none"
+                  state.active && "font-bold text-blue-600",
+                  state.disabled && "pointer-events-none"
                 )}
-                aria-current={isCurrent ? "page" : undefined}
+                aria-current={state.ariaCurrent}
+                data-nav-current={state.active ? "" : undefined}
               >
                 {link.label}
               </Link>
@@ -125,16 +171,17 @@ export default function Header({ sticky }: HeaderProps) {
               </SheetHeader>
               <nav className="mt-4 flex flex-col gap-2">
                 {NAV_LINKS.map((link) => {
-                  const isCurrent = pathname === link.to;
+                  const state = navLinkState(match, link.to);
                   return (
                     <SheetClose asChild key={link.to}>
                       <Link
                         to={link.to}
                         className={cn(
                           "py-2 text-slate-700 hover:text-blue-600",
-                          isCurrent && "font-bold text-blue-600 pointer-events-none"
+                          state.active && "font-bold text-blue-600",
+                          state.disabled && "pointer-events-none"
                         )}
-                        aria-current={isCurrent ? "page" : undefined}
+                        aria-current={state.ariaCurrent}
                       >
                         {link.label}
                       </Link>

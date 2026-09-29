@@ -163,6 +163,25 @@ describe("SetupInputRow", () => {
     ).toBe("中足");
   });
 
+  it("★M44-04 追補: aliasLookup を渡すとサマリは既定のプリセットの表記で出る(無い技は技名)", () => {
+    const moves: Move[] = [
+      { id: 10, characterId: 1, code: "2MK", category: "normal", isAerial: false, setupOnly: false, isDerived: false, nameJa: "中足" } as Move,
+      { id: 11, characterId: 1, code: "5HP", category: "normal", isAerial: false, setupOnly: false, isDerived: false, nameJa: "立ち強P" } as Move,
+    ];
+    render(
+      <SetupInputRow
+        value={{ ...baseValue, steps: [{ moveId: 10 }, { moveId: 11 }] }}
+        onChange={vi.fn()}
+        onRemove={vi.fn()}
+        characterId={1}
+        index={0}
+        moves={moves}
+        aliasLookup={(id) => (id === 10 ? "2MK" : undefined)}
+      />,
+    );
+    expect(screen.getByTestId("setup-input-recipe-summary-0").textContent).toBe("2MK > 立ち強P");
+  });
+
   it("steps 空ではサマリにプレースホルダを表示する", () => {
     render(
       <SetupInputRow

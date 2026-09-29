@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import Header from "@/components/Header";
+import PageTitle from "@/components/PageTitle";
 import { useConfig } from "@/features/config/useConfig";
 import { useUpdateConfig } from "@/features/config/useUpdateConfig";
 import {
@@ -87,10 +88,11 @@ export default function PresetListPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
-      <div className="mx-auto max-w-5xl px-4 py-6">
+      <div className="mx-auto max-w-5xl px-4 py-6" data-page-width="fixed">
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-lg font-bold text-slate-800">プリセット管理</h1>
-          <span className="text-xs text-slate-500" data-testid="preset-count">
+          <PageTitle className="text-lg font-bold text-slate-800">プリセット管理</PageTitle>
+          {/* ★M44-05: 見出しが sr-only になっても右寄せを保つ(ml-auto)。 */}
+          <span className="ml-auto text-xs text-slate-500" data-testid="preset-count">
             {presets.length} / {PRESET_TOTAL_LIMIT} 件
           </span>
         </div>

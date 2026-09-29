@@ -77,4 +77,13 @@ describe("useIsMobile", () => {
 
     expect(mql.removeEventListener).toHaveBeenCalledWith("change", expect.any(Function));
   });
+
+  it("★matchMedia が無い環境では false を返し、例外を投げない(M48-07)", () => {
+    // @ts-expect-error jsdom の既定(matchMedia 未実装)を再現する
+    window.matchMedia = undefined;
+
+    const { result, unmount } = renderHook(() => useIsMobile());
+    expect(result.current).toBe(false);
+    expect(() => unmount()).not.toThrow();
+  });
 });

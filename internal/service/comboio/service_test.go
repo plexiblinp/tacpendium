@@ -442,6 +442,43 @@ func TestImportSetupParentFailureSkipped(t *testing.T) {
 	}
 }
 
+// TestImportSetupDuplicateParentSkippedUnderDupSkip は、重複の親コンボの配下セットプレイが
+// skip(既定)では取り込まれないこと、そのときプレビューが親行に duplicate を立てることを固定する
+// (M48-03 #5)。★画面の親解決の記号(setup-parent-outcome.ts)は、この 2 つを材料に
+// 「重複で飛ばす」を出す。⇒ 本番の規則が変わったら画面の写しも追随させること。
+func TestImportSetupDuplicateParentSkippedUnderDupSkip(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+
+	comboCSV := buildComboCSVLocal(t, "d1", h.moveCodes[0], h.moveCodes[1])
+	if r, err := h.io.Commit(ctx, comboCSV, "", []string{"d1"}, comboio.DupSkip, 1); err != nil || r.Summary.Success != 1 {
+		t.Fatalf("seed combo: err=%v summary=%+v", err, r.Summary)
+	}
+	setupCSV := buildSetupCSV(t, "d1", "重複の親の配下", h.moveCodes[0])
+
+	prev, err := h.io.ParsePreview(ctx, comboCSV, setupCSV)
+	if err != nil {
+		t.Fatalf("preview: %v", err)
+	}
+	if !prev.Combos[0].Duplicate {
+		t.Fatalf("preview should mark the parent row as duplicate, got %+v", prev.Combos[0])
+	}
+
+	res, err := h.io.Commit(ctx, comboCSV, setupCSV, []string{"d1"}, comboio.DupSkip, 1)
+	if err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	// コンボは重複で skip、配下のセットプレイも「親未作成」で skip。作成は 0 件。
+	if res.Summary.Success != 0 || res.Summary.Skipped != 2 {
+		t.Fatalf("expected 0 created + 2 skipped, got %+v (rows=%+v)", res.Summary, res.Rows)
+	}
+	for _, r := range res.Rows {
+		if r.Kind == "setup" && r.Status != "skipped" {
+			t.Errorf("setup under duplicate parent should be skipped, got %+v", r)
+		}
+	}
+}
+
 // TestImportSetupsOnlyParentResolution は「セットプレイのみ取込」で、重複コンボ本体は
 // skip しつつ、その配下セットプレイが重複相手の既存コンボへ親解決されて取り込まれることを検証する(B-6)。
 func TestImportSetupsOnlyParentResolution(t *testing.T) {

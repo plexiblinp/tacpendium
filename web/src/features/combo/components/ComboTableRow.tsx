@@ -18,6 +18,7 @@ import {
 } from "@/constants/mycombo";
 import MyComboStatusSelect from "@/features/mycombo/components/MyComboStatusSelect";
 import { TagBadgeList } from "@/features/tag/components/TagBadgeList";
+import { gameUpdateReturnState } from "@/features/game-update/return-to";
 import type { ComboSummary } from "../types";
 import { useRecipeFullView } from "../hooks/useRecipeFullView";
 import RecipeText, { MemoFirstLine } from "./RecipeText";
@@ -58,6 +59,14 @@ interface ComboTableRowProps {
   onAcknowledge?: (comboId: number) => void;
   acknowledging?: boolean;
   acknowledgeFailed?: boolean;
+  /**
+   * レシピの見せ方の「面の既定」(保存値 `recipe-full-view-v1` が null のときだけ効く)。
+   *
+   * ★M44-02(CHANGE-239 c): 一覧・マイコンボは縦表示(true)を既定にする。
+   *   ★既定 false は影響コンボの専用画面のためである(同画面は開発者の選択に入っておらず、
+   *     面の既定を変えない)。
+   */
+  recipeSurfaceDefault?: boolean;
 }
 
 export default function ComboTableRow({
@@ -78,18 +87,21 @@ export default function ComboTableRow({
   onAcknowledge,
   acknowledging,
   acknowledgeFailed,
+  recipeSurfaceDefault = false,
 }: ComboTableRowProps) {
   const { t } = useTranslation();
   // M24-03 §4.1: レシピの見せ方はコンボ側の面に共通の 1 つの規則を通る。
   //
   // ★★軸は「1 行にまとめる / ステップごとに改行」である(CHANGE-147・M24-07 で
-  //   「省略 / 全文」から移した)。一覧の既定は OFF ＝ 1 行にまとめる側であり、
-  //   幅(max-w-xs)で切られて末尾が省略され、全文は title(ホバー)へ入る。
-  //   ★旧コメントは「末尾省略＋ホバー」とだけ書いており、撤回された軸の語だった。
+  //   「省略 / 全文」から移した)。1 行にまとめる側(＝要約表示)では幅(max-w-xs)で
+  //   切られて末尾が省略され、全文は title(ホバー)へ入る。
+  // ★★M44-02(CHANGE-239 c): 面の既定は呼び手が渡す(recipeSurfaceDefault)。
+  //   一覧・マイコンボは縦(ステップごとに改行)、影響コンボの専用画面は従来どおり 1 行。
+  //   ★旧コメント「一覧の既定は OFF ＝ 1 行にまとめる側」は本サブで失効した。
   // ★★M31-03: ルート列が詳細へのリンクになったため、ホバー(= title)の隣に
   //   「クリック/タップ = 詳細へ遷移」が並ぶ。DES-005 §5.4 の「ルートのホバー/タップ
   //   → 全文表示」とは食い違っており、CHANGE を請求済みである。
-  const { fullView } = useRecipeFullView(false);
+  const { fullView } = useRecipeFullView(recipeSurfaceDefault);
 
   return (
     <TableRow>
@@ -139,7 +151,7 @@ export default function ComboTableRow({
             数えるのは「共通部品を使っている面」である
             (M24-03「面の数え上げは共通部品を使っている面で行う」)。 */}
       {visibility.recipe && (
-        // M24-03 §4.4(SM-089): メモの 1 行目をレシピの上に薄く出す。
+        // M24-03 §4.4(SM-089): メモの 1 行目をレシピの上に薄く出す(★M44-02 追補: 備考列 OFF のときだけ)。
         // ★メモが空なら MemoFirstLine 自身が null を返す(空の行を作らない)。
         <TableCell
           className="text-slate-600 align-top"
@@ -156,15 +168,25 @@ export default function ComboTableRow({
                 崩れる)。
 
               ★★リンクは 1 列だけである。操作列の「詳細」は従来どおり残る。 */}
-          <MemoFirstLine memo={combo.memo} className="max-w-xs" />
+          {/* ★★M44-02 追補(開発者回答 2026-09-23): 備考列が出ているときはメモの 1 行目を
+                出さない —— 同じメモが 1 行に 2 か所並ぶ(開発者「備考が 2 か所に出ていて違和感」)。
+                ★あわせて、MemoFirstLine の max-w-xs(320px)がルート列の幅を押し広げ、
+                  備考列 ON で表が外枠を越えていた(完了報告 §2.1)。
+                ★備考列 OFF(既定)では従来どおり出す(M24-03 SM-089)。 */}
+          {!visibility.memo && <MemoFirstLine memo={combo.memo} className="max-w-xs" />}
           <Link
             to={`/combos/${combo.id}`}
+            // ★M48-03 #7: レシピからの詳細も［詳細］と同じく出発点を渡す(入口で動きを変えない)。
+            state={gameUpdateReturnState(!!showGameUpdateColumns)}
             className="text-blue-600 hover:underline"
           >
+            {/* ★M44-02 追補: 縦表示の各ステップは語の途中で折らない(「弱サン／フレア」を防ぐ)。
+                  表が外枠へ収まろうとして列を詰めると、ルート列が最小幅まで潰れていた。 */}
             <RecipeText
               recipe={combo.defaultRecipe}
               fullView={fullView}
               compactClassName="max-w-xs"
+              className="[&>span]:whitespace-nowrap"
             />
           </Link>
         </TableCell>
@@ -222,11 +244,19 @@ export default function ComboTableRow({
         </TableCell>
       )}
       {visibility.memo && (
-        <TableCell
-          className="text-slate-600 max-w-xs truncate"
-          title={combo.memo ?? ""}
-        >
-          {formatMemo(combo.memo)}
+        // ★M44-02 追補(開発者回答 2026-09-23): 幅 11rem・最大 2 行で折り返し、
+        //   超えた分は「…」にする(旧は max-w-xs＝320px の 1 行省略で、表を外枠の外へ押し出していた)。
+        //   ★開発者の回答は 12rem だったが、ステップの nowrap(下のルート列)を足した後の実測で
+        //     7px はみ出したため 11rem にした(完了報告 §13)。
+        //   ★line-clamp はセルではなく内側の要素に掛ける(table-cell には効かない)。全文は title。
+        //   ★「…」の出どころは 2 つある —— formatMemo の 30 字切り詰めと line-clamp の 2 行省略。
+        <TableCell className="text-slate-600" title={combo.memo ?? ""}>
+          <span
+            className="w-44 max-w-44 whitespace-normal break-words line-clamp-2"
+            data-testid="combo-memo-cell"
+          >
+            {formatMemo(combo.memo)}
+          </span>
         </TableCell>
       )}
       {visibility.setupCount && (
@@ -259,27 +289,12 @@ export default function ComboTableRow({
             {combo.baselineVersion ?? t("gameUpdate.baselineUnknown")}
           </TableCell>
           <TableCell className="whitespace-nowrap">
-            {onAcknowledge && (
-              <button
-                type="button"
-                onClick={() => onAcknowledge(combo.id)}
-                disabled={!!acknowledging}
-                title={t("gameUpdate.acknowledgeHint")}
-                className="text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline"
-                data-testid="combo-acknowledge"
-              >
-                {t("gameUpdate.acknowledge")}
-              </button>
-            )}
-            {/* ★失敗を黙って消さない。押したのに何も起きていないことを画面へ出す。 */}
-            {acknowledgeFailed && (
-              <span
-                className="ml-2 text-xs text-red-600"
-                data-testid="combo-acknowledge-error"
-              >
-                {t("gameUpdate.acknowledgeError")}
-              </span>
-            )}
+            <AcknowledgeControl
+              comboId={combo.id}
+              onAcknowledge={onAcknowledge}
+              acknowledging={acknowledging}
+              acknowledgeFailed={acknowledgeFailed}
+            />
           </TableCell>
         </>
       )}
@@ -293,51 +308,18 @@ export default function ComboTableRow({
         </TableCell>
       )}
       <TableCell className="whitespace-nowrap">
-        <Link
-          to={`/combos/${combo.id}`}
-          className="text-blue-600 hover:underline mr-3"
-        >
-          {t("common.detail")}
-        </Link>
-        <Link
-          to={`/combos/${combo.id}/edit`}
-          // ★M28-02c / CHANGE-162 §7: 専用画面から編集へ入ったら、保存後は専用画面へ戻す。
-          //   ★出発点を location.state で渡すだけである(既存の punishReturn と同じ仕組み)。
-          //   ⇒ 履歴の形は 1 枚も変えていない。
-          //   ★副次的な利点 —— PUT は 201 Created で id が変わるが、専用画面へ戻す形なら
-          //     id の差し替えが要らない。
-          state={
-            showGameUpdateColumns
-              ? { returnTo: "/game-update/combos" }
-              : undefined
-          }
-          className="text-slate-600 hover:underline mr-3"
-        >
-          {t("common.edit")}
-        </Link>
-        {showCopy && (
-          <Link
-            to={`/combos/new?copyFrom=${combo.id}`}
-            className="text-slate-600 hover:underline mr-3"
-          >
-            {t("common.copy")}
-          </Link>
-        )}
-        {onDelete && (
-          <button
-            type="button"
-            onClick={() => onDelete(combo.id)}
-            className="text-red-600 hover:underline"
-          >
-            {t("common.delete")}
-          </button>
-        )}
+        <ComboRowActions
+          comboId={combo.id}
+          onDelete={onDelete}
+          showCopy={showCopy}
+          fromGameUpdate={!!showGameUpdateColumns}
+        />
       </TableCell>
     </TableRow>
   );
 }
 
-function MyComboStatusCell({
+export function MyComboStatusCell({
   combo,
   onStatusChange,
   disabled,
@@ -362,5 +344,108 @@ function MyComboStatusCell({
       onChange={(newStatus) => onStatusChange(combo.id, combo, newStatus)}
       disabled={disabled}
     />
+  );
+}
+
+/**
+ * 操作(詳細・編集・コピー・削除)。
+ *
+ * ★M44-02: 幅 639px 以下のカード(ComboCard)と表の行で同じ操作を出すため切り出した。
+ *   ★並び・遷移先・出し分けの規則は行の時代から変えていない。
+ */
+export function ComboRowActions({
+  comboId,
+  onDelete,
+  showCopy,
+  fromGameUpdate,
+}: {
+  comboId: number;
+  onDelete?: (id: number) => void;
+  showCopy: boolean;
+  /** 影響コンボの専用画面から開いたか(編集の保存後に専用画面へ戻すため)。 */
+  fromGameUpdate: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Link
+        to={`/combos/${comboId}`}
+        // ★M48-03 #7: 詳細 → 編集 で保存したときも専用画面へ戻すため、詳細へも出発点を渡す
+        //   (詳細画面が編集のリンクへ引き継ぐ)。
+        state={gameUpdateReturnState(fromGameUpdate)}
+        className="text-blue-600 hover:underline mr-3"
+      >
+        {t("common.detail")}
+      </Link>
+      <Link
+        to={`/combos/${comboId}/edit`}
+        // ★M28-02c / CHANGE-162 §7: 専用画面から編集へ入ったら、保存後は専用画面へ戻す。
+        //   ★出発点を location.state で渡すだけである(既存の punishReturn と同じ仕組み)。
+        //   ⇒ 履歴の形は 1 枚も変えていない。
+        //   ★副次的な利点 —— PUT は 201 Created で id が変わるが、専用画面へ戻す形なら
+        //     id の差し替えが要らない。
+        state={gameUpdateReturnState(fromGameUpdate)}
+        className="text-slate-600 hover:underline mr-3"
+      >
+        {t("common.edit")}
+      </Link>
+      {showCopy && (
+        <Link
+          to={`/combos/new?copyFrom=${comboId}`}
+          className="text-slate-600 hover:underline mr-3"
+        >
+          {t("common.copy")}
+        </Link>
+      )}
+      {onDelete && (
+        <button
+          type="button"
+          onClick={() => onDelete(comboId)}
+          className="text-red-600 hover:underline"
+        >
+          {t("common.delete")}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** 影響コンボの専用画面の「問題なし」(M28-02c)。★M44-02: カードと共有するため切り出した。 */
+export function AcknowledgeControl({
+  comboId,
+  onAcknowledge,
+  acknowledging,
+  acknowledgeFailed,
+}: {
+  comboId: number;
+  onAcknowledge?: (comboId: number) => void;
+  acknowledging?: boolean;
+  acknowledgeFailed?: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {onAcknowledge && (
+        <button
+          type="button"
+          onClick={() => onAcknowledge(comboId)}
+          disabled={!!acknowledging}
+          title={t("gameUpdate.acknowledgeHint")}
+          className="text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline"
+          data-testid="combo-acknowledge"
+        >
+          {t("gameUpdate.acknowledge")}
+        </button>
+      )}
+      {/* ★失敗を黙って消さない。押したのに何も起きていないことを画面へ出す。 */}
+      {acknowledgeFailed && (
+        <span
+          className="ml-2 text-xs text-red-600"
+          data-testid="combo-acknowledge-error"
+        >
+          {t("gameUpdate.acknowledgeError")}
+        </span>
+      )}
+    </>
   );
 }

@@ -2,6 +2,7 @@
 package setplay
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -30,12 +31,21 @@ func NewHandler(service setplaysvc.Service) *Handler {
 //	&n_max=5              // 任意。meaty のみ。N の上限(持続の長い技で深い N を除外)
 //	&sort=n|target        // 省略時 n(meaty=N 降順 / gap=G 昇順)
 //	&target_move_id=123   // 任意。指定時はその技のみを target とする
-//	&mode=meaty|gap       // 省略時 meaty(既存挙動・後方互換)
+//	&mode=meaty|gap|filler // 省略時 meaty(既存挙動・後方互換)。filler は繋ぎだけ(M47-04)
+//	&remain=4             // filler のとき必須。繋ぎの後に残るフレーム(0 以上の整数)
 //	&g_min=1&g_max=13     // gap のときのみ。省略時 1〜13。範囲外は丸める
 //	&limit=200            // 返却件数の上限。省略時既定・上限超過は丸める
+//	&approach_only=true      // 任意(M47-05)。接近の手を含む提案だけ
+//	&block_safe_only=true    // 任意(M47-05)。ガード時 0F 以上(on_block+N−1≥0)だけ。meaty のときだけ効く(他のモードでは無視)
+//	&chain_cancel_only=true  // 任意(M47-05)。連打キャンセルを含む提案だけ
+//
+// 絞り込みの 3 つは省略時 false。true のものを AND で掛け、totalFound は絞った後の総数になる。
 //
 // 副作用なし(非永続)。KA が NULL のコンボは 400 系(code=knockdown_advantage_required)。
 // KA が負のコンボは 200 + reason=knockdown_advantage_negative + items 空(§4.2)。
+// mode=filler で remain ≥ KA のときは 200 + reason=remain_not_below_knockdown + items 空(M47-04)。
+// 利用者が要求を取り消したら、サーバは計算を途中で止め、499 を返して INFO で記録する
+// (500 ＋ ERROR にしない＝M47-03)。
 func (h *Handler) GetSuggestions(c echo.Context) error {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
@@ -76,6 +86,24 @@ func (h *Handler) GetSuggestions(c echo.Context) error {
 		params.IncludeZeroDamage = b
 	}
 
+	// 結果の行の絞り込み(M47-05・CHANGE-254)。真偽値のみ受ける。
+	for _, p := range []struct {
+		key string
+		dst *bool
+	}{
+		{"approach_only", &params.ApproachOnly},
+		{"block_safe_only", &params.BlockSafeOnly},
+		{"chain_cancel_only", &params.ChainCancelOnly},
+	} {
+		if v := c.QueryParam(p.key); v != "" {
+			b, err := strconv.ParseBool(v)
+			if err != nil {
+				return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_query_parameter", p.key+" は真偽値"))
+			}
+			*p.dst = b
+		}
+	}
+
 	if v := c.QueryParam("target_move_id"); v != "" {
 		id, err := strconv.ParseInt(v, 10, 64)
 		if err != nil || id <= 0 {
@@ -90,8 +118,20 @@ func (h *Handler) GetSuggestions(c echo.Context) error {
 		params.Mode = setplaysvc.ModeMeaty
 	case setplaysvc.ModeGap:
 		params.Mode = setplaysvc.ModeGap
+	case setplaysvc.ModeFiller:
+		params.Mode = setplaysvc.ModeFiller
 	default:
-		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_query_parameter", "mode は meaty または gap"))
+		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_query_parameter", "mode は meaty / gap / filler のいずれか"))
+	}
+
+	// remain: filler のとき必須・0 以上の整数(M47-04)。他のモードでは読まない。
+	if params.Mode == setplaysvc.ModeFiller {
+		v := c.QueryParam("remain")
+		n, err := strconv.Atoi(v)
+		if v == "" || err != nil || n < 0 {
+			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_query_parameter", "remain は 0 以上の整数(mode=filler のとき必須)"))
+		}
+		params.Remain = n
 	}
 
 	// g_min / g_max / limit: 整数のみ検査し、範囲丸めはサービス側(絞り込み設定＝不正入力ではない)。
@@ -118,9 +158,17 @@ func (h *Handler) GetSuggestions(c echo.Context) error {
 		switch {
 		case errors.Is(err, setplaysvc.ErrComboNotFound):
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
+		case errors.Is(err, setplaysvc.ErrInvalidRemain):
+			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_query_parameter", "remain は 0 以上の整数"))
 		case errors.Is(err, setplaysvc.ErrKnockdownNotSet):
 			// UI はこの code を見て「有利フレーム未入力のため提案できません」と表示する。
 			return c.JSON(http.StatusBadRequest, model.NewAPIError("knockdown_advantage_required", "有利フレーム未入力のため提案できません"))
+		case errors.Is(err, context.Canceled) && c.Request().Context().Err() != nil:
+			// 利用者が要求を取り消した(M47-03・CHANGE-253 d)。サーバの誤りではないため
+			// ERROR を出さず 500 にもしない。アクセスログが 499 を INFO で 1 行残す。
+			// ★要求自身の ctx が取り消されていることも確かめる——計算の内部から
+			//   context.Canceled が来ただけで利用者の取り消しと取り違えないため。
+			return c.NoContent(model.StatusClientClosedRequest)
 		default:
 			slog.ErrorContext(c.Request().Context(), "get setplay suggestions", slog.String("err", err.Error()))
 			return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "提案取得中にサーバーエラーが発生しました"))

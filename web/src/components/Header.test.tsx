@@ -111,6 +111,45 @@ describe("Header", () => {
     expect(otherLink.getAttribute("aria-current")).toBeNull();
   });
 
+  // ★M44-05(CHANGE-244 b): 画面名の見出しを外したため、下位ルートでも親のリンクを光らせる。
+  it("下位ルートでは親のリンクが光り、押せるまま残る(aria-current=true)", () => {
+    renderHeader("/combos/12");
+    const parent = screen.getByText("コンボ一覧");
+    expect(parent.className).toContain("font-bold");
+    expect(parent.className).toContain("text-blue-600");
+    // ★押せないと詳細から一覧へ戻る導線が消える。
+    expect(parent.className).not.toContain("pointer-events-none");
+    expect(parent.getAttribute("aria-current")).toBe("true");
+  });
+
+  it.each([
+    ["/presets/3/edit", "プリセット管理"],
+    ["/trash/combos/7", "ゴミ箱"],
+  ])("%s では「%s」が光る", (path, label) => {
+    renderHeader(path);
+    expect(screen.getByText(label).getAttribute("aria-current")).toBe("true");
+  });
+
+  it("/import/combo/helper では「他から引っ越し」だけが光り、「取込」は光らない", () => {
+    renderHeader("/import/combo/helper");
+    expect(screen.getByText("他から引っ越し").getAttribute("aria-current")).toBe("page");
+    const importLink = screen.getByText("取込");
+    expect(importLink.getAttribute("aria-current")).toBeNull();
+    expect(importLink.className).not.toContain("font-bold");
+  });
+
+  it.each(["/moves/edit", "/game-update/combos"])(
+    "ナビに無いページ %s ではどのリンクも光らない",
+    (path) => {
+      renderHeader(path);
+      for (const label of EXPECTED_NAV_LABELS) {
+        const link = screen.getByText(label);
+        expect(link.getAttribute("aria-current")).toBeNull();
+        expect(link.className).not.toContain("font-bold");
+      }
+    },
+  );
+
   // ★M20-04(2026-08-13)で主張を作り替えた。
   //
   // 旧 2 本は「現在ページ表示と disabled(未実装)表示が視覚的に区別できる」で、

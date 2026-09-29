@@ -16,3 +16,22 @@
  *   除外の実体は features/combo/moveSurfacing.ts の INPUT_EXCLUDED_MOVE_CODES。
  */
 export const MOVE_CODE_DRIVE_REVERSAL = "drive_reversal";
+
+/**
+ * 前ジャンプ(移動 system 技。全キャラに 1 行ずつ在る)。
+ *
+ * ★M47-04: 安全飛びの提案を採用するとき「繋ぎ ＞ 前ジャンプ ＞ 選んだ技」の前ジャンプとして
+ *   名指しする(開発者の決定＝指示書 §9.4)。参照は features/setplay/safeJump.ts。
+ * ★M47-05: BE の提案の絞り込み「接近を含む提案だけ」も接近の手として名指しする
+ *   (判定は BE 側で行う。画面は切り替えを送るだけ)。
+ */
+export const MOVE_CODE_JUMP_FORWARD = "jump_forward";
+
+/**
+ * 前ステップ(移動 system 技。全キャラに 1 行ずつ在る)。
+ *
+ * ★M47-05: BE の提案の絞り込み「接近を含む提案だけ」の接近の手の 1 つ(判定は BE 側
+ *   internal/service/setplay の isApproachMove。画面は切り替えを送るだけで、本定数を参照しない)。
+ *   BE internal/model/move.go の MoveCodeDashForward と 1:1 で同期するために置く。
+ */
+export const MOVE_CODE_DASH_FORWARD = "dash_forward";

@@ -158,14 +158,29 @@ export const DEFAULT_COLUMN_VISIBILITY: ColumnVisibility = {
   recipe: true,
   tags: true,
   draftStatus: true,
-  // ★M24-03: SM-089 でメモの 1 行目がレシピ列の直上へ出るようになり、備考列と
-  //   同じ文字列が 1 画面に 2 か所並ぶ状態になった。⇒ 既定は OFF(開発者判断)。
+  // ★M24-03: SM-089 でメモの 1 行目がレシピ列の直上へ出るようになった。⇒ 既定は OFF(開発者判断)。
+  //   ★旧注記「備考列と同じ文字列が 1 画面に 2 か所並ぶ」は M44-02 追補で失効した ——
+  //     備考列を ON にするとメモの 1 行目は出さない(ComboTableRow / ComboCard)。
+  //     ⇒ 既定 OFF の理由は「メモの 1 行目で足りる・一覧の情報量を絞る」である。
   memo: false,
   // ★M24-03: M24-01 が SM-012 に応えて追加した列(機能はそのまま)。
   //   一覧の情報量を絞るため既定だけ OFF にした(開発者判断)。
   //   ★列そのものを撤去したわけではない。M24-01 の成果物は生きている。
   setupCount: false,
 };
+
+/**
+ * 一覧・マイコンボの「レシピの見せ方」の面の既定(true ＝ 縦表示＝ステップごとに改行)。
+ *
+ * ★M44-02(CHANGE-239 c・開発者選択 07 案B): 省略表示(横 1 行)から縦表示へ変えた。
+ *   横 1 行は「要約表示」としてトグルで選ぶ。
+ * ★効くのは保存値 `recipe-full-view-v1` が null(一度も切り替えていない)ときだけである。
+ *   キーは版上げしていない(開発者の決定)⇒ 一度切り替えた利用者の値はそのまま効く。
+ * ★★トグル(RecipeViewToggle)と表(ComboTable)の両方へ同じ値を渡すこと —— 片方だけが
+ *   変わると、押した見た目と表の見た目が食い違う。そのために定数にしてある。
+ * ★詳細・比較・比較の追加ダイアログの面の既定は変えない(開発者が選んだのは一覧の既定)。
+ */
+export const LIST_RECIPE_FULL_VIEW_DEFAULT = true;
 
 export const COLUMN_DEFINITIONS: {
   key: keyof ColumnVisibility;

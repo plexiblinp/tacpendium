@@ -1,7 +1,11 @@
 // http-interceptor は window.fetch を 1 度だけ包み、次の 2 つを 1 か所で担う。
 //
-//   (1) 保護対象の 401 を検知して購読者へ通知する(指示書 §4.3-2)
-//   (2) 選択中の利用者を X-User-Id ヘッダで送る(同 §4.5)
+//   (1) 保護対象の 401 を検知して購読者へ通知する(M22-01 指示書 §4.3-2)
+//   (2) 428(誰として操作するかが決まらない＝M48-05)を検知して購読者へ通知する
+//
+// ★選んだ利用者は送らない。サーバがセッション(Cookie tacpendium_user)で決める
+// (M48-05 §9.4-3＝X-User-Id ヘッダからの一度の移行)。Cookie はブラウザが送るだけで、
+// 本モジュールも画面も Cookie を読み書きしない。
 //
 // ★なぜ fetch を包むのか——API 呼び出しが lib/api-client.ts の fetchJSON へ
 // 一本化されていないためである。features/tag は独自の request、features/combo は
@@ -13,18 +17,23 @@
 // ★password_enabled = false のときも余計な問い合わせは増えない(最重要ゲート 2)。
 //   本モジュールは新しいリクエストを一切発行しない。
 
-/** X-User-Id は「誰として操作するか」の札であって認証ではない(DES-002 §8)。 */
-export const USER_ID_HEADER = "X-User-Id";
-
 const API_PREFIX = "/api/";
 // ★ログイン経路自身の 401 を巻き込まない(指示書 §4.3-4)。
 // 巻き込むと、パスワードを間違えたときに入力欄が消えて理由も分からなくなる。
 const AUTH_PREFIX = "/api/auth/";
 
+/**
+ * 「誰として操作するか」が決まらない応答の status(M48-05)。
+ * ★本文は読まない。サーバはこの status を current_user_required にしか使わない
+ * (internal/api/middleware/user.go の RespondUserError)。
+ */
+const CURRENT_USER_REQUIRED_STATUS = 428;
+
 type UnauthorizedListener = () => void;
+type CurrentUserRequiredListener = () => void;
 
 const listeners = new Set<UnauthorizedListener>();
-let userIdProvider: (() => number | null) | null = null;
+const currentUserRequiredListeners = new Set<CurrentUserRequiredListener>();
 let uninstall: (() => void) | null = null;
 
 /**
@@ -41,13 +50,16 @@ export function onUnauthorized(listener: UnauthorizedListener): () => void {
 }
 
 /**
- * setUserIdProvider は X-User-Id に載せる値の供給元を差し込む。
+ * onCurrentUserRequired は 428(誰として操作するかが決まらない)を購読する。戻り値を呼ぶと解除する。
  *
- * ★null を返す間はヘッダを付けない。サーバ側は未指定なら users.id の最小値へ
- * フォールバックするため、いままでどおりの挙動になる(指示書 §4.5-4)。
+ * ★サーバの再起動・リストアで、選んでいた利用者のセッションが消えたときに届く。
+ * 購読者(CurrentUserProvider)は選択の画面へ戻す(M48-05 §4.2)。
  */
-export function setUserIdProvider(provider: (() => number | null) | null): void {
-  userIdProvider = provider;
+export function onCurrentUserRequired(listener: CurrentUserRequiredListener): () => void {
+  currentUserRequiredListeners.add(listener);
+  return () => {
+    currentUserRequiredListeners.delete(listener);
+  };
 }
 
 /**
@@ -68,6 +80,18 @@ export function isUnauthorizedError(error: unknown): boolean {
   if (status === 401) return true;
   const message = (error as { message?: unknown }).message;
   return typeof message === "string" && message.startsWith("HTTP 401");
+}
+
+/**
+ * isCurrentUserRequiredError は「誰として操作するかが決まらない」(428)に由来する失敗かを判定する
+ * (M48-05)。★判定の形は isUnauthorizedError と同じ(status を持つエラー ／ fetchJSON の message)。
+ */
+export function isCurrentUserRequiredError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const status = (error as { status?: unknown }).status;
+  if (status === CURRENT_USER_REQUIRED_STATUS) return true;
+  const message = (error as { message?: unknown }).message;
+  return typeof message === "string" && message.startsWith(`HTTP ${CURRENT_USER_REQUIRED_STATUS}`);
 }
 
 /** 同一オリジンの /api/ 宛かを判定し、パスを返す。対象外なら null。 */
@@ -97,24 +121,15 @@ export function installHttpInterceptor(): () => void {
       return original(input, init);
     }
 
-    // (2) 利用者の札を載せる。既に明示されていれば尊重する。
-    let nextInit = init;
-    const userId = userIdProvider?.() ?? null;
-    if (userId !== null) {
-      const headers = new Headers(
-        init?.headers ?? (input instanceof Request ? input.headers : undefined),
-      );
-      if (!headers.has(USER_ID_HEADER)) {
-        headers.set(USER_ID_HEADER, String(userId));
-      }
-      nextInit = { ...init, headers };
-    }
-
-    const res = await original(input, nextInit);
+    const res = await original(input, init);
 
     // (1) 保護対象の 401 だけを通知する。
     if (res.status === 401 && !path.startsWith(AUTH_PREFIX)) {
       for (const listener of listeners) listener();
+    }
+    // (2) 誰として操作するかが決まらない。
+    if (res.status === CURRENT_USER_REQUIRED_STATUS) {
+      for (const listener of currentUserRequiredListeners) listener();
     }
     return res;
   };

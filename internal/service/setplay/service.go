@@ -23,19 +23,29 @@ const (
 )
 
 // 打ち切り関連(§4.3)。「エンジンは安全上限まで全列挙 → グルーがランキング →
-// 上位 limit 件を返す」構造。数値の根拠は完了報告 §7.2 の実測(§3.3-1)。
+// 上位 limit 件を返す」構造。
+//
+// ★truncated(=「数え切れていない」)を立てる上限は 3 つ(M47-03 で 2 つ足した)——
+// engineSafetyCap ／ maxChainUnits ／ maxChainLen。どれかに到達したら truncated=true。
+// 立てないもの＝limit 切り(defaultLimit / maxLimit。totalFound と「さらに表示」で示す)／
+// MaxFillers(1 提案の繋ぎの数の上限＝提案の形の定義。条件を絞っても変わらないため
+// 「数え切れていない」には含めない＝M47-03 の Plan で開発者が選んだ)。
 //
 //   - engineSafetyCap: エンジン 1 target あたりの全列挙の安全上限。ここに到達した
-//     ときのみ truncated=true(=「数え切れていない」の意味に限定)。テストで
-//     打ち切り挙動を確認するため var。実測(§3.3-1)では 1 target あたりの解数は
-//     この値に遠く及ばない(集計 TotalFound の最大でも gap 全種別 Juri KA40 で 4884・
-//     多数 target への分散)ため、実データでは発火しない病的入力向けの後段防御。
+//     ときに truncated=true。テストで打ち切り挙動を確認するため var。
+//     ★実データでも発火する——M47-RESEARCH-01 B-1 の実測で、KA 80 では既定の条件で
+//     62 件中 37 件が到達した(KA 40 以下では到達しない)。
 //   - defaultLimit: limit 省略時の返却件数(§11-2 暫定=現行表示件数と同じ 200)。
 //   - maxLimit: limit の上限。超過指定はここへ丸める(エラーにしない=n_min の流儀)。
 //     実測の meaty 全種別最大 677・gap 既定種別最大 2875 を包含する 3000 とし、
 //     既定運用(meaty・gap 既定種別)は全件到達可能にする。全種別 gap の 4884 は上位
 //     優先で表示(ランキング後に切るため隠れるのは価値の低い分=§4.3 設計意図)。
 var engineSafetyCap = 6000
+
+// runEngine はサービスが計算の本体(エンジン)を呼ぶ入口である(M47-03)。
+// ★要求の ctx を必ずエンジンへ渡すため、サービスの経路(meaty ／ gap ／ filler)はすべてここを通す。
+// テストで「すべての経路が要求の ctx をエンジンへ渡している」ことを確かめるため var とする。
+var runEngine = SuggestContext
 
 const (
 	defaultLimit = 200
@@ -52,11 +62,23 @@ const (
 const (
 	ModeMeaty = "meaty" // 重ねる(既存挙動)。既定。
 	ModeGap   = "gap"   // あえて重ねない(汚連携=完全空振り)。受理帯を [active+Gmin, active+Gmax] に差し替える。
+	// ModeFiller は繋ぎだけ(M47-04・A4)。当てる技を持たず、繋ぎの全体フレームの合計＝KA − Remain
+	// になるレシピを返す。安全飛び(A5)も同じ計算を Remain＝安全飛びの値で呼ぶ(値は画面が
+	// characters.custom_states から読む)。
+	ModeFiller = "filler"
 )
+
+// fillerOnlyTargetCode は繋ぎだけモードでエンジンへ渡すダミーの当てる技の名前(M47-04)。
+// 行には出さない(buildFillerOnlyProposal は当てる技のステップを積まない)。
+const fillerOnlyTargetCode = "__filler_only__"
 
 // ReasonKnockdownNegative は負 KA のとき提案 0 件の理由としてレスポンスに載せる
 // 専用コード(§4.2)。NULL の ErrKnockdownNotSet(400)とは別で、これは 200 で返す。
 const ReasonKnockdownNegative = "knockdown_advantage_negative"
+
+// ReasonRemainNotBelowKnockdown は繋ぎだけモードで Remain ≥ KA のとき、提案 0 件の理由として
+// 返す(M47-04)。繋ぎを 1 つも置けない(Remain＝KA は繋ぎ 0 個、Remain＞KA は予算が負)。
+const ReasonRemainNotBelowKnockdown = "remain_not_below_knockdown"
 
 // エラーセンチネル。
 var (
@@ -65,6 +87,9 @@ var (
 	// ErrKnockdownNotSet はコンボの knockdown_advantage が未入力(NULL)の場合に返る。
 	// ハンドラは 400 系へマップし、UI が「有利フレーム未入力」と表示できるようにする。
 	ErrKnockdownNotSet = errors.New("setplay: knockdown advantage not set")
+	// ErrInvalidRemain は繋ぎだけモードの Remain が負の場合に返る(M47-04)。
+	// ハンドラが先に 400 にするため通常は到達しない(防御)。
+	ErrInvalidRemain = errors.New("setplay: remain must be non-negative")
 )
 
 // 対象種別(target type)キー。category + is_projectile(+ rush は元技 category)から算出する(§4.2 拡張)。
@@ -121,6 +146,23 @@ type SuggestParams struct {
 	GMax int
 	// Limit は返却件数の上限(§4.3)。0/未指定は defaultLimit、maxLimit 超過は丸める。
 	Limit int
+	// Remain は繋ぎだけモード(ModeFiller)の「繋ぎの後に残るフレーム」X(M47-04)。
+	// 繋ぎの全体フレームの合計＝KA − Remain の組を返す。Mode!=filler のとき無視。負はエラー。
+	Remain int
+
+	// 結果の行の絞り込み(M47-05・CHANGE-254)。どれも既定 false(＝絞らない)。true のものを AND で掛ける。
+	// 掛けるのは行を全部作った後・並べ替えと totalFound の前である(＝totalFound は絞った後の総数)。
+
+	// ApproachOnly が true のとき、接近の手(isApproachMove)を含む行だけを返す。
+	// 繋ぎ・表記用親・当てる技のすべてのステップを見る(当てる技がラッシュの技の行も数える＝開発者の回答)。
+	ApproachOnly bool
+	// BlockSafeOnly が true のとき、当てる技の on_block + N − 1 ≥ 0 の行だけを返す(0 を含む)。
+	// on_block が NULL の技の行は返さない(出さなかった件数は返さない＝D-1007)。
+	// ★重ねるモード(meaty)だけで効く。gap ・filler では無視する(当てないため／当てる技が無いため)。
+	BlockSafeOnly bool
+	// ChainCancelOnly が true のとき、連打キャンセル(長さ 2 以上の合成の繋ぎ単位)を含む行だけを返す。
+	// 型 A の連打版の行は合成単位の 2 打目以降にしか入らないため、この 1 つの判定で型 A ・型 B の両方を拾う。
+	ChainCancelOnly bool
 }
 
 // moveTargetType は category + is_projectile(+ rush は元技 category)から対象種別キーを返す。
@@ -168,32 +210,52 @@ type ProposalStep struct {
 // Proposal は 1 件の提案。
 type Proposal struct {
 	Steps          []ProposalStep
-	S              int // 第 1 active の絶対フレーム
-	N              int // 起き上がりに重なる持続フレーム番号
+	S              int // 第 1 active の絶対フレーム。filler(当てる技を持たない)では 0(M47-04)
+	N              int // 起き上がりに重なる持続フレーム番号。filler では 0(M47-04)
 	Landing        int // = KA + 1
-	TargetActive   int
+	TargetActive   int // 当てる技の持続。filler では 0(M47-04)
 	AlreadyAdopted bool
-	Mode           string // "meaty" | "gap"(§4.4)
-	G              int    // gap のとき = N − active(最終 active が起き上がりの G フレーム前＝完全空振り)。meaty のとき 0
+	Mode           string // "meaty" | "gap" | "filler"(§4.4・M47-04)
+	G              int    // gap のとき = N − active(最終 active が起き上がりの G フレーム前＝完全空振り)。meaty / filler のとき 0
+	// Remain は繋ぎだけモードのとき、繋ぎの後に残るフレーム(＝KA − Σ繋ぎ)。他のモードでは 0(M47-04)。
+	Remain int
 
 	// ランキング・内部処理用の非公開フィールド(JSON 非公開)。
 	targetCode string // 重ねる技(target)の code。sort=target の第 1 キー
 	sumFiller  int    // Σ filler.total
 	sortName   string // 決定論的タイブレーク用(全ステップ code の連結)
-	recipeHash string // alreadyAdopted 判定用(返却分だけ後段で dup 判定=N+1 解消)
+	recipeHash string // alreadyAdopted 判定用(返却分だけ後段で dup 判定=N+1 解消)。型 B の重複の判定にも使う(M47-05)
+
+	// M47-05: 絞り込み(refineProposals)と隣り合いの並べ替えのための非公開の印。
+	hasApproach    bool           // 接近の手(isApproachMove)を含む
+	hasChainCancel bool           // 長さ 2 以上の合成の繋ぎ単位を含む
+	targetOnBlock  *int           // 当てる技の on_block。filler(当てる技を持たない)では nil
+	parts          []proposalPart // 繋ぎの単位ごとのステップ(表記順)。隣り合いの並べ替え(追補④で全キャラ)は、この順だけを入れ替える
+	targetPart     *proposalPart  // 当てる技のステップ(表記用親を含む)。filler では nil
+}
+
+// proposalPart は提案の 1 区切り(繋ぎの 1 単位、または当てる技)のステップ群である(M47-05)。
+// 「別々の区切りに置いた技が、最速で押すと連打版に化ける」判定と並べ替えに使う(M47-05 追補②)。
+type proposalPart struct {
+	steps []ProposalStep
+	// first / last は、区切りの最初 ・最後のステップの技である。表記用親が前置されていれば、最初は親である。
+	first setplayrepo.MoveCandidate
+	last  setplayrepo.MoveCandidate
 }
 
 // SuggestResult は提案生成の結果。
 type SuggestResult struct {
 	// Proposals はランキング後に上位 limit 件へ絞った提案。
 	Proposals []Proposal
-	// Truncated はエンジンが安全上限(engineSafetyCap)に到達し「数え切れていない」
-	// ときのみ true。limit で切っただけの状態は Truncated にしない(§4.3.2-3)。
+	// Truncated は安全上限に到達し「数え切れていない」ときのみ true。安全上限は 3 つ——
+	// エンジンの engineSafetyCap ／ 繋ぎの単位の構築の maxChainUnits ・maxChainLen(後 2 つは M47-03)。
+	// limit で切っただけの状態は Truncated にしない(§4.3.2-3)。MaxFillers(提案の形の定義)も含めない。
 	Truncated bool
 	// TotalFound はランキング対象となった総解数(limit で切る前)。UI の件数表示・
 	// 「さらに表示」の要否判定に使う(§4.3)。
 	TotalFound int
-	// Reason は提案 0 件を返す際の理由コード(現状は負 KA のみ=ReasonKnockdownNegative)。
+	// Reason は提案 0 件を返す際の理由コード。負 KA＝ReasonKnockdownNegative ／
+	// 繋ぎだけモードで Remain ≥ KA＝ReasonRemainNotBelowKnockdown(M47-04)の 2 つ。
 	// 正常に提案がある場合は空。
 	Reason string
 }
@@ -207,6 +269,8 @@ type ComboReader interface {
 type MoveCandidateReader interface {
 	ListCharacterMoveCandidates(ctx context.Context, characterID int64) ([]setplayrepo.MoveCandidate, error)
 	ListCharacterMoveDerivations(ctx context.Context, characterID int64) ([]setplayrepo.MoveDerivation, error)
+	// CharacterCode はキャラの code を返す(キャラ固有の接近技の辞書を引くため。M47-05)。
+	CharacterCode(ctx context.Context, characterID int64) (string, error)
 }
 
 // isSoloUnavailable は「単独では出せない(親からの派生でのみ出る)技」を判定する。
@@ -277,6 +341,15 @@ func (s *service) SuggestForCombo(ctx context.Context, comboID int64, params Sug
 	if mode == "" {
 		mode = ModeMeaty
 	}
+	if mode == ModeFiller {
+		if params.Remain < 0 {
+			return nil, ErrInvalidRemain
+		}
+		// Remain ≥ KA は繋ぎを 1 つも置けない(= KA は繋ぎ 0 個の行だけ、> KA は予算が負)。
+		if params.Remain >= ka {
+			return &SuggestResult{Proposals: []Proposal{}, Reason: ReasonRemainNotBelowKnockdown}, nil
+		}
+	}
 
 	cands, err := s.moveReader.ListCharacterMoveCandidates(ctx, combo.CharacterID)
 	if err != nil {
@@ -296,16 +369,32 @@ func (s *service) SuggestForCombo(ctx context.Context, comboID int64, params Sug
 	for _, m := range cands {
 		byID[m.ID] = m
 	}
+
+	// M47-05: 接近の判定に使うキャラ固有の接近技(辞書はキャラの code で引く)。
+	charCode, err := s.moveReader.CharacterCode(ctx, combo.CharacterID)
+	if err != nil {
+		return nil, fmt.Errorf("character code: %w", err)
+	}
+	marks := proposalMarks{approach: approachCodesFor(charCode)}
 	// 表記用親の解決器。through の技の直前に前置する親を決める(費用規則 分類 1 = 計上ゼロ)。
 	parentOf := newParentResolver(byID, parentsByChild)
 
 	singles := collectFillerSingles(cands, parentsByChild)
-	units := buildFillerUnits(singles, cands, parentsByChild, ka+2)
+	// 要求の取り消しを、以降の計算の繰り返しの内側で見る(M47-03・A2)。
+	probe := newCancelProbe(ctx)
+	units, unitsTruncated := buildFillerUnits(singles, cands, parentsByChild, ka+2, probe)
+	if probe.err != nil {
+		return nil, fmt.Errorf("build filler units: %w", probe.err)
+	}
 	unitByName := make(map[string]fillerUnit, len(units))
 	fillers := make([]Move, 0, len(units))
 	for _, u := range units {
 		unitByName[u.Name] = u
 		fillers = append(fillers, Move{Name: u.Name, TotalFrames: u.Total})
+	}
+
+	if mode == ModeFiller {
+		return s.suggestFillerOnly(ctx, comboID, combo.CharacterID, ka, params, fillers, unitByName, parentOf, marks, unitsTruncated)
 	}
 
 	targets := collectTargets(cands, parentsByChild, params)
@@ -318,9 +407,13 @@ func (s *service) SuggestForCombo(ctx context.Context, comboID int64, params Sug
 	opt.MaxResults = engineSafetyCap
 
 	// 安全上限に到達した(=数え切れていない)ときのみ truncated=true。
-	truncated := false
+	// 繋ぎの単位の構築で上限(maxChainUnits / maxChainLen)に達したときも同じ(M47-03)。
+	truncated := unitsTruncated
 	proposals := []Proposal{}
 	for _, tc := range targets {
+		if probe.check() {
+			return nil, fmt.Errorf("suggest: %w", probe.err)
+		}
 		target := Target{Name: tc.Code, Startup: *tc.Startup, Active: *tc.Active}
 		// M19-LIMITATION-NOTICE (f): 受理帯の差し替えだけでモード/上限を実現する
 		//   (探索構造・恒等式は不変)。この扱いを変更したら、ヒント文面を同時に更新すること。
@@ -331,8 +424,11 @@ func (s *service) SuggestForCombo(ctx context.Context, comboID int64, params Sug
 		} else {
 			optT.Band = meatyBand(opt.NMin, params.NMax, target.Active) // meaty は n_max 指定時のみ上限を絞る。
 		}
-		suggestions, serr := Suggest(ka, fillers, target, optT)
+		suggestions, serr := runEngine(ctx, ka, fillers, target, optT)
 		if serr != nil {
+			if errors.Is(serr, context.Canceled) || errors.Is(serr, context.DeadlineExceeded) {
+				return nil, fmt.Errorf("suggest: %w", serr)
+			}
 			// target は事前フィルタ済みのため通常到達しないが、防御的にスキップ。
 			continue
 		}
@@ -340,9 +436,19 @@ func (s *service) SuggestForCombo(ctx context.Context, comboID int64, params Sug
 			truncated = true
 		}
 		for _, sg := range suggestions {
-			proposals = append(proposals, buildProposal(landing, mode, tc, sg, unitByName, parentOf))
+			if probe.tick() {
+				return nil, fmt.Errorf("suggest: %w", probe.err)
+			}
+			proposals = append(proposals, buildProposal(landing, mode, tc, sg, unitByName, parentOf, marks))
 		}
 	}
+	if probe.check() {
+		return nil, fmt.Errorf("suggest: %w", probe.err)
+	}
+
+	// M47-05: 連打キャンセルになる隣り合い ・同じレシピの重複 ・3 つの絞り込みを、並べ替えと totalFound の前に掛ける
+	//   (totalFound を「絞った後の総数」にし、画面の件数表示と「さらに表示」を食い違わせないため)。
+	proposals = refineProposals(proposals, params, mode)
 
 	// M19-LIMITATION-NOTICE (g): 打ち切りはここ(ランキング後)で行う。エンジンの安全上限
 	//   より前ではない。この扱いを変更したら、ヒント文面を同時に更新すること。
@@ -370,6 +476,188 @@ func (s *service) SuggestForCombo(ctx context.Context, comboID int64, params Sug
 	}
 
 	return &SuggestResult{Proposals: proposals, Truncated: truncated, TotalFound: totalFound}, nil
+}
+
+// suggestFillerOnly は繋ぎだけモード(M47-04・A4 ／ A5 の安全飛び)の提案を返す。
+//
+// ★計算の本体(エンジン Suggest)は変えない。発生 Remain+1・持続 1 のダミーの当てる技を
+// 1 回だけ渡す(開発者の決定＝指示書 §9.4-1 案 (a))。このとき受理帯は N＝1 の 1 点になり、
+// 予算 = KA + 2 − 1 − (Remain + 1) = KA − Remain をちょうど使い切る組だけが受理される
+// ＝**繋ぎの全体フレームの合計 = KA − Remain**(M47-RESEARCH-01 D-1)。
+//
+// ★繋ぎ 0 個の行(Remain = KA のときだけ出る)は捨てる。呼び出し側が Remain ≥ KA を先に
+// 0 件で返すため通常は出ないが、防御として残す。
+//
+// meaty / gap の経路(target のループ・buildProposal・rank)には触れない。
+//
+// unitsTruncated は繋ぎの単位の構築で上限(maxChainUnits / maxChainLen)に達したかである(M47-03)。
+// 要求が取り消されたら計算の途中で止まり、取り消しの誤りを返す(M47-03・A2)。
+func (s *service) suggestFillerOnly(ctx context.Context, comboID, characterID int64, ka int, params SuggestParams, fillers []Move, unitByName map[string]fillerUnit, parentOf parentResolver, marks proposalMarks, unitsTruncated bool) (*SuggestResult, error) {
+	opt := DefaultOptions()
+	opt.NMin = 1
+	opt.MaxResults = engineSafetyCap
+	dummy := Target{Name: fillerOnlyTargetCode, Startup: params.Remain + 1, Active: 1}
+	suggestions, err := runEngine(ctx, ka, fillers, dummy, opt)
+	if err != nil {
+		return nil, fmt.Errorf("suggest filler only: %w", err)
+	}
+	truncated := unitsTruncated || (opt.MaxResults > 0 && len(suggestions) >= opt.MaxResults)
+
+	probe := newCancelProbe(ctx)
+	proposals := make([]Proposal, 0, len(suggestions))
+	for _, sg := range suggestions {
+		if probe.tick() {
+			return nil, fmt.Errorf("suggest filler only: %w", probe.err)
+		}
+		if len(sg.Fillers) == 0 {
+			continue
+		}
+		proposals = append(proposals, buildFillerOnlyProposal(ka+1, params.Remain, sg, unitByName, parentOf, marks))
+	}
+	if probe.check() {
+		return nil, fmt.Errorf("suggest filler only: %w", probe.err)
+	}
+
+	// M47-05: 重ねる ・汚連携と同じ絞り込みを掛ける(BlockSafeOnly は当てる技が無いため効かない)。
+	proposals = refineProposals(proposals, params, ModeFiller)
+
+	rankFillerOnly(proposals)
+	totalFound := len(proposals)
+
+	limit := params.Limit
+	if limit <= 0 {
+		limit = defaultLimit
+	}
+	if limit > maxLimit {
+		limit = maxLimit
+	}
+	if len(proposals) > limit {
+		proposals = proposals[:limit]
+	}
+
+	for i := range proposals {
+		dupID, derr := s.dupChecker.FindDuplicateInCombo(ctx, comboID, characterID, proposals[i].recipeHash, nil)
+		if derr != nil {
+			return nil, fmt.Errorf("check already adopted: %w", derr)
+		}
+		proposals[i].AlreadyAdopted = dupID != nil
+	}
+
+	return &SuggestResult{Proposals: proposals, Truncated: truncated, TotalFound: totalFound}, nil
+}
+
+// buildFillerOnlyProposal は繋ぎだけの Suggestion を Proposal へ変換する(M47-04)。
+// 当てる技のステップは積まない。繋ぎの展開(合成単位の構成技・through の表記用親)は
+// buildProposal と同じ規則である。S / N / TargetActive / G は意味を持たないため 0。
+func buildFillerOnlyProposal(landing, remain int, sg Suggestion, unitByName map[string]fillerUnit, parentOf parentResolver, marks proposalMarks) Proposal {
+	p := Proposal{
+		Landing: landing,
+		Mode:    ModeFiller,
+		Remain:  remain,
+	}
+	for _, f := range sg.Fillers {
+		p.addFillerUnit(unitByName[f.Name], parentOf, marks)
+		p.sumFiller += f.TotalFrames
+	}
+	p.assemble()
+	return p
+}
+
+// proposalMarks は行を作るときに印を立てるための材料である(M47-05)。
+type proposalMarks struct {
+	// approach はそのキャラの固有の接近技の code 集合(characterApproachMoves)。
+	approach map[string]bool
+}
+
+// appendMoveSteps は 1 つの技(through なら表記用親を前置)のステップを steps へ積む。
+// 返すのは積んだ後のステップ列 ・接近の手を含むか ・積んだ最初のステップの技(親を前置したなら親)。
+func appendMoveSteps(steps []ProposalStep, m setplayrepo.MoveCandidate, role string, parentOf parentResolver, marks proposalMarks) ([]ProposalStep, bool, setplayrepo.MoveCandidate) {
+	approach := false
+	first := m
+	if p := parentOf(m); p != nil {
+		steps = append(steps, ProposalStep{MoveID: p.ID, Code: p.Code, Role: RoleParent, Counted: false}) // 分類 1: 計上ゼロ
+		approach = approach || isApproachMove(*p, marks.approach)
+		first = *p
+	}
+	steps = append(steps, ProposalStep{MoveID: m.ID, Code: m.Code, Role: role, Counted: true})
+	approach = approach || isApproachMove(m, marks.approach)
+	return steps, approach, first
+}
+
+// addFillerUnit は繋ぎの 1 単位(合成単位は構成技へ展開)を区切りとして積み、印を立てる。
+func (p *Proposal) addFillerUnit(u fillerUnit, parentOf parentResolver, marks proposalMarks) {
+	var part proposalPart
+	for i, m := range u.Members {
+		var approach bool
+		var first setplayrepo.MoveCandidate
+		part.steps, approach, first = appendMoveSteps(part.steps, m, RoleFiller, parentOf, marks)
+		if i == 0 {
+			part.first = first
+		}
+		p.hasApproach = p.hasApproach || approach
+	}
+	if n := len(u.Members); n > 0 {
+		part.last = u.Members[n-1]
+	}
+	if len(u.Members) >= 2 {
+		p.hasChainCancel = true // 合成単位＝連打キャンセル(型 A の連打版も合成単位の中にだけ入る)
+	}
+	p.parts = append(p.parts, part)
+}
+
+// setTarget は当てる技を区切りとして積み、印を立てる。
+func (p *Proposal) setTarget(tc setplayrepo.MoveCandidate, parentOf parentResolver, marks proposalMarks) {
+	var part proposalPart
+	var approach bool
+	part.steps, approach, part.first = appendMoveSteps(nil, tc, RoleTarget, parentOf, marks)
+	part.last = tc
+	p.hasApproach = p.hasApproach || approach
+	p.targetPart = &part
+	p.targetOnBlock = tc.OnBlock
+}
+
+// assemble は区切り(parts ・targetPart)から Steps ・sortName ・recipeHash を作り直す。
+// 隣り合いの並べ替えで区切りの順を変えた後にも呼ぶ(M47-05)。
+func (p *Proposal) assemble() {
+	n := 0
+	for _, pt := range p.parts {
+		n += len(pt.steps)
+	}
+	if p.targetPart != nil {
+		n += len(p.targetPart.steps)
+	}
+	steps := make([]ProposalStep, 0, n)
+	for _, pt := range p.parts {
+		steps = append(steps, pt.steps...)
+	}
+	if p.targetPart != nil {
+		steps = append(steps, p.targetPart.steps...)
+	}
+	setupSteps := make([]model.SetupStep, len(steps))
+	codeParts := make([]string, len(steps))
+	for i, st := range steps {
+		mid := st.MoveID
+		// 格納は展開後の表記順(親行を含む)。「through の子の直前の親行は計上ゼロ」という
+		// 決定論の規約で再計算できるため、modifiers への特記は要らない(M19-DESIGN-02)。
+		setupSteps[i] = model.SetupStep{StepOrder: i + 1, MoveID: &mid}
+		codeParts[i] = st.Code
+	}
+	p.Steps = steps
+	p.sortName = strings.Join(codeParts, ">")
+	p.recipeHash = setupsvc.CalcSetupRecipeHash(setupSteps)
+}
+
+// rankFillerOnly は繋ぎだけモードの並び(M47-04)。手数の少ない順 → 表記の昇順。
+// 推測: 短いレシピほど入力しやすい(指示書 §4.1・§9.2 が推測で既定にすることを許している)。
+// Σ繋ぎはどの行も KA − Remain で等しいため、キーに使わない。
+func rankFillerOnly(props []Proposal) {
+	sort.SliceStable(props, func(i, j int) bool {
+		a, b := &props[i], &props[j]
+		if len(a.Steps) != len(b.Steps) {
+			return len(a.Steps) < len(b.Steps)
+		}
+		return a.sortName < b.sortName
+	})
 }
 
 // meatyBand は meaty モードで n_max(N の上限)が指定されたときだけ受理帯を
@@ -454,8 +742,12 @@ func collectFillerSingles(cands []setplayrepo.MoveCandidate, parentsByChild map[
 
 // maxChainLen は合成 filler 単位に組む連鎖の最大長。
 // k は本来 KA 上限で自然に有限になる(実用上 KA ≦ 60 程度なら高々 5〜6 連＝M19-DESIGN-07 §2-2)。
-// 本定数は病的入力に対する後段防御であり、実データでは予算側の枝刈りが先に効く。
-const maxChainLen = 8
+// ★到達して「もう 1 段伸ばせる単位」が残っていたら truncated=true にする(M47-03)。
+// ★実データでも到達する——M47-03 の実測(実 seed・31 キャラ)で、KA 80 以下では 0 キャラ、
+// KA 100 で 28 キャラ(うち maxChainUnits には達さず本上限だけに達するのが 5 キャラ)、
+// KA 120 以上で全 31 キャラが到達した。予算側の枝刈りが先に効くのは KA 80 以下である。
+// テストで到達を確認するため var とする。
+var maxChainLen = 8
 
 // maxChainUnits は 1 キャラあたりに作る合成単位の個数の上限。
 //
@@ -466,8 +758,9 @@ const maxChainLen = 8
 // (KA=600・3 員グループで Σ3^k ≒ 9,840)。
 //
 // engineSafetyCap(エンジン側の全列挙の安全上限)と同じ役割を単位構築側に置いたものである。
-// 実データの想定(KA ≦ 60・グループ員 2〜3 行〔zangief のみ 6 行〕・chain_cancel_total 9〜15F)
-// では長さ 5〜6 で予算が尽き、単位数は数百に収まるため到達しない。
+// ★到達したら truncated=true にする(M47-03 ＝ D-1003。それまでは黙って打ち切っていた)。
+// KA 60 までは到達しない(最大 1217＝lily)が、KA 80 では 31 キャラ中 20 キャラが到達する
+// (M47-RESEARCH-01 B-2 の実測)。
 // テストで到達を確認するため var とする。
 var maxChainUnits = 2000
 
@@ -492,25 +785,41 @@ type fillerUnit struct {
 //   - チェーングループ員 ＝ chain_cancel_total が非 NULL の行。
 //     非 NULL であること自体がグループ員であることを兼ねる(DES-003 §3.3)。
 //   - 先頭位置には単独入力可の員だけを置ける(単独で出せない技から連携は始められない)。
-//   - 2 番目以降には「単独入力不可の員があればその集合」を、無ければグループ全員を置く。
-//     ★キャラ名でなく性質で書いている。ザンギエフはチェーンの 2 打目以降に別性能の
-//     「連打版」が出る(M19-DESIGN-07 §9-1 の実測性質 ①②＝別ボタンでも連打版・3 打目以降も
-//     連打版)。連打版行は単独入力不可なのでこの一般則だけで 2 番目以降に入り、特例が要らない。
-//     他キャラは単独入力不可の員を持たないため、従来どおりグループ全員が続く。
+//   - 2 番目以降には、単独で出せるグループ員 X を押したときに**直前の技の後に実際に出る技**を置く
+//     (M47-05 追補②で是正＝M19-DESIGN-07 §9 項目 8 の「親集合駆動の差し込み規則」。rapidTable.next)。
+//     X に連打版 R が在り、直前の技の元技(直前が連打版ならその元技)が R の親(move_derivations)なら R、
+//     そうでなければ X(ふつうの連打キャンセル)。
+//     ★キャラ名でなく性質(親集合)で書いている。
+//     ・ザンギエフ: 連打版の親はグループの通常版 3 技 ⇒ 2 打目以降は常に連打版、3 打目以降も連打版(§9-1)。
+//     ・ダルシム: 連打版しゃがみ弱P の親は立ち弱P ・アジャイルキックだけ ⇒ 直前がしゃがみ弱P(素・連打版)なら
+//     素のしゃがみ弱P が出る(ドメイン知識集成 §3-5)。
+//     ・通常のキャラ: 連打版が無い ⇒ グループ全員がそのまま続く(M47-05 追補②の前と同じ)。
+//     ★【旧規則・失効】M47-05 追補②の前は「単独入力不可の員があればその集合だけを 2 番目以降に置く」だった。
+//     ザンギエフには合うが、ダルシムでは「しゃがみ弱P＞連打版しゃがみ弱P」を作り、
+//     「立ち弱P＞立ち弱P」等のふつうの連打キャンセルを作っていなかった。
 //   - 差し込んだ行自身の値を費用規則が読む(末端の total も連打版の値になる)。
 //
 // cands は同キャラの全候補。2 番目以降の位置には単発 filler として落ちた行(単独入力不可の
 // 連打版など)も登場するため、singles だけでなく全候補から員を拾う必要がある。
 // budgetCap は S の上限(= KA + 2)。単位 total がこれを超える組は作らない。
 //
-// ★既知の残件(M19-05 時点・開発者裁定 2026-08-09 で「除去せず残件として報告」)——
-// 本関数は合成単位を**追加**するが、チェーングループ員を単発として複数含む解を**除去しない**。
-// そのため同じ表記(例: リュウ 立弱P > 立弱P)が、KA によって合成単位経由の S(実機 22F)と
-// 単発 2 つ分の S(全 total 計上 26F)の 2 通りで出る。後者は M19-DESIGN-07 §1-2-6 が
-// 「実現不能レシピであり除去対象」と名指したものだが、**何をもって「隣接」とするかの判定法が
-// DESIGN-07/08 のどこにも定義されていない**ため、本サブでは製造判断で規則を作らなかった。
-// M19-01/02 からの既存挙動でありデグレではない。設計卓の裁定待ち。
-func buildFillerUnits(singles, cands []setplayrepo.MoveCandidate, parentsByChild map[int64][]int64, budgetCap int) []fillerUnit {
+// ★合成単位を**追加**するが、チェーングループ員を単発として複数含む解を**除去しない**
+// (M19-05 時点・開発者裁定 2026-08-09 で「除去せず残件として報告」)。そのため同じ表記
+// (例: リュウ 立弱P > 立弱P)が、合成単位経由の S(実機 22F)と単発 2 つ分の S(全 total 計上 26F)の
+// 2 通りでエンジンから出る。
+// ⇒ **M47-05 で、行を作った後に費用の小さい 1 行へまとめるようにした**(refineProposals の
+// dedupeByRecipe・D-1003)。同じ表記の 2 行が両方とも受理帯に入れば 22F の 1 行だけが残る。
+// ⇒ **M47-05 追補④で、単発のチェーン員が隣り合う行は全キャラで並べ替えるか落とす**ようにした
+// (adjustChainAdjacency・M19-DESIGN-07 §9-3 の最速原則)。26F の側だけが受理帯に入る KA でも、
+// 単発ずつの行(実機では入力できない)は残らない。
+// 本関数は引き続き除去しない——除去は結果の行の側で行う。
+//
+// # 打ち切りと取り消し(M47-03)
+//
+// 2 つ目の戻り値は、上限に達して単位を作り切れなかったか(＝truncated)である。
+// maxChainUnits に達したとき、または maxChainLen まで伸ばした後に「もう 1 段伸ばせる単位」が
+// 残っていたときに true。probe が取り消しを観測したら途中で止まる(呼び出し側が probe.err を見る)。
+func buildFillerUnits(singles, cands []setplayrepo.MoveCandidate, parentsByChild map[int64][]int64, budgetCap int, probe *cancelProbe) ([]fillerUnit, bool) {
 	units := make([]fillerUnit, 0, len(singles))
 	for _, m := range singles {
 		units = append(units, fillerUnit{Name: m.Code, Total: *m.Total, Members: []setplayrepo.MoveCandidate{m}})
@@ -525,22 +834,17 @@ func buildFillerUnits(singles, cands []setplayrepo.MoveCandidate, parentsByChild
 		}
 	}
 	if len(heads) == 0 {
-		return units
+		return units, false
 	}
-	// 2 番目以降の候補。単独入力不可の員があればそれを使う。
-	var conts, soloOnly []setplayrepo.MoveCandidate
-	for _, m := range cands {
-		if m.ChainCancelTotal == nil || m.Total == nil || *m.Total < 1 {
-			continue
+	// 2 番目以降は、押す技(単独で出せるグループ員＝heads)ごとに「直前の技の後に実際に出る技」を
+	// 連打版の表で決める(M47-05 追補②・親集合駆動の差し込み規則)。通常のキャラは表が空で、押した技がそのまま続く。
+	rapids := newRapidTable(cands, parentsByChild)
+	conts := func(last setplayrepo.MoveCandidate) []setplayrepo.MoveCandidate {
+		out := make([]setplayrepo.MoveCandidate, len(heads))
+		for i, x := range heads {
+			out[i], _ = rapids.next(last, x)
 		}
-		if isSoloUnavailable(m, len(parentsByChild[m.ID]) > 0) {
-			soloOnly = append(soloOnly, m)
-		}
-	}
-	if len(soloOnly) > 0 {
-		conts = soloOnly
-	} else {
-		conts = heads
+		return out
 	}
 
 	// 長さの短い順に幅優先で伸ばす。
@@ -559,9 +863,12 @@ func buildFillerUnits(singles, cands []setplayrepo.MoveCandidate, parentsByChild
 	}
 	capped := false
 	for length := 2; length <= maxChainLen && len(frontier) > 0 && !capped; length++ {
-		next := make([]prefix, 0, len(frontier)*len(conts))
+		next := make([]prefix, 0, len(frontier)*len(heads))
 		for _, p := range frontier {
-			for _, c := range conts {
+			for _, c := range conts(p.seq[len(p.seq)-1]) {
+				if probe.tick() {
+					return units, capped
+				}
 				if c.Total == nil {
 					continue // 末端になれない行は単位に組めない
 				}
@@ -586,7 +893,19 @@ func buildFillerUnits(singles, cands []setplayrepo.MoveCandidate, parentsByChild
 		}
 		frontier = next
 	}
-	return units
+	if capped {
+		return units, true
+	}
+	// 長さの上限(maxChainLen)まで伸ばし切った後、もう 1 段伸ばせば末端として置ける
+	// 単位が残っていたら、数え切れていない(M47-03)。1 段分を見るだけで、単位は作らない。
+	for _, p := range frontier {
+		for _, c := range conts(p.seq[len(p.seq)-1]) {
+			if c.Total != nil && p.partial+*c.Total <= budgetCap {
+				return units, true
+			}
+		}
+	}
+	return units, false
 }
 
 // appendSeq は seq の複製へ m を足した新しいスライスを返す(共有バッキング配列を作らない)。
@@ -762,61 +1081,30 @@ func newParentResolver(byID map[int64]setplayrepo.MoveCandidate, parentsByChild 
 //
 // ★表記展開は role 非依存(M19-DESIGN-02)。through の技を filler に使う解でも同じ規則で
 // 親ステップを前置し、計上は通し total 1 つ(前置親は計上ゼロ)。
-func buildProposal(landing int, mode string, tc setplayrepo.MoveCandidate, sg Suggestion, unitByName map[string]fillerUnit, parentOf parentResolver) Proposal {
-	steps := make([]ProposalStep, 0, len(sg.Fillers)+2)
-	setupSteps := make([]model.SetupStep, 0, len(sg.Fillers)+2)
-	var codeParts []string
-	sumFiller := 0
-	order := 1
-
-	// appendStep は 1 ステップを積む。counted=false のステップは S に寄与しない(分類 1)。
-	appendStep := func(m setplayrepo.MoveCandidate, role string, counted bool) {
-		mid := m.ID
-		steps = append(steps, ProposalStep{MoveID: mid, Code: m.Code, Role: role, Counted: counted})
-		// 格納は展開後の表記順(親行を含む)。「through の子の直前の親行は計上ゼロ」という
-		// 決定論の規約で再計算できるため、modifiers への特記は要らない(M19-DESIGN-02)。
-		setupSteps = append(setupSteps, model.SetupStep{StepOrder: order, MoveID: &mid})
-		codeParts = append(codeParts, m.Code)
-		order++
-	}
-	// appendWithParent は through の技の直前に表記用親を前置してから本体を積む。
-	appendWithParent := func(m setplayrepo.MoveCandidate, role string) {
-		if p := parentOf(m); p != nil {
-			appendStep(*p, RoleParent, false) // 分類 1: 計上ゼロ
-		}
-		appendStep(m, role, true)
-	}
-
-	for _, f := range sg.Fillers {
-		// 合成単位は構成技へ展開する。単発は長さ 1 の単位として同じ経路を通る。
-		for _, m := range unitByName[f.Name].Members {
-			appendWithParent(m, RoleFiller)
-		}
-		sumFiller += f.TotalFrames
-	}
-	appendWithParent(tc, RoleTarget)
-
-	// M19-02-GAP-DEF: gap のとき G = N − active(＝最終 active が起き上がりの G フレーム前＝
-	// 完全空振り。恒等式より)。meaty のとき 0。ロールバック点。
-	g := 0
-	if mode == ModeGap {
-		g = sg.HitActiveFrame - *tc.Active
-	}
-
-	return Proposal{
-		Steps:        steps,
+func buildProposal(landing int, mode string, tc setplayrepo.MoveCandidate, sg Suggestion, unitByName map[string]fillerUnit, parentOf parentResolver, marks proposalMarks) Proposal {
+	p := Proposal{
 		S:            sg.TotalFrames,
 		N:            sg.HitActiveFrame,
 		Landing:      landing,
 		TargetActive: *tc.Active,
 		Mode:         mode,
-		G:            g,
 		targetCode:   tc.Code,
-		sumFiller:    sumFiller,
-		sortName:     strings.Join(codeParts, ">"),
-		// alreadyAdopted 判定は返却分だけ後段で行う(VAL-S04 と同一基準=名前非依存)。
-		recipeHash: setupsvc.CalcSetupRecipeHash(setupSteps),
 	}
+	for _, f := range sg.Fillers {
+		// 合成単位は構成技へ展開する。単発は長さ 1 の単位として同じ経路を通る。
+		p.addFillerUnit(unitByName[f.Name], parentOf, marks)
+		p.sumFiller += f.TotalFrames
+	}
+	p.setTarget(tc, parentOf, marks)
+
+	// M19-02-GAP-DEF: gap のとき G = N − active(＝最終 active が起き上がりの G フレーム前＝
+	// 完全空振り。恒等式より)。meaty のとき 0。ロールバック点。
+	if mode == ModeGap {
+		p.G = sg.HitActiveFrame - *tc.Active
+	}
+	// alreadyAdopted 判定は返却分だけ後段で行う(VAL-S04 と同一基準=名前非依存)。
+	p.assemble()
+	return p
 }
 
 // rank はグルー側のランキング(§4.4 拡張)。

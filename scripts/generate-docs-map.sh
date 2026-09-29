@@ -60,8 +60,17 @@ doc_ver() {
   head="$(printf '%s' "$raw" | sed -E 's/[（(〔【].*$//; s/[[:space:]]+$//')"
   [ -z "$head" ] && head="$raw"
 
-  date="$(printf '%s' "$raw" \
-    | sed -nE 's/^[^（(]*[（(][[:space:]]*([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/p')"
+  # ★ロケール非依存にするため、全角丸括弧を ASCII へ寄せてから ASCII だけの正規表現で抜く
+  #   (2026-09-22・D-943)。**否定ブラケットに多バイト文字を入れてはならない**——
+  #   LC_CTYPE=POSIX の環境では `[^（(]` が 1 文字として扱われず、抽出が全件落ちる。
+  #   実測: クラウド実行環境(LC_CTYPE="POSIX")で版の日付が全件消え、差分が 201/198 に膨らんだ。
+  #   生成は成功表示のまま・check-artifact-integrity も OK を返すため、黙って劣化する。
+  #   ⇒ UTF-8 は自己同期的であり、多バイト文字のバイトは ASCII の '(' と一致しない。
+  #      そのため下の sed の置換と [^(] は、どのロケールでも同じ結果になる。
+  local raw_ascii
+  raw_ascii="$(printf '%s' "$raw" | sed 's/（/(/g')"
+  date="$(printf '%s' "$raw_ascii" \
+    | sed -nE 's/^[^(]*\([[:space:]]*([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/p')"
   if [ -n "$date" ]; then out="${head}（${date}）"; else out="$head"; fi
 
   # `**` の対応を回復する(奇数個なら閉じる)
@@ -196,6 +205,13 @@ emit_dir_map() {
   echo "  直下 $(count_md docs/progress) 件。"
   emit_phase_archive_lines docs/progress "進捗・レビュー・調査のアーカイブ"
   echo
+
+  if [ -d docs/legal ]; then
+    echo '### `docs/legal/` — 法務の決定・方針(ライセンス三層・フレームデータ出所・バトルログ取込)'
+    echo
+    emit_files_in docs/legal
+    echo
+  fi
 
   echo '### `docs/human-notes/` — 開発者向け運用ノート(設計担当の参照対象はほぼ無し)'
   echo

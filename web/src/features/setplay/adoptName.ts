@@ -54,3 +54,35 @@ export function buildAdoptedSetupName(
   if (!target) return "";
   return format({ move: displayName(target.moveId, target.code), n: suggestion.n });
 }
+
+/**
+ * 繋ぎだけ(mode=filler・M47-04)の行を採用するときの既定名。
+ *
+ * 推測(指示書 §9.2 が文言は推測で決めてよいとしている): 「{最後の繋ぎ} 残り{X}F」。
+ *   ★重ね・汚連携の書式(`{move} 持続{n}F目重ね`)と語順を揃え、N の代わりに残り F を入れた。
+ * ★空文字を返しうる(steps が空のとき)——buildAdoptedSetupName と同じく VAL-S06 で止まる。
+ */
+export function buildFillerAdoptedSetupName(
+  suggestion: Pick<SetplaySuggestion, "steps" | "remain">,
+  displayName: (moveId: number, code: string) => string,
+  format: (vars: { move: string; remain: number }) => string,
+): string {
+  const last = lastMoveStep(suggestion);
+  if (!last) return "";
+  return format({ move: displayName(last.moveId, last.code), remain: suggestion.remain });
+}
+
+/**
+ * 安全飛び(M47-04)の行を採用するときの既定名。
+ *
+ * 推測: 「{種類} {ジャンプから出す技}」。技を出さない(ジャンプだけ)ときは jumpOnly の語を入れる。
+ *   ★名前は選んだ技に追随する(選び直すと既定名も変わる)。利用者が名前を書き換えた後は呼び手が上書きしない。
+ */
+export function buildSafeJumpAdoptedSetupName(
+  kindLabel: string,
+  attackLabel: string | null,
+  jumpOnlyLabel: string,
+  format: (vars: { kind: string; move: string }) => string,
+): string {
+  return format({ kind: kindLabel, move: attackLabel ?? jumpOnlyLabel });
+}

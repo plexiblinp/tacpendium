@@ -192,6 +192,7 @@ LIMIT 1`
 //
 // ★これが §4.3-2 の (a) 答えが変わった入力 / (b) 解決しなくなった入力 を守る対照である。
 // 辞書へ行を足す作業は、足した瞬間に既存の答えを変えうる——衝突組は両方落とされるため
+// (★M22-07 当時の規約。M48-08＝CHANGE-256 で投入側は「優先の 1 つだけ残す」へ変わり、落ちた側は取込で候補として足される)
 // (DES-004 §5.5)、増やした行が既存と衝突すると既存まで解決しなくなる。
 // ⇒ 「既存の表記が全数 1 件で確定する」を先に固定しておかないと、壊れたことに気づけない。
 //
@@ -206,13 +207,14 @@ func TestBaseline_Y_ExistingNotationsAllResolve(t *testing.T) {
 		t.Fatal("キャラが 0 件(検査が対象を見ていない)")
 	}
 
-	var total, resolvedOne, empty, notOne int
+	var total, resolvedOne, empty, notOne, ambiguous int
 	for _, charCode := range chars {
 		entries, err := repo.ListAliasEntriesByCharacter(context.Background(), charCode)
 		if err != nil {
 			t.Fatalf("ListAliasEntriesByCharacter(%q): %v", charCode, err)
 		}
 		ix := aliasindex.Build(entries)
+		byText := sharedRawTexts(entries)
 
 		// 索引へ入るのと同じ単位で引く(1 行が日本語と英語の 2 表記を持てば 2 回引く)。
 		texts := make([]string, 0, len(entries)*2)
@@ -230,6 +232,16 @@ func TestBaseline_Y_ExistingNotationsAllResolve(t *testing.T) {
 				empty++
 				continue
 			}
+			// ★M48-08(CHANGE-256)以降、辞書そのものが多義の文字列を持つ(同じ文字列が別の技を
+			//   指す＝プリセットを跨いだ一致)。取込では候補として出るのが正しく、1 件に確定しては
+			//   ならない(開発者決定 D-1037「黙って決めない」)。⇒ 母集合から外して件数を固定する。
+			if len(byText[text]) > 1 {
+				ambiguous++
+				if codes := ix.Lookup(text); len(codes) < 2 {
+					t.Errorf("辞書が多義の表記が 1 件に確定した: char=%s 表記=%q → %v", charCode, text, codes)
+				}
+				continue
+			}
 			total++
 			codes := ix.Lookup(text)
 			if len(codes) == 1 {
@@ -242,12 +254,18 @@ func TestBaseline_Y_ExistingNotationsAllResolve(t *testing.T) {
 		}
 	}
 
-	t.Logf("母集合 Y: キャラ %d / 表記 %d / 1 件で確定 %d / 1 件でない %d / 正規化後に空 %d",
-		len(chars), total, resolvedOne, notOne, empty)
+	t.Logf("母集合 Y: キャラ %d / 表記 %d / 1 件で確定 %d / 1 件でない %d / 正規化後に空 %d / 辞書が多義 %d",
+		len(chars), total, resolvedOne, notOne, empty, ambiguous)
+	if ambiguous != wantAmbiguousDictionaryTexts {
+		t.Errorf("辞書が多義の表記 = %d, want %d(M48-08 の実測)", ambiguous, wantAmbiguousDictionaryTexts)
+	}
 	if total == 0 {
 		t.Fatal("表記を 1 つも引いていない(検査が空回りしている)")
 	}
 }
+
+// wantAmbiguousDictionaryTexts は辞書が多義の表記(引く回数の単位)の数(M48-08 の実測)。
+const wantAmbiguousDictionaryTexts = 30
 
 // TestBaseline_Y_RelaxedCollisionBaseline は第 2 段の衝突組数を基準値として固定する。
 //
@@ -281,7 +299,12 @@ func TestBaseline_Y_RelaxedCollisionBaseline(t *testing.T) {
 	//     M14-03f 直後 … 31 キャラ全員が SA / CA を持つ = 31
 	// ★本テストが検出したいのは「新しい形の衝突が増えること」である。⇒ 数の増加が
 	//   キャラ数の増加で説明できないときに疑うこと。説明できるなら、対テストが形を守っている。
-	const wantGroups = 31
+	// ★★【2026-09-27・M48-08】31 -> 47。★増分 16 組の内訳は 15 組が辞書の多義(プリセットを
+	//   跨いで同じ文字列が別の技を指す＝例 zangief `2HP`)、1 組が dee_jay `hk`(OD マキシマム
+	//   ストライクの追加入力と SA2 の追加入力)である。akuma `236236k` は既存の CA vs SA3 の組に
+	//   天魔豪斬空が加わっただけで組数は増えない。形は TestRealData_RelaxedStageCollisionsAreOnlyCAvsSA3
+	//   が持つ。★どれも第 1 段で当たる既存の表記の答えを変えない(TestBaseline_Y_ExistingNotationsAllResolve)。
+	const wantGroups = 47
 	if groups != wantGroups {
 		t.Errorf("第 2 段の衝突組数 = %d, want %d"+
 			"(増えているなら、増やした行が既存の緩和キーと衝突している=指示書 §4.3-4)",

@@ -2,12 +2,11 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import Header from "@/components/Header";
 import { useConfig } from "@/features/config/useConfig";
+import SettingsHeaderInfo from "@/features/config/SettingsHeaderInfo";
 import SettingsSectionBasic from "@/features/config/SettingsSectionBasic";
 import SettingsSectionUser from "@/features/config/SettingsSectionUser";
 import SettingsSectionNetwork from "@/features/config/SettingsSectionNetwork";
 import SettingsSectionData from "@/features/config/SettingsSectionData";
-import SettingsSectionPresetLink from "@/features/config/SettingsSectionPresetLink";
-import SettingsSectionDetails from "@/features/config/SettingsSectionDetails";
 
 export default function SettingsPage() {
   const { t } = useTranslation();
@@ -27,7 +26,7 @@ export default function SettingsPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
 
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6" data-page-width="fixed">
         {isLoading && <p className="text-gray-500">{t("common.loading")}</p>}
         {error && (
           <p className="text-red-600">
@@ -36,12 +35,12 @@ export default function SettingsPage() {
         )}
         {config && (
           <>
+            {/* M48-04: バージョンとログのパスは先頭に小さく(旧「詳細情報」の節は消した)。 */}
+            <SettingsHeaderInfo config={config} />
             <SettingsSectionBasic config={config} />
             <SettingsSectionUser />
             <SettingsSectionNetwork config={config} openQr={openQr} />
             <SettingsSectionData config={config} />
-            <SettingsSectionPresetLink />
-            <SettingsSectionDetails config={config} />
           </>
         )}
       </div>

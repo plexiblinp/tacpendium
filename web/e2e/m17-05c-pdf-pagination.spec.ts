@@ -57,7 +57,7 @@ test.describe("M17-05c PDF ページ分割 / PNG 上限対処", () => {
     const ids = await createDraftCombos(page.request, 5, `e2e-pdf-multi-${ts}`);
 
     await gotoComboListFor(page, "ryu");
-    await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+    await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
     for (const id of ids) {
       await page.getByRole("checkbox", { name: `コンボ #${id} を選択` }).click();
     }
@@ -71,7 +71,7 @@ test.describe("M17-05c PDF ページ分割 / PNG 上限対処", () => {
     await dialog.getByTestId("export-format-pdf").click();
 
     const downloadPromise = page.waitForEvent("download");
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
     const download = await downloadPromise;
 
     // ★M24-06: 自動命名(SM-075)。旧 combomgr-combos.pdf の「複数」を件数で明示する。
@@ -95,7 +95,7 @@ test.describe("M17-05c PDF ページ分割 / PNG 上限対処", () => {
     const [id] = await createDraftCombos(page.request, 1, `e2e-pdf-single-${ts}`);
 
     await gotoComboListFor(page, "ryu");
-    await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+    await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
     await page.getByRole("checkbox", { name: `コンボ #${id} を選択` }).click();
 
     await page.getByTestId("export-open-button").click();
@@ -105,7 +105,7 @@ test.describe("M17-05c PDF ページ分割 / PNG 上限対処", () => {
     await dialog.getByTestId("export-format-pdf").click();
 
     const downloadPromise = page.waitForEvent("download");
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
     const download = await downloadPromise;
 
     // ★M24-06: 自動命名(SM-075)。旧 combomgr-combo.pdf の「単独」を件数 1 で明示する。
@@ -126,7 +126,7 @@ test.describe("M17-05c PDF ページ分割 / PNG 上限対処", () => {
     const ids = await createDraftCombos(page.request, 2, `e2e-png-hint-${ts}`);
 
     await gotoComboListFor(page, "ryu");
-    await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+    await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
     for (const id of ids) {
       await page.getByRole("checkbox", { name: `コンボ #${id} を選択` }).click();
     }

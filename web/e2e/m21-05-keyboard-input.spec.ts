@@ -197,7 +197,7 @@ test.describe("M21-05 キーボード入力", () => {
     // ── 後始末 ──────────────────────────────────────────────────────────
     // ★作成したコンボを消す。**本 spec は E2E の共有 DB に残渣を残さない**
     //   （`m15-03` 等が「作成データを残さない」運用であり、件数に依存する spec を壊さないため）。
-    await page.getByRole("button", { name: "削除" }).click();
+    await page.getByRole("button", { name: "コンボを削除" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "削除" }).click();

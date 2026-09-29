@@ -1,0 +1,40 @@
+//go:build debug
+
+package debug
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/labstack/echo/v4"
+)
+
+// firstUserID は migrations が入れる既定の利用者('default')。消させない。
+const firstUserID = 1
+
+// DeleteUser は利用者を 1 人消す(M48-05)。
+//
+// DELETE /api/debug/users/:id
+//
+// ★本番には利用者の削除が無い(tags / presets が ON DELETE CASCADE のため＝M22-02)。
+// E2E は users が spec の間で共有されるため、2 人目を作った spec が後始末に使う。
+// あわせて「選んでいた利用者が DB から消えた」(リストアの後)状態を作るのにも使う。
+// ★本番ビルドには存在しない(routes_noop.go が何も登録しない)。
+// ★既定の利用者(id=1)は消させない。他の spec の前提(1 人)が崩れるため。
+func (h *Handler) DeleteUser(c echo.Context) error {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		return echo.NewHTTPError(http.StatusBadRequest, "invalid id")
+	}
+	if id == firstUserID {
+		return echo.NewHTTPError(http.StatusBadRequest, "the default user cannot be deleted")
+	}
+	res, err := h.db.ExecContext(c.Request().Context(), `DELETE FROM users WHERE id = ?`, id)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	if n, err := res.RowsAffected(); err == nil && n == 0 {
+		return echo.NewHTTPError(http.StatusNotFound, "user not found")
+	}
+	return c.NoContent(http.StatusNoContent)
+}

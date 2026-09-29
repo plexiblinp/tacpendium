@@ -141,14 +141,14 @@ test.describe("M24-06 取込・出力の UX", () => {
     });
 
     await gotoComboListFor(page, CHARACTER_CODE);
-    await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+    await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
     await page.getByRole("checkbox", { name: `コンボ #${id} を選択` }).click();
 
     const names: string[] = [];
     for (let i = 0; i < 2; i++) {
       const dialog = await openExportDialog(page);
       const downloadPromise = page.waitForEvent("download");
-      await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+      await dialog.getByRole("button", { name: "書き出しを実行" }).click();
       names.push((await downloadPromise).suggestedFilename());
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
@@ -174,12 +174,12 @@ test.describe("M24-06 取込・出力の UX", () => {
     });
 
     await gotoComboListFor(page, CHARACTER_CODE);
-    await page.getByRole("button", { name: "比較/エクスポート対象選択" }).click();
+    await page.getByRole("button", { name: "比較/書き出し対象選択" }).click();
     await page.getByRole("checkbox", { name: `コンボ #${id} を選択` }).click();
 
     const dialog = await openExportDialog(page);
     const downloadPromise = page.waitForEvent("download");
-    await dialog.getByRole("button", { name: "エクスポート実行" }).click();
+    await dialog.getByRole("button", { name: "書き出しを実行" }).click();
     const download = await downloadPromise;
     const zipName = download.suggestedFilename();
     expectExportFilename(zipName, { extension: "zip", count: 1 });

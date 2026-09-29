@@ -146,7 +146,21 @@ func formatFor(stem string) seedgen.SQLFormat {
 	if preM2003Stems[stem] {
 		return seedgen.FormatPreM2003
 	}
+	if preM4808Stems[stem] {
+		return seedgen.FormatPreM4808
+	}
 	return seedgen.FormatCurrent
+}
+
+// preM4808Stems は M48-08 より前の表記の規則(派生技は対象外・被ったら全部落とす)で生成した
+// 表記プリセットの凍結 golden(internal/seedgen/format.go の FormatPreM4808)。
+//
+// ★閉じた集合であり今後増えない。これらを既定(新しい規則)で再生成すると -check が恒常的に赤くなる。
+// ★M48-08 の差分マイグレ(000012)は CLI ではなく生成器のテストが生成する
+// (TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ -run TestM4808_)。
+var preM4808Stems = map[string]bool{
+	"000090_seed_aliases_numeric_fourth_wave": true,
+	"000091_seed_aliases_srk_fourth_wave":     true,
 }
 
 // diffHint は -check の差分検出時に出す案内。

@@ -93,7 +93,7 @@ export default function TrashComboDetailPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
 
-      <div className="mx-auto max-w-7xl space-y-4 px-4 py-6">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-6" data-page-width="fixed">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to="/trash" className="text-sm text-blue-600 hover:underline">
             ← {t("trash.detail.backToTrash")}

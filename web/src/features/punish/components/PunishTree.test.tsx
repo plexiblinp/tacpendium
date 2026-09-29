@@ -190,7 +190,7 @@ describe("PunishTree", () => {
 
   it("ガードタブの手動登録へ自キャラ・opponentMoveId・punish_counter を渡す", () => {
     renderTree(treeWithJumpStarterNoCombos, "block");
-    fireEvent.click(screen.getByText("手動で確定反撃を登録"));
+    fireEvent.click(screen.getByText("登録して採用"));
     expect(screen.getByTestId("probe-self-character").textContent).toBe("1");
     expect(screen.getByTestId("probe-opponent-move").textContent).toBe("20");
     expect(screen.getByTestId("probe-hit-type").textContent).toBe(
@@ -209,8 +209,12 @@ describe("PunishTree", () => {
     fireEvent.click(screen.getAllByLabelText("expand")[0]); // 親展開 → 始動技表示
     expect(screen.getByText("ジャンプ経由")).toBeTruthy();
     expect(screen.getByText("採用")).toBeTruthy();
-    expect(screen.getByText("不採用")).toBeTruthy();
+    expect(screen.getByText("不採用として記録")).toBeTruthy();
     expect(screen.getByLabelText("不採用理由(任意)")).toBeTruthy();
+    // ★M48-03(#20): 保存しない方は「今だけ隠す」。旧い語「一時非表示」「不採用」単独は残さない。
+    expect(screen.getByText("今だけ隠す")).toBeTruthy();
+    expect(screen.queryByText("一時非表示")).toBeNull();
+    expect(screen.queryByText("不採用")).toBeNull();
   });
 
   it("採用済みの verdict はトグルボタンが押下状態(aria-pressed)になる", () => {
@@ -242,7 +246,7 @@ describe("PunishTree", () => {
     renderTree(tree);
     fireEvent.click(screen.getAllByLabelText("expand")[0]);
     expect(screen.getByText("採用").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("不採用").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText("不採用として記録").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("始動技を一時的に隠すと消え、再表示で戻る", () => {
@@ -250,9 +254,10 @@ describe("PunishTree", () => {
     fireEvent.click(screen.getAllByLabelText("expand")[0]); // 親展開
     expect(screen.getByText("ジャンプ強P")).toBeTruthy();
     // 一時的に隠す。
-    fireEvent.click(screen.getByLabelText("この始動技を一時非表示にする"));
+    fireEvent.click(screen.getByLabelText("この始動技を今だけ隠す"));
     expect(screen.queryByText("ジャンプ強P")).toBeNull();
-    // 再表示コントロールが出る。
+    // 再表示コントロールが出る。★M48-03(#20): 保存しない側の語は「今だけ隠す」にそろえる。
+    expect(screen.getByText(/今だけ隠しているもの: 始動技 1 件/)).toBeTruthy();
     fireEvent.click(screen.getByText("すべて再表示"));
     expect(screen.getByText("ジャンプ強P")).toBeTruthy();
   });
@@ -369,7 +374,7 @@ describe("PunishTree", () => {
     expect(screen.queryByText("登録済みの確定反撃")).toBeNull();
     // 既存の理由バッジ・手動登録導線は不変。
     expect(screen.getByText("距離依存")).toBeTruthy();
-    expect(screen.getByText("手動で確定反撃を登録")).toBeTruthy();
+    expect(screen.getByText("登録して採用")).toBeTruthy();
   });
 
   it("PC版作成済みの基底だけを末尾の『変換済み』へ畳み、展開時に理由バッジを出す", () => {

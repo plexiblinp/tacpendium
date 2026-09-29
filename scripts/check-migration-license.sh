@@ -111,7 +111,7 @@ python3 -c 'import tomllib' 2>/dev/null || {
 #     層 B へ、そして 000009(users / tags＝層 A)は凍結表も層 B だったため
 #     *違反を出さずに* CC-BY-SA-4.0 へ解決していた(REUSE.toml の連番グロブと合わせ技)。
 #   ⇒ 新系列の実際の層で置き直す。★規則 (1)〜(4) のロジックは 1 行も変えていない。
-#   出所(歴史記録): 旧表は docs/progress/20260905-migration-license-assignment.md §1 / §2
+#   出所(歴史記録): 旧表は docs/progress/phase4/20260905-migration-license-assignment.md §1 / §2
 #     ＋ M26-02 の実査(開発者承認 2026-09-06)。新表は M33-02 の 9 群定義
 #     (M33-overview §0.5.3 v2.7.0 / 指示書 M33-02 §0.4)。
 #

@@ -9,11 +9,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useSessionStorage } from "@/hooks/useSessionStorage";
 import { COLUMN_DEFINITIONS, type ColumnVisibility } from "@/constants/combo-list";
 import type { ComboSummary } from "../types";
+import ComboCard from "./ComboCard";
 import ComboTableRow from "./ComboTableRow";
 import SetupTreeRow from "./SetupTreeRow";
+
+/**
+ * 見出しセルの共通クラス。
+ *
+ * ★M44-02(CHANGE-239 a・開発者選択 04 案A): 見出しを語の途中で折らない
+ * (「備(改行)考」「ダメー(改行)ジ」等)。★基底 `ui/table.tsx` の `TableHead` は
+ * 全表(ゴミ箱・タグ管理・取込 等)で共有するため変えず、本表の中で掛ける(指示書 §1.3)。
+ * ★セル側は nowrap にしない(M44-01 実測＝幅 1280 で表内の横スクロールが出る)。
+ */
+const HEAD_CLASS = "whitespace-nowrap";
 
 interface ComboTableProps {
   combos: ComboSummary[];
@@ -48,6 +60,12 @@ interface ComboTableProps {
   acknowledgingId?: number | null;
   /** ★★「問題なし」に失敗したコンボ id。失敗を黙って消さないために要る。 */
   acknowledgeFailedId?: number | null;
+  /**
+   * レシピの見せ方の「面の既定」(保存値が null のときだけ効く)。既定 false。
+   * ★M44-02: 一覧・マイコンボは `LIST_RECIPE_FULL_VIEW_DEFAULT`(縦)を渡す。
+   *   影響コンボの専用画面は渡さない(面の既定を変えない)。
+   */
+  recipeSurfaceDefault?: boolean;
 }
 
 export default function ComboTable({
@@ -69,8 +87,13 @@ export default function ComboTable({
   onAcknowledge,
   acknowledgingId,
   acknowledgeFailedId,
+  recipeSurfaceDefault = false,
 }: ComboTableProps) {
   const { t } = useTranslation();
+  // ★M44-02(CHANGE-239 d): 幅 639px 以下は表の代わりにカードを出す(useIsMobile の境界)。
+  //   ★CSS で両方を描いて隠す形は採らない —— 同じ行が DOM に 2 つ在ると、E2E の
+  //     `getByText` / `tr` 系のロケータがあいまいになり、支援技術も隠れた側を拾いうる。
+  const isMobile = useIsMobile();
   const [expandedIds, setExpandedIds] = useSessionStorage<number[]>(
     "combo-list-expanded-ids-v1",
     [],
@@ -136,13 +159,46 @@ export default function ComboTable({
     // ★専用画面の 3 列(変わった技 / 前提バージョン / 問題なし)。
     (showGameUpdateColumns ? 3 : 0);
 
+  if (isMobile) {
+    return (
+      <ul className="space-y-2" data-testid="combo-card-list">
+        {combos.map((combo) => {
+          const canExpand = (combo.setups?.length ?? 0) > 0;
+          return (
+            <ComboCard
+              key={combo.id}
+              combo={combo}
+              expanded={canExpand && expandedIds.includes(combo.id)}
+              canExpand={canExpand}
+              onToggleExpand={toggleExpand}
+              onDelete={onDelete}
+              visibility={visibility}
+              onStatusChange={onStatusChange}
+              statusChanging={statusChangingId === combo.id}
+              showCopy={showCopy}
+              showGameUpdateColumns={showGameUpdateColumns}
+              onAcknowledge={onAcknowledge}
+              acknowledging={acknowledgingId === combo.id}
+              acknowledgeFailed={acknowledgeFailedId === combo.id}
+              isSelectMode={isSelectMode}
+              selected={selectedIds?.includes(combo.id)}
+              onToggleSelect={onToggleSelect}
+              selectionDisabled={!!isSelectionAtMax && !selectedIds?.includes(combo.id)}
+              recipeSurfaceDefault={recipeSurfaceDefault}
+            />
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
     <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-            {isSelectMode && <TableHead className="w-10"></TableHead>}
-            <TableHead className="w-10"></TableHead>
+            {isSelectMode && <TableHead className={`w-10 ${HEAD_CLASS}`}></TableHead>}
+            <TableHead className={`w-10 ${HEAD_CLASS}`}></TableHead>
             {/* ★★M31-03(開発者確定 2026-09-09・案C): 列の並びは
                   ルート / ダメージ / ヒット種別 / 始動位置 / 相手の状態 /
                   タグ / 登録状態 / 備考 / セットプレイ数
@@ -151,45 +207,45 @@ export default function ComboTable({
                   ⇒ 1 つだけ直すと見出しとセルがずれるが、tsc もテストも検出しない。
                   ★ComboTable.test.tsx の「3 か所の並びが一致する」検査が固定している。 */}
             {visibility.recipe && (
-              <TableHead>{t("comboList.column.recipe")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.recipe")}</TableHead>
             )}
             {visibility.damage && (
-              <TableHead>{t("comboList.column.damage")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.damage")}</TableHead>
             )}
             {visibility.hitType && (
-              <TableHead>{t("comboList.column.hitType")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.hitType")}</TableHead>
             )}
             {visibility.position && (
-              <TableHead>{t("comboList.column.position")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.position")}</TableHead>
             )}
             {visibility.opponentStance && (
-              <TableHead>{t("comboList.column.opponentStance")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.opponentStance")}</TableHead>
             )}
             {visibility.tags && (
-              <TableHead>{t("comboList.column.tags")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.tags")}</TableHead>
             )}
             {visibility.draftStatus && (
-              <TableHead>{t("comboList.column.draftState")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.draftState")}</TableHead>
             )}
             {visibility.memo && (
-              <TableHead>{t("comboList.column.memo")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("comboList.column.memo")}</TableHead>
             )}
             {visibility.setupCount && (
-              <TableHead className="text-right">
+              <TableHead className={`text-right ${HEAD_CLASS}`}>
                 {t("comboList.column.setupCount")}
               </TableHead>
             )}
             {showGameUpdateColumns && (
               <>
-                <TableHead>{t("gameUpdate.columnAffectedMoves")}</TableHead>
-                <TableHead>{t("gameUpdate.columnBaselineVersion")}</TableHead>
-                <TableHead>{t("gameUpdate.columnAcknowledge")}</TableHead>
+                <TableHead className={HEAD_CLASS}>{t("gameUpdate.columnAffectedMoves")}</TableHead>
+                <TableHead className={HEAD_CLASS}>{t("gameUpdate.columnBaselineVersion")}</TableHead>
+                <TableHead className={HEAD_CLASS}>{t("gameUpdate.columnAcknowledge")}</TableHead>
               </>
             )}
             {onStatusChange && (
-              <TableHead>{t("myCombo.statusColumn")}</TableHead>
+              <TableHead className={HEAD_CLASS}>{t("myCombo.statusColumn")}</TableHead>
             )}
-            <TableHead>{t("comboList.column.actions")}</TableHead>
+            <TableHead className={HEAD_CLASS}>{t("comboList.column.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -216,6 +272,7 @@ export default function ComboTable({
                   selected={selectedIds?.includes(combo.id)}
                   onToggleSelect={onToggleSelect}
                   selectionDisabled={!!isSelectionAtMax && !selectedIds?.includes(combo.id)}
+                  recipeSurfaceDefault={recipeSurfaceDefault}
                 />
                 {canExpand && isExpanded && (
                   <SetupTreeRow

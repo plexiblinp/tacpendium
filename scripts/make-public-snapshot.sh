@@ -13,12 +13,18 @@
 #   (M26-02 指示書 §0.1 / §4-1)。
 #
 # 使い方:
-#   bash scripts/make-public-snapshot.sh [--ref <ref>] [--out <dir>] [--force]
+#   bash scripts/make-public-snapshot.sh [--ref <ref>] [--out <dir>] [--force] [--zip <path>]
 #     --ref    既定 HEAD。リリース時は打ったタグを渡す
 #     --out    既定 tmp/public-snapshot(.gitignore 済み)
-#     --force  出力先が空でないときに中身を消してから作る
+#     --force  出力先(および --zip の出力)が既に在るときに作り直す
+#     --zip    ★検査が緑だったときだけ、生成物を ZIP にして <path> と <path>.sha256 を書く
 #
 # 終了コード: 0=生成して検査も通った / 1=検査が赤 / 2=実行エラー
+#
+# ★--zip は何のために在るか(2026-09-21・改善レーン 束 E):
+#   公開側への同期は開発者の Windows ホストで行う(`scripts/sync-public-snapshot.ps1`)。
+#   その受け渡しは「ZIP と、その SHA-256」の 2 つだけである。⇒ 定型なので bash 側へ寄せた。
+#   ★SHA-256 を生成側で確定して出力に載せるので、開発者が手で運ぶ値が 1 つに減る。
 #
 # 選別の向き(★重要):
 #   選別は**許可リスト**で行う——`scripts/public-snapshot-manifest.txt` の ALLOW に当たり、
@@ -39,11 +45,13 @@ cd "$ROOT" || exit 2
 REF="HEAD"
 OUT="tmp/public-snapshot"
 FORCE=0
+ZIP=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref)   REF="${2:-}"; shift 2 || exit 2 ;;
     --out)   OUT="${2:-}"; shift 2 || exit 2 ;;
+    --zip)   ZIP="${2:-}"; shift 2 || exit 2 ;;
     --force) FORCE=1; shift ;;
     *) echo "ERROR: 不明な引数: $1" >&2; exit 2 ;;
   esac
@@ -64,6 +72,51 @@ if git -c core.quotePath=false ls-files --error-unmatch "$OUT" >/dev/null 2>&1 \
   echo "ERROR: 出力先が追跡下にある: $OUT (.gitignore 済みの場所を使ってください)" >&2
   exit 2
 fi
+# ★--zip の検証は生成を始める前に済ませる(20 分かけてから「zip が無い」と言わない)。
+ZIP_ABS=""
+if [ -n "$ZIP" ]; then
+  command -v zip >/dev/null 2>&1 || {
+    echo "ERROR: zip コマンドが無いため ZIP を作れませんでした(未実行。緑ではありません)" >&2
+    exit 2
+  }
+  case "$ZIP" in
+    /*) ZIP_ABS="$ZIP" ;;
+    *)  ZIP_ABS="$ROOT/$ZIP" ;;
+  esac
+  case "$ZIP_ABS" in
+    */) echo "ERROR: --zip はファイルパスで渡してください: $ZIP" >&2; exit 2 ;;
+  esac
+  if git -c core.quotePath=false ls-files --error-unmatch "$ZIP" >/dev/null 2>&1; then
+    echo "ERROR: --zip の出力先が追跡下にある: $ZIP (.gitignore 済みの場所を使ってください)" >&2
+    exit 2
+  fi
+  # ★「まだ追跡されていない」は「置いてよい」ではない。⇒ リポジトリ内なら ignore 済みを要求する
+  #   (追跡下チェックだけでは、新規パスが素通りして作業ツリーを汚す)。
+  case "$ZIP_ABS" in
+    "$ROOT"/*)
+      if ! git check-ignore -q -- "${ZIP_ABS#"$ROOT"/}" 2>/dev/null; then
+        echo "ERROR: --zip の出力先が .gitignore されていない: $ZIP" >&2
+        echo "       (リポジトリ内へ出すなら tmp/ 等の ignore 済みの場所を使ってください)" >&2
+        exit 2
+      fi
+      ;;
+  esac
+  # ★出力先が生成ディレクトリの中だと、自分自身を巻き込んで固める。
+  #   --out は絶対パスでも渡せるので、比較の前に絶対化する。
+  case "$OUT" in
+    /*) OUT_ABS="$OUT" ;;
+    *)  OUT_ABS="$ROOT/$OUT" ;;
+  esac
+  case "$ZIP_ABS" in
+    "$OUT_ABS"|"$OUT_ABS"/*) echo "ERROR: --zip の出力先が --out の中にある: $ZIP" >&2; exit 2 ;;
+  esac
+  if [ -e "$ZIP_ABS" ] && [ "$FORCE" -ne 1 ]; then
+    echo "ERROR: --zip の出力先が既に在る: $ZIP (--force で作り直せます)" >&2
+    exit 2
+  fi
+  mkdir -p "$(dirname "$ZIP_ABS")" || exit 2
+fi
+
 if [ -d "$OUT" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ]; then
   if [ "$FORCE" -ne 1 ]; then
     echo "ERROR: 出力先が空ではない: $OUT (--force で作り直せます)" >&2; exit 2
@@ -117,6 +170,36 @@ fi
 
 echo "結果: 生成と検査を通過した。"
 echo
+
+# --- 4. ★ZIP 化(--zip のときだけ。検査が緑だったここまで来て初めて作る) ---
+if [ -n "$ZIP_ABS" ]; then
+  # ★シンボリックリンクは Windows への往復で意味が変わる(展開側で通常ファイルになる)。
+  #   現在の追跡シンボリックリンクは 0 件(実測)であり、将来 1 本入ったときに黙って壊れないよう止める。
+  links="$(find "$OUT" -type l -printf '%P\n' 2>/dev/null)"
+  if [ -n "$links" ]; then
+    echo "ERROR: 生成物にシンボリックリンクが在るため ZIP を作りませんでした:" >&2
+    printf '%s\n' "$links" | sed 's/^/  /' >&2
+    echo "       ★Windows への往復で通常ファイルになります。扱いを決めてから ZIP 化してください。" >&2
+    exit 2
+  fi
+
+  rm -f -- "$ZIP_ABS" "$ZIP_ABS.sha256"
+  ( cd "$OUT" && zip -r -q -X "$ZIP_ABS" . ) || {
+    echo "ERROR: ZIP の作成に失敗" >&2; exit 2; }
+  ( cd "$(dirname "$ZIP_ABS")" && sha256sum "$(basename "$ZIP_ABS")" > "$(basename "$ZIP_ABS").sha256" ) || {
+    echo "ERROR: SHA-256 の記録に失敗" >&2; exit 2; }
+
+  zip_sha="$(cut -d' ' -f1 < "$ZIP_ABS.sha256")"
+  echo "4. ZIP: $ZIP (${kept} 件)"
+  echo "   SHA-256: $zip_sha"
+  echo "   記録:    $ZIP.sha256  (sha256sum -c で照合できます)"
+  echo
+  echo "★開発者が Windows ホストで最初に打つコマンド(dry-run。1 バイトも書きません):"
+  echo
+  echo "  pwsh -File .\\scripts\\sync-public-snapshot.ps1 -ZipPath .\\$(basename "$ZIP_ABS") -ExpectedSha256 $zip_sha -PublicRepo <公開側クローン> -ExpectedFileCount ${kept}"
+  echo
+fi
+
 echo "次にやること(★本スクリプトはここから先をやらない):"
 echo "  - 生成物を目視で確かめる:  bash scripts/check-public-snapshot.sh --list-excluded"
 echo "  - 秘匿情報の走査を回す(gitleaks 等。checklist A9 / M26-04)"

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -491,5 +492,129 @@ func TestHandler_Update_CannotWritePasswordHash(t *testing.T) {
 	// 「書けない」の実体である。値の運搬先が構造上存在しない。
 	if got := rec.Body.String(); strings.Contains(got, injected) {
 		t.Errorf("response echoed the injected hash: %s", got)
+	}
+}
+
+// ===========================================================================
+// logging.resolvedFile — ログファイルの解決した絶対パス(M48-04・CHANGE-251)
+// ===========================================================================
+
+// getLogging は GET /api/config を logging.file = file で呼び、応答の logging を返す。
+func getLogging(t *testing.T, file string) confighandler.LoggingDTO {
+	t.Helper()
+	svc := &mockService{
+		getFn: func() (*appconfig.Config, configsvc.NetworkInfo, bool, error) {
+			cfg := defaultConfig()
+			cfg.Logging.File = file
+			return cfg, configsvc.NetworkInfo{}, true, nil
+		},
+	}
+	e := newTestServer(t, svc)
+	req := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	}
+	var resp confighandler.ConfigResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	return resp.Logging
+}
+
+// 設定の値が相対のとき、resolvedFile は書き込み側と同じ基準(AppBaseDir)の絶対パスになる。
+// go test のとき AppBaseDir は作業ディレクトリである(basedir.go)。⇒ t.Chdir で基準を固定する。
+func TestHandler_Get_LoggingResolvedFile_RelativeBecomesAbsolute(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	base := appconfig.AppBaseDir()
+
+	got := getLogging(t, "logs/tacpendium.log")
+
+	want := filepath.Join(base, "logs", "tacpendium.log")
+	if got.ResolvedFile != want {
+		t.Errorf("logging.resolvedFile = %q, want %q", got.ResolvedFile, want)
+	}
+	if !filepath.IsAbs(got.ResolvedFile) {
+		t.Errorf("logging.resolvedFile = %q is not absolute", got.ResolvedFile)
+	}
+	// ★書き込み側(internal/infra/log の Init)と同じ関数で解決していること
+	if got.ResolvedFile != appconfig.ResolveAppPath("logs/tacpendium.log") {
+		t.Errorf("logging.resolvedFile = %q, want ResolveAppPath result %q",
+			got.ResolvedFile, appconfig.ResolveAppPath("logs/tacpendium.log"))
+	}
+	// ★今の欄(設定の値)は変えない
+	if got.File != "logs/tacpendium.log" {
+		t.Errorf("logging.file = %q, want the raw config value %q", got.File, "logs/tacpendium.log")
+	}
+}
+
+// 設定の値が絶対のとき、resolvedFile はそのままである。
+func TestHandler_Get_LoggingResolvedFile_AbsoluteIsVerbatim(t *testing.T) {
+	abs := filepath.Join(t.TempDir(), "elsewhere", "app.log")
+
+	got := getLogging(t, abs)
+
+	if got.ResolvedFile != abs {
+		t.Errorf("logging.resolvedFile = %q, want %q", got.ResolvedFile, abs)
+	}
+	if got.File != abs {
+		t.Errorf("logging.file = %q, want %q", got.File, abs)
+	}
+}
+
+// 設定の値が空のとき(絶対パスへ解決できない)、resolvedFile は空である。画面は file へ戻す。
+func TestHandler_Get_LoggingResolvedFile_EmptyWhenUnresolvable(t *testing.T) {
+	got := getLogging(t, "")
+
+	if got.ResolvedFile != "" {
+		t.Errorf("logging.resolvedFile = %q, want empty", got.ResolvedFile)
+	}
+}
+
+// PUT の応答も resolvedFile を返し、サービスへ渡す設定の値には解決済みの値が入らない
+// (config.toml へ書き戻さない)。リクエストに resolvedFile を書いても受け取らない。
+func TestHandler_Update_LoggingResolvedFile_NotWrittenBack(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+
+	var gotReq configsvc.UpdateRequest
+	svc := &mockService{
+		updateFn: func(req configsvc.UpdateRequest) (*appconfig.Config, configsvc.NetworkInfo, []configsvc.ValidationIssue, bool, error) {
+			gotReq = req
+			cfg := defaultConfig()
+			cfg.Logging.Level = "debug"
+			return cfg, configsvc.NetworkInfo{}, nil, false, nil
+		},
+	}
+	e := newTestServer(t, svc)
+
+	body := `{"logging":{"level":"debug","resolvedFile":"/tmp/should-not-be-used.log"}}`
+	req := httptest.NewRequest(http.MethodPut, "/api/config", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	}
+	if gotReq.Logging == nil {
+		t.Fatal("logging update should be passed to the service")
+	}
+	if gotReq.Logging.File != nil {
+		t.Errorf("logging.file update = %q, want nil (resolvedFile must not be written back)", *gotReq.Logging.File)
+	}
+
+	var resp confighandler.ConfigResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if resp.Logging.File != appconfig.Default().Logging.File {
+		t.Errorf("logging.file = %q, want %q", resp.Logging.File, appconfig.Default().Logging.File)
+	}
+	want := appconfig.ResolveAppPath(appconfig.Default().Logging.File)
+	if resp.Logging.ResolvedFile != want || !filepath.IsAbs(resp.Logging.ResolvedFile) {
+		t.Errorf("logging.resolvedFile = %q, want absolute %q", resp.Logging.ResolvedFile, want)
 	}
 }

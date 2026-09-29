@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useListboxKeyNav } from "@/hooks/useListboxKeyNav";
 import { handleTextDragPointerDown } from "@/lib/text-drag-capture";
-import { filterByText } from "@/lib/text-filter";
+import { filterByText, filterByWordPrefix } from "@/lib/text-filter";
 import { cn } from "@/lib/utils";
 
 // 検索欄付きドロップダウンの単一正典(M24-02 §4.1 / §4.3)。
@@ -65,6 +65,12 @@ export interface SearchableSelectOption<V extends SearchableSelectValue> {
 interface BaseProps<V extends SearchableSelectValue> {
   options: readonly SearchableSelectOption<V>[];
   searchPlaceholder: string;
+  /**
+   * 検索の一致の規則(M48-07・CHANGE-255)。既定は "substring"(部分一致)。
+   * ★"wordPrefix"(語の先頭一致)を渡すのは CharacterSelector だけである
+   *   (「ry」で terry を出さないため＝D-1031)。タグ等は部分一致のまま。
+   */
+  matchMode?: "substring" | "wordPrefix";
   /** 検索に一致するものが無いときの文言。 */
   emptyMessage: string;
   triggerAriaLabel?: string;
@@ -111,6 +117,7 @@ export function SearchableSelect<V extends SearchableSelectValue>(
     align = "start",
     triggerClassName,
     contentClassName,
+    matchMode = "substring",
   } = props;
   const testId = props["data-testid"];
 
@@ -130,7 +137,9 @@ export function SearchableSelect<V extends SearchableSelectValue>(
   //     (tag-field-keyboard-unreachable)。複製ではなく共有にした。
   const { listRef, handleListKeyDown } = useListboxKeyNav<HTMLUListElement>();
 
-  const matching = filterByText(
+  // ★M48-07: 一致の規則は matchMode で選ぶ(既定＝部分一致)。
+  const filter = matchMode === "wordPrefix" ? filterByWordPrefix : filterByText;
+  const matching = filter(
     options,
     search,
     // ★短縮表記も検索に当てる。トリガに "PC" と出ているのに "PC" で引けないのは

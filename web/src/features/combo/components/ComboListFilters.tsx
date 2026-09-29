@@ -21,6 +21,7 @@ import {
 } from "@/constants/combo-list";
 import { OKI_TECH_TYPES, OKI_TECH_TYPE_LABEL_KEYS } from "@/constants/oki";
 import { useMovesByCharacter } from "@/features/moves/api";
+import { useOrderedMoves } from "@/features/moves/moveOrderDictionary";
 import {
   SETUP_RESULTS,
   SETUP_RESULT_UNVERIFIED,
@@ -34,8 +35,7 @@ import {
 } from "../hooks/useComboListFilters";
 import { useFilterPanelCollapsed } from "../hooks/useFilterPanelCollapsed";
 import { CollapsibleFieldset } from "./CollapsibleFieldset";
-import ColumnVisibilityMenu from "./ColumnVisibilityMenu";
-import ComboSortControls from "./ComboSortControls";
+import ComboSortDisplayRow from "./ComboSortDisplayRow";
 
 // 折りたたみ時の要約に出す軸名。tagIds だけは件数を出すため別扱いにする。
 const ACTIVE_FILTER_LABEL_KEYS: Record<Exclude<ActiveFilterKey, "tagIds">, string> = {
@@ -159,9 +159,11 @@ export default function ComboListFilters({
   //   出さないと「登録済みなのに絞れない技」が生まれる。
   // ★0 は「全て」。single モードの onChange は null を返せないため、これが解除手段になる。
   const movesQuery = useMovesByCharacter(characterId);
+  // ★M48-02(CHANGE-247 h・P-55): 始動技の選択肢も技の並び順の辞書に従う。
+  const orderedMoves = useOrderedMoves(characterId, movesQuery.data);
   const starterMoveOptions: SearchableSelectOption<number>[] = [
     { value: 0, label: t("comboList.filter.all") },
-    ...(movesQuery.data ?? []).map((m) => ({
+    ...(orderedMoves ?? []).map((m) => ({
       value: m.id,
       label: m.nameJa || m.code,
       // キャラ選択と同じ流儀。表示名でもコードでも引けるようにする。
@@ -312,7 +314,21 @@ export default function ComboListFilters({
       contentClassName=""
       data-testid="combo-list-filter-panel"
     >
-      <div className="flex flex-col md:flex-row flex-wrap gap-4 items-start md:items-end">
+      {/* ★★M44-02(CHANGE-239 b・開発者選択 05 案A): 2 段にした ——
+            1 段目＝絞り込み(本 flex 行)／ 2 段目＝並び替え・表示(ComboSortDisplayRow。
+            ★2 段目の見出し「並び・表示」は M44-02 追補②で外した＝開発者の依頼)。
+            ★着手前は絞り込みとソートが 1 本の flex 行に並び、幅 1280・1920 で
+              「セットプレイの画面端」「ソート」「順序」だけが 2 行目へ落ちていた(M44-01 報告 §1.3)。
+            ★2 段とも折りたたみの中に置く(閉じたとき全体が畳まれる挙動は変えない)。
+            ★M44-02 追補②(開発者の依頼): 見出し「絞り込み」はセットプレイの小見出し(legend)と
+              同じ見た目にそろえる(小さい方に合わせる)。 */}
+      <p className="text-[11px] font-semibold text-slate-500 mb-1" data-testid="combo-list-filter-heading">
+        {t("comboList.filter.rowFilter")}
+      </p>
+      <div
+        className="flex flex-col md:flex-row flex-wrap gap-x-2 gap-y-3 items-start md:items-end"
+        data-testid="combo-list-filter-row"
+      >
         {/* 仮登録フィルタ */}
         <div>
           <Label className="block text-xs text-slate-500 mb-1">
@@ -406,9 +422,12 @@ export default function ComboListFilters({
             searchPlaceholder={t("comboList.filter.starterMoveSearchPlaceholder")}
             emptyMessage={t("comboList.filter.starterMoveNotFound")}
             triggerAriaLabel={t("comboList.filter.starterMove")}
-            // ★固定幅にしない。固定幅の要求はヒット種別だけであり(短縮表記のため)、
-            //   こちらは内容で伸びてよい。下限だけ CharacterSelector と同じ流儀で置く。
-            triggerClassName="min-w-[8rem] justify-between"
+            // ★★M44-02 追補: 固定幅(8rem)にした。長い技名は末尾を「…」で省く。
+            //   ★旧注記「固定幅にしない。内容で伸びてよい」は本追補で失効した —— 選んだ技名で
+            //     幅が伸びると、1 段目(絞り込み)が 1 行に収まらず折り返す(開発者要望＝2 段に収める)。
+            //   ★省略は共有部品(SearchableSelect)を変えず、ここで子の span にだけ掛ける。
+            //     全文は閉じた状態の要約ピルと、開いた一覧で読める。
+            triggerClassName="w-[8rem] justify-between [&>span:first-child]:min-w-0 [&>span:first-child]:truncate"
             data-testid="combo-list-starter-move-filter"
           />
         </div>
@@ -461,70 +480,95 @@ export default function ComboListFilters({
 
             ★★M24-07(SM-139): ここから 3 軸がセットプレイ由来である。コンボ由来の 4 軸と
               1 本の flex 行に区別なく並んでおり、どれがセットプレイの絞り込みか読めなかった。
-              ⇒ **軸名そのものに「セットプレイの」を前置**して見分けさせる。
+              ⇒ **軸名そのものに「セットプレイの」を前置**して見分けさせる
+                (★M44-02 追補でフィールドのラベルからは外し、グループの小見出しへ移した。下記)。
               ★並びは変えない(指示書 §1.6-7)。要約ピルが軸名前置で「画面中央」の衝突を
                 解いているのと同じ作法であり、第 2 の仕組みを作らない。
-              ★ラッパ要素を足していない —— 3 つを 1 つの div で包むと flex の項目数が
-                変わり、レイアウトの組み替えになる。 */}
-        <div>
-          <Label className="block text-xs text-slate-500 mb-1">
-            {t("comboList.filter.setupResult")}
-          </Label>
-          <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
-            value={filters.setupResult ?? ""}
-            onChange={(e) => handleSetupResultChange(e.target.value)}
+            ★★M44-02 追補(開発者回答 2026-09-23): 3 軸を 1 つのグループ「セットプレイ」に
+              まとめ、各ラベルを「成立条件」「受け身」「画面端」へ短くした。
+              ★着手前は「セットプレイの〜」の長いラベル 3 つが幅を取り、幅 1280・1920 でも
+                「画面端」「タグ」だけが折り返して、フィルタ欄が実質 3 段に見えていた。
+              ★見分けはグループの小見出しが担う(M24-07 の「軸名で見分ける」を小見出しへ移した)。
+                ★要約ピルの語(ACTIVE_FILTER_LABEL_KEYS)は「セットプレイの〜」のまま —— ピルは
+                  1 つずつ離れて並ぶため、軸名前置で「画面中央」の衝突を解く必要が残る。
+              ★各 select の aria-label はフル名(読み上げでは小見出しとの結び付きが弱いため)。
+              ★旧注記「ラッパ要素を足していない」は本追補で失効した(1 段目を 1 行に収めるため、
+                グループとして包んだ)。 */}
+        <fieldset
+          className="min-w-0 border-l border-slate-200 pl-3"
+          data-testid="combo-list-setup-filter-group"
+        >
+          <legend
+            className="text-[11px] font-semibold text-slate-500 mb-0.5"
+            data-testid="combo-list-setup-filter-heading"
           >
-            <option value="">{t("comboList.filter.all")}</option>
-            {setupResultOptions.map((v) => (
-              <option key={v} value={v}>
-                {t(`setupResult.state.${v}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+            {t("comboList.filter.setupGroup")}
+          </legend>
+          <div className="flex flex-wrap items-end gap-x-2 gap-y-2">
+            <div>
+              <Label className="block text-xs text-slate-500 mb-1">
+                {t("comboList.filter.setupResultShort")}
+              </Label>
+              <select
+                aria-label={t("comboList.filter.setupResult")}
+                className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+                value={filters.setupResult ?? ""}
+                onChange={(e) => handleSetupResultChange(e.target.value)}
+              >
+                <option value="">{t("comboList.filter.all")}</option>
+                {setupResultOptions.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`setupResult.state.${v}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        {/* 受け身種別フィルタ (成立条件の軸1。ラベルの正典は OKI_TECH_TYPE_LABELS) */}
-        <div>
-          <Label className="block text-xs text-slate-500 mb-1">
-            {t("comboList.filter.setupTechType")}
-          </Label>
-          <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed"
-            value={filters.setupTechType ?? ""}
-            disabled={axesDisabled}
-            onChange={(e) =>
-              onFilterChange({
-                setupTechType: (e.target.value ||
-                  null) as ComboListFiltersState["setupTechType"],
-              })
-            }
-          >
-            <option value="">{t("comboList.filter.all")}</option>
-            {OKI_TECH_TYPES.map((v) => (
-              <option key={v} value={v}>
-                {t(OKI_TECH_TYPE_LABEL_KEYS[v])}
-              </option>
-            ))}
-          </select>
-        </div>
+            {/* 受け身種別フィルタ (成立条件の軸1。ラベルの正典は OKI_TECH_TYPE_LABELS) */}
+            <div>
+              <Label className="block text-xs text-slate-500 mb-1">
+                {t("comboList.filter.setupTechTypeShort")}
+              </Label>
+              <select
+                aria-label={t("comboList.filter.setupTechType")}
+                className="border border-slate-300 rounded px-2 py-1 text-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+                value={filters.setupTechType ?? ""}
+                disabled={axesDisabled}
+                onChange={(e) =>
+                  onFilterChange({
+                    setupTechType: (e.target.value ||
+                      null) as ComboListFiltersState["setupTechType"],
+                  })
+                }
+              >
+                <option value="">{t("comboList.filter.all")}</option>
+                {OKI_TECH_TYPES.map((v) => (
+                  <option key={v} value={v}>
+                    {t(OKI_TECH_TYPE_LABEL_KEYS[v])}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        {/* 画面端フィルタ (成立条件の軸2。combos.position とは意味が違う＝コンボ終了時に相手が端にいるか) */}
-        <div>
-          <Label className="block text-xs text-slate-500 mb-1">
-            {t("comboList.filter.setupInCorner")}
-          </Label>
-          <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed"
-            value={filters.setupInCorner === null ? "" : String(filters.setupInCorner)}
-            disabled={axesDisabled}
-            onChange={(e) => handleSetupInCornerChange(e.target.value)}
-          >
-            <option value="">{t("comboList.filter.all")}</option>
-            <option value="true">{t("setupResult.corner.inCorner")}</option>
-            <option value="false">{t("setupResult.corner.midScreen")}</option>
-          </select>
-        </div>
+            {/* 画面端フィルタ (成立条件の軸2。combos.position とは意味が違う＝コンボ終了時に相手が端にいるか) */}
+            <div>
+              <Label className="block text-xs text-slate-500 mb-1">
+                {t("comboList.filter.setupInCornerShort")}
+              </Label>
+              <select
+                aria-label={t("comboList.filter.setupInCorner")}
+                className="border border-slate-300 rounded px-2 py-1 text-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+                value={filters.setupInCorner === null ? "" : String(filters.setupInCorner)}
+                disabled={axesDisabled}
+                onChange={(e) => handleSetupInCornerChange(e.target.value)}
+              >
+                <option value="">{t("comboList.filter.all")}</option>
+                <option value="true">{t("setupResult.corner.inCorner")}</option>
+                <option value="false">{t("setupResult.corner.midScreen")}</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
 
         {/* タグフィルタ(M24-02 §4.1 / CHANGE-133)。
             旧: 全タグを平坦なチップ列で常時表示していた(C-24 で最大高さ+スクロールに制限)。
@@ -546,36 +590,26 @@ export default function ComboListFilters({
               emptyMessage={t("comboList.filter.tagNotFound")}
               clearLabel={(count) => t("comboList.filter.tagClearSelection", { count })}
               triggerAriaLabel={t("comboList.filter.tagFilter")}
+              // ★M44-02 追補: 件数バッジが出ても幅が変わらないよう固定幅にした
+              //   (幅が伸びると 1 段目が 1 行に収まらず折り返す)。
+              triggerClassName="w-[6rem] justify-between"
               data-testid="combo-list-tag-filter"
             />
           </div>
         )}
+      </div>
 
-        {/* ソート (C-17: マイコンボと共通の部品) */}
-        <ComboSortControls
+      <div className="mt-3 border-t border-slate-200 pt-3">
+        <ComboSortDisplayRow
           sort={filters.sort}
           order={filters.order}
           onSortChange={(sort) => onFilterChange({ sort })}
           onOrderChange={(order) => onFilterChange({ order })}
+          visibility={visibility}
+          onVisibilityChange={onVisibilityChange}
+          onVisibilityReset={onVisibilityReset}
+          clearFilters={{ onClear: onClearFilters, hasActiveFilters }}
         />
-
-        {/* フィルタリセット + 表示列カスタマイズ */}
-        <div className="ml-auto self-end flex items-center gap-2">
-          {/* C-05: フィルタリセットを一覧に常設。有効なフィルタがある時のみ活性。 */}
-          <button
-            type="button"
-            onClick={onClearFilters}
-            disabled={!hasActiveFilters}
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {t("comboList.clearFilters")}
-          </button>
-          <ColumnVisibilityMenu
-            visibility={visibility}
-            onChange={onVisibilityChange}
-            onReset={onVisibilityReset}
-          />
-        </div>
       </div>
     </CollapsibleFieldset>
   );

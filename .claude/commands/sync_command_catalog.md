@@ -28,8 +28,18 @@ allowed-tools: Read, Edit, Grep, Glob, Bash(ls:*), Bash(grep:*)
    `old/resume_milestone_kit.md` のコマンド名は **`old:resume_milestone_kit`** であって
    `resume_milestone_kit` ではない。**コマンド名 ＝ `.claude/commands/` からの相対パスの `.md` を除いたもの、`/` はそのまま区切りとして残る。**
    **★2026-09-02 まで本手順は平置き前提で、`old/` へ退避したコマンドを「実体消失」と誤検出する状態だった**(`D-682`)。
-2. **掲載確認**: 各コマンド名 `<n>` について `grep -F "/<n>" docs/human-notes/custom-commands.md`
-   で起動行の有無を確認(`prompt-refine` 等ハイフン名もそのまま)。
+2. **掲載確認**: 各コマンド名 `<n>` について、起動行の**行頭からの完全一致**で有無を確認する
+   (`prompt-refine` 等ハイフン名もそのまま)。
+
+   ```bash
+   grep -nE "^\`/<n>(\`| )" docs/human-notes/custom-commands.md
+   ```
+
+   **★部分一致 (`grep -F "/<n>"`) で見ないこと**(2026-09-21 是正)。**短い名前が長い名前の接頭辞に
+   なっている場合、長いほうの行に当たって「掲載済み」と誤判定する**——実例＝短縮エイリアス `memo` は
+   `memo_someday_cleanup` の起動行に当たるため、`/memo` の掲載が無くても部分一致では検出できない。
+   **★正本である `scripts/check-derived-docs.sh` の `catalog_gap()` は完全集合比較なので取りこぼさない。
+   ⇒ 本手順だけが緩い状態だった。**
 3. **掲載漏れのエントリ作成**: 未掲載の各コマンドファイルを Read し、次の体裁で簡潔なエントリ案を作る。
    - 1行目(説明): `<短い役割名>担当CLI（補足）: <1〜2文の要約>`。要約は frontmatter `description`、
      無ければ本文1行目(ロール宣言)から起こす(frontmatter 非使用の旧コマンドがある)。

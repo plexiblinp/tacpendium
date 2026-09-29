@@ -3,12 +3,16 @@ import type { ReactNode } from "react";
 import type { Move } from "@/features/moves/types";
 
 import { resolveRushByCode } from "../../inputResolution";
+import type { MoveLabel } from "../../moveLabel";
+import { NO_ALIAS, labelAria, resolveMoveLabel } from "../../moveLabel";
 import { ControllerButton } from "./ControllerButton";
 import { useTranslation } from "react-i18next";
 
 // 直接指定パネル(特殊技 unique / SA・CA / ターゲットコンボ / 未掲載 / キャラ固有状態)。
 // 1 ボタン = 1 技のワンプッシュ指定。
 // 段階2(command 解決、M17)は先取りしない。表示名は nameJa フォールバック code。
+// ★M44-04 追補: `labelOf` が渡されたタブでは、技名の下に既定のプリセットの表記を小さく添える
+//   (通常技タブの「LP ／ 弱P」と同じ `subLabel`)。渡されなければ添えない(共通技タブ＝対象外)。
 // rushOn=true のとき各技を rush_<元技code> へ解決する(特殊技のラッシュ版、§4.2)。
 // 該当 rush_variant が無い技はデータ駆動で非活性。
 // ★rushOn を渡すのは特殊技タブだけである。SA / ターゲットコンボ / 未掲載 /
@@ -44,6 +48,12 @@ interface Props {
    *   ⇒ 外に在ると「特殊技だけに効く」ことが読めず、パネル横断の設定に見える。
    */
   footer?: ReactNode;
+  /**
+   * 技名と表記の解決(M44-04 / CHANGE-241)。★見える文字だけを決める ——
+   *   押したときに入る move id と testid は `m.id` / `m.code` から従来どおり決まる。
+   * ★★共通技タブには渡さない(指示書 §1.3 の対象外)。未指定なら `nameJa ?? code`。
+   */
+  labelOf?: (m: Move) => MoveLabel;
 }
 
 export function DirectSpecPanel({
@@ -55,6 +65,7 @@ export function DirectSpecPanel({
   testIdPrefix = "recipe-direct",
   heldCodes,
   footer,
+  labelOf = officialLabel,
 }: Props) {
   const { t } = useTranslation();
 
@@ -92,13 +103,20 @@ export function DirectSpecPanel({
       >
         <div className="grid grid-cols-3 gap-1.5">
       {list.map((m) => {
-        const name = m.nameJa ?? m.code;
+        const resolved = labelOf(m);
+        const { official, alias } = resolved;
+        const name = labelAria(resolved, t);
         const rushId = rushOn ? resolveRushByCode(moves, m.code) : null;
         const targetId = rushOn ? rushId : m.id;
         return (
           <ControllerButton
             key={m.id}
-            label={rushOn ? t("controller.direct.rushLabel", { name }) : name}
+            label={
+              rushOn
+                ? t("controller.direct.rushLabel", { name: official })
+                : official
+            }
+            subLabel={alias ?? undefined}
             aria={rushOn ? t("controller.direct.rushAria", { name }) : name}
             size="move"
             disabled={targetId == null}
@@ -117,4 +135,9 @@ export function DirectSpecPanel({
       {footer !== undefined && <div className="mt-2">{footer}</div>}
     </div>
   );
+}
+
+// 表記を持たないときのラベル(＝M44-04 以前のラベルそのもの)。
+function officialLabel(m: Move): MoveLabel {
+  return resolveMoveLabel(m, NO_ALIAS);
 }

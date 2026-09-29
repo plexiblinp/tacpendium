@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>M44-01 モック一覧</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.7}
+main{max-width:900px;margin:0 auto;padding:16px}
+table{border-collapse:collapse;background:#fff;width:100%}td,th{border:1px solid #cbd5e1;padding:6px 10px;text-align:left}
+.muted{color:#64748b;font-size:13px}
+</style></head><body><main>
+<h1>M44-01 画面モック一覧</h1>
+<p class="muted">
+・決定材料の本体は <code>docs/progress/M44-01-report.md</code> である。<br>
+・現況の画像は、HEAD <code>d440b44</code> を使い捨ての DB で起動して撮った。<br>
+・「案」は見た目の案であり、実装ではない。<br>
+・<b>寿命＝<code>M44</code> のクローズまで。消すのは開発者の手番である（<code>D-196</code>）。</b>
+</p>
+<table>
+<tr><th>モック</th><th>扱う不満</th><th>画面（ルート）</th><th>案の数</th></tr>
+<tr><td><a href="vc-buttons.html">vc-buttons.html</a></td><td>02</td><td>コンボ登録・編集のレシピタブ（仮想コントローラ）</td><td>3（A／B／C）</td></tr>
+<tr><td><a href="combo-list.html">combo-list.html</a></td><td>04 ／ 05 ／ 07</td><td><code>/combos</code></td><td>04：2 ／ 05：2 ／ 07：3</td></tr>
+<tr><td><a href="combo-editor.html">combo-editor.html</a></td><td>05 ／ 08</td><td><code>/combos/new</code> ・ <code>/combos/:id/edit</code></td><td>05：2 ／ 08：3</td></tr>
+<tr><td><a href="layout-width.html">layout-width.html</a></td><td>06</td><td>全ページ（外枠の幅）</td><td>3</td></tr>
+<tr><td><a href="page-title.html">page-title.html</a></td><td>09</td><td>全ページ（23 ルート）</td><td>3</td></tr>
+<tr><td><a href="mobile.html">mobile.html</a></td><td>10</td><td>全ページの表 ＋ モック 3 画面（一覧 ／ 比較 ／ コンボ登録）</td><td>一覧 2 ／ 比較 2 ／ 登録 1</td></tr>
+</table>
+<p class="muted">オフラインで開ける。外部の CDN や素材は読みに行かない。画像（PNG）は同じディレクトリにある。</p>
+</main></body></html>
