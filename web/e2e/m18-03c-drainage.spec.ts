@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addMinimalRecipeStep } from "./support/editor-input";
+import { seedLegacyPunish } from "./support/legacy-punish";
 
 // M18-03c: M18 の入力キューを最後まで処理できることを確認する。
-// A: 探すで normal を採用 → 第3セクション → materialize → 探すの孫で変換済みに畳む → PC 一覧。
+// A: 探すの孫の normal に採用のボタンが無い(★M43-10)→ normal の既存の採用(debug の口)→ 第3セクション
+//    → materialize → 探すの孫で変換済みに畳む → PC 一覧。
 // B: 自動判定できない相手技 → 新規コンボ保存 → combo_punishes 登録 → 登録済み表示。
 // C: 成立ツリー → 検索キャラ/hit_type 固定 → 保存時の自動採用はしない。
 // D: 第3セクションで curation → 隠したもの管理 → 解除 → 第3セクションへ復帰。
@@ -139,15 +141,14 @@ async function createCombo(
   return (await res.json()).id as number;
 }
 
+// ★M43-10: 採用の API は PC 版しか受けない。本ファイルの採用は通常版 ・カウンターヒットの基底
+//   (既存の区分を判定できない採用)であるため、debug の口で作る。
 async function adoptCombo(
   request: Req,
   comboId: number,
   opponentMoveId: number,
 ) {
-  const res = await request.post("/api/combo-punishes", {
-    data: { comboId, opponentMoveId },
-  });
-  expect(res.status(), await res.text()).toBe(204);
+  await seedLegacyPunish(request, { comboId, opponentMoveId });
 }
 
 async function materializeFromList(page: Page, comboId: number) {
@@ -223,14 +224,31 @@ test.describe("M18-03c drainage", () => {
     const ryu = cs.find((c) => c.code === "ryu")!.id;
     const ken = cs.find((c) => c.code === "ken")!.id;
     const tree = await scan(request, ryu, ken, "just_parry");
-    const candidate = tree.nodes.find((node) => node.starters.length > 0);
-    expect(candidate, "read-only 走査に始動技候補が無い").toBeTruthy();
-    const starter = candidate!.starters[0];
+    // ★M43-09(レビュー 高-1・開発者の決定＝タブの区分ごとに判定): 「変換済み」の畳み込みは、
+    //   生成した PC 版の区分のタブでだけ起きる。本テストはガードのタブで変換するため、畳み込みは
+    //   探す画面のガードのタブで確かめる。⇒ 候補は両方のタブの走査に在る(相手技, 始動技)から選ぶ。
+    const blockTree = await scan(request, ryu, ken, "block");
+    const inBlock = new Set(
+      blockTree.nodes.flatMap((node) => node.starters.map((st) => `${node.moveId}:${st.moveId}`)),
+    );
+    let candidate: ScanTree["nodes"][number] | undefined;
+    let starter: ScanTree["nodes"][number]["starters"][number] | undefined;
+    for (const node of tree.nodes) {
+      const st = node.starters.find((x) => inBlock.has(`${node.moveId}:${x.moveId}`));
+      if (st) {
+        candidate = node;
+        starter = st;
+        break;
+      }
+    }
+    expect(candidate, "両タブの走査に共通の始動技候補が無い").toBeTruthy();
+    starter = starter!;
     const opponentLabel = moveLabel(candidate!);
     const starterLabel = moveLabel(starter);
     const base = await createNormalCombo(request, ryu, starter.moveId, "A");
 
-    // 探す画面の孫から採用する。
+    // ★M43-10: 探す画面の孫の通常版には採用のボタンが無い(PC 版を作るだけ)。
+    //   ⇒ 第3セクションの入力(既存の区分を判定できない採用)は debug の口で作る。
     await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
     const initialStarterRow = await expandSearchPath(
       page,
@@ -242,16 +260,10 @@ test.describe("M18-03c drainage", () => {
       .filter({ hasText: `コンボ #${base}` })
       .first();
     await expect(baseRow).toBeVisible();
-    await Promise.all([
-      page.waitForResponse(
-        (res) =>
-          res.url().endsWith("/api/combo-punishes") &&
-          res.request().method() === "POST",
-      ),
-      baseRow
-        .getByRole("button", { name: "確定反撃に採用", exact: true })
-        .click(),
-    ]);
+    await expect(
+      baseRow.getByRole("button", { name: "確定反撃に採用", exact: true }),
+    ).toHaveCount(0);
+    await adoptCombo(request, base, candidate!.moveId);
 
     let current = await list(request, ryu);
     expect(comboIDs(current.unclassifiedNodes)).toContain(base);
@@ -319,8 +331,20 @@ test.describe("M18-03c drainage", () => {
       page.getByText("生成後に実測値へ調整してください。"),
     ).toHaveCount(0);
 
-    // 基底は消えず、探す画面の孫の末尾で畳まれる。
+    // ★M43-09: ジャストパリィのタブではガード版は「作成済み」に数えない。⇒ 畳まれず、
+    //   ジャストパリィ版を作るボタンが出る(誤ってガードで作ったコンボを作り直せる)。
     await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    const jpStarterRow = await expandSearchPath(page, opponentLabel, starterLabel);
+    await expect(
+      jpStarterRow
+        .locator("li")
+        .filter({ hasText: `コンボ #${base}` })
+        .first()
+        .getByRole("button", { name: "パニッシュカウンター版を作る（ジャストパリィ）" }),
+    ).toBeVisible();
+
+    // 基底は消えず、生成した区分(ガード)のタブで、探す画面の孫の末尾に畳まれる。
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
     const materializedStarterRow = await expandSearchPath(
       page,
       opponentLabel,
@@ -466,10 +490,7 @@ test.describe("M18-03c drainage", () => {
       candidate!.starters[0].moveId,
       "C",
     );
-    const adopt = await request.post("/api/combo-punishes", {
-      data: { comboId: base, opponentMoveId: opponent.id },
-    });
-    expect(adopt.status()).toBe(204);
+    await adoptCombo(request, base, opponent.id);
 
     await page.goto(`/punish/list?self=${ryu}&guard=block`);
     await page.getByText(/区分を判定できない反撃/).click();

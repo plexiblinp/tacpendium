@@ -24,8 +24,12 @@ import { runInterferenceProbe } from "./support/interference-probe";
 
 // ★★retry を無効にする————————————————————————————————————————
 // スイート既定は retries: 1 である。retry を許すと、workers を 2 以上へ戻す変更が入っても
-// 「1 回目は赤・retry で緑」＝ flaky 扱いになり、終了コードが 0 になってしまう。
-// ⇒ 本 2 本は回帰の検出器なので、落ちたら赤で止まる必要がある。
+// 「1 回目は赤・retry で緑」＝ flaky として数えられる。
+// ★M45-02 で failOnFlakyTests: true が入り、flaky でも終了コードは非 0 になった。
+//   それでも retries: 0 を残すのは、検出器の赤を「flaky」ではなく「failed」として数えさせ、
+//   恒常的な失敗(＝並列化が戻った)として読ませるためである。flaky と読まれると
+//   「時々落ちるテスト」として扱われ、検出器の意味が伝わらない。
+// ⇒ 本 2 本は回帰の検出器なので、落ちたら failed で止まる必要がある。
 test.describe.configure({ retries: 0 });
 
 test.describe("M24-09c 干渉プローブ A", () => {

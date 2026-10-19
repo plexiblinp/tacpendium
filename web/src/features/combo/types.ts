@@ -47,12 +47,14 @@ export interface ValidationIssue {
   message: string;
   // details は「どれが問題なのか」を id 付きで返す付帯情報(M23-04 §4.3-3)。
   // 復元 2 経路(M23-04)と登録 2 経路(M23-05・VAL-C14 / VAL-S07)の warnings が持つ。
-  // 400 validation_failed の validations では常に undefined。
+  // ★400 validation_failed の validations で持つのは VAL-C02(重複)の existingComboId だけ
+  //   (M45-03 §4.4)。他の issue では undefined。
   details?: WarningDetails;
 }
 
-// WarningDetails は警告の details(M23-04 §4.3-3 / M23-05 §4.6)。
-// 形は M23-02 の 409 setup_in_use の details.combos に揃えてある。
+// WarningDetails は issue の details(M23-04 §4.3-3 / M23-05 §4.6 / M45-03 §4.4)。
+// 警告(setups / combos / totalCount)の形は M23-02 の 409 setup_in_use の details.combos に揃えてある。
+// ★名前は「警告」だが、M45-03 からはエラー(VAL-C02)の existingComboId も持つ。
 export interface WarningDetails {
   setups?: Array<{ id: number; name?: string }>;
   combos?: Array<{ id: number; memo?: string }>;
@@ -60,6 +62,9 @@ export interface WarningDetails {
   // あるため、文面の件数はこちらを優先して使う。M23-04 の VAL-R01 / VAL-R02 は
   // 上限を持たないので付かない。
   totalCount?: number;
+  // existingComboId は VAL-C02(重複)で弾かれたときの既存のコンボの id(M45-03 §4.4)。
+  // ★Go 側のキーは internal/service/validation.DetailsKeyExistingComboID。名前を揃えること。
+  existingComboId?: number;
 }
 
 export interface ValidationResult {
@@ -367,6 +372,9 @@ export interface ComboErrorResponse {
     message?: string;
     details?: {
       validations?: ValidationResult;
+      // existingSetupId は 409 duplicate_setup(VAL-S04)の既存のセットプレイの id(M45-03 §4.4)。
+      // ★Go 側のキーは internal/service/setup.DetailsKeyExistingSetupID。名前を揃えること。
+      existingSetupId?: number;
     };
   };
 }

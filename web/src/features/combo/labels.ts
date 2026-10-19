@@ -21,6 +21,7 @@
 //   ★★2 本のマップの統合そのものは横断リファクタであり、本サブでも行わない。
 
 import {
+  type HitType,
   OPPONENT_STANCE_LABELS,
   POSITION_VALUES,
 } from "@/constants/combo-list";
@@ -44,7 +45,7 @@ export const UNSPECIFIED_LABEL = "不問";
  *     後方互換の選択肢である。
  *   - **ヒット種別**(M38-01): あちらに `"any"` は無い。⇒ 「2 つ並ぶ」問題は起きない。
  *     ★別にしている理由は**「不問」を選択肢から消したことを打ち消さないため**である。
- *     値域(`SUPP-001` §3.2 の 8 値)に「不問」は無く、消したはずの語が既存行の編集で
+ *     値域(`SUPP-001` §3.2)に「不問」は無く、消したはずの語が既存行の編集で
  *     だけ戻ると、消し残しに見える。
  *
  * ★どちらの欄でも意味は同じ ——「この値は選べる状態ではなく、読み込んだ値である」。
@@ -125,7 +126,7 @@ export function stanceOptionsFor(
   ];
 }
 
-// ★M27-01: 8 値。並びは constants/combo-list.ts の HIT_TYPE_VALUES と同じにする
+// ★M27-01: 8 値(M43-12 で 9 値)。並びは constants/combo-list.ts の HIT_TYPE_VALUES と同じにする
 //   ——エディタの数字キーは配列の順に 1..9 が割り当たるため、他面と並びが違うと
 //   「一覧では 5 番目なのにエディタでは 7 番目」が起きる。
 export const HIT_TYPE_LABEL_JA: Record<string, string> = {
@@ -137,6 +138,8 @@ export const HIT_TYPE_LABEL_JA: Record<string, string> = {
   drive_impact_wall_splat_block: "インパクト壁やられ(ガード)",
   drive_impact_punish_counter: "パニッシュカウンター(インパクト)",
   stun: "スタン",
+  drive_impact_just_parry_punish_counter:
+    "パニッシュカウンター(インパクト、ジャストパリィ反撃)",
 };
 
 export const HIT_TYPE_OPTIONS: ReadonlyArray<{
@@ -163,6 +166,18 @@ export const HIT_TYPE_OPTIONS: ReadonlyArray<{
     label: HIT_TYPE_LABEL_JA.drive_impact_punish_counter,
   },
   { value: "stun", label: HIT_TYPE_LABEL_JA.stun },
+  // M43-12。★ラベルが長いため、エディタでは行の幅いっぱいに置く(HIT_TYPE_FULL_ROW_VALUES)。
+  {
+    value: "drive_impact_just_parry_punish_counter",
+    label: HIT_TYPE_LABEL_JA.drive_impact_just_parry_punish_counter,
+  },
+];
+
+// エディタのヒット種別の格子で、1 行を丸ごと使わせる値(M43-12・開発者選択 §9.4-2 (a))。
+// ★他のボタンの大きさを変えないため(OptionButtonGroup の fullRowValues)。
+// ★HitType で型を付ける(綴りの誤りを型検査で拾う)。
+export const HIT_TYPE_FULL_ROW_VALUES: readonly HitType[] = [
+  "drive_impact_just_parry_punish_counter",
 ];
 
 /**
@@ -172,7 +187,7 @@ export const HIT_TYPE_OPTIONS: ReadonlyArray<{
  *   **値域に無い「不問」が先頭かつ既定**で出ていた(M24-12・2026-08-28 開発者指示で
  *   4 欄へ一律に足したもの)。⇒ 開発者が画面で見た「1 不問」の正体はこれである
  *   (「1」はラベルではなく `shortcutKeyForIndex(0)` が描く数字キー)。
- *   ★`SUPP-001` §3.2 の値域は 8 値であり「不問」を含まない。⇒ 選択肢から外した。
+ *   ★`SUPP-001` §3.2 の値域は 8 値(M43-12 で 9 値)であり「不問」を含まない。⇒ 選択肢から外した。
  *   ★★外したのは**選択肢**からであって値域からではない。`HIT_TYPE_OPTIONS` も
  *     `HIT_TYPE_VALUES` も `model.HitType*` も 1 つも動かしていない。
  *
@@ -187,7 +202,7 @@ export const HIT_TYPE_OPTIONS: ReadonlyArray<{
  *     既存の `normal` 行と同じキーになりうる。★その衝突を数えるには実 DB が要る。
  *   ⇒ だから本ヘルパが要る。**寄せない代わりに、読み込んだ値を見せ続ける。**
  *
- * ★足すのは末尾である(先頭ではない)。⇒ 先頭へ足すと 8 値の数字キー割当が
+ * ★足すのは末尾である(先頭ではない)。⇒ 先頭へ足すと既存の値の数字キー割当が
  *   1 つずつずれ、「通常」が 1 でなくなる。
  */
 export function hitTypeOptionsFor(
@@ -218,112 +233,17 @@ export const OPPONENT_SIZE_OPTIONS: ReadonlyArray<{
   { value: "large2", label: OPPONENT_SIZE_LABEL_JA.large2 },
 ];
 
-// modifiers.flags の選択肢(SUPP-001 §3.3.1 / DES-004 §2.3、固定選択式・自由入力不可)。
-// M15-03: OD 組(od_lm/od_mh/od_lh)・一段目キャンセル(first_hit_cancel)・
-// 垂直/前ジャンプ中(neutral_jump/forward_jump)を追加(非スキーマ・既存 flag と衝突なし)。
-// OD 組は必殺技 OD 4 種フラット(inputResolution.OD_VARIANT_FLAG)から自動付与される。
-//
-// ★★★【M37-06】数が 2 つある。混ぜないこと(開発者が全件決めた表＝`D-873`):
-//
-//   選択肢 = 14 値 … MODIFIER_FLAGS_COMMON(11) + MODIFIER_OD_VARIANT_FLAGS(3)
-//   引き当て = 17 件 … 上記 ＋ MODIFIER_FLAGS_RETIRED(3)
-//
-// ★★★選択肢から外した 3 値の**表示語は消さない**。既存行が持っており、消すと
-//   ModifiersSummary のフォールバック(`?? f`)で内部コードが画面へ出る。
-//   ⇒ M37-02(B04)が消した「内部識別子むき出し」が戻る(指示書 §4.1 の「最大の危険」)。
-//
-// ★表示語の正本は 3 か所に在る(CHANGE-199 / DES-004 §2.3):
-//   ① Go の flagText(internal/service/notation/resolver.go)
-//   ② 本ファイル
-//   ③ DES-004 §2.3
-//
-// ★★★【M37-06 で状況が変わった】① ⇄ ② の一致は
-//   modifier-flag-labels.sync.test.ts が機械検査する(両向き)。
-//   ⇒ 旧記述「機械検査は無い」は失効した。
-//   ★★ただし ③(DES-004 §2.3)は依然として検査の外である。⇒ ③ だけは片側だけ直しても
-//     表示は壊れないが**設計書が嘘になる**状態が、人が読む以外の経路で見つからない。
-//   ★check-enum-sync.sh が flags を見ていないことは今も事実である —— 本定義が
-//     web/src/constants/ ではなく features/combo/ に在るためであり、上記の同期テストは
-//     その穴を「照合」で塞いだだけで、定数の置き場は動かしていない
-//     (followup `modifier-flag-labels-triplicated-without-check` の「定数の移設」は未了)。
-export interface ModifierFlagOption {
-  value: string;
-  label: string;
-}
-
-// ★★M30-02(SD-020): 常時出す群と OD 強度組合せ群を分けた。
-//   OD 組は (a) 既定非表示・展開で出す (b) そのステップが必殺技の OD のときだけ選択可、
-//   の 2 つを同時に満たす必要があり、常時出す群とは扱いが違う。
-//   ⇒ 「どちらの群か」をデータで持たせないと、描画箇所ごとに条件が散る
-//     (着手時点の描画箇所は RecipeBuilder と ModifiersEditor の 2 か所である)。
-// ★★M37-06(D-873): 7 → 11 値。削除 3 ／ 追加 7 ／ 表示語の変更 1(low_jump)。
-//   ★分類は DES-004 §2.3 に合わせてある(並び順＝分類順)。追加 7 値で「当て方・位置系」が
-//     1 分類増えた。★分類の見出しは画面へ出さない —— 出すと縦が伸び、M37-02 の成果を食う。
-export const MODIFIER_FLAGS_COMMON: ReadonlyArray<ModifierFlagOption> = [
-  // タイミング系
-  { value: "delay", label: "ディレイ" },
-  // ★link は*難易度*の注記である(「特定のタイミングでぴったり押す」)。接続がキャンセルで
-  //   ないことは no_cancel が表す。⇒ 別の要素であり、統合も排他化もしない(D-873)。
-  { value: "link", label: "目押し" },
-  // キャンセル系
-  // ★キャンセルの既定は「キャンセルである」。⇒ 何も付いていないステップはキャンセルで
-  //   繋いだと読む。「キャンセルした」を表す flag は作らない(M37-06 §0.4)。
-  { value: "first_hit_cancel", label: "一段目キャンセル" },
-  { value: "no_cancel", label: "ノーキャン" },
-  { value: "late_cancel", label: "遅らせキャンセル" },
-  // 空中・浮かせ系
-  // ★M37-06: 表示語を「低ジャンプ」→「低空」へ(一般語から遠かった)。★コードは不変。
-  { value: "low_jump", label: "低空" },
-  // ★juggle_ の接頭辞は「相手の高度に対する当て方」を示す。high_hit / low_hit にしないのは
-  //   *上段 / 下段*(ガード方向)と読まれるためである(開発者承認 2026-09-14)。
-  { value: "juggle_high", label: "高め当て" },
-  { value: "juggle_low", label: "低め当て" },
-  // 当て方・位置系
-  { value: "whiff", label: "空振り" },
-  // ★meaty は**中途の技**向けである。始動技の持続当ては combos の列であり別サブ(M37-07)。
-  { value: "meaty", label: "持続当て" },
-  { value: "cross_under", label: "裏回り" },
-];
-
-/**
- * 選択肢から外したが、**表示語は残す** flag(M37-06 §2.3)。
- *
- * ★★★消さないこと。既存行がこの値を持っており、表示語が無いと ModifiersSummary の
- *   フォールバック(`?? f`)で `just` のような内部コードが画面へ出る。
- *   ⇒ M37-02(B04)が消した状態が戻る(指示書 §4.1)。
- * ★データ移行はしない。既存行の modifiers は 1 行も書き換えない ——
- *   modifiers は**重複判定キーの一部**であり(SUPP-001)、書き換えると recipe_hash が
- *   変わって重複判定と recipe_cache が同時に狂う(指示書 §4.6)。
- * ★外した理由は「使われていないから」ではない(D-857＝利用者はまだいない)。
- *   move 側と**重複している**からである:
- *     just         … 技のジャスト版は move の `perfect` 変種に在る
- *     neutral_jump … ジャンプ方向は move(jump_neutral / jump_forward / jump_back)で表す
- *     forward_jump … 同上
- */
-export const MODIFIER_FLAGS_RETIRED: ReadonlyArray<ModifierFlagOption> = [
-  { value: "just", label: "ジャスト" },
-  { value: "neutral_jump", label: "垂直ジャンプ中" },
-  { value: "forward_jump", label: "前ジャンプ中" },
-];
-
-// OD 強度組合せ(SD-020)。値は inputResolution.OD_VARIANT_FLAG と対応する。
-// ★値の集合は変えない(M30-02 指示書 §4-4)。変えたのは「いつ出すか」だけである。
-export const MODIFIER_OD_VARIANT_FLAGS: ReadonlyArray<ModifierFlagOption> = [
-  { value: "od_lm", label: "OD(弱中)" },
-  { value: "od_mh", label: "OD(中強)" },
-  { value: "od_lh", label: "OD(弱強)" },
-];
-
-// ★表示名の引き当て用(ModifiersSummary / RecipeText)。**選択肢の描画には使わない**——
-//   描画側は上の 2 群を別々に扱う必要がある(既定非表示と活性条件が違うため)。
-// ★★★RETIRED を含めるのは引き当て側だけである。⇒ 選択肢は 14、引き当ては 17。
-//   混ぜると「選択肢に外したはずの値が戻る」か「既存行が内部コードで出る」の
-//   どちらかが起きる(M37-06 §2.3)。
-export const MODIFIER_FLAGS: ReadonlyArray<ModifierFlagOption> = [
-  ...MODIFIER_FLAGS_COMMON,
-  ...MODIFIER_OD_VARIANT_FLAGS,
-  ...MODIFIER_FLAGS_RETIRED,
-];
+// modifiers.flags の選択肢と表示語。
+// ★M45-04 で定義を web/src/constants/modifier-flag.ts へ移した(AGENTS.md §4 の定数の置き場)。
+//   既存の import 先(本ファイル)を壊さないため、ここでは再 export だけを持つ。
+//   ★値・表示語を直すときは constants/modifier-flag.ts を直すこと。
+export {
+  MODIFIER_FLAGS,
+  MODIFIER_FLAGS_COMMON,
+  MODIFIER_FLAGS_RETIRED,
+  MODIFIER_OD_VARIANT_FLAGS,
+  type ModifierFlagOption,
+} from "@/constants/modifier-flag";
 
 // modifiers.type の選択肢(SUPP-001 §3.3.3、非技ステップ)
 //

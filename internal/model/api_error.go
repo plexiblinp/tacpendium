@@ -78,6 +78,15 @@ const ErrorCodeRestoreInProgress = "restore_in_progress"
 // 同じアプリの画面 ・LAN の IP で開いた画面 ・Origin を送らない curl 相当は当たらない。
 const ErrorCodeCrossOriginRejected = "cross_origin_rejected"
 
+// ─── 許可外の名前(Host)で開かれた要求の拒否(M53-02) ─────────────────────────
+// ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
+
+// ErrorCodeHostNotAllowed は、要求の Host(ポートを除いた名前)が許可の一覧に無いため
+// 入口のミドルウェア(e.Use で全経路)で拒んだことを表す(HTTP 403)。DNS リバインディング対策。
+// ★既定の許可は localhost ・127.0.0.1 ・::1 ・lan のときの LAN の IP。それ以外の名前で開くには
+// config.toml の [server] allowed_hosts に書く。
+const ErrorCodeHostNotAllowed = "host_not_allowed"
+
 // ─── 誰として操作するかが決まらない(M48-05 / CHANGE-249) ───────────────────────
 // ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
 
@@ -86,6 +95,17 @@ const ErrorCodeCrossOriginRejected = "cross_origin_rejected"
 // (Cookie tacpendium_user)が無い・指す利用者が居ない(再起動・リストアの後)ときに返る。
 // ★既定の利用者へ倒して書き込まないための拒否である。画面は選択の画面へ戻る。
 const ErrorCodeCurrentUserRequired = "current_user_required"
+
+// ─── 更新通知(M49-02 / CHANGE-261) ─────────────────────────────────────────────
+// ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
+
+// ErrorCodeUpdateCheckDisabled は、config.toml の [update_check] enabled = false のときに
+// 「今すぐ確かめる」が要求されたことを表す(HTTP 409)。★問い合わせはしない。
+const ErrorCodeUpdateCheckDisabled = "update_check_disabled"
+
+// ErrorCodeNoUpdateToCollapse は、知らせる新しい版が無いのに「小さく表示する」が
+// 要求されたことを表す(HTTP 409)。
+const ErrorCodeNoUpdateToCollapse = "no_update_to_collapse"
 
 // ErrorCodeValidationFailed は入力検証で ERROR が出たことを表す API エラーコード。
 // 主たる形は 400 である(DES-006 §11.2。★重複 VAL-C02 も 409 ではなく本コードである)。

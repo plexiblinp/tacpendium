@@ -4,6 +4,7 @@ import {
   DIRECTIONS,
   EDGE,
   expectSelectionSurvivesDragOut,
+  waitForPopoverSettled,
 } from "./support/drag-selection";
 
 // M31-02(P4M-013): キャラ選択の検索欄で始めたドラッグの、文字選択の維持。
@@ -57,6 +58,8 @@ test.describe("M31-02 P4M-013: 検索欄で始めたドラッグの文字選択"
     await page.getByTestId("combo-list-character-scope").click();
     const search = page.getByPlaceholder(SEARCH);
     await search.fill(WORD);
+    // ★測る前にアニメの完了を待つ(support/drag-selection.ts の注記。M45-02)。
+    await waitForPopoverSettled(search);
     const b = (await search.boundingBox())!;
 
     await page.mouse.move(b.x + b.width - EDGE, b.y + b.height / 2);

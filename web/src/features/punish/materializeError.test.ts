@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { materializeErrorMessage } from "./materializeError";
+import { adoptErrorMessage, materializeErrorMessage } from "./materializeError";
 
 // ★★M31-01 レビュー(高-1): materialize の失敗理由を画面へ届ける。
 //   着手前は理由を捨てており、利用者は「なぜ作れないのか」を知る手段が無かった。
@@ -47,5 +47,32 @@ describe("materializeErrorMessage", () => {
 
   it("★Error ですらない値でも文言を返す(落ちない)", () => {
     expect(materializeErrorMessage(undefined)).toContain("生成に失敗しました");
+  });
+});
+
+// ★M43-10: 採用の拒否(VAL-C17)の理由を捨てない。
+describe("adoptErrorMessage", () => {
+  it("VAL-C17 の message を採用の失敗として出す", () => {
+    const body = JSON.stringify({
+      error: {
+        code: "validation_failed",
+        message: "バリデーションエラーがあります",
+        details: {
+          validations: {
+            issues: [
+              { code: "VAL-C17", severity: "error", field: "hitType", message: "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです" },
+            ],
+          },
+        },
+      },
+    });
+    const msg = adoptErrorMessage(new Error(`HTTP 400: ${body}`));
+    expect(msg).toBe(
+      "確定反撃に採用できませんでした: 確定反撃に採用できるのはパニッシュカウンター版のコンボだけです",
+    );
+  });
+
+  it("Error でない値でも文言を返す", () => {
+    expect(adoptErrorMessage(42)).toBe("確定反撃に採用できませんでした");
   });
 });

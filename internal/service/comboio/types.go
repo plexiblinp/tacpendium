@@ -8,9 +8,13 @@ const (
 	// gameCodeSF6 は対象ゲーム code(本アプリはフェーズ3 時点で SF6 単一)。
 	gameCodeSF6 = "sf6"
 
-	// zip 内のファイル名。
-	comboCSVName = "combos.csv"
-	setupCSVName = "setups.csv"
+	// ComboCSVName / SetupCSVName は zip 内のファイル名(DES-002 §7.6 の契約)。
+	//
+	// ★書き出し(本パッケージの export)と取り込み(internal/api/comboio の extractZip)の
+	// 両方が本定数を参照する。M45-04 までは API 層に同じ値の別定数があり、
+	// 片側だけ変えると「書き出した zip を取り込めない」が何も赤にならずに起きた。
+	ComboCSVName = "combos.csv"
+	SetupCSVName = "setups.csv"
 )
 
 // ExportRangeKind は export 対象範囲(DES-005 §5.13)。
@@ -60,7 +64,8 @@ type ExportResult struct {
 	SetupRows int
 	// SetupRowsOverLimit は、載ったセットプレイ行数が取込側の行数上限を超えているか。
 	//
-	// ★★書出には行数上限が無いのに取込は上限で弾く、という非対称の観測である。
+	// ★★書出にはセットプレイの行数の上限が無いのに取込は上限で弾く、という非対称の観測である
+	//   (コンボの行数には書出にも上限が在る＝exportRowLimit。CHANGE-211)。
 	// ⇒ true のとき、この zip は「自分が出したのに自分の取込が拒否する」ファイルになる。
 	SetupRowsOverLimit bool
 	// BytesOverLimit は、いずれかの CSV が取込側のバイト上限を超えているか(同上の非対称)。
@@ -100,7 +105,7 @@ type ComboPreviewRow struct {
 	RowNumber        int
 	LocalID          string
 	CharacterCode    string
-	StarterMoveCode  string // レシピ先頭から導出(空=非技始動/レシピ空)
+	StarterMoveCode  string // 取込が保存する始動技の技コード(M43-14＝starter_move_code 列が指す解決できるステップ、無ければレシピ先頭。空=非技始動/レシピ空)
 	IsDraft          bool
 	StepCount        int
 	Duplicate        bool   // VAL-C02 既存重複あり

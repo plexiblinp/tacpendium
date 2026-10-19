@@ -20,12 +20,17 @@ const (
 // Details は「どれが問題なのか」を id 付きで返すための任意の付帯情報(M23-04 §4.3-3)。
 // ★形は M23-02 の 409 setup_in_use が details.combos へ []ComboRef を返すのに揃えてある
 // (D-417＝新しい見せ方を作らない)。nil のときは JSON へ出ない。
-// ★既存の 400 validation_failed + details.validations の形は変わらない——本フィールドを
-// 設定するのは復元 2 経路(M23-04)と登録 2 経路(M23-05・VAL-C14 / VAL-S07)の成功応答だけで
-// あり、他経路では nil のまま omitempty で消える。
+// ★本フィールドを設定するのは次の 3 つだけであり、他の経路では nil のまま omitempty で消える:
+//   - 成功応答の警告: 復元 2 経路(M23-04)・登録 2 経路(M23-05・VAL-C14 / VAL-S07)
+//   - 400 validation_failed のエラー: VAL-C02(重複)の existingComboId(M45-03・下記)
+//   - VAL-S04(セットプレイの重複)の existingSetupId(M45-03。API は 409 duplicate_setup の
+//     error.details へ写すため、issues の形では応答に出ない＝api/setup の duplicateSetupIssue)
+//
 // ★★400 validation_failed の経路で Details を設定すると
 // details.validations.issues[].details の 2 段入れ子になる(DES-002 §4.3 規則 3)。
-// 現時点でそれを行っている経路は無い。
+// それを行っている経路は VAL-C02(重複)の 1 つだけである——既存のコンボの id を
+// details.existingComboId に載せ、画面の重複の警告からそのコンボへ行けるようにする
+// (M45-03 §4.4・開発者の決定＝応答の形は issue.details)。
 type ValidationIssue struct {
 	Code     string         `json:"code"`
 	Severity Severity       `json:"severity"`
@@ -51,6 +56,17 @@ func (r *ValidationResult) AddError(code, field, message string) {
 		Severity: SeverityError,
 		Field:    field,
 		Message:  message,
+	})
+}
+
+// AddErrorWithDetails は Details 付きの Error severity の Issue を追加する(M45-03 §4.4)。
+func (r *ValidationResult) AddErrorWithDetails(code, field, message string, details map[string]any) {
+	r.Add(ValidationIssue{
+		Code:     code,
+		Severity: SeverityError,
+		Field:    field,
+		Message:  message,
+		Details:  details,
 	})
 }
 

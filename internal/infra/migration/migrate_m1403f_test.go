@@ -119,11 +119,12 @@ func TestRun_M1403f_ThirdStage_ChainCancelTotal(t *testing.T) {
 	}
 
 	// 総数。既存 55 行 + 新規 38 行 = 93。キャラ数は 18 + 13 = 31。
-	if got := scanInt(t, db, `SELECT count(*) FROM moves WHERE chain_cancel_total IS NOT NULL`); got != 93 {
-		t.Errorf("chain_cancel_total 非 NULL = %d, want 93", got)
+	// ★M43-08(000015)で arjun の 3 行が加わり 96 行 ・32 キャラ(HEAD スコープの件数。arjun の値は migrate_m4308_test.go が持つ)。
+	if got := scanInt(t, db, `SELECT count(*) FROM moves WHERE chain_cancel_total IS NOT NULL`); got != 96 {
+		t.Errorf("chain_cancel_total 非 NULL = %d, want 96", got)
 	}
-	if got := scanInt(t, db, `SELECT count(DISTINCT character_id) FROM moves WHERE chain_cancel_total IS NOT NULL`); got != 31 {
-		t.Errorf("chain_cancel_total を持つキャラ数 = %d, want 31", got)
+	if got := scanInt(t, db, `SELECT count(DISTINCT character_id) FROM moves WHERE chain_cancel_total IS NOT NULL`); got != 32 {
+		t.Errorf("chain_cancel_total を持つキャラ数 = %d, want 32", got)
 	}
 
 	// ★圏外の対の主張(投入し過ぎの検出)。成果表 §ロースターで開発者が明示回答した 3 件。
@@ -341,7 +342,7 @@ func TestRun_M1403f_JumpNormalsHaveNoParent(t *testing.T) {
 		t.Fatalf("up to HEAD: %v", err)
 	}
 
-	// ① 通常ジャンプ攻撃を子に持つ行は全 31 キャラで 0 行。
+	// ① 通常ジャンプ攻撃を子に持つ行は全キャラで 0 行(M43-08 の arjun も付けていない)。
 	if got := scanInt(t, db, `SELECT count(*) FROM move_derivations d
 		JOIN moves cm ON cm.id = d.child_move_id
 		WHERE cm.code IN ('jumping_light_punch','jumping_light_kick',

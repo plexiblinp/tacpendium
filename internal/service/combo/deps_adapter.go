@@ -10,9 +10,9 @@ import (
 // CharacterAdapter: validation.CharacterReader を満たす最小実装
 // ===========================================================================
 //
-// 後続の指示書(M3 タグ、M6 ユーザー)で character リポジトリパッケージが整備される予定。
-// M1-03 段階では VAL-C01 のためだけに characters テーブルへの SELECT を行う最小アダプタを
-// 本サービス層パッケージに置く。
+// VAL-C01 のためだけに characters テーブルへの SELECT を行う最小アダプタ(M1-03 で置いた)。
+// ★internal/repository/character/ は後に整備されたが、本アダプタはそれを使わず直接引く
+// (存在の確かめ 1 本だけのため。M45-03 でコメントを事実に合わせた)。
 
 // CharacterAdapter は validation.CharacterReader を sql.DB ベースで実装する。
 type CharacterAdapter struct {

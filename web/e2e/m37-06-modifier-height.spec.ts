@@ -78,13 +78,10 @@ test.describe("M37-06 modifier flag 欄の縦寸法(実測)", () => {
 
       // --- dialog(ステップ編集) ---
       await addRecipeStep(page, ids[0]);
-      // ★`exact: true` が要る —— 既定の名前照合は部分一致であり、同じ面に在る
-      //   InfoMark「編集ボタン(ステップ補足設定)の説明」を先に掴んで、
-      //   ステップ編集ではなく説明ダイアログが開く(実測で踏んだ)。
-      await page
-        .getByRole("button", { name: "編集", exact: true })
-        .first()
-        .click();
+      // ★M43-11 でボタンの名前が「編集」から「補足」(aria-label「補足を編集」)へ変わった。
+      //   ★名前で掴むと、同じ面に在る InfoMark「補足ボタン(ステップ補足設定)の説明」と
+      //     部分一致で衝突する(旧名「編集」のときに実測で踏んだのと同じ型)。⇒ test-id で掴む。
+      await page.getByTestId("step-list-modifiers").first().click();
 
       const dialogArea = page.getByTestId("modifier-flags-dialog");
       await expect(dialogArea).toBeVisible();

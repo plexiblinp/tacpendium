@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |------|------|
 | 文書ID | DESIGN-INSTRUCTION-PLAYBOOK |
-| バージョン | **3.1.1** |
+| バージョン | **3.3.1** |
 | 作成日 | 2026-05-08 |
 | 作成者 | 詳細設計・製造準備担当Claude(M2 期間担当) |
 | 更新者 | 詳細設計・製造準備担当Claude(M3 期間担当、M4 期間担当) |
@@ -18,6 +18,9 @@
 
 | バージョン | 更新日 | 更新内容 |
 |-----------|--------|----------|
+| **3.3.1** | **2026-10-16** | **見直し 1 回目の失効の直し**（改善レーン 見直し 1 回目の束。`docs/progress/20261012-process-review-1-completion-report.md` §1.6 の 6-1〜6-3）。**§4.51 の契約台帳**＝`docs/process/m21-contract.md` の行に消し線（M21 のクローズで失効・文書は archive）／ **§4.27**＝「機械検査は無い」を「一部だけある（`check-code-doc-refs.sh`＝`M52-01`）・本節の型は拾えない」へ ／ **テンプレートの §3.4 → §3.3**＝`playbook-writing-instructions.md` 9 か所 ・`playbook-common.md` 3 か所 ・本索引 §6 の見出し（過去のサブの記録＝M7-01 の §3.4.10 は当時の番号のまま）。**節の新設 ・退役なし**（6-4＝§4.77 の統合は次の退役の手番） |
+| **3.3.0** | **2026-10-11** | **改善レーン 束 3 の台帳の行**（`D-1119`）。**§4.8.4 新設**（`internal/model` の外の値は「正本の側のテストが写しを読む」型を指示する＝`enum-sync-rule-for-non-model-values`。実装する側の正本は `docs/process/rules-machine-checks.md` の注記）／ **§4.60 の機序の段落を補正**（「製造は取り込み系の git 操作も `mcp__*` もすべて `deny`」は `D-929` で失効していた。取り込み系は `allow` だが自発的には打たない ・`mcp__*` は `deny`＝結論の「自分では取りに行けない」は変わらない。`playbook-460-mechanism-paragraph-stale`）／ **同じ手番のテンプレート**＝指示書テンプレート 1.10.0（`go test` の例に `-count=1` ・embed 配信の spec は 1 本だけ ・`retries: 0` の理由＝`templates-and-cli-go-test-count1-examples`） |
+| **3.2.0** | **2026-10-04** | **改訂の案 P-1〜P-7 を反映した**（開発者の承認＝`D-1104`。案＝`docs/process/20261002-playbook-revision-proposal.md`・`D-1102`。反映は改善レーン 束 2）。**§4.78 新設**（否定形の走査の語を 5 つの形で書く＝P-1。チェックリストのテンプレートへ 1 行）／ **§4.75 に規約 4 を追記**（位置や順序で状態を表す規則＝P-2）／ **§13.3 に追記**（問いが絞れないときは 4 問以内のまとまりで出す＝P-7）／ **`docs/process/rules-work-map.md` §4.46 に「採ると決めたときの採り方」の表**（P-3）／ テンプレートの記入指針 3 件（データの訂正＝P-4・振る舞いを変える CHANGE の打ち消し＝P-5・重いテストのタイムアウト＝P-6）。**同じ手番の台帳の行**（改善レーン 束 2）＝**§4.60 に手順 5**（設計卓の成果物はすべて先行成果物＝`design-desk-artifacts-are-all-advance-deliverables`）／ **§12.B-1** の退役した `model-allocation` を外した（`playbook-common-12b1-model-allocation-stale`）／ **退役した §6・§9 を番号で指す本文 4 か所**を退役の注記へ（`playbook-retired-sections-still-referenced`）／ **§18.6 に playbook 以外の棚卸しの案へのポインタ**（`no-periodic-lesson-lint-review`） |
 | **3.1.1** | **2026-09-26** | **§4.76 を補正した**（`D-1015`・開発者の指摘）。「設計伝達レポートは『指示書どおりでなかったこと』だけを返す例外レポート」は断定しすぎ。**⇒ 完了報告（ログ）から設計卓へリレーが要る情報をまとめた資料、と位置づけ直し、見出しを「記載が無いことを『未照合』と読まない」へ** |
 | **3.1.0** | **2026-09-26** | **改訂の提案 7 件を反映した**（開発者の承認＝`D-1009`。**★6 は開発者の指示で「完了報告の節を開発者にリレーしてもらう」形にした**）。**§0.1**＝digest を「索引 ＋ 作業の種類ごとの 6 本」へ（followup `playbook-digest-as-one-file`）／ **§4.75 新設**（見本・母集団の偏り＝`playbook-sample-population-bias`）／ **§4.39 に追記**（テストの足場も面＝`playbook-shared-parts-include-test-scaffold`）／ **§4.32 に追記**（型の通る壊し方＝`E-641`）／ **§4.76 新設**（例外レポートに無い＝指示書どおり・完了報告のリレー＝`E-643`）／ **§4.77 新設**（申し送りを起動時に確かめる＝`E-644`）／ テンプレート 2 本の記入指針（§4.75・`E-607`＝`screen-decision-template-addstyletag`） |
 | **3.0.0** | **2026-09-24** | **★★★作業の種類ごとのファイルへ分け、本ファイルを索引にした**（`M46-03`・開発者決定 `D-966` / `D-969` / `D-977`）。**★節番号は 1 つも付け替えていない。** 本文は `playbook-common.md` ／ `playbook-writing-instructions.md` ／ `playbook-acceptance-and-ledgers.md` ／ `playbook-change-and-design-docs.md` ／ `playbook-kits-and-handover.md`（いずれも `docs/handover/`）へ**逐語で**移した。**退役（`D-969`）**＝§6・§9・§14 を `docs/handover/archive/playbook-retired-20260923.md` へ（**§4.22 は開発者が退役を取り消し、本文に残した**） ／ §4.68・§4.71 → §4.55、§4.57・§4.65 → §4.34、§4.54・§4.70 → §4.31 へ統合（**本文は逐語で代表の節の末尾へ**）／ §4.46・§4.47 を `docs/process/rules-work-map.md` へ移設。**製造が守る規則 6 節**（§4.35・§4.37・§4.42・§4.43・§4.45・§11）を `docs/process/rules-verify-and-report.md` へ移した（§4.3 の判定）。**構造の是正**（`playbook-structure-drift`）＝§4 の節を各ファイルの中で番号順に並べた ／ §4.26.1・§4.26.2 を `####` へ ／ §4B の範囲表記 ／ §4 前置きの「番号空間の注意」を HEAD の §2・§9 に合わせた ／ 本表の欠けの注記。**§18.6 に退役の手番を新設**（`playbook-has-no-retirement-turn`）。**機械が強制している節の冒頭に検査名を 1 行**（`playbook-does-not-know-its-own-checks`）。**モデル配分の参照 3 か所を `docs/process/model-upgrade-ops.md` §0 へ**（`playbook-model-allocation-refs`）。**§4.62.3 の本数を書かない形へ**（`machine-check-count-mismatch-three-places`）。**§0.0 を §4.3 の判定に合わせて書き直した** |
@@ -505,11 +508,15 @@ CLAUDE.md / SUPP-001 に正本を置く。本書はそれらを「指示書執�
 
 **本文** → `docs/handover/playbook-kits-and-handover.md` §4.77
 
+### 4.78 ★★★否定形の確認を課すときは、走査の語を 5 つの形で書く。**走査式を受け手の名前で絞らない**（`E-661` ・`E-697` ・`E-709` ・`E-718` ・`E-719` 由来・2026-10-02 追加）
+
+**本文** → `docs/handover/playbook-writing-instructions.md` §4.78
+
 ## 5. 設計書節への行レベル参照(retro R-01 対策)
 
 **本文** → `docs/handover/playbook-writing-instructions.md` §5
 
-## 6. 着手前の確認(§3.4)の運用
+## 6. 着手前の確認(旧骨格の §3.4。現行テンプレートの §3.3)の運用
 
 **退役**（`D-969`）→ `docs/handover/archive/playbook-retired-20260923.md` §6。**現行の正本は指示書テンプレート §3.3**（`docs/instructions/templates/M{N}-{NN}-{slug}.template.md`）
 

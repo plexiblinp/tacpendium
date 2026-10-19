@@ -43,6 +43,7 @@ import {
 import {
   gaugeFieldLabelJa,
   stanceOptionsFor,
+  HIT_TYPE_FULL_ROW_VALUES,
   hitTypeOptionsFor,
   OPPONENT_SIZE_OPTIONS,
   POSITION_OPTIONS,
@@ -92,7 +93,8 @@ export interface BasicFieldsValue {
   characterId: number;
   isDraft: boolean;
   damage: string;
-  // C-12: 始動技は ComboEditor 側でレシピ先頭から自動確定するため、編集 state には持たない。
+  // C-12: 始動技は ComboEditor 側でレシピから自動確定するため(既定は最初の技。M43-13 から
+  //   [移動, 始動技, …] の形なら 2 手目＝lockedLead.ts)、編集 state には持たない。
   position: string;
   // ★★M37-01: 始動位置のマス数と運び量(0〜160・文字列。"" = 未入力)。
   //   ★保存の正本はマス数 1 本である(D-731)。パーセントは表示・入力の変換であり
@@ -822,7 +824,7 @@ export function ComboEditorBasicFields({
           </Field>
 
           {/* ★★★M38-01(射程 5): 「不問」を選択肢から外した ——
-              `SUPP-001` §3.2 の値域は 8 値であり「不問」を含まない。
+              `SUPP-001` §3.2 の値域は「不問」を含まない。
               ★外したのは選択肢からであって値域からではない(値は 1 つも動かしていない)。
               ★★`hitTypeOptionsFor` は `stanceOptionsFor` と同型で、**読み込んだ値が
                 空のときだけ**末尾へ「(未指定)」を足す。⇒ 既存の NULL 行を開いても
@@ -835,10 +837,13 @@ export function ComboEditorBasicFields({
               testIdPrefix="combo-editor-hit-type"
               options={hitTypeOptionsFor(value.hitType)}
               // ★M44-03(CHANGE-240): 4 列の格子。狭い幅では 2 列。
-              //   ★編集で「(未指定)」が末尾に足されると 9 ボタン＝4＋4＋1 の 3 行になる。
-              //     1 つ残る形は受け入れた(並べ替えると数字キーの割当が狂う)。
+              // ★M43-12(§9.4-2 (a)): 9 値目「パニッシュカウンター(インパクト、ジャストパリィ反撃)」は
+              //   ラベルが長いため 3 行目を丸ごと使い、他の 8 個の大きさ ・並び(数字キー 1〜8)を変えない。
+              //   ★編集で「(未指定)」が末尾に足されると、それが 4 行目に 1 つ残る(数字キー 0)。
+              //     並べ替えると数字キーの割当が狂うため、工夫を足さない(M44-03 と同じ判断)。
               columns={4}
               narrowColumns={2}
+              fullRowValues={HIT_TYPE_FULL_ROW_VALUES}
               value={value.hitType}
               disabled={hitTypeLockedReason != null}
               disabledReason={
@@ -1543,7 +1548,7 @@ const MYCOMBO_STATUS_BUTTON_OPTIONS: ReadonlyArray<{
  *   | 始動位置 | **通す** | `CHANGE-200` / `M37-05` が `start_position_mass IS NULL ⇔ position = 不問` を確立している。⇒ NULL が「不問」を表すことが設計で決まっている |
  *   | 相手の大きさ | **通す** | 開発者裁定(2026-09-17)＝「不問でも成立する、むしろ不問がないと不便」 |
  *   | 相手の状態 | 通さない | 中立が `"any"` であり、空文字とは**別の保存値**になる(`DES-006` §2.4)。⇒ `stanceOptionsFor` |
- *   | **ヒット種別** | **通さない** | **`SUPP-001` §3.2 の値域 8 値に「不問」が無い。**⇒ `hitTypeOptionsFor`(`labels.ts`) |
+ *   | **ヒット種別** | **通さない** | **`SUPP-001` §3.2 の値域に「不問」が無い。**⇒ `hitTypeOptionsFor`(`labels.ts`) |
  *
  * ★★★ヒット種別を外したのが `M38-01` である。**元に戻さないこと** ——
  *   M24-12 は 4 欄へ一律に足したが、ヒット種別だけは値域に無い選択肢を作っており、

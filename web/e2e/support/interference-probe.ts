@@ -166,7 +166,7 @@ export async function removeProbeCombo(request: Req, id: number): Promise<void> 
  *
  * ★★本体をここへ寄せてあるのは、2 本の probe が「同じことを主張する」必要があるためである
  *   (教訓 E-232 / M24-01 §7-6)。各 spec 側へ複製すると、片方だけ直されて静かにずれる
- *   ——本プロジェクトは同じ警告を internal/service/combo/service.go:1017 でも出している
+ *   ——本プロジェクトは同じ警告を internal/service/combo/service.go:783 でも出している
  *   (「2 つの『同じ』が並ぶと、片方だけ直されて静かにずれる」)。
  *
  * @param label 報告用の識別子("A" / "B")。memo に載るだけで、判定には関与しない。

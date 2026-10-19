@@ -1780,3 +1780,65 @@ Phase 1 で挙げた 7 件はすべて解消。**うち 3 件(#1・#2・#3)は�
 95. **方向別に分割した派生は、公式の部分形を全行へ複製せずname_jaと対応する方向トークンを持たせる**: blanka ローリングキャノンは公式1行の `plus p` から手入力8方向へ分割されていた。開発者確認により `dl/d/dr/l/r/ul/u/ur plus p` とし、方向別のコマンド入力解決を可能にした。
 96. **公式が強度別ODを持っていても、手入力が性能同一として1行統合した場合は汎用OD記法を採れる**: dhalsim `yoga_fire_od` / `yoga_arch_od` は公式3ボタン組を手入力1行へ統合している。開発者指定によりそれぞれ `... plus p p` / `... plus k k` とした。教訓5の「一意commandなし」に対する明示的な統合表現の先例。
 97. **通常/ODの値が互いに完全に入れ替わる形はコピー/転記ミスの強い兆候**: c_viper セービングフォースLv1は後続Lv2/Lv3が公式の通常/OD対応と一致する一方、Lv1のdamageだけが交差している。単なる公式差ではなく列単位の入替候補としてPhase 4へ上げる。
+
+---
+
+# 第9バッチ(2026-10-17・arjun)
+
+`combomgr-importer/dist` 接続下で arjun を処理。Phase 1 の read-only レポート後、開発者承認(Phase 3)と対話式の Phase 4 裁定に基づき適用した。公式の生フレーム値・damage 値は本履歴へ転記しない。
+
+## command 補完(5 行)
+
+| キャラ | move_code | name_ja | command 前→後 | 対応 dist code | 突合根拠 | 確信度 |
+|---|---|---|---|---|---|---|
+| arjun | `sa3_yakshas_order` | SA3 秩序の鬼神 | `空` → `d dr r d dr r plus p` | `sa3_yaksha_s_order` | name_ja・フレーム・damage 一致 | 高 |
+| arjun | `ca_yakshas_order` | CA 秩序の鬼神 | `空` → `d dr r d dr r plus p` | `ca_yaksha_s_order` | 同上 | 高 |
+| arjun | `penitent_fist_holding` | 【ホールド】無情の拳 | `空` → `k_h chain p_h hold` | `penitent_fist_charged` | `_charged`→`_holding` 改名(教訓2) | 高 |
+| arjun | `divine_pillar_od` | OD神気の巨巌 | `空` → `d dl l plus k k` | `l/m/h_divine_pillar_od`(統合) | 手入力の 1 行統合を汎用 OD 記法へ(教訓96・開発者承認) | 高 |
+| arjun | `breathing_shockwave_od` | OD息吹の震撼 | `空` → `r plus p` | `l/m/h_breathing_shockwave_od`(統合) | 同上。書式は既存ルールの部分形(下記・開発者裁定) | 高 |
+
+- 英名変更パターン: 公式 `yaksha_s_order`(アポストロフィ由来の分断) → 手入力 `yakshas_order`。code 突合が外れる新しい型。
+- 補完しない: `justice_beyond_*` 4 行(公式も command 空・「岩に触れると自動派生」＝入力なし。教訓11)／ `divine_pillar_projectile_*` 4 行(入力で出す技ではない。開発者が再計測中)。
+
+## その他の適用(開発者承認済み)
+
+- `move_code` 是正: `justice_beyond` → `justice_beyond_light`(系統内で弱だけ `_light` が無かった。参照セル 0 件・未投入なのでマイグレ不要)。
+- `penitent_fist_holding`: `active` を公式値へ是正(開発者「公式が正しい」)。`total` も再計算。
+- `follow_up`: `is_derived` false → true(派生元が 4 強度あるため `startup_basis` は `standalone` のまま。開発者裁定)。
+- **新規行 `follow_up_od`(OD追撃)**: `follow_up` の全列を複製し code/name_ja のみ OD(開発者「実測で同値だが今後のアップデートで変わりうるので OD 版を作る」)。`notes_tool` は空。
+
+## 機械検証(適用前 → 適用後)
+
+| 指標 | numeric / srk 前→後 |
+|---|---|
+| 投入(キャラ別) | 65 → 69 |
+| derived-no-command | 5 → 4 |
+| no-command | 8 → 4 |
+| collision | 1 → 3 |
+| rush-original-unfilled | 0 → 0 |
+| SA 注記欠落 | 0 → 0 |
+
+- collision 3 行はすべてデータ側(地上×空中型ではない): `breathing_shockwave_heavy` × `blade_of_duty`(`6HP`)／ `breathing_shockwave_od` × `follow_up` × `follow_up_od`(`6P`。残る側 `follow_up`)。部分形を採った帰結として開発者へ報告済み。
+- フレーム整合 80/80(恒真。教訓53)・R1〜R7 対象 0 件・新列空欄 0。`git diff` は上記の 10 セル＋新規 1 行のみ。`migrations/` 無変更。
+
+## 保留(開発者の値待ち)
+
+- `divine_pillar_projectile_{light,medium,heavy,od}`(神気の巨巌(弾))— 残す。フレームは開発者が再計測する。
+- TC 5 行(`impose_order` / `loose_cannon` / `suppression` / `penitent_fist` / `penitent_fist_holding`)の damage — 累積方式の入れ忘れ(開発者確認)。累積値を開発者が渡す。
+
+## 教訓追記(第9バッチで判明)
+
+98. **★派生技の command には 2 つの型がある(既存 31 キャラの実測)**: ① **同じ強度の親から 1:1 で出る「空振りでは出ない TC 風」の派生** ＝ 親からの全入力(`d dl l plus p_l chain r plus p`。akuma 剛焔・elena ムーングライダー・marisa ディマカイルス・yasmine アロンの 17 行。全行 `standalone`) ／ ② **構え・設置からの派生、または複数の親から出る派生** ＝ 派生部分だけ(大多数。ed サイコシュート・sagat タイガーネクサス派生・yasmine ウラン 等)。**SA の派生(sagat サベージタイガー)だけは例外で全入力**(教訓90)。⇒ 新キャラの派生は、まずこのどちらの型かで書式を決める(開発者裁定 2026-10-17)。
+99. **★②型の部分形は、同キャラの単独技と同じ表記になって衝突することがある**: arjun 強息吹の震撼 `r plus p_h` は仁義の一刀 `r plus p_h` と同じ `6HP` になり、表記が落ちる。**ed `psycho_shoot_heavy` × `cobra_punch` が同型のまま配布済み**(第5バッチの「データ側の衝突 2 行」)。CSV の書式ではなく生成器側(親の前置など)で解く問題として設計卓へ申し送る。
+100. **★TC の累積ダメージは「公式と全件同値」で入れ忘れを検出できる**: 既配布の TC は 56 行中 47 行が公式と異なる(累積方式)のに対し、arjun は 5/5 が同値で、開発者確認により入れ忘れだった(久しぶりの入力で規則を忘れていた)。⇒ **TC の damage 一致率をキャラ単位で測り、100% なら累積方式の漏れを疑う**。
+101. **公式 code のアポストロフィ由来の分断(`yaksha_s`)は手入力側が整形していることがあり、code 突合が外れる**: name_ja で拾える。整形後の code(`yakshas`)の方が正しいので戻さない。
+
+## 第9バッチ 保留 2 件の決着(2026-10-17・開発者の実測値を受領)
+
+- **神気の巨巌(弾) 4 行**: 開発者の再計測値で `startup` / `active` / `on_block` を更新した。**`recovery` / `total` は空にした**(本体行の複製だった値を消した。弾の硬直は実測に含まれていない)。
+- **新規 4 行 `divine_pillar_projectile_holding_{light,medium,heavy,od}`(【ホールド】弱/中/強/OD神気の巨巌(弾))**: 実測でホールド版の存在が判明(開発者)。発生だけが通常版と異なり、持続・ガードは同値。`damage` は通常版の値を複製(ホールド版のダメージは実測に含まれていない)。command 空・`is_derived=false`(通常版と同じ扱い)。
+- **TC 6 行の damage を累積値へ**: `impose_order` / `loose_cannon` / `suppression` / `hot_pursuit` / `penitent_fist` / `penitent_fist_holding`。`hot_pursuit` は 0 から `loose_cannon` と同値へ(開発者「Loose Cannon の後に相手に向かって移動する技なので同じダメージが正しい」)。
+
+**機械検証**: 84 行。4 値がそろう 76 行はフレーム整合がすべて成立(恒真)、4 値が欠ける 8 行は (弾) 行。dry-run は投入 69 → 69、no-command 4 → 8(新規ホールド版 4 行)、derived-no-command 4、collision 3(変化なし)。`-mode moves` の生成も通る(84 行)。
+
+102. **★TC の累積ダメージは「後段が攻撃でない段」でも前段の累積を持つ**: arjun `hot_pursuit`(追跡)は攻撃しない移動の段で、当初 damage=0 だったが、開発者の正は**前段 `loose_cannon` と同じ累積値**だった。⇒ 累積方式では「その段まで出したときの合計」なので、ダメージのない段は 0 ではなく直前の段の値を持つ。

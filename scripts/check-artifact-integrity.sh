@@ -123,7 +123,12 @@ artifact_ok() {
     return 1
   fi
   if [ -n "$marker" ] && ! grep -qF -- "$marker" "$path"; then
-    echo "必須マーカー '$marker' が無い(生成ヘッダが欠落している)"
+    # ★マーカーの意味は生成物ごとに違う(2026-10-01・followup artifact-integrity-marker-message-generic):
+    #   「生成:」は生成ヘッダ、`#` で始まるものは節の見出し(digest)。文言を出し分ける。
+    case "$marker" in
+      '#'*) echo "必須マーカー '$marker' が無い(節の見出しが欠落している)" ;;
+      *)    echo "必須マーカー '$marker' が無い(生成ヘッダが欠落している)" ;;
+    esac
     return 1
   fi
   return 0

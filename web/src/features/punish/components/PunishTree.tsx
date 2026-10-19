@@ -1,19 +1,25 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, ChevronRight, EyeOff, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, EyeOff, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import {
+  materializeButtonLabel,
+  materializeButtonTitle,
   materializeDamageDescription,
   materializeExistingDescription,
   materializeResultToastBehavior,
+  MOVE_CATEGORY_DRIVE_IMPACT,
   PUNISH_COUNTER_HIT_TYPES,
-  PUNISH_HIT_TYPE_BY_GUARD,
   PUNISH_LANE_LABELS,
   PUNISH_REASON_LABELS,
   PUNISH_VERDICT_ADOPTED,
   PUNISH_VERDICT_UNREACHABLE,
+  punishAdoptButton,
+  punishAdoptedOtherLabel,
+  punishHitTypeForGuard,
 } from "@/constants/punish";
+import type { PunishLockedLeadState } from "@/features/combo/lockedLead";
 
 import {
   useAddPruning,
@@ -28,7 +34,8 @@ import type {
   PunishTree as PunishTreeData,
   StarterNode,
 } from "../types";
-import { materializeErrorMessage } from "../materializeError";
+import { adoptErrorMessage, materializeErrorMessage } from "../materializeError";
+import { buildPunishReturnUrl, type PunishReturnTarget } from "../returnTarget";
 import PunishAttributionBadge from "./PunishAttributionBadge";
 import { PunishMovePresetAlias } from "./PunishMovePresetAlias";
 
@@ -38,6 +45,20 @@ function moveLabel(nameJa: string | undefined, code: string): string {
 
 function starterKey(oppMoveId: number, st: StarterNode): string {
   return `${oppMoveId}:${st.moveId}:${st.lane}`;
+}
+
+// ★M43-14: 戻り先の目印が指すノード(相手技 ・始動技 ・レーン)がツリーに在るか。
+//   無ければ何も開かない(今までどおりの表示＝エラーにしない)。
+function findReturnNode(
+  tree: PunishTreeData,
+  target: PunishReturnTarget | null,
+): { om: OpponentMoveNode; st: StarterNode } | null {
+  if (target == null) return null;
+  const om = tree.nodes.find((n) => n.moveId === target.opponentMoveId);
+  const st = om?.starters.find(
+    (s) => s.moveId === target.starterMoveId && s.lane === target.lane,
+  );
+  return om && st ? { om, st } : null;
 }
 
 // トリムして空なら null(note クリア)、非空ならその値を返す。
@@ -72,13 +93,29 @@ function toggleClass(active: boolean, tone: "green" | "gray"): string {
 export function PunishTree({
   tree,
   guardType,
+  returnTarget = null,
+  refreshing = false,
 }: {
   tree: PunishTreeData;
   guardType: string;
+  /**
+   * ★M43-14: 成立ツリーから新規登録して戻ったときの目印(戻り先 URL から読んだもの)。
+   *   出発したノードを開き、保存なら保存した行へ、キャンセルなら新規登録のボタンへフォーカスを置く。
+   */
+  returnTarget?: PunishReturnTarget | null;
+  /** ★M43-14: ツリーを取り直している最中か。保存した行がまだ無いとき、取り直しを待つかの判定に使う。 */
+  refreshing?: boolean;
 }) {
   const navigate = useNavigate();
-  const [expandedOpp, setExpandedOpp] = useState<Set<number>>(new Set());
-  const [expandedStarter, setExpandedStarter] = useState<Set<string>>(new Set());
+  // ★M43-14: 戻り先のノードは最初の描画から開いておく(ツリーは一括取得であり、展開はクライアントだけで決まる)。
+  const [expandedOpp, setExpandedOpp] = useState<Set<number>>(() => {
+    const found = findReturnNode(tree, returnTarget);
+    return new Set(found ? [found.om.moveId] : []);
+  });
+  const [expandedStarter, setExpandedStarter] = useState<Set<string>>(() => {
+    const found = findReturnNode(tree, returnTarget);
+    return new Set(found ? [starterKey(found.om.moveId, found.st)] : []);
+  });
   const [expandedMaterialized, setExpandedMaterialized] = useState<Set<string>>(
     new Set(),
   );
@@ -88,6 +125,61 @@ export function PunishTree({
   // ブラウザ内の「今だけ隠す」(DB 非保存・再読込/再走査でリセット)。永続 pruning とは別軸。
   const [hiddenStarters, setHiddenStarters] = useState<Set<string>>(new Set());
   const [hiddenCombos, setHiddenCombos] = useState<Set<number>>(new Set());
+  // ★M43-14: 「今登録しました」の札(開発者の選択 (b)＝画面を離れるまで出す ・× で消せる)。
+  //   ★DB にもブラウザストレージにも残さない。画面を離れれば消える。
+  const [justRegisteredComboId, setJustRegisteredComboId] = useState<number | null>(
+    () => (findReturnNode(tree, returnTarget) ? returnTarget?.registeredComboId ?? null : null),
+  );
+  // ★M43-14: まだフォーカスを置いていない目印。置いた ・諦めたら null。
+  const [pendingFocus, setPendingFocus] = useState<PunishReturnTarget | null>(() =>
+    findReturnNode(tree, returnTarget) ? returnTarget : null,
+  );
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // ★M43-14: 目印が捨てられたら(画面がタブ ・キャラの変更で捨てる)、まだ置いていないフォーカスも捨てる
+  //   ⇒ 別のタブのツリーへ当て直さない(レビュー 低-2)。
+  useEffect(() => {
+    if (returnTarget == null) setPendingFocus(null);
+  }, [returnTarget]);
+
+  // ★M43-14: 戻った後のフォーカス。保存した行は、取り直したツリーに現れてから探す
+  //   (戻った直後に見えるのは保存前のキャッシュである)。取り直しが済んでも無ければ、開くだけで終える。
+  useEffect(() => {
+    if (pendingFocus == null) return;
+    const found = findReturnNode(tree, pendingFocus);
+    if (found == null) {
+      if (!refreshing) setPendingFocus(null);
+      return;
+    }
+    const key = starterKey(found.om.moveId, found.st);
+    const comboId = pendingFocus.registeredComboId;
+    if (comboId == null) {
+      const button = rootRef.current?.querySelector<HTMLElement>(
+        `[data-punish-register-for="${key}"]`,
+      );
+      button?.focus();
+      setPendingFocus(null);
+      return;
+    }
+    const combo = found.st.combos.find((c) => c.comboId === comboId);
+    if (combo == null) {
+      if (!refreshing) setPendingFocus(null);
+      return;
+    }
+    // 「変換済み」に畳まれた側に居るなら、その畳みも開く(次の描画で探し直す)。
+    if (combo.hasMaterializedVersion && !expandedMaterialized.has(key)) {
+      setExpandedMaterialized((prev) => new Set(prev).add(key));
+      return;
+    }
+    const row = rootRef.current?.querySelector<HTMLElement>(
+      `[data-punish-combo-id="${comboId}"]`,
+    );
+    if (row == null) return;
+    // ★scrollIntoView は jsdom に無い。無い環境ではフォーカスだけ置く。
+    row.scrollIntoView?.({ block: "center" });
+    row.focus({ preventScroll: true });
+    setPendingFocus(null);
+  }, [tree, pendingFocus, refreshing, expandedMaterialized]);
 
   const setVerdict = useSetStarterVerdict();
   const deleteVerdict = useDeleteStarterVerdict();
@@ -99,7 +191,7 @@ export function PunishTree({
   const self = tree.selfCharacterId;
   const opp = tree.opponentCharacterId;
   // 戻り先(URL)。登録後・キャンセル時にこの位置へ復帰する(§4.5)。
-  const returnUrl = `/punish/search?self=${self}&opp=${opp}&guard=${guardType}`;
+  // ★M43-14: 成立ツリーからの新規登録では、出発したノードの目印も載せる(buildPunishReturnUrl)。
 
   const goNewCombo = (
     context: {
@@ -107,18 +199,32 @@ export function PunishTree({
       starterLabel?: string;
     },
     registration?: { opponentMoveId: number },
+    // ★M43-12: 始動技がドライブインパクトなら、タブのインパクトの値を事前入力する(変換と同じ対応)。
+    //   ★事前入力はレシピを入れるまでの初期値であり、エディタはレシピの始動技で決め直す(punishGuardType を渡す)。
+    driveImpactStarter = false,
+    // ★M43-13: 成立ツリーで選んだ始動技とレーン。エディタはレシピの先頭へ固定の手
+    //   (ground＝[始動技] ／ dash ・jump＝[移動, 始動技])を入れてロックし、保存する始動技をその始動技にする。
+    //   ★手動確認レーンの「登録して採用」は渡さない(始動技を持たない＝今までどおり固定しない)。
+    lockedLead?: PunishLockedLeadState,
+    // ★M43-14: 戻ったときに開くノード。成立ツリーだけが渡す(手動確認レーンの戻り方は今のまま)。
+    returnNode?: { opponentMoveId: number; starterMoveId: number; lane: string },
   ) => {
     // 遷移先は既存の /combos/new(新 route を作らない)。キャラのみ文脈追従(CHANGE-039)。
-    // 始動技はプリフィルしない(レシピ 1 手目から自動推定・ComboEditor 契約に触れない)。
     // punishContext は保存後のメッセージで「どの相手技/始動技向けか」を示すために渡す。
     navigate(`/combos/new?character=${self}`, {
       state: {
-        punishReturn: returnUrl,
+        punishReturn: buildPunishReturnUrl(self, opp, guardType, returnNode),
         punishContext: context,
         // 検索文脈から一意に決まる入力値は成立/手動レーンの両方で固定する。
         // opponentMoveId だけを手動レーンに限定し、自動採用の範囲は広げない。
         punishSelfCharacterId: self,
-        hitType: PUNISH_HIT_TYPE_BY_GUARD[guardType],
+        hitType: punishHitTypeForGuard(guardType, driveImpactStarter),
+        // ★M43-12(開発者の選択 (b)): タブも渡す。⇒ エディタはレシピの始動技(保存される始動技。
+        //   ★M43-13 から dash ・jump では先頭の移動ではなく 2 手目)が
+        //   ドライブインパクトかで、タブの通常 ／ インパクトの値へヒット種別を合わせ続ける。
+        //   手動レーン(始動技が未定のまま移る)でも、インパクト始動ならインパクトの値で採用される。
+        punishGuardType: guardType,
+        ...(lockedLead ? { punishLockedLead: lockedLead } : {}),
         ...(registration
           ? {
               opponentMoveId: registration.opponentMoveId,
@@ -178,9 +284,10 @@ export function PunishTree({
 
   // materialize(パニッシュカウンター版の生成)。FR301 既存一致時は生成されず既存へ導く
   // (エラー扱いにしない)。加算しなかった理由は文言で伝える(silent に 0 加算しない)。
+  // ★M43-09: いま表示しているタブ(guardType)の種別で生成する。
   const doMaterialize = (comboId: number, opponentMoveId: number) => {
     materialize.mutate(
-      { baseComboId: comboId, opponentMoveId },
+      { baseComboId: comboId, opponentMoveId, guardType },
       {
         onSuccess: (data) => {
           if (data.alreadyExisted) {
@@ -222,18 +329,26 @@ export function PunishTree({
       (c) => c.hasMaterializedVersion,
     );
     const materializedExpanded = expandedMaterialized.has(key);
+    // ★M43-12: この始動技の下で作る PC 版は、始動技がドライブインパクトならインパクトの値になる。
+    const driveImpactStarter = st.category === MOVE_CATEGORY_DRIVE_IMPACT;
     const toggleMaterialized = () =>
       setExpandedMaterialized((prev) => {
         const next = new Set(prev);
         next.has(key) ? next.delete(key) : next.add(key);
         return next;
       });
+    // ★M43-10: 採用できるのはタブと一致するパニッシュカウンター版だけ(§4.1)。
+    //   ボタンの種類は punishAdoptButton(@/constants/punish)が決める。
     const renderCombo = (
       combo: StarterNode["combos"][number],
       materialized: boolean,
+      adoptButton = punishAdoptButton(combo.hitType, guardType, combo.adopted),
     ) => (
       <li
         key={combo.comboId}
+        // ★M43-14: 戻ったときにフォーカスを置く先(tabIndex=-1＝Tab 順には入れない)。
+        data-punish-combo-id={combo.comboId}
+        tabIndex={-1}
         className="ml-6 flex flex-wrap items-center gap-2 border-l border-gray-100 pl-3 py-0.5 text-sm"
       >
         <button
@@ -243,6 +358,20 @@ export function PunishTree({
         >
           コンボ #{combo.comboId}
         </button>
+        {combo.comboId === justRegisteredComboId && (
+          // ★M43-14: 新しく登録した行の札。比べている間も残し、× で消せる(開発者の選択)。
+          <span className="flex items-center gap-1 rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">
+            今登録しました
+            <button
+              type="button"
+              aria-label="今登録しましたの印を消す"
+              onClick={() => setJustRegisteredComboId(null)}
+              className="rounded text-amber-700 hover:bg-amber-100"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        )}
         {combo.damage != null && (
           <span className="text-xs text-gray-500">ダメージ {combo.damage}</span>
         )}
@@ -259,33 +388,44 @@ export function PunishTree({
             PC 版を作成済み
           </span>
         )}
-        <button
-          type="button"
-          aria-pressed={combo.adopted}
-          onClick={() =>
-            combo.adopted
-              ? removePunish.mutate({
-                  comboId: combo.comboId,
-                  opponentMoveId: om.moveId,
-                })
-              : addPunish.mutate(
-                  { comboId: combo.comboId, opponentMoveId: om.moveId },
-                  { onSuccess: () => toast.success("確定反撃に採用しました") },
-                )
-          }
-          className={toggleClass(combo.adopted, "green")}
-        >
-          {combo.adopted ? "確定反撃に採用済み" : "確定反撃に採用"}
-        </button>
+        {adoptButton !== "none" && (
+          <button
+            type="button"
+            aria-pressed={combo.adopted}
+            onClick={() =>
+              combo.adopted
+                ? removePunish.mutate({
+                    comboId: combo.comboId,
+                    opponentMoveId: om.moveId,
+                  })
+                : addPunish.mutate(
+                    { comboId: combo.comboId, opponentMoveId: om.moveId },
+                    {
+                      onSuccess: () => toast.success("確定反撃に採用しました"),
+                      // ★M43-10: サーバの拒否(VAL-C17)の理由を捨てない。
+                      onError: (e) => toast.error(adoptErrorMessage(e)),
+                    },
+                  )
+            }
+            className={toggleClass(combo.adopted, "green")}
+          >
+            {adoptButton === "adopt"
+              ? "確定反撃に採用"
+              : adoptButton === "adopted"
+                ? "確定反撃に採用済み"
+                : punishAdoptedOtherLabel(combo.hitType)}
+          </button>
+        )}
         {!materialized &&
           !PUNISH_COUNTER_HIT_TYPES.has(combo.hitType ?? "") && (
             <button
               type="button"
               onClick={() => doMaterialize(combo.comboId, om.moveId)}
               disabled={materialize.isPending}
+              title={materializeButtonTitle(guardType, driveImpactStarter)}
               className="rounded border border-purple-300 px-2 py-0.5 text-xs text-purple-700 hover:bg-purple-50 disabled:opacity-50"
             >
-              パニッシュカウンター版を作る
+              {materializeButtonLabel(guardType)}
             </button>
           )}
         <button
@@ -417,11 +557,19 @@ export function PunishTree({
             <li className="ml-6 border-l border-gray-100 pl-3 py-0.5">
               <button
                 type="button"
+                // ★M43-14: キャンセルで戻ったときにフォーカスを置く先。
+                data-punish-register-for={key}
                 onClick={() =>
-                  goNewCombo({
-                    opponentLabel: moveLabel(om.nameJa, om.code),
-                    starterLabel: moveLabel(st.nameJa, st.code),
-                  })
+                  goNewCombo(
+                    {
+                      opponentLabel: moveLabel(om.nameJa, om.code),
+                      starterLabel: moveLabel(st.nameJa, st.code),
+                    },
+                    undefined,
+                    driveImpactStarter,
+                    { lane: st.lane, starterMoveId: st.moveId, starterCode: st.code },
+                    { opponentMoveId: om.moveId, starterMoveId: st.moveId, lane: st.lane },
+                  )
                 }
                 className="flex items-center gap-1 text-sm text-blue-600 hover:underline"
               >
@@ -436,7 +584,7 @@ export function PunishTree({
   };
 
   return (
-    <div className="space-y-6">
+    <div ref={rootRef} className="space-y-6">
       {/* 反撃候補(旧「成立レーン」) */}
       <section>
         <h2 className="mb-2 text-sm font-semibold text-gray-700">反撃候補</h2>

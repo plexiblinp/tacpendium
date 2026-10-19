@@ -179,9 +179,10 @@ func TestMaterialize_IneligibleHitType_Rejected(t *testing.T) {
 		model.HitTypePunishCounter,
 		model.HitTypeJustParryPunishCounter,
 		// ★M27-01(開発者確定 2026-09-02): 名前上すでにパニッシュカウンターであるため
-		//   生成の対象外にした。★対象外判定にだけ足したものであり、タブ分けや
-		//   「始動技がインパクトのときだけ使う」制約は別サブの担当である。
+		//   生成の対象外にした。
 		model.HitTypeDriveImpactPunishCounter,
+		// ★M43-12: インパクト始動のジャストパリィ反撃も PC 版であり対象外(対象外リストの漏れの回帰)。
+		model.HitTypeDriveImpactJustParryPunishCounter,
 	} {
 		t.Run(hit, func(t *testing.T) {
 			db, svc := newSvc(t)

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ★M30-02 レビュー 中-5: 新設文言を locale へ寄せたため、実 ja.json を引く
@@ -11,6 +11,7 @@ import type { Move } from "@/features/moves/types";
 import { queryKeys } from "@/lib/query-keys";
 
 import { RecipeBuilder } from "./RecipeBuilder";
+import type { Step } from "../types";
 import { RECIPE_EMPTY_LABEL } from "../recipeDisplay";
 
 // M17-03: RecipeBuilder は VirtualController(useCommandIndex)を実体描画するため
@@ -82,7 +83,7 @@ describe("RecipeBuilder draftNotes 警告", () => {
   });
 });
 
-describe("RecipeBuilder info-mark (⑤ 編集ボタンについて・追加ボタンの下/最初の編集ボタンの上)", () => {
+describe("RecipeBuilder info-mark (⑤ 補足ボタンについて・追加ボタンの下/最初の補足ボタンの上。M43-11 で「編集ボタン」から改名)", () => {
   function renderBuilderWithStep() {
     return render(
       <RecipeBuilder
@@ -95,15 +96,15 @@ describe("RecipeBuilder info-mark (⑤ 編集ボタンについて・追加ボ�
     );
   }
 
-  it("ステップが1件以上あるとき「編集ボタンについて」+ info-mark が描画される", () => {
+  it("ステップが1件以上あるとき「補足ボタンについて」+ info-mark が描画される", () => {
     renderBuilderWithStep();
-    expect(screen.getByText("編集ボタンについて")).toBeTruthy();
+    expect(screen.getByText("補足ボタンについて")).toBeTruthy();
     expect(screen.getByTestId("info-mark-recipe-modifier")).toBeTruthy();
     // 未クリック時は説明 Popover が開いていない
     expect(screen.queryByTestId("info-mark-recipe-modifier-content")).toBeNull();
   });
 
-  it("ステップが0件のときは「編集ボタンについて」+ info-mark を表示しない", () => {
+  it("ステップが0件のときは「補足ボタンについて」+ info-mark を表示しない", () => {
     render(
       <RecipeBuilder
         characterId={1}
@@ -113,7 +114,7 @@ describe("RecipeBuilder info-mark (⑤ 編集ボタンについて・追加ボ�
         onChange={vi.fn()}
       />,
     );
-    expect(screen.queryByText("編集ボタンについて")).toBeNull();
+    expect(screen.queryByText("補足ボタンについて")).toBeNull();
     expect(screen.queryByTestId("info-mark-recipe-modifier")).toBeNull();
   });
 
@@ -826,5 +827,219 @@ describe("M44-04 追補: ステップ一覧と上部のレシピ行のプリセ�
     renderWithPreset(1);
     expect(screen.queryAllByTestId("recipe-step-preset-alias")).toHaveLength(0);
     expect(screen.getByTestId("combo-editor-recipe-summary").textContent).toBe("強波動拳 > 上段二連撃");
+  });
+});
+
+// ★★M43-11: 技の一覧の技変更(技の訂正)・補足のボタン。
+describe("RecipeBuilder — 技変更・補足のボタン(M43-11)", () => {
+  const MOVES: Move[] = [
+    makeMove(1, "standing_light_punch", "normal", "立ち弱P"),
+    makeMove(2, "crouching_medium_kick", "normal", "しゃがみ中K"),
+    makeMove(3, "standing_heavy_punch", "normal", "立ち強P"),
+  ];
+
+  // ★親が onChange の値で steps を差し替える形(ComboEditor の setSteps と同じ)。
+  function Harness({ initial, spy }: { initial: Step[]; spy: (next: Step[]) => void }) {
+    const [steps, setSteps] = useState(initial);
+    return (
+      <RecipeBuilder
+        characterId={1}
+        steps={steps}
+        moves={MOVES}
+        movesLoading={false}
+        onChange={(next) => {
+          spy(next);
+          setSteps(next);
+        }}
+      />
+    );
+  }
+
+  const rowTexts = () =>
+    screen.getAllByTestId("step-list-row").map((li) => li.textContent ?? "");
+
+  it("★★技変更中に全技一覧から追加すると、選んだ行が置き換わり位置は変わらない(補足は消える)", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    render(
+      <Harness
+        initial={[
+          { stepOrder: 1, moveId: 1 },
+          { stepOrder: 2, moveId: 2, modifiers: { flags: ["just"], notes: "メモ" } },
+        ]}
+        spy={spy}
+      />,
+    );
+    await user.click(screen.getAllByTestId("step-list-replace")[1]);
+    expect(screen.getAllByTestId("step-list-row")[1].getAttribute("data-replacing")).toBe("true");
+    expect(screen.getByTestId("step-list-replace-banner").textContent).toContain("2 番目");
+
+    await expandPulldown(user);
+    await user.selectOptions(screen.getByTestId("recipe-move-select"), "3");
+    await user.click(screen.getByTestId("recipe-add-step"));
+
+    expect(spy).toHaveBeenLastCalledWith([
+      { stepOrder: 1, moveId: 1 },
+      { stepOrder: 2, moveId: 3, modifiers: undefined },
+    ]);
+    expect(rowTexts()[1]).toContain("立ち強P");
+    expect(screen.queryByTestId("step-list-replace-banner")).toBeNull();
+  });
+
+  it("取り消しは 3 つ(やめる ・同じ行をもう一度 ・Esc)", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={[{ stepOrder: 1, moveId: 1 }]} spy={vi.fn()} />);
+    const replace = () => screen.getByTestId("step-list-replace");
+
+    await user.click(replace());
+    await user.click(screen.getByTestId("step-list-replace-cancel"));
+    expect(screen.queryByTestId("step-list-replace-banner")).toBeNull();
+
+    await user.click(replace());
+    expect(replace().getAttribute("aria-pressed")).toBe("true");
+    await user.click(replace());
+    expect(screen.queryByTestId("step-list-replace-banner")).toBeNull();
+
+    await user.click(replace());
+    await user.keyboard("{Escape}");
+    expect(screen.queryByTestId("step-list-replace-banner")).toBeNull();
+  });
+
+  it("↑↓ は moveItem を通り、端では押せない", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    render(
+      <Harness
+        initial={[
+          { stepOrder: 1, moveId: 1 },
+          { stepOrder: 2, moveId: 2 },
+          { stepOrder: 3, moveId: 3 },
+        ]}
+        spy={spy}
+      />,
+    );
+    const ups = screen.getAllByRole("button", { name: "上へ" });
+    const downs = screen.getAllByRole("button", { name: "下へ" });
+    expect((ups[0] as HTMLButtonElement).disabled).toBe(true);
+    expect((downs[2] as HTMLButtonElement).disabled).toBe(true);
+    await user.click(downs[0]);
+    expect(spy).toHaveBeenLastCalledWith([
+      { stepOrder: 1, moveId: 2 },
+      { stepOrder: 2, moveId: 1 },
+      { stepOrder: 3, moveId: 3 },
+    ]);
+  });
+
+  it("補足のボタンは「補足」と読め(技の訂正に見せない)、押すと補足のダイアログが開く", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={[{ stepOrder: 1, moveId: 1 }]} spy={vi.fn()} />);
+    const button = screen.getByTestId("step-list-modifiers");
+    expect(button.textContent).toBe("補足");
+    expect(button.getAttribute("aria-label")).toBe("補足を編集");
+    expect(screen.queryByRole("button", { name: "編集" })).toBeNull();
+    await user.click(button);
+    expect(screen.getByTestId("modifier-flags-dialog")).toBeTruthy();
+  });
+
+  it("技変更のボタンは「技変更」と読める(2026-10-18 に「入れ替え」から改名)", () => {
+    render(
+      <Harness
+        initial={[
+          { stepOrder: 1, moveId: 1 },
+          { stepOrder: 2, moveId: 2 },
+        ]}
+        spy={vi.fn()}
+      />,
+    );
+    const buttons = screen.getAllByTestId("step-list-replace");
+    expect(buttons[1].textContent).toBe("技変更");
+    expect(buttons[1].getAttribute("aria-label")).toBe("2 番目の技を変更");
+    fireEvent.click(buttons[1]);
+    expect(screen.getByTestId("step-list-replace-banner").textContent).toContain(
+      "2 番目の技を変更中",
+    );
+  });
+
+  it("各行の左端に並べ替えのつまみがある", () => {
+    render(
+      <Harness
+        initial={[
+          { stepOrder: 1, moveId: 1 },
+          { stepOrder: 2, moveId: 2 },
+        ]}
+        spy={vi.fn()}
+      />,
+    );
+    const handles = screen.getAllByTestId("step-list-drag-handle");
+    expect(handles).toHaveLength(2);
+    expect(handles[1].getAttribute("aria-label")).toBe("2 番目をドラッグで並べ替え");
+  });
+});
+
+describe("★M43-13: 先頭の固定の手(確定反撃サーチから新規登録したとき)", () => {
+  const moves = [
+    makeMove(10, "dash_forward", "system", "前ステップ"),
+    makeMove(20, "crouching_medium_kick", "normal", "しゃがみ中K"),
+    makeMove(30, "standing_light_punch", "normal", "立ち弱P"),
+  ];
+  const initialSteps: Step[] = [
+    { stepOrder: 1, moveId: 10 },
+    { stepOrder: 2, moveId: 20 },
+    { stepOrder: 3, moveId: 30 },
+  ];
+
+  function Harness({ lockedCount }: { lockedCount?: number }) {
+    const [steps, setSteps] = useState<Step[]>(initialSteps);
+    return (
+      <>
+        <RecipeBuilder
+          characterId={1}
+          steps={steps}
+          moves={moves}
+          movesLoading={false}
+          onChange={setSteps}
+          lockedCount={lockedCount}
+        />
+        <output data-testid="ids">{steps.map((s) => s.moveId).join(",")}</output>
+      </>
+    );
+  }
+
+  const rows = () => screen.getAllByTestId("step-list-row");
+
+  it("★固定の行は鍵の印を出し、つまみ ・技変更 ・削除を出さず、↑↓ を押せない(補足は押せる)", () => {
+    render(<Harness lockedCount={2} />);
+    const [r0, r1, r2] = rows();
+    for (const r of [r0, r1]) {
+      expect(r.getAttribute("data-locked")).toBe("true");
+      expect(r.querySelector('[data-testid="step-list-locked"]')).not.toBeNull();
+      expect(r.querySelector('[data-testid="step-list-drag-handle"]')).toBeNull();
+      expect(r.querySelector('[data-testid="step-list-replace"]')).toBeNull();
+      expect(r.querySelector('button[aria-label="削除"]')).toBeNull();
+      expect(r.querySelector('[data-testid="step-list-modifiers"]')).not.toBeNull();
+      expect((r.querySelector('button[aria-label="上へ"]') as HTMLButtonElement | null)?.disabled ?? true).toBe(true);
+    }
+    // ★固定の手の直後の行は ↑ を押せない(固定の手の前へ入れない)。削除 ・技変更はできる。
+    expect(r2.getAttribute("data-locked")).toBeNull();
+    expect((r2.querySelector('button[aria-label="上へ"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(r2.querySelector('[data-testid="step-list-drag-handle"]')).not.toBeNull();
+    expect(r2.querySelector('[data-testid="step-list-replace"]')).not.toBeNull();
+    expect(screen.getByTestId("recipe-locked-lead-notice")).toBeTruthy();
+  });
+
+  it("固定の手の後ろの行は消せる", () => {
+    render(<Harness lockedCount={2} />);
+    const del = rows()[2].querySelector('button[aria-label="削除"]') as HTMLButtonElement;
+    fireEvent.click(del);
+    expect(screen.getByTestId("ids").textContent).toBe("10,20");
+  });
+
+  it("lockedCount を渡さなければ今までどおり(先頭も消せる ・鍵の印も説明も出ない)", () => {
+    render(<Harness />);
+    expect(screen.queryByTestId("step-list-locked")).toBeNull();
+    expect(screen.queryByTestId("recipe-locked-lead-notice")).toBeNull();
+    const del = rows()[0].querySelector('button[aria-label="削除"]') as HTMLButtonElement;
+    fireEvent.click(del);
+    expect(screen.getByTestId("ids").textContent).toBe("20,30");
   });
 });

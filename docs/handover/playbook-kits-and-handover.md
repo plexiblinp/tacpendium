@@ -231,6 +231,8 @@
 
 **★先例＝`docs/process/20260923-playbook-retirement-candidates.md`**（`D-967` で候補を出し、`D-969` で開発者が決め、`M46-03` で反映した）。**次の退役もこの形で出す。**
 
+**★playbook 以外の棚卸し**（検査 ・フック ・コマンド ・digest ・条件つき保留）**は本節の射程外である。** プロセス見直しの手番で回す。手順は `docs/process/20261004-process-review-cadence.md`（followup `no-periodic-lesson-lint-review` ・`process-review-cadence-undefined`。2026-10-05 開発者が決定）。
+
 ### 18.7 3.0.0 以降の形と、節の足し方（2026-09-24・`M46-03`）
 
 - **`design-instruction-playbook.md` は索引である。** 元の節の見出しをすべて元の番号のまま持ち、**各見出しの下は本文の在り処を示す 1 行だけ**にする。**本文は作業の種類ごとのファイル**（`docs/handover/playbook-*.md`。一覧は索引 §0.4）に置く。

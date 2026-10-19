@@ -16,6 +16,7 @@ English: [CONTRIBUTING.en.md](CONTRIBUTING.en.md)
 | **フレームデータの誤りの指摘** | メール `plexiblinp.contact@gmail.com`(`SECURITY.md` §5) |
 | 権利者からの申し出・データの由来の問い合わせ | 同上 |
 | ウイルス対策ソフトに検知された後、時間を空けても起動できない場合の連絡 | 同上 |
+| ご意見・不具合の報告(返信が要らないもの) | [フィードバックのフォーム](https://docs.google.com/forms/d/e/1FAIpQLScU9atQeYhPFm1eMJrNTHItL00f1COh6NTqgnLB5HXADMThIg/viewform)(返信はできません。個人の情報は書かないでください。回答が要る問い合わせはメール、脆弱性は `SECURITY.md` へ) |
 
 - **フレームデータの誤りは、指摘として受け取ります。** 直接の変更(コミット)は受け付けません。確かめたうえで、開発者が直します。
   - **どう測ったか**(トレーニングモードでの手順・使ったキャラと条件)と、**いつ測ったか**(ゲームのアップデートで値は変わります)を添えてください。

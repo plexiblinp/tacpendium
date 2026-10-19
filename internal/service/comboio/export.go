@@ -77,10 +77,12 @@ func (s *service) ExportCSV(ctx context.Context, query ExportQuery) (*ExportResu
 		return nil, fmt.Errorf("export: setup csv: %w", err)
 	}
 
-	// ★★書出には行数・バイト数の上限が無いのに、取込は上限で弾く(csvcore の
-	//   DefaultMaxRows / DefaultMaxBytes)。⇒ 自分が出したファイルを自分の取込が
-	//   拒否しうる。その非対称をここで観測する(M29-02 §2.1)。
-	//   ★上限そのものは 1 つも変えない。超えたことを言うだけである。
+	// ★★書出は「コンボの行数」だけに上限を持つ(exportRowLimit＝取込と同じ DefaultMaxRows)。
+	//   上限が無いのはセットプレイの行数とバイト数の 2 つであり(CHANGE-211)、取込はその 2 つも
+	//   上限で弾く(csvcore の DefaultMaxRows / DefaultMaxBytes)。⇒ 自分が出したファイルを
+	//   自分の取込が拒否しうる。その非対称をここで観測する(M29-02 §2.1)。
+	//   ★上限そのものは 1 つも変えない。超えたことを言うだけである(M45-03 でも開発者が
+	//   「変えない」を選んだ)。
 	res.SetupRows = len(dtoSetups)
 	res.SetupRowsOverLimit = ExceedsImportRowLimit(len(dtoSetups))
 	res.BytesOverLimit = ExceedsImportByteLimit(len(comboCSV)) ||
@@ -93,8 +95,8 @@ func (s *service) ExportCSV(ctx context.Context, query ExportQuery) (*ExportResu
 	}
 
 	data, err := zipFiles(map[string]string{
-		comboCSVName: comboCSV,
-		setupCSVName: setupCSV,
+		ComboCSVName: comboCSV,
+		SetupCSVName: setupCSV,
 	})
 	if err != nil {
 		return nil, err
@@ -201,7 +203,8 @@ func (s *service) toExportCombo(c *model.Combo, steps []model.ComboStep, localID
 		OkiVerified:           &c.OkiVerified,
 		StartPositionMass:     c.StartPositionMass,
 		CarryDistanceMass:     c.CarryDistanceMass,
-		StarterMeaty:          &c.StarterMeaty, // M37-07
+		StarterMeaty:          &c.StarterMeaty,                           // M37-07
+		StarterMoveCode:       starterMoveCodeOf(c.StarterMoveID, steps), // M43-14
 
 		Memo:      derefStr(c.Memo),
 		Link:      derefStr(c.Link),
@@ -217,6 +220,21 @@ func (s *service) toExportCombo(c *model.Combo, steps []model.ComboStep, localID
 		dto.Situation = json.RawMessage(*c.Situation)
 	}
 	return dto, nil
+}
+
+// starterMoveCodeOf は保存されている始動技の技コードを、レシピのステップから引く(M43-14)。
+// 始動技がレシピに無い(旧来の「保存 starter ≠ レシピ」のコンボ)・未設定なら空を返す
+// ⇒ 取込は従来どおり 1 手目から決める。★レシピから引くのは、取込が同じレシピと突き合わせるため。
+func starterMoveCodeOf(starterMoveID *int64, steps []model.ComboStep) string {
+	if starterMoveID == nil {
+		return ""
+	}
+	for _, st := range steps {
+		if st.MoveID != nil && *st.MoveID == *starterMoveID {
+			return derefStr(st.MoveCode)
+		}
+	}
+	return ""
 }
 
 // setOkiFlatFlags は正規化済み起き攻めオプション列を CSV フラット 12 フラグ(*bool)へ写す(M16-03)。
@@ -324,7 +342,7 @@ func zipFiles(files map[string]string) ([]byte, error) {
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)
 	// 決定的順序で書き込む(combos.csv → setups.csv)。
-	for _, name := range []string{comboCSVName, setupCSVName} {
+	for _, name := range []string{ComboCSVName, SetupCSVName} {
 		content, ok := files[name]
 		if !ok {
 			continue

@@ -7,6 +7,7 @@
 #
 # 検査:
 #   (1) 版数不一致 — 冒頭メタ表の `| バージョン | X.Y.Z |` と 末尾の `… vX.Y.Z。` の照合
+#       (1b) 同じ照合を docs/handover/ ・reviews/ へ広げた情報提供(終了コードに入れない)
 #   (2) 禁則表現   — playbook §4.1 のリストに載る曖昧語の使用
 #   (3) チェックリストの「対象指示書」欄の版数 ⇄ 指示書本体の版数の照合
 #       (2026-08-30 追加。**M24-05 / D-604 / 計測点 M-95** が動機)
@@ -45,12 +46,17 @@
 #     どちらかが無いファイルは対象外(overview / RESEARCH の一部)。
 #   - **★対象は `docs/instructions/` の直下だけである**(2026-08-11 レビュー 高 4 で明示化)。
 #     アーカイブ `phase{N}/`(`phase1/` 〜。フェーズ移行のたびに増える)は**すべて完了済み＝D-274 (3) により本文を
-#     書き換えない**ため見ない。実測では対象外領域に版数を両方持つファイルが 155 件あり、
-#     **うち 51 件が不一致**だが、いずれも是正しない。
+#     書き換えない**ため見ない。実測では対象外領域(`phase{N}/` 配下。overview ・reviews を除く)に
+#     版数を両方持つファイルが 199 件あり、**うち 31 件が不一致**だが、いずれも是正しない
+#     (2026-10-01 改善レーン M45 束 1 の実測。旧記述は「155 件 / 51 件」)。
 #     `reviews/` も同様に完了済みサブのチェックリストなので版数検査からは外す
 #     (**禁則表現の検査には含める**——こちらは playbook §4.1 が明示的に対象としているため)。
 #     **「見ない」ことと ALLOW で「理由つきで免除する」ことは別である。**
-#     ALLOW 表(`--list-allow`)に載るのは**直下の 9 件だけ**で、アーカイブの 51 件は含まない。
+#     ALLOW 表(`--list-allow`)の 9 件は、**2026-10-01 時点ですべて `phase3/` へ移っている**
+#     ⇒ 直下では 1 件も当たらない(本検査の出力「ALLOW 除外 0 件」)。表を残すか消すかは別の手番。
+#   - **★情報提供の 1b 節**(2026-10-01・followup `doc-version-footer-drift`): `docs/handover/` と
+#     `docs/instructions/reviews/` 直下の版を両方持つ文書も照合し、不一致を **INFO として出す**
+#     (**終了コード ・違反数には入れない**。いずれも完了後に書き換えない文書を含むため)。
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -69,18 +75,14 @@ REVIEW_DIR="docs/instructions/reviews"
 # 記録であり、実装指示としてはもう読まれないが検索には当たる)。
 # したがって既存の不一致は**是正せず ALLOW へ入れる**。
 # **新規に書かれる指示書で不一致が出たら赤**にするのが本検査の目的である。
+#
+# ★2026-10-16(改善レーン 見直し 1 回目の束・見直し報告 §1.5 の 5-2)に表を空にした。
+#   旧表の 9 件(M19-04 系 4 ・M14-02/03 系 5)はすべて `docs/instructions/phase3/` へ移っており、
+#   本検査は `docs/instructions/*.md`(直下)しか見ないため 1 件も効いていなかった(実行出力「ALLOW 除外 0 件」)。
+#   ⇒ 効かない例外は「除外されている」と誤読させるだけなので外した。自己検査は合成の 1 件で ALLOW の仕組みを保つ。
+#   ★直下の完了済み指示書で不一致が見つかったら、従来どおりここへ足す(D-274 (3))。
 # ---------------------------------------------------------------------------
-VERSION_ALLOW=(
-  "M19-04b-chain-cancel-and-derivations.md :: 完了済み(冒頭 1.1.1 / 末尾 1.1.0)。D-274 (3) により本文を書き換えない"
-  "M19-04c-data-corrections.md :: 完了済み(冒頭 1.4.2 / 末尾 1.2.0)。同上"
-  "M19-04d-integration-catchup.md :: 完了済み(冒頭 1.1.1 / 末尾 1.1.0)。同上"
-  "M19-04-frame-cost-columns.md :: 完了済み(冒頭 1.2.0 / 末尾 1.0.0)。同上"
-  "M14-02-import-pipeline-staged-removal.md :: 完了済み(冒頭 1.0.1 / 末尾 1.0.0)。同上"
-  "M14-03a-e2e-recovery-backfill.md :: 完了済み(冒頭 1.0.1 / 末尾 1.0.0)。同上"
-  "M14-03b-distribution-seed.md :: 完了済み(冒頭 2.3.0 / 末尾 2.2.0)。同上"
-  "M14-03-distribution-seed.md :: 完了済み(冒頭 1.1.0 / 末尾 1.0.0)。同上"
-  "M14-03d-second-wave-manon.md :: 完了済み(冒頭 1.0.2 / 末尾 1.0.0)。同上"
-)
+VERSION_ALLOW=()
 
 # ---------------------------------------------------------------------------
 # (2) 禁則表現。playbook §4.1「禁則表現リスト」の写し。
@@ -127,7 +129,7 @@ FORBIDDEN=(
 #   確定させており、本書が「あれば」という曖昧語で指示しているのではない。
 #   ★引用の一部を削ると引用でなくなる(M-82 = 要約列が原文を切っていた型と同じ)。
 #   ⇒ 2026-08-25 の 75 -> 76 と同じ型に従い、ベースライン更新で処理した。
-# 2026-08-29: 78 -> 79 -> 78(同日中に戻した)。
+# 2026-08-29: 78 -> 79 -> 78(同日中に戻した)。下の教訓つき。
 #   一度 79 へ上げた増分 1 件は M24-06 指示書 v1.0.0 §4.3 の memo 逐語引用
 #   (「キャラ指定も任意で可能としたい」)だったが、同日の v1.1.0 で §4.3 を
 #   「エクスポート画面の廃止(第2段)」へ書き直した際に当該行ごと差し替わり、
@@ -135,6 +137,8 @@ FORBIDDEN=(
 #   ⇒ 増分の原因が無くなったのでベースラインを 78 へ戻した。
 #   ★教訓: 引用を理由にベースラインを上げたら、その引用が残っているかを
 #     指示書の改訂のたびに確かめること。上げっぱなしにすると床が下がる。
+# 2026-09-29: 78 -> 0(`M43-02`・`ab86c88`・D-1058)。完了済みの指示書が phase{N}/ へ移り、
+#   直下 ・reviews/ 直下の現在値が 0 になったため余白を閉じた(下げ方向)。上の 73〜79 の経緯は当時の記録。
 BASELINE_FORBIDDEN=0
 
 # ---------------------------------------------------------------------------
@@ -152,6 +156,8 @@ BASELINE_FORBIDDEN=0
 #   である。完了済みサブなので是正しない)。
 #   **★「対象指示書」欄そのものを持たないチェックリストが 13 件ある**(M20 / M21 期に多い。
 #   古い書式)。**それらは検査できない。⇒ 欄を持たせる運用にするかは開発者の手番へ回した。**
+# 2026-09-29: 14 -> 0(`M43-02`・`ab86c88`・D-1058)。完了済みのチェックリストが phase{N}/ へ移り、
+#   現在値が 0 になったため余白を閉じた(下げ方向)。上の「14 件」「13 件」は 2026-08-30 当時の記録。
 BASELINE_CHECKLIST_MISMATCH=0
 
 VIOLATIONS=0
@@ -268,7 +274,9 @@ self_test() {
   if [ "$c_dirty" -ge 2 ]; then ok "陽性対照(禁則表現 2 件) → 検出できる"; else echo "NG  陽性対照が $c_dirty 件"; st=1; fi
 
   # --- ALLOW 表 ---
-  if is_version_allowed "M19-04b-chain-cancel-and-derivations.md"; then
+  #   ★本番の表は空(2026-10-16)。仕組みを保つため、合成の 1 件を持つ表へ差し替えて引く(動的スコープ)。
+  local -a VERSION_ALLOW=("M9-99-selftest-synthetic.md :: 自己検査用の合成の 1 件(実在しない)")
+  if is_version_allowed "M9-99-selftest-synthetic.md"; then
     ok "ALLOW 表の既知不一致を除外できる"
   else echo "NG  ALLOW 表が引けていない"; st=1; fi
   if is_version_allowed "M19-07-bundled-setup-verified-conditions.md"; then
@@ -350,6 +358,22 @@ if [ "$checked" -eq 0 ]; then
 elif [ "$VIOLATIONS" -eq 0 ]; then
   ok "検査した $checked 件すべてで版数が一致(ALLOW 除外 $allowed 件)"
 fi
+
+echo
+echo "## 1b. 版数の一致(情報提供・終了コードに入れない)"
+echo
+info_checked=0; info_mis=0
+while IFS= read -r f; do
+  is_out_of_scope "$f" && continue
+  [ -n "$(head_version "$f")" ] && [ -n "$(tail_version "$f")" ] || continue
+  info_checked=$((info_checked + 1))
+  if ! version_ok "$f"; then
+    info_mis=$((info_mis + 1))
+    printf 'INFO 版数が一致しない: %s (冒頭 %s / 末尾 %s)\n' "$f" "$(head_version "$f")" "$(tail_version "$f")"
+  fi
+done < <(find docs/handover "$REVIEW_DIR" -name '*.md' -type f 2>/dev/null \
+           | grep -v '/archive/' | grep -Ev '/phase[0-9]+/' | sort)
+echo "INFO docs/handover/ ・reviews/ で版数を両方持つ $info_checked 件のうち不一致 $info_mis 件(followup doc-version-footer-drift)"
 
 echo
 echo "## 2. 禁則表現(playbook §4.1)"

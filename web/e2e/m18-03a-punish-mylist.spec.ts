@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { minimalDraftSteps } from "./support/draft-combo";
+import { seedLegacyPunish } from "./support/legacy-punish";
 
 // M18-03a: 確定反撃マイリスト(使う画面)＋隠したもの管理の E2E。
 // A: 1 本動線(E-20) 探す→採用→マイリストに出る→隠す→消える→隠したもの管理で解除→戻る。
@@ -373,14 +374,9 @@ test.describe("M18-03a 確定反撃マイリスト", () => {
     // retry 安全性: 毎回新しいコンボを作るため id は衝突しないが、assert は
     // 「その id が含まれる/含まれない」だけを見る(件数に依存させない)。
 
+    // ★M43-10: 採用の API は PC 版しか受けない。⇒ 既存の(区分を判定できない)採用は debug の口で作る。
     for (const id of [normalCombo, nullCombo]) {
-      expect(
-        (
-          await request.post("/api/combo-punishes", {
-            data: { comboId: id, opponentMoveId: oppMove!.id },
-          })
-        ).status(),
-      ).toBe(204);
+      await seedLegacyPunish(request, { comboId: id, opponentMoveId: oppMove!.id });
     }
 
     // どちらのタブでも nodes に出ず、unclassifiedNodes に出る。

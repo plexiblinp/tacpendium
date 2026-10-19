@@ -17,6 +17,11 @@
 #
 # ★出力はすべて stderr へ出す(同 §4.2-3)。SessionStart の stdout は Claude の文脈へ注入されるため、
 #   毎セッション数行が積まれると本当に見るべき出力が埋もれる。何もしなければ 1 バイトも出さない。
+#   ★★例外は 1 つだけ＝warn_no_claude_branch(0 番目のステップ)。main ・master ・detached HEAD で起動したときに
+#   限り、stdout へ 1 行を出す。stderr は Claude の文脈に入らず(docs/process/remote-ops.md §5.2.2)、
+#   この 1 行はエージェントに気づかせることが目的だからである。claude/ ブランチ上では 1 バイトも出さない
+#   ＝§4.2-3 の狙い(毎回の行で埋もれさせない)は保てる(2026-10-16・改善レーン 見直し 1 回目の束 #12。
+#   案は docs/progress/20261013-improvement-lane-branch-guard-completion-report.md §4)。
 #
 # ★設計卓の武装セッション対策: scripts/design-desk-arm.sh は sparse-checkout で
 #   ALLOWED_ROOTS=(docs .claude scripts) 以外を作業ツリーから物理排除する。⇒ web/ が存在しない。
@@ -47,6 +52,28 @@ run_capped() {
   else
     "$@"
   fi
+}
+
+# ---------------------------------------------------------------------------
+# 0. claude/ ブランチが無いことの警告(★本スクリプトで唯一 stdout へ出す)
+#
+# ★git は読むだけ(`git branch --show-current` 1 回)。ref を作る ・切り替える等の書き込みはしない
+#   ＝フックは git に書き込まない方針(冒頭の復旧の注記と同じ)。timeout は不要(参照 1 回)。
+# ★出さない条件: 作業ツリーの外(git が失敗する)／ wt-* の worktree の中(ブランチは開発者が
+#   scripts/wt-new.sh で管理している)／ 上の 3 つ以外のブランチ(claude/ に限らない＝誤検出を避ける)。
+# ★環境整備の 3 ステップより前に置く＝それらが転けても、この 1 行は必ず出る。
+# ---------------------------------------------------------------------------
+warn_no_claude_branch() {
+  case "$(basename "$ROOT")" in wt-*) return 0 ;; esac
+  command -v git >/dev/null 2>&1 || return 0
+  local cur
+  cur="$(git -C "$ROOT" branch --show-current 2>/dev/null)" || return 0
+  case "$cur" in
+    main|master) ;;
+    "") cur="detached HEAD" ;;
+    *) return 0 ;;
+  esac
+  printf 'session-start: ★claude/ ブランチがありません（現在: %s）。作業を始める前に開発者へ「claude/<案> を作ってよいか」を聞いてください（docs/process/remote-ops.md §6.1.1）。\n' "$cur"
 }
 
 # ---------------------------------------------------------------------------
@@ -113,8 +140,9 @@ ensure_govulncheck() {
   #   素の go が古い環境では古いツールチェーンで govulncheck がビルドされる。
   #   すると解析時に型検査が本体コードを読めず、こう落ちる:
   #     internal/api/user/doc.go:9:1: package requires newer Go version go1.26 (application built with go1.24)
-  #   ★これは app-build-supplychain-check.sh:92 の分岐で
-  #   「実行エラー(ネットワーク/FW で vuln.go.dev に到達できない可能性)→ SKIP」と表示される。
+  #   ★これは app-build-supplychain-check.sh の run_govuln で
+  #   「実行エラー(exit N。ネットワーク/FW で vuln.go.dev に到達できない可能性)」と表示される
+  #   (手元は CAUTION ・CI のモードは ERROR。M53-01 で行番号 ・文言が変わった)。
   #   ⇒ **ネットワークのせいに見えるが実体はビルド版ずれである。** 実測: クラウド実行環境の素の go は
   #   go1.24.7 で、go1.26.4 は go.mod 由来の toolchain 自動取得でのみ現れる。
   #   devContainer は素の go が 1.26.x のため従来から正しくビルドされており、本指定は無害
@@ -168,6 +196,7 @@ ensure_node_modules() {
   fi
 }
 
+warn_no_claude_branch
 ensure_markdown_it
 ensure_govulncheck
 ensure_node_modules

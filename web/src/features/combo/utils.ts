@@ -401,8 +401,11 @@ export function extractKeyFields(c: Combo): ComboKeyFields {
   const steps = c.steps ?? [];
   return {
     characterId: c.characterId,
-    // C-12: 始動技はレシピ先頭 move から自動確定。保存済み starter_move_id ではなく
-    // 現レシピ先頭を基準にキー比較する(current 側も effectiveStarterMoveId=auto を使うため整合)。
+    // C-12: 始動技はレシピから自動確定。保存済み starter_move_id ではなくレシピの最初の技を返す。
+    // ★★M43-13: これは既定の規則だけである。レシピが [移動, 始動技, …] の形なら 2 手目が始動技になる
+    //   (lockedLead.ts の anchoredStarterMoveId)。技の一覧を持たない本関数では判定できないため、
+    //   ★呼び出し側(ComboEditor の initialKey)が anchoredStarterMoveId で上書きする。
+    //   ⇒ 上書きせずに hasKeyChanges へ渡すと、[移動, 始動技] のコンボは何も変えずに PUT になる。
     starterMoveId: steps.find((s) => s.moveId != null)?.moveId ?? null,
     position: c.position,
     opponentStance: c.opponentStance,

@@ -55,7 +55,7 @@ const OD_PLAIN_LABEL = "OD";
 //   見出し(`odVariantsLegend` = 「OD 強度組合せ」)が真上に在るため、各ボタンが
 //   もう一度「OD(」を名乗るのは重複であり、右カラムでは折り返しの原因になる。
 //   ★★読み上げ名(`aria`)は従来どおり `OD(弱中)` の完全形を渡す。⇒ 目で見える字数だけを削る。
-//   ★`labels.ts` の `MODIFIER_OD_VARIANT_FLAGS` と Go の `flagText` は**別物であり触らない**
+//   ★`constants/modifier-flag.ts` の `MODIFIER_OD_VARIANT_FLAGS` と Go の `flagText` は**別物であり触らない**
 //     —— あちらは modifier の表示語(`DES-004` §2.3 の正典)である。
 const OD_SHORT_LABEL_KEY: Record<Exclude<OdVariant, "plain">, string> = {
   lm: "controller.special.odLmShort",

@@ -143,17 +143,18 @@ func TestRepository_MaterializedBaseComboIDs(t *testing.T) {
 
 	insertCombo := func(characterID int64, materializedFrom *int64, isDraft bool, deleted bool) int64 {
 		t.Helper()
-		var from any
+		var from, hitType any
 		if materializedFrom != nil {
 			from = *materializedFrom
+			hitType = model.HitTypePunishCounter // ★M43-09: 生成物の区分で絞るようになった
 		}
 		var deletedAt any
 		if deleted {
 			deletedAt = "2026-07-28 00:00:00"
 		}
 		res, err := db.Exec(
-			`INSERT INTO combos(character_id, materialized_from_combo_id, is_draft, deleted_at) VALUES(?,?,?,?)`,
-			characterID, from, isDraft, deletedAt,
+			`INSERT INTO combos(character_id, materialized_from_combo_id, is_draft, deleted_at, hit_type) VALUES(?,?,?,?,?)`,
+			characterID, from, isDraft, deletedAt, hitType,
 		)
 		if err != nil {
 			t.Fatalf("insert combo: %v", err)
@@ -174,7 +175,7 @@ func TestRepository_MaterializedBaseComboIDs(t *testing.T) {
 	insertCombo(ken, &crossCharacterChildBase, false, false)
 	insertCombo(ken, &otherCharacterBase, false, false) // 他キャラは混ぜない
 
-	got, err := repo.ListMaterializedBaseComboIDs(ctx, ryu)
+	got, err := repo.ListMaterializedBaseComboIDs(ctx, ryu, []string{model.HitTypePunishCounter})
 	if err != nil {
 		t.Fatal(err)
 	}

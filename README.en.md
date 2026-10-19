@@ -32,6 +32,10 @@ No timeline has been set.
 
 ## Recent updates
 
+- **0.3.0** (2026-10-20) — Main improvements
+  - **Adds the new character Arjun**
+  - **Punishes**: clearer rules for adopting punish-counter versions, new hit types for Drive Impact and Perfect Parry punishes, and registering from the punish search now keeps the chosen starter and returns you to where you were
+  - **Move list**: change a move after entering it and reorder by dragging. Also notation fixes (target combos, airborne moves) and in-app update notices
 - **0.2.0** (2026-09-29) — Main improvements
   - **Automatic set-up suggestions**: safe-jump suggestions, clearer conditions, filters, and cancelling long calculations
   - **Punishes**: a tidier list, with preset notation next to move names
@@ -69,6 +73,10 @@ When a new version is released, download and extract it in the same way.
 
 The macOS (`tacpendium-darwin-arm64.tar.gz`) and Linux (`tacpendium-linux-amd64.tar.gz`) versions are in the same section. Both are unofficial and not guaranteed to work.
 
+### Update notifications
+
+When a new version is released, the app tells you on the Settings screen and on the home screen (the combo list). To do this, it asks GitHub for the latest version once at startup and whenever you press "Check now" on the Settings screen. It sends only this version query; it does not send your combos or any other data. To stop these queries, write `enabled = false` under `[update_check]` in `config.toml` and restart the app. If you are using a version from before this feature was added, replace it with a new version by hand once.
+
 ### If a warning appears
 
 Tacpendium is developed by an individual, and its distributed files are not digitally signed. As a result, Windows SmartScreen or your antivirus software may warn about it as an unfamiliar app, or stop it from starting.
@@ -85,6 +93,7 @@ Development takes place in a private repository, and changes are published here 
 
 - Development environment, build and CI: [`DEVELOPMENT.md`](DEVELOPMENT.md) (in Japanese)
 - What we accept (pull requests are not accepted; security reports, corrections to frame data, etc.): [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md)
+- Feedback and bug reports: [feedback form](https://docs.google.com/forms/d/e/1FAIpQLScU9atQeYhPFm1eMJrNTHItL00f1COh6NTqgnLB5HXADMThIg/viewform) (we cannot reply through it. For anything that needs an answer, use the email in [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md); for vulnerabilities, use `SECURITY.md` below)
 - Reporting vulnerabilities: [`SECURITY.md`](SECURITY.md)
 - Support policy: [`SUPPORT.md`](SUPPORT.md)
 

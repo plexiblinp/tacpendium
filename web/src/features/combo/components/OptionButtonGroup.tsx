@@ -91,6 +91,15 @@ type Props = {
    * ★`sm` 以上では `columns` があればその列数、無ければ従来の折り返し。
    */
   narrowColumns?: NarrowColumns;
+  /**
+   * 格子の 1 行を丸ごと使わせる値(M43-12・開発者選択 §9.4-2 (a))。
+   * ★ラベルが長い 1 つのために他のボタンの大きさを変えないための口である——格子の列は
+   *   `max-content` で決まるため、普通のセルに長いラベルを置くとその列の全ボタンが横へ伸びる。
+   *   ⇒ 行の幅いっぱいに置き、ボタンの中で折り返させ、列の幅の計算に加わらせない
+   *   (`w-0 min-w-full`＝寄与は 0、描画では行の幅いっぱい)。
+   * ★格子(`columns` か `narrowColumns`)のときだけ意味を持つ。数字キーの割当(並び)は変えない。
+   */
+  fullRowValues?: readonly string[];
   /** 群の右肩に出す小さな注記(例「複数選択可」)。 */
   hint?: ReactNode;
   /**
@@ -122,6 +131,7 @@ export function OptionButtonGroup(props: Props) {
     disabledReason,
     columns,
     narrowColumns,
+    fullRowValues,
     hint,
     variant = "default",
   } = props;
@@ -191,6 +201,7 @@ export function OptionButtonGroup(props: Props) {
         {options.map((option, index) => {
           const on = isOn(option.value);
           const shortcut = shortcutKeyForIndex(index);
+          const fullRow = fullRowValues?.includes(option.value) ?? false;
           return (
             <button
               key={option.value}
@@ -219,6 +230,7 @@ export function OptionButtonGroup(props: Props) {
                 isPill
                   ? "gap-1 rounded-full px-2.5 py-0.5 text-xs"
                   : "gap-1.5 rounded px-2 py-1 text-sm",
+                fullRow && "col-span-full w-0 min-w-full text-left",
                 on
                   ? isPill
                     ? "border-slate-700 bg-slate-700 font-semibold text-white"

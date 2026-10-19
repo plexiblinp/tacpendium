@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
-	comborepo "github.com/plexiblinp/tacpendium/internal/repository/combo"
 	setplayrepo "github.com/plexiblinp/tacpendium/internal/repository/setplay"
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
 )
@@ -225,6 +224,13 @@ type Proposal struct {
 	sumFiller  int    // Σ filler.total
 	sortName   string // 決定論的タイブレーク用(全ステップ code の連結)
 	recipeHash string // alreadyAdopted 判定用(返却分だけ後段で dup 判定=N+1 解消)。型 B の重複の判定にも使う(M47-05)
+	// withoutParentsHash は表記用の親行(RoleParent)を除いたステップの recipeHash。親行を含まない提案では空。
+	//
+	// ★M43-05(Plan §0 §9.4-3 の推奨 (b)): 親を後から move_derivations へ登録すると(例 キンバリーの
+	// 疾駆け派生)、提案の先頭に親行が付き recipeHash が変わる。親の登録より前に採用したセットプレイは
+	// 親行を持たないため、recipeHash だけで突き合わせると「採用済み」の印が外れる。⇒ こちらでも突き合わせる。
+	// ★保存時の重複検査(VAL-S04)はこの手当ての外である(保存済みの行の役割は分からないため)。
+	withoutParentsHash string
 
 	// M47-05: 絞り込み(refineProposals)と隣り合いの並べ替えのための非公開の印。
 	hasApproach    bool           // 接近の手(isApproachMove)を含む
@@ -313,171 +319,6 @@ func NewService(comboReader ComboReader, moveReader MoveCandidateReader, dupChec
 	return &service{comboReader: comboReader, moveReader: moveReader, dupChecker: dupChecker}
 }
 
-func (s *service) SuggestForCombo(ctx context.Context, comboID int64, params SuggestParams) (*SuggestResult, error) {
-	combo, err := s.comboReader.FindByID(ctx, comboID)
-	if err != nil {
-		if errors.Is(err, comborepo.ErrNotFound) {
-			return nil, ErrComboNotFound
-		}
-		return nil, fmt.Errorf("find combo: %w", err)
-	}
-	// M19-LIMITATION-NOTICE (d): KA(knockdown_advantage)が NULL のコンボは提案不可。
-	//   この扱いを変更したら、ヒント文面(web i18n `setplay.limitations.*`。
-	//   web/src/features/setplay/ 配下)を同時に更新すること。
-	if combo.KnockdownAdvantage == nil {
-		return nil, ErrKnockdownNotSet
-	}
-	ka := *combo.KnockdownAdvantage
-	landing := ka + 1
-
-	// M19-LIMITATION-NOTICE (e): 負 KA(有利フレームがマイナス)のコンボは提案不可。
-	//   NULL(400)とは別で、保存が許される正当値(VAL-C10)のため 200 + 専用理由コードで返す。
-	//   この扱いを変更したら、ヒント文面(web i18n `setplay.limitations.*`)を同時に更新すること。
-	if ka < 0 {
-		return &SuggestResult{Proposals: []Proposal{}, Reason: ReasonKnockdownNegative}, nil
-	}
-
-	mode := params.Mode
-	if mode == "" {
-		mode = ModeMeaty
-	}
-	if mode == ModeFiller {
-		if params.Remain < 0 {
-			return nil, ErrInvalidRemain
-		}
-		// Remain ≥ KA は繋ぎを 1 つも置けない(= KA は繋ぎ 0 個の行だけ、> KA は予算が負)。
-		if params.Remain >= ka {
-			return &SuggestResult{Proposals: []Proposal{}, Reason: ReasonRemainNotBelowKnockdown}, nil
-		}
-	}
-
-	cands, err := s.moveReader.ListCharacterMoveCandidates(ctx, combo.CharacterID)
-	if err != nil {
-		return nil, fmt.Errorf("list move candidates: %w", err)
-	}
-
-	derivations, err := s.moveReader.ListCharacterMoveDerivations(ctx, combo.CharacterID)
-	if err != nil {
-		return nil, fmt.Errorf("list move derivations: %w", err)
-	}
-	parentsByChild := make(map[int64][]int64, len(derivations))
-	for _, d := range derivations {
-		parentsByChild[d.ChildMoveID] = append(parentsByChild[d.ChildMoveID], d.ParentMoveID)
-	}
-
-	byID := make(map[int64]setplayrepo.MoveCandidate, len(cands))
-	for _, m := range cands {
-		byID[m.ID] = m
-	}
-
-	// M47-05: 接近の判定に使うキャラ固有の接近技(辞書はキャラの code で引く)。
-	charCode, err := s.moveReader.CharacterCode(ctx, combo.CharacterID)
-	if err != nil {
-		return nil, fmt.Errorf("character code: %w", err)
-	}
-	marks := proposalMarks{approach: approachCodesFor(charCode)}
-	// 表記用親の解決器。through の技の直前に前置する親を決める(費用規則 分類 1 = 計上ゼロ)。
-	parentOf := newParentResolver(byID, parentsByChild)
-
-	singles := collectFillerSingles(cands, parentsByChild)
-	// 要求の取り消しを、以降の計算の繰り返しの内側で見る(M47-03・A2)。
-	probe := newCancelProbe(ctx)
-	units, unitsTruncated := buildFillerUnits(singles, cands, parentsByChild, ka+2, probe)
-	if probe.err != nil {
-		return nil, fmt.Errorf("build filler units: %w", probe.err)
-	}
-	unitByName := make(map[string]fillerUnit, len(units))
-	fillers := make([]Move, 0, len(units))
-	for _, u := range units {
-		unitByName[u.Name] = u
-		fillers = append(fillers, Move{Name: u.Name, TotalFrames: u.Total})
-	}
-
-	if mode == ModeFiller {
-		return s.suggestFillerOnly(ctx, comboID, combo.CharacterID, ka, params, fillers, unitByName, parentOf, marks, unitsTruncated)
-	}
-
-	targets := collectTargets(cands, parentsByChild, params)
-
-	opt := DefaultOptions()
-	if params.NMin != 0 {
-		opt.NMin = params.NMin // NMin < 1 はエンジンが 1 へ丸める。gap では帯に用いず無視される。
-	}
-	// エンジンは安全上限まで全列挙する(打ち切りはランキング後にグルーで行う=§4.3.2)。
-	opt.MaxResults = engineSafetyCap
-
-	// 安全上限に到達した(=数え切れていない)ときのみ truncated=true。
-	// 繋ぎの単位の構築で上限(maxChainUnits / maxChainLen)に達したときも同じ(M47-03)。
-	truncated := unitsTruncated
-	proposals := []Proposal{}
-	for _, tc := range targets {
-		if probe.check() {
-			return nil, fmt.Errorf("suggest: %w", probe.err)
-		}
-		target := Target{Name: tc.Code, Startup: *tc.Startup, Active: *tc.Active}
-		// M19-LIMITATION-NOTICE (f): 受理帯の差し替えだけでモード/上限を実現する
-		//   (探索構造・恒等式は不変)。この扱いを変更したら、ヒント文面を同時に更新すること。
-		optT := opt
-		if mode == ModeGap {
-			// M19-02-GAP-DEF: gap は N を [active+Gmin, active+Gmax] へ(完全空振り)。ロールバック点。
-			optT.Band = gapBand(params.GMin, params.GMax, target.Active)
-		} else {
-			optT.Band = meatyBand(opt.NMin, params.NMax, target.Active) // meaty は n_max 指定時のみ上限を絞る。
-		}
-		suggestions, serr := runEngine(ctx, ka, fillers, target, optT)
-		if serr != nil {
-			if errors.Is(serr, context.Canceled) || errors.Is(serr, context.DeadlineExceeded) {
-				return nil, fmt.Errorf("suggest: %w", serr)
-			}
-			// target は事前フィルタ済みのため通常到達しないが、防御的にスキップ。
-			continue
-		}
-		if opt.MaxResults > 0 && len(suggestions) >= opt.MaxResults {
-			truncated = true
-		}
-		for _, sg := range suggestions {
-			if probe.tick() {
-				return nil, fmt.Errorf("suggest: %w", probe.err)
-			}
-			proposals = append(proposals, buildProposal(landing, mode, tc, sg, unitByName, parentOf, marks))
-		}
-	}
-	if probe.check() {
-		return nil, fmt.Errorf("suggest: %w", probe.err)
-	}
-
-	// M47-05: 連打キャンセルになる隣り合い ・同じレシピの重複 ・3 つの絞り込みを、並べ替えと totalFound の前に掛ける
-	//   (totalFound を「絞った後の総数」にし、画面の件数表示と「さらに表示」を食い違わせないため)。
-	proposals = refineProposals(proposals, params, mode)
-
-	// M19-LIMITATION-NOTICE (g): 打ち切りはここ(ランキング後)で行う。エンジンの安全上限
-	//   より前ではない。この扱いを変更したら、ヒント文面を同時に更新すること。
-	rank(proposals, params.Sort, mode == ModeGap)
-	totalFound := len(proposals)
-
-	limit := params.Limit
-	if limit <= 0 {
-		limit = defaultLimit
-	}
-	if limit > maxLimit {
-		limit = maxLimit // 超過指定は丸める(エラーにしない=n_min の流儀)。
-	}
-	if len(proposals) > limit {
-		proposals = proposals[:limit] // limit 切りは truncated にしない(§4.3.2-3)。
-	}
-
-	// alreadyAdopted は返却する分(≤limit)だけ算出する(打ち切り前の全件で回さない=N+1 解消)。
-	for i := range proposals {
-		dupID, derr := s.dupChecker.FindDuplicateInCombo(ctx, comboID, combo.CharacterID, proposals[i].recipeHash, nil)
-		if derr != nil {
-			return nil, fmt.Errorf("check already adopted: %w", derr)
-		}
-		proposals[i].AlreadyAdopted = dupID != nil
-	}
-
-	return &SuggestResult{Proposals: proposals, Truncated: truncated, TotalFound: totalFound}, nil
-}
-
 // suggestFillerOnly は繋ぎだけモード(M47-04・A4 ／ A5 の安全飛び)の提案を返す。
 //
 // ★計算の本体(エンジン Suggest)は変えない。発生 Remain+1・持続 1 のダミーの当てる技を
@@ -535,12 +376,8 @@ func (s *service) suggestFillerOnly(ctx context.Context, comboID, characterID in
 		proposals = proposals[:limit]
 	}
 
-	for i := range proposals {
-		dupID, derr := s.dupChecker.FindDuplicateInCombo(ctx, comboID, characterID, proposals[i].recipeHash, nil)
-		if derr != nil {
-			return nil, fmt.Errorf("check already adopted: %w", derr)
-		}
-		proposals[i].AlreadyAdopted = dupID != nil
+	if err := s.markAlreadyAdopted(ctx, comboID, characterID, proposals); err != nil {
+		return nil, err
 	}
 
 	return &SuggestResult{Proposals: proposals, Truncated: truncated, TotalFound: totalFound}, nil
@@ -645,6 +482,41 @@ func (p *Proposal) assemble() {
 	p.Steps = steps
 	p.sortName = strings.Join(codeParts, ">")
 	p.recipeHash = setupsvc.CalcSetupRecipeHash(setupSteps)
+
+	// 親行を除いた並び(M43-05)。★StepOrder は詰め直す——保存済みの行は親行を持たない形で 1 から振られている。
+	p.withoutParentsHash = ""
+	var noParent []model.SetupStep
+	for _, st := range steps {
+		if st.Role == RoleParent {
+			continue
+		}
+		mid := st.MoveID
+		noParent = append(noParent, model.SetupStep{StepOrder: len(noParent) + 1, MoveID: &mid})
+	}
+	if len(noParent) != len(steps) {
+		p.withoutParentsHash = setupsvc.CalcSetupRecipeHash(noParent)
+	}
+}
+
+// markAlreadyAdopted は返却する提案の alreadyAdopted を立てる。
+//
+// ★recipeHash で当たらなければ、親行を除いた並びでも突き合わせる(withoutParentsHash の注記。M43-05)。
+func (s *service) markAlreadyAdopted(ctx context.Context, comboID, characterID int64, proposals []Proposal) error {
+	for i := range proposals {
+		p := &proposals[i]
+		dupID, err := s.dupChecker.FindDuplicateInCombo(ctx, comboID, characterID, p.recipeHash, nil)
+		if err != nil {
+			return fmt.Errorf("check already adopted: %w", err)
+		}
+		if dupID == nil && p.withoutParentsHash != "" {
+			dupID, err = s.dupChecker.FindDuplicateInCombo(ctx, comboID, characterID, p.withoutParentsHash, nil)
+			if err != nil {
+				return fmt.Errorf("check already adopted (without parents): %w", err)
+			}
+		}
+		p.AlreadyAdopted = dupID != nil
+	}
+	return nil
 }
 
 // rankFillerOnly は繋ぎだけモードの並び(M47-04)。手数の少ない順 → 表記の昇順。

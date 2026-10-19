@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# アプリビルド前 サプライチェーン安全確認(ローカル・AI不要)
+# アプリビルド前 サプライチェーン安全確認(ローカル・AI不要 ／ CI でも同じ判定を使う)
 #
 # アプリ(Go バックエンド + フロントエンド)をビルドする前に、同梱される依存
 # パッケージの「整合性」と「既知の脆弱性(CVE)」をローカルで検査し、
@@ -13,39 +13,187 @@
 #   - 本スクリプトが見ない領域: 公開直後でまだ脆弱性 DB 未登録の悪性パッケージ
 #     (= 速報的侵害)。そこまで確認したい場合は AI プロンプト版を併用すること。
 #
+# ★★除外の一覧(M53-01): scripts/vuln-exclusions.tsv が正本。
+#   - 勧告は **ID だけで** 当てる(パッケージ名 ・重さでは除外しない)。
+#   - 除外した ID は出力の「除外した」の節に必ず並ぶ(黙って消さない)。
+#   - 一覧に在るのに出なくなった ID は「一覧に在るが出ていない」の節に並ぶ(赤にはしない)。
+#   ⇒ **SAFE の意味は「除外の一覧で容認した ID を除いて、既知の問題が無い」である。**
+#
 # 使い方:
 #   bash scripts/app-build-supplychain-check.sh
+#   bash scripts/app-build-supplychain-check.sh --self-test   # 合成の入力で判定の自己検査
 #
 # オプション(環境変数):
-#   APP_CHECK_FAIL_LEVEL  WAIT に落とす最低深刻度。high(既定)|critical|moderate
-#   APP_CHECK_GO_VULN=1   Go の CVE 検査(govulncheck)を実行する。
-#                         未インストール時は `go run ...@latest` で取得実行する。
+#   APP_CHECK_FAIL_LEVEL  npm の勧告を WAIT に落とす最低深刻度。high(既定)|critical|moderate
+#   APP_CHECK_GO_VULN=1   govulncheck が未インストールでも Go の CVE 検査を実行する。
+#                         そのときは `go run golang.org/x/vuln/cmd/govulncheck@<固定の版>` で取得実行する
+#                         (版は下の GOVULNCHECK_VERSION が正本。@latest は使わない)。
 #                         ※ govulncheck は vuln.go.dev へ接続するため、devContainer
 #                           の init-firewall.sh の許可ドメインに "vuln.go.dev" の
 #                           追加が必要(未追加だと SKIP 扱いになる)。
+#   APP_CHECK_CI=1        CI のモード(推測の名前。.github/workflows/security-vuln.yml が立てる)。
+#                         - govulncheck は手元のものを使わず、必ず固定の版を go run する
+#                         - 検査を実行できなかった(ネットワーク ・道具の欠如)ときは
+#                           CAUTION ではなく ERROR(exit 1)にする＝CI では SKIP を緑にしない
+#   APP_CHECK_EXCLUSIONS  除外の一覧のパス(既定 scripts/vuln-exclusions.tsv。自己検査が差し替える)
 #
 # 終了コード:
 #   0 = SAFE または CAUTION(ビルド続行可。CAUTION は警告付き)
 #   2 = WAIT(ビルド前に対応を推奨)
-#   1 = 実行エラー(前提コマンド欠如・リポジトリ外 等)
+#   1 = 実行エラー(前提コマンド欠如・リポジトリ外 ・CI のモードで検査を実行できなかった 等)
 # =============================================================================
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# ★govulncheck の版の正本(M53-01 §9.4-4 ＝公開から 2 週間以上たった最新の安定版。
+#   v1.8.0 = 2026-09-08 公開 ／ 2026-10-12 時点の最新 v1.9.0 は 2026-10-11 公開のため見送った)。
+#   上げるときはこの 1 行だけを直す(ワークフロー側に版を書かない)。
+#   ★ただし手元で govulncheck が既にインストールされていれば、そちらを使う(既定の振る舞いを変えない＝§4.4)。
+#     devContainer(.devcontainer/Dockerfile の ARG)とクラウドの SessionStart フック
+#     (.claude/hooks/session-start.sh)が入れる版は別に固定されている(2026-10-12 時点 v1.1.4)。
+#     ⇒ 本値が正本なのは「CI」と「未インストールの手元で go run するとき」である(M53-01 レビュー 中-2)。
+GOVULNCHECK_VERSION="v1.8.0"
+
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+ROOT="$(cd "$(dirname "${SCRIPT_PATH}")/.." && pwd)"
 cd "${ROOT}"
 
+section() { printf '\n=== %s ===\n' "$1"; }
+note()    { printf '  %s\n' "$1"; }
+
+# =============================================================================
+# 自己検査(--self-test): 合成の govulncheck / pnpm audit の JSON で判定を確かめる
+# =============================================================================
+# 内部用の差し替え口(自己検査だけが使う):
+#   APP_CHECK_FIXTURE_GOVULN / APP_CHECK_FIXTURE_PNPM = 道具を回さずに読む JSON のパス
+#   (どちらかが立っていると go mod verify も飛ばす＝合成の入力だけで判定する)
+self_test() {
+    local tmp pass=0 fail=0 out rc
+    tmp="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf '${tmp}'" RETURN
+
+    # 除外の一覧: GO-2099-0001 と GHSA-aaaa-aaaa-aaaa を容認。GHSA-zzzz-zzzz-zzzz は出てこない行。
+    printf '# self-test\nid\tecosystem\tdependency\tseverity\treason\trevisit\tchecked\n' > "${tmp}/excl.tsv"
+    printf 'GO-2099-0001\tgo\tx\tunknown\tr\tv\t2099-01-01\n'                          >> "${tmp}/excl.tsv"
+    printf 'GHSA-aaaa-aaaa-aaaa\tnpm\tx\thigh\tr\tv\t2099-01-01\n'                    >> "${tmp}/excl.tsv"
+    printf 'GHSA-zzzz-zzzz-zzzz\tnpm\tx\tmoderate\tr\tv\t2099-01-01\n'                >> "${tmp}/excl.tsv"
+
+    # govulncheck -format json を模した入力(JSON の値の連なり)。
+    gv_called() { # $1: ID ・呼ばれている(trace[0].function あり)
+        printf '{"config":{"scanner_name":"govulncheck"}}\n'
+        printf '{"osv":{"id":"%s","aliases":["CVE-2099-0001"],"summary":"synthetic"}}\n' "$1"
+        printf '{"finding":{"osv":"%s","trace":[{"module":"example.com/m"}]}}\n' "$1"
+        printf '{"finding":{"osv":"%s","trace":[{"module":"example.com/m","package":"example.com/m/p","function":"F"}]}}\n' "$1"
+    }
+    gv_called GO-2099-0001                          > "${tmp}/gv_excluded.json"
+    gv_called GO-2099-0002                          > "${tmp}/gv_new.json"
+    printf 'not json\n'                             > "${tmp}/gv_broken.json"
+
+    # pnpm audit --json を模した入力。
+    pn() { # 引数: "ID:severity" の並び
+        local first=1 a
+        printf '{"actions":[],"advisories":{'
+        for a in "$@"; do
+            (( first )) || printf ','
+            first=0
+            printf '"%s":{"github_advisory_id":"%s","severity":"%s","module_name":"pkg-%s"}' \
+                "${a%%:*}" "${a%%:*}" "${a##*:}" "${a%%:*}"
+        done
+        printf '},"muted":[],"metadata":{}}\n'
+    }
+    pn "GHSA-aaaa-aaaa-aaaa:high"                         > "${tmp}/pn_excluded.json"
+    pn "GHSA-aaaa-aaaa-aaaa:high" "GHSA-bbbb-bbbb-bbbb:high" > "${tmp}/pn_new_high.json"
+
+    # $1 名前 $2 期待 exit $3 govuln $4 pnpm $5 出力に含むべき固定文字列(| 区切り) $6 CI か
+    run_case() {
+        local name="$1" want_rc="$2" gv="$3" pnf="$4" musts="$5" ci="${6:-0}" m ok=1
+        out="$(APP_CHECK_EXCLUSIONS="${tmp}/excl.tsv" \
+               APP_CHECK_FIXTURE_GOVULN="${gv}" APP_CHECK_FIXTURE_PNPM="${pnf}" \
+               APP_CHECK_CI="${ci}" bash "${SCRIPT_PATH}" 2>&1)"; rc=$?
+        if [[ "${rc}" != "${want_rc}" ]]; then
+            ok=0; printf '  [FAIL] %s: exit=%s(期待 %s)\n' "${name}" "${rc}" "${want_rc}"
+        fi
+        IFS='|' read -r -a ms <<<"${musts}"
+        for m in "${ms[@]}"; do
+            if ! grep -qF -- "${m}" <<<"${out}"; then
+                ok=0; printf '  [FAIL] %s: 出力に「%s」が無い\n' "${name}" "${m}"
+            fi
+        done
+        if (( ok )); then pass=$((pass + 1)); printf '  [PASS] %s (exit=%s)\n' "${name}" "${rc}"
+        else fail=$((fail + 1)); printf '%s\n' "${out}" | sed 's/^/      | /'; fi
+    }
+
+    printf 'self-test: app-build-supplychain-check.sh\n'
+    # (1) 除外に在る ID だけ → SAFE。除外した ID が出力に残る。
+    run_case "1 除外に在る ID だけ → SAFE" 0 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "SAFE|除外した: GO-2099-0001|除外した: GHSA-aaaa-aaaa-aaaa"
+    # (2) 除外に無い high の ID → WAIT(exit 2)。その ID が出力に出る。
+    #     ★「WAIT」の文字列は見出し(WAIT 閾値)にも在るため、判定は exit で見る。
+    run_case "2 除外に無い high の npm ID → WAIT" 2 "${tmp}/gv_excluded.json" "${tmp}/pn_new_high.json" \
+        "- GHSA-bbbb-bbbb-bbbb [high]|除外の一覧に無いもの: critical=0 high=1"
+    # (3) 一覧に在るが出ていない ID → 出力に並ぶ(赤にはしない)。
+    run_case "3 一覧に在るが出ていない ID → 並ぶ ・SAFE のまま" 0 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "一覧に在るが出ていない: GHSA-zzzz-zzzz-zzzz|SAFE"
+    # (4) 除外に無い「呼ばれている」Go の ID → WAIT。
+    run_case "4 除外に無い呼ばれている Go ID → WAIT" 2 "${tmp}/gv_new.json" "${tmp}/pn_excluded.json" \
+        "- GO-2099-0002 [called]|コードから呼ばれている勧告: 1 件"
+    # (5) CI のモードで govulncheck の出力が読めない → ERROR(exit 1)。手元なら CAUTION(exit 0)。
+    run_case "5a CI: 読めない出力 → ERROR" 1 "${tmp}/gv_broken.json" "${tmp}/pn_excluded.json" "ERROR" 1
+    run_case "5b 手元: 読めない出力 → CAUTION" 0 "${tmp}/gv_broken.json" "${tmp}/pn_excluded.json" "CAUTION" 0
+
+    # (6) 形の違う JSON(M53-01 レビュー 高-2)。CI で黙って SAFE にならず ERROR になる。
+    printf '{"advisories":null}\n'                                               > "${tmp}/pn_null.json"
+    printf '{"config":{}}\n{"finding":{"trace":[{"module":"m","function":"F"}]}}\n' > "${tmp}/gv_noid.json"
+    run_case "6a CI: advisories が null → ERROR" 1 "${tmp}/gv_excluded.json" "${tmp}/pn_null.json" "ERROR" 1
+    run_case "6b CI: finding に osv の ID が無い → ERROR" 1 "${tmp}/gv_noid.json" "${tmp}/pn_excluded.json" "ERROR" 1
+    # (6c) pnpm audit の出力が空(何も書かずに落ちた)。jq -e は入力が空だと exit 0 を返すため、
+    #      形の確かめを素通りして SAFE になっていた(M53-01 追補 ・完了報告 §11.2)。
+    : > "${tmp}/pn_empty.json"
+    run_case "6c CI: pnpm audit の出力が空 → ERROR" 1 "${tmp}/gv_excluded.json" "${tmp}/pn_empty.json" \
+        "pnpm audit の出力を JSON として読めません|ERROR" 1
+    # (7) 除外の一覧の書式の誤り(生態系が go ／ npm でない)→ 並ぶ ・CI では ERROR。
+    cp "${tmp}/excl.tsv" "${tmp}/excl_ok.tsv"
+    printf 'GHSA-cccc-cccc-cccc\tpypi\tx\tlow\tr\tv\t2099-01-01\n' >> "${tmp}/excl.tsv"
+    run_case "7 CI: 一覧の書式の誤り → ERROR" 1 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "一覧の書式の誤り: GHSA-cccc-cccc-cccc|ERROR" 1
+    cp "${tmp}/excl_ok.tsv" "${tmp}/excl.tsv"
+
+    printf 'self-test: %d passed / %d failed\n' "${pass}" "${fail}"
+    (( fail == 0 ))
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+    self_test
+    exit $?
+fi
+
+for cmd in jq; do
+    if ! command -v "${cmd}" >/dev/null 2>&1; then
+        printf '前提コマンドがありません: %s\n' "${cmd}" >&2
+        exit 1
+    fi
+done
+
 FAIL_LEVEL="${APP_CHECK_FAIL_LEVEL:-high}"
+CI_MODE="${APP_CHECK_CI:-0}"
+EXCLUSIONS_FILE="${APP_CHECK_EXCLUSIONS:-${ROOT}/scripts/vuln-exclusions.tsv}"
+FIXTURE_GOVULN="${APP_CHECK_FIXTURE_GOVULN:-}"
+FIXTURE_PNPM="${APP_CHECK_FIXTURE_PNPM:-}"
 
 # --- 判定レベル管理(最も重い結果を保持) --------------------------------------
-# 0=SAFE 1=CAUTION 2=WAIT
+# 0=SAFE 1=CAUTION 2=WAIT ／ ERRORED=1 なら CI のモードで ERROR(exit 1)
 WORST=0
+ERRORED=0
 escalate() { # $1: 目標レベル
     (( $1 > WORST )) && WORST=$1
     return 0
 }
-
-section() { printf '\n=== %s ===\n' "$1"; }
-note()    { printf '  %s\n' "$1"; }
+# 検査を実行できなかった: 手元では CAUTION、CI では ERROR。
+cannot_run() {
+    escalate 1
+    [[ "${CI_MODE}" == "1" ]] && ERRORED=1
+    return 0
+}
 
 # fail_level を数値化(critical=2 相当 / high=2 / moderate=1)。WAIT 閾値の判定に使う。
 case "${FAIL_LEVEL}" in
@@ -54,18 +202,38 @@ case "${FAIL_LEVEL}" in
     high|*)   FAIL_HIGH=1; FAIL_CRIT=1; FAIL_MOD=0 ;;  # high 以上 WAIT(既定)
 esac
 
+# --- 除外の一覧 ---------------------------------------------------------------
+declare -A EXCLUDED=()      # ID → ecosystem
+declare -A SEEN_EXCLUDED=() # 実際に出て、除外した ID
+declare -A SCANNED_ECO=()   # 実際に走査できた生態系(go / npm)
+EXCL_FORMAT_ERRORS=()       # 除外の一覧の書式の誤り
+if [[ -f "${EXCLUSIONS_FILE}" ]]; then
+    while IFS=$'\t' read -r ex_id ex_eco _rest; do
+        [[ -z "${ex_id}" || "${ex_id}" == \#* || "${ex_id}" == "id" ]] && continue
+        # ★書式の誤りは黙って通さない(M53-01 レビュー 中-1)。生態系は「出ていない ／ 未走査」の振り分けに使う。
+        IFS=$'\t' read -r _dep _sev ex_reason ex_revisit _checked <<<"${_rest}"
+        if [[ "${ex_eco}" != "go" && "${ex_eco}" != "npm" ]] || [[ -z "${ex_reason:-}" || -z "${ex_revisit:-}" ]]; then
+            EXCL_FORMAT_ERRORS+=("${ex_id}(生態系が go ／ npm でない、または理由 ・見直す契機が空)")
+        fi
+        EXCLUDED["${ex_id}"]="${ex_eco:-?}"
+    done < "${EXCLUSIONS_FILE}"
+fi
+
 printf 'アプリビルド前 サプライチェーン安全確認  (%s)\n' "$(date +%Y-%m-%d\ %H:%M)"
-note "WAIT 閾値: ${FAIL_LEVEL} 以上"
+note "WAIT 閾値(npm): ${FAIL_LEVEL} 以上 ／ Go: コードから呼ばれている勧告"
+note "除外の一覧: ${EXCLUSIONS_FILE#"${ROOT}"/} (${#EXCLUDED[@]} 件)"
+[[ "${CI_MODE}" == "1" ]] && note "CI のモード: 検査を実行できなければ ERROR(exit 1)"
 
 # =============================================================================
 # 1. Go 依存の整合性(オフライン・改ざん検知)
 # =============================================================================
 section "1. Go 依存の整合性 (go mod verify)"
-if [[ ! -f go.mod ]]; then
+if [[ -n "${FIXTURE_GOVULN}${FIXTURE_PNPM}" ]]; then
+    note "SKIP: 自己検査の入力で実行中"
+elif [[ ! -f go.mod ]]; then
     note "go.mod が見つかりません。リポジトリルートで実行してください。" >&2
     exit 1
-fi
-if verify_out="$(go mod verify 2>&1)"; then
+elif verify_out="$(go mod verify 2>&1)"; then
     note "OK: ${verify_out}"
 else
     note "失敗: モジュールキャッシュが go.sum と一致しません(改ざん/破損の疑い)"
@@ -74,30 +242,97 @@ else
 fi
 
 # =============================================================================
-# 2. Go 既知脆弱性(govulncheck・既定 SKIP / オプトイン)
+# 2. Go 既知脆弱性(govulncheck)
 # =============================================================================
 section "2. Go 既知脆弱性 (govulncheck)"
-run_govuln() {
-    local out rc
-    out="$("$@" ./... 2>&1)"; rc=$?
-    printf '%s\n' "${out}" | sed 's/^/    /' | tail -25
-    if grep -q "No vulnerabilities found" <<<"${out}"; then
-        note "OK: 既知脆弱性なし"
-    elif (( rc == 0 )); then
-        note "OK(脆弱性の報告なし)"
-    elif grep -qE "Vulnerability #|=== Symbol Results" <<<"${out}"; then
-        note "脆弱性を検出しました。上記を確認してください。"
+
+# govulncheck -format json の出力を評価する。$1: JSON ファイル
+# ★ID は機械の出力(finding.osv)から取る。テキストを tail で切らない(旧 82 行目の穴)。
+# ★「呼ばれている」= trace[0].function がある finding。無いもの(import だけ ・require だけ)は
+#   govulncheck のテキスト出力でも exit 3 にならない情報扱いであり、ここでも CAUTION に留める。
+eval_govuln() {
+    local json="$1" id level mod aliases summary n_called=0 n_other=0
+    if ! jq -e -s 'map(select(type == "object" and has("config"))) | length > 0' "${json}" >/dev/null 2>&1; then
+        note "実行エラー: govulncheck の出力を JSON として読めません → 検査できず"
+        head -5 "${json}" 2>/dev/null | sed 's/^/    | /'
+        cannot_run
+        return
+    fi
+    local findings
+    # ★jq の抽出の失敗(形の違う JSON 等)を黙って「0 件」にしない(M53-01 レビュー 高-2)。
+    if ! findings="$(jq -r -s '
+        (map(select(.osv) | .osv | {key: .id, value: {aliases: ((.aliases // []) | join(",")), summary: (.summary // "")}}) | from_entries) as $osv
+        | map(select(.finding) | .finding)
+        | group_by(.osv)[]
+        | {id: .[0].osv,
+           level: (if any(.[]; (.trace[0].function // "") != "") then "called"
+                   elif any(.[]; (.trace[0].package // "") != "") then "imported"
+                   else "required" end),
+           module: (.[0].trace[0].module // "")}
+        | if (.id | type) != "string" or .id == "" then error("finding に osv の ID が無い") else . end
+        | [.id, .level, .module, ($osv[.id].aliases // ""), ($osv[.id].summary // "")] | @tsv' "${json}" 2>&1)"; then
+        note "実行エラー: govulncheck の出力から ID を取り出せません → 検査できず"
+        printf '%s\n' "${findings}" | head -3 | sed 's/^/    | /'
+        cannot_run
+        return
+    fi
+    SCANNED_ECO[go]=1
+    if [[ -z "${findings}" ]]; then
+        note "OK: 既知脆弱性なし(finding 0 件)"
+        return
+    fi
+    note "検出した ID(level: called=コードから呼ばれている / imported=import だけ / required=依存にあるだけ):"
+    while IFS=$'\t' read -r id level mod aliases summary; do
+        [[ -z "${id}" ]] && continue
+        if [[ -n "${EXCLUDED[${id}]+x}" ]]; then
+            SEEN_EXCLUDED["${id}"]=1
+            note "  - ${id} [${level}] ${mod} ${aliases:+(${aliases})} → 除外の一覧で容認"
+            continue
+        fi
+        note "  - ${id} [${level}] ${mod} ${aliases:+(${aliases})} ${summary}"
+        if [[ "${level}" == "called" ]]; then
+            n_called=$((n_called + 1))
+        else
+            n_other=$((n_other + 1))
+        fi
+    done <<<"${findings}"
+    if (( n_called > 0 )); then
+        note "除外の一覧に無い、コードから呼ばれている勧告: ${n_called} 件 → WAIT"
         escalate 2
-    else
-        note "実行エラー(ネットワーク/FW で vuln.go.dev に到達できない可能性)→ SKIP"
+    elif (( n_other > 0 )); then
+        note "除外の一覧に無い、呼ばれていない勧告: ${n_other} 件 → CAUTION(確認して一覧へ足すか依存を上げる)"
         escalate 1
+    else
+        note "OK: 除外の一覧で容認した ID を除いて既知脆弱性なし"
     fi
 }
-if command -v govulncheck >/dev/null 2>&1; then
+
+run_govuln() { # 引数: govulncheck を起動するコマンド
+    local out err rc
+    out="$(mktemp)"; err="$(mktemp)"
+    "$@" -format json ./... >"${out}" 2>"${err}"; rc=$?
+    # -format json では findings の有無で exit は変わらない(0)。3 は text の慣習なので許す。
+    if (( rc != 0 && rc != 3 )); then
+        note "実行エラー(exit ${rc}。ネットワーク/FW で vuln.go.dev に到達できない可能性):"
+        tail -5 "${err}" | sed 's/^/    | /'
+        cannot_run
+    else
+        eval_govuln "${out}"
+    fi
+    rm -f "${out}" "${err}"
+}
+
+GOVULN_PINNED=(go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}")
+if [[ -n "${FIXTURE_GOVULN}" ]]; then
+    eval_govuln "${FIXTURE_GOVULN}"
+elif [[ "${CI_MODE}" == "1" ]]; then
+    note "CI のモード: 固定の版を go run します(govulncheck@${GOVULNCHECK_VERSION})"
+    run_govuln "${GOVULN_PINNED[@]}"
+elif command -v govulncheck >/dev/null 2>&1; then
     run_govuln govulncheck
 elif [[ "${APP_CHECK_GO_VULN:-0}" == "1" ]]; then
-    note "govulncheck 未インストール → go run で取得実行します(時間がかかります)"
-    run_govuln go run golang.org/x/vuln/cmd/govulncheck@latest
+    note "govulncheck 未インストール → 固定の版を go run で取得実行します(govulncheck@${GOVULNCHECK_VERSION}。時間がかかります)"
+    run_govuln "${GOVULN_PINNED[@]}"
 else
     note "SKIP: govulncheck 未インストール。Go の CVE 検査は実行していません。"
     note "有効化するには: APP_CHECK_GO_VULN=1 を付けて再実行(要 vuln.go.dev の FW 許可)。"
@@ -109,46 +344,117 @@ fi
 # 3. フロント依存 既知脆弱性(pnpm audit)
 # =============================================================================
 section "3. フロント依存 既知脆弱性 (pnpm audit)"
-if [[ ! -f web/package.json ]]; then
+
+# pnpm audit --json の出力を評価する。$1: JSON ファイル
+eval_pnpm() {
+    local json="$1" id sev mod title crit=0 high=0 mod_n=0 low=0
+    # ★-s で読み、値がちょうど 1 つあることまで見る。jq -e は入力が空だと exit 0 を返すため、
+    #   -s なしでは「何も書かずに落ちた pnpm」が素通りして SAFE になる(M53-01 追補。govulncheck 側と同じ形)。
+    if ! jq -e -s 'length == 1 and (.[0] | type == "object" and (.advisories | type) == "object")' "${json}" >/dev/null 2>&1; then
+        note "実行エラー: pnpm audit の出力を JSON として読めません(レジストリに届かない可能性) → 検査できず"
+        head -5 "${json}" 2>/dev/null | sed 's/^/    | /'
+        cannot_run
+        return
+    fi
+    local advisories
+    # ★jq の抽出の失敗を黙って「0 件」にしない(M53-01 レビュー 高-2。pipefail で sort の手前の失敗も拾う)。
+    if ! advisories="$(jq -r '.advisories[] | [(.github_advisory_id // ("npm-" + (.id|tostring))), (.severity // "unknown"), (.module_name // ""), (.title // "")] | @tsv' "${json}" 2>&1 | sort -u)"; then
+        note "実行エラー: pnpm audit の出力から ID を取り出せません → 検査できず"
+        printf '%s\n' "${advisories}" | head -3 | sed 's/^/    | /'
+        cannot_run
+        return
+    fi
+    SCANNED_ECO[npm]=1
+    if [[ -z "${advisories}" ]]; then
+        note "OK: 既知脆弱性なし"
+        return
+    fi
+    note "検出した ID:"
+    while IFS=$'\t' read -r id sev mod title; do
+        [[ -z "${id}" ]] && continue
+        if [[ -n "${EXCLUDED[${id}]+x}" ]]; then
+            SEEN_EXCLUDED["${id}"]=1
+            note "  - ${id} [${sev}] ${mod} → 除外の一覧で容認"
+            continue
+        fi
+        note "  - ${id} [${sev}] ${mod} ${title}"
+        case "${sev}" in
+            critical) crit=$((crit + 1)) ;;
+            high)     high=$((high + 1)) ;;
+            moderate) mod_n=$((mod_n + 1)) ;;
+            *)        low=$((low + 1)) ;;
+        esac
+    done <<<"${advisories}"
+    note "除外の一覧に無いもの: critical=${crit} high=${high} moderate=${mod_n} low=${low}"
+    note "詳細は: (cd web && pnpm audit) / 個別調査は pnpm why <pkg>"
+    if (( crit > 0 )) && (( FAIL_CRIT == 1 )); then escalate 2
+    elif (( high > 0 )) && (( FAIL_HIGH == 1 )); then escalate 2
+    elif (( mod_n > 0 )) && (( FAIL_MOD == 1 )); then escalate 2
+    elif (( crit > 0 || high > 0 || mod_n > 0 || low > 0 )); then escalate 1
+    fi
+}
+
+if [[ -n "${FIXTURE_PNPM}" ]]; then
+    eval_pnpm "${FIXTURE_PNPM}"
+elif [[ ! -f web/package.json ]]; then
     note "SKIP: web/package.json が見つかりません。"
-    escalate 1
+    cannot_run
 elif ! command -v pnpm >/dev/null 2>&1; then
     note "SKIP: pnpm が見つかりません。"
-    escalate 1
+    cannot_run
 else
-    audit_out="$(cd web && pnpm audit 2>&1)"
-    if grep -qiE "No known vulnerabilities found" <<<"${audit_out}"; then
-        note "OK: 既知脆弱性なし"
-    else
-        sev_line="$(grep -iE '^Severity:' <<<"${audit_out}" | tail -1)"
-        extract() { grep -oiE "[0-9]+ $1" <<<"${sev_line}" | grep -oE '^[0-9]+' || echo 0; }
-        low="$(extract low)";       low="${low:-0}"
-        mod="$(extract moderate)";  mod="${mod:-0}"
-        high="$(extract high)";     high="${high:-0}"
-        crit="$(extract critical)"; crit="${crit:-0}"
-        note "検出: critical=${crit} high=${high} moderate=${mod} low=${low}"
-        note "詳細は: (cd web && pnpm audit) / 個別調査は pnpm why <pkg>"
+    audit_json="$(mktemp)"
+    # pnpm audit は勧告があると exit 1 になる ⇒ 終了コードでは失敗を区別できない。出力の形で判定する。
+    (cd web && pnpm audit --json) >"${audit_json}" 2>/dev/null
+    eval_pnpm "${audit_json}"
+    rm -f "${audit_json}"
+fi
 
-        if (( crit > 0 )) && (( FAIL_CRIT == 1 )); then escalate 2
-        elif (( high > 0 )) && (( FAIL_HIGH == 1 )); then escalate 2
-        elif (( mod > 0 )) && (( FAIL_MOD == 1 )); then escalate 2
-        elif (( crit > 0 || high > 0 || mod > 0 )); then escalate 1
-        elif (( low > 0 )); then escalate 1
+# =============================================================================
+# 4. 除外の一覧(黙って消さない)
+# =============================================================================
+section "4. 除外の一覧 (${EXCLUSIONS_FILE#"${ROOT}"/})"
+for fe in "${EXCL_FORMAT_ERRORS[@]+"${EXCL_FORMAT_ERRORS[@]}"}"; do
+    note "一覧の書式の誤り: ${fe} → 直すこと"
+    escalate 1
+    [[ "${CI_MODE}" == "1" ]] && ERRORED=1
+done
+if (( ${#EXCLUDED[@]} == 0 )); then
+    note "一覧が空か、ファイルがありません。"
+else
+    for ex_id in $(printf '%s\n' "${!EXCLUDED[@]}" | sort); do
+        eco="${EXCLUDED[${ex_id}]}"
+        if [[ -n "${SEEN_EXCLUDED[${ex_id}]+x}" ]]; then
+            note "除外した: ${ex_id} (${eco})"
+        elif [[ -n "${SCANNED_ECO[${eco}]+x}" ]]; then
+            note "一覧に在るが出ていない: ${ex_id} (${eco}) → 直った ・依存が外れた可能性。一覧の行を見直す"
+        else
+            note "未走査のため判定せず: ${ex_id} (${eco})"
         fi
-    fi
+    done
 fi
 
 # =============================================================================
 # 総合判定
 # =============================================================================
 section "総合判定"
+if (( ERRORED == 1 )); then
+    printf 'ERROR\n'
+    note "CI のモードで、検査の一部を実行できませんでした(上の「実行エラー」/「SKIP」)。"
+    note "CI では未実行を緑にしません。ネットワーク ・道具の取得を確かめて再実行してください。"
+    exit 1
+fi
 case "${WORST}" in
-    0) verdict="SAFE";    msg="既知の問題は検出されませんでした。ビルドして問題ありません。" ;;
+    0) verdict="SAFE";    msg="除外の一覧で容認した ID を除いて、既知の問題は検出されませんでした。ビルドを続けてよい状態です。" ;;
     1) verdict="CAUTION"; msg="軽微な指摘またはスキップした検査があります。内容を確認の上で判断してください。" ;;
-    2) verdict="WAIT";    msg="閾値(${FAIL_LEVEL})以上の脆弱性または整合性の問題があります。ビルド前の対応を推奨します。" ;;
+    2) verdict="WAIT";    msg="除外の一覧に無い、閾値以上の脆弱性または整合性の問題があります。ビルド前の対応を推奨します。" ;;
 esac
 printf '%s\n' "${verdict}"
 note "${msg}"
+# CI では CAUTION は緑で通る ⇒ 注釈を出して見落としにくくする(M53-01 レビュー 低-1)。
+if [[ "${CI_MODE}" == "1" && "${WORST}" == "1" ]]; then
+    printf '::warning::依存の脆弱性の検査は CAUTION(除外の一覧に無い、閾値未満または呼ばれていない勧告)。ログを確認してください\n'
+fi
 note "※ 本チェックは「既知 CVE + 整合性」の確認です。公開直後の速報的な侵害までは"
 note "  カバーしません。必要なら AI プロンプト版の併用を検討してください。"
 

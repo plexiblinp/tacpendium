@@ -9,17 +9,22 @@ import {
   NON_MOVE_GROUP_LABEL_JA,
 } from "@/features/combo/labels";
 import { RECIPE_STEPS_EMPTY_LABEL } from "@/features/combo/recipeDisplay";
-import type { Modifiers } from "@/features/combo/types";
+import type { Modifiers, Step } from "@/features/combo/types";
 import { ControllerInputOmissionToggle } from "@/features/combo/components/ControllerInputOmissionToggle";
 import {
   useClearHiddenSelection,
   useControllerInputOmission,
 } from "@/features/combo/hooks/useControllerInputOmission";
 import { useMoveAliasLookup } from "@/features/combo/hooks/useMoveAliasLookup";
+import { useStepListEditing } from "@/features/combo/hooks/useStepListEditing";
 import { NO_ALIAS } from "@/features/combo/moveLabel";
 import { ModifiersEditor } from "@/features/combo/components/ModifiersEditor";
-import { ModifiersSummary } from "@/features/combo/components/ModifiersSummary";
-import { StepPresetAlias } from "@/features/combo/components/StepPresetAlias";
+import {
+  SortableStepList,
+  stepSortableId,
+} from "@/features/combo/components/SortableStepList";
+import { StepReplaceBanner } from "@/features/combo/components/StepReplaceBanner";
+import { StepRow, StepRowOverlay } from "@/features/combo/components/StepRow";
 import { VirtualController } from "@/features/combo/components/VirtualController/VirtualController";
 import type { StepInput } from "@/features/combo/components/VirtualController/useControllerInput";
 import {
@@ -48,12 +53,6 @@ interface Props {
   canSave?: boolean;
 }
 
-// ModifiersEditor が期待する Step 型に合わせた内部変換用
-interface InternalStep {
-  moveId?: number;
-  modifiers?: Modifiers;
-}
-
 const NOTES_MAX_LENGTH = 50;
 
 function renderStepLabel(step: SetupStepInput, movesById: Map<number, Move>): string {
@@ -65,6 +64,14 @@ function renderStepLabel(step: SetupStepInput, movesById: Map<number, Move>): st
   }
   const move = movesById.get(step.moveId);
   return move?.nameJa ?? move?.code ?? `技 #${step.moveId}`;
+}
+
+const reorder = (arr: SetupStepInput[]) => arr.map((s, i) => ({ ...s, _order: i + 1 }));
+
+// ModifiersEditor・StepRow が期待する Step 型に変換(表示だけに使う。保存の形は SetupStepInput のまま)。
+// ★M43-11: 行の表示をコンボと同じ StepRow へ寄せたため、ダイアログ用だった変換を行にも使う。
+function toInternalStep(s: SetupStepInput, idx: number): Step {
+  return { stepOrder: idx + 1, moveId: s.moveId ?? undefined, modifiers: s.modifiers };
 }
 
 function groupMovesByCategory(moves: Move[]) {
@@ -96,6 +103,8 @@ export function SetupRecipeEditor({
   // 技/非技ステップを 1 セレクタへ統合(指摘17)。値は moveId(数値文字列)or "nonmove:<type>"、未選択は ""。
   const [selectedValue, setSelectedValue] = useState<string>("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  // ★M43-11: 足す・技変更・並べ替え・削除はコンボと同じフックを通す(§9.4-3 = (a))。
+  const stepList = useStepListEditing<SetupStepInput>({ steps, onChange, reorder });
   // プルダウンの区分絞り込み(FB④)。"all"=全カテゴリ、NON_MOVE_FILTER=非技ステップのみ。
   const [filterCategory, setFilterCategory] = useState<string>("all");
 
@@ -132,8 +141,6 @@ export function SetupRecipeEditor({
   //   ［追加］で積めてしまう。⇒ 消えた時点で選択を外す。
   useClearHiddenSelection(visibleMoves, selectedValue, setSelectedValue);
 
-  const reorder = (arr: SetupStepInput[]) => arr.map((s, i) => ({ ...s, _order: i + 1 }));
-
   const handleAdd = () => {
     if (selectedValue === "") return;
     const nonMoveType = selectedValue.startsWith("nonmove:")
@@ -146,45 +153,49 @@ export function SetupRecipeEditor({
       nonMoveType != null
         ? { moveId: undefined, modifiers: { type: nonMoveType } }
         : { moveId: Number(selectedValue), modifiers: undefined };
-    onChange(reorder([...steps, newStep]));
+    // ★M43-11: 技変更中ならその行を置き換える(末尾へ足さない)。
+    stepList.add(newStep);
   };
 
+  // ★物理コントローラ・キーボード・コマンド技の入力も onStepAdd でここへ来る(分岐は stepList.add)。
   const handleVCStepAdd = (partial: StepInput) => {
     const newStep: SetupStepInput = {
       moveId: partial.moveId ?? undefined,
       modifiers: partial.modifiers ?? undefined,
     };
-    onChange(reorder([...steps, newStep]));
+    stepList.add(newStep);
   };
 
   const handleVCStepDelete = () => {
-    if (steps.length === 0) return;
-    onChange(reorder(steps.slice(0, -1)));
+    stepList.removeLast();
   };
 
   // 物理コントローラのショートカットから、直前に確定したステップの修飾情報を開く(M21-04 §4.2 の 4)。
   // ★既存の編集ダイアログの入口(editingIndex)をそのまま使う。修飾の選択肢は物理側に持たない。
   const handleVCOpenLastStepModifiers = () => {
     if (steps.length === 0) return;
-    setEditingIndex(steps.length - 1);
+    openModifiers(steps.length - 1);
   };
 
+  // ★M43-11: 補足のダイアログを開くときは技変更中を取り消す(コンボと同じ)。
+  const openModifiers = (idx: number) => {
+    stepList.cancelReplace();
+    setEditingIndex(idx);
+  };
+
+  // ★M43-11: ↑↓ もドラッグと同じ moveItem を通す。
   const handleMoveUp = (idx: number) => {
     if (idx === 0) return;
-    const next = [...steps];
-    [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-    onChange(reorder(next));
+    stepList.move(idx, idx - 1);
   };
 
   const handleMoveDown = (idx: number) => {
     if (idx === steps.length - 1) return;
-    const next = [...steps];
-    [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-    onChange(reorder(next));
+    stepList.move(idx, idx + 1);
   };
 
   const handleDelete = (idx: number) => {
-    onChange(reorder(steps.filter((_, i) => i !== idx)));
+    stepList.remove(idx);
   };
 
   const handleModifiersSave = (idx: number, newMods: Modifiers | undefined) => {
@@ -192,16 +203,15 @@ export function SetupRecipeEditor({
     setEditingIndex(null);
   };
 
-  // ModifiersEditor が期待する Step 型に変換
-  const toInternalStep = (s: SetupStepInput): InternalStep => ({
-    moveId: s.moveId ?? undefined,
-    modifiers: s.modifiers,
-  });
-
   return (
     <fieldset className="space-y-3 rounded-lg border border-gray-300 p-4">
       <legend className="px-2 text-sm font-semibold">レシピ</legend>
 
+      {/* ★M43-11: 技変更中の目印は入力欄(仮想コントローラ)の真上に出す。 */}
+      <StepReplaceBanner
+        index={stepList.replacingIndex}
+        onCancel={stepList.cancelReplace}
+      />
       <VirtualController
         characterId={characterId}
         moves={moves}
@@ -212,6 +222,7 @@ export function SetupRecipeEditor({
         canSave={canSave}
         onOpenLastStepModifiers={handleVCOpenLastStepModifiers}
         stepCount={steps.length}
+        replacing={stepList.replacingIndex !== null}
       />
 
       {/* 全技から選ぶプルダウン(既定折りたたみ・網羅フォールバック、指摘16/17) */}
@@ -313,91 +324,69 @@ export function SetupRecipeEditor({
 
       {steps.length > 0 && (
         <div className="flex items-center gap-1 px-1 text-xs text-gray-600">
-          <span>編集ボタンについて</span>
+          {/* ★M43-11: 「編集」ボタンを「補足」へ改めたため、見出しも揃えた。 */}
+          <span>{t("comboEditor.stepList.modifiersHelpHeading")}</span>
           <InfoMark
             topic="setup-recipe-modifier"
             text={t("help.recipeModifier")}
-            ariaLabel="編集ボタン(ステップ補足設定)の説明"
+            ariaLabel={t("comboEditor.stepList.modifiersHelpAria")}
           />
         </div>
       )}
 
-      <ul className="space-y-1">
-        {steps.map((step, idx) => (
-          <li
-            key={idx}
-            className="flex items-center gap-2 rounded border border-gray-200 bg-white px-3 py-2 text-sm"
-          >
-            <span className="w-6 text-right font-mono text-gray-500">{idx + 1}.</span>
-            <span className="flex-1 text-gray-900">
-              {renderStepLabel(step, movesById)}
-              <StepPresetAlias
-                moveId={step.moveId}
-                movesById={movesById}
-                aliasLookup={aliasLookup}
-              />
-            </span>
-            {/* ★★M24-05(SM-052): コンボ側と同じ 1 本を通す。
-                旧実装はこの場のインラインで、flags を内部コードのまま出し
-                (`just` / `link`)、notes を本文ごと行内へ展開し、type も内部コードで
-                並べていた——memo の「セットプレイの modify(メモの方)の表示が
-                コンボと不一致」の実体である。
-                ★★型だけのステップ(ドライブラッシュ類)では、主ラベルが下の
-                  renderStepLabel で「パリィドライブラッシュ」と日本語で出している
-                  のと同じ情報が、灰バッジに内部コードで二重に出ていた。
-                  ⇒ 本部品に替えてバッジ側が消え、主ラベルの日本語だけが残る。
-                ★編集ダイアログ(ModifiersEditor)は元から共有されており、
-                  食い違っていたのは要約表示だけだった。 */}
-            <ModifiersSummary modifiers={step.modifiers} />
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className="rounded px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100 disabled:opacity-30"
-                onClick={() => handleMoveUp(idx)}
-                disabled={idx === 0}
-                aria-label="上に移動"
-              >
-                ▲
-              </button>
-              <button
-                type="button"
-                className="rounded px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100 disabled:opacity-30"
-                onClick={() => handleMoveDown(idx)}
-                disabled={idx === steps.length - 1}
-                aria-label="下に移動"
-              >
-                ▼
-              </button>
-              <button
-                type="button"
-                className="rounded px-1.5 py-0.5 text-xs text-blue-600 hover:bg-blue-50"
-                onClick={() => setEditingIndex(idx)}
-              >
-                編集
-              </button>
-              <button
-                type="button"
-                className="rounded px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50"
-                onClick={() => handleDelete(idx)}
-              >
-                削除
-              </button>
-            </div>
-          </li>
-        ))}
-        {steps.length === 0 && (
-          <li
-            className="py-3 text-center text-sm text-gray-400"
-            data-testid="setup-recipe-steps-empty"
-          >
-            {RECIPE_STEPS_EMPTY_LABEL}
-          </li>
+      {/*
+        ★M43-11: 行はコンボと同じ StepRow で描く(つまみ・技変更・補足・削除)。
+        ★★M24-05(SM-052)で揃えた補足の要約(ModifiersSummary)も StepRow の中で同じ 1 本を通る。
+        ★技が見つからないときの表記はセットプレイ側の renderStepLabel のまま(label で渡す)。
+      */}
+      <SortableStepList
+        count={steps.length}
+        onMove={stepList.move}
+        onDragStart={stepList.cancelReplace}
+        renderOverlay={(idx) => (
+          <StepRowOverlay
+            step={toInternalStep(steps[idx], idx)}
+            index={idx}
+            total={steps.length}
+            movesById={movesById}
+            aliasLookup={aliasLookup}
+            label={renderStepLabel(steps[idx], movesById)}
+          />
         )}
-      </ul>
+      >
+        <ul className="space-y-1">
+          {steps.map((step, idx) => (
+            <StepRow
+              key={stepSortableId(idx)}
+              sortableId={stepSortableId(idx)}
+              step={toInternalStep(step, idx)}
+              index={idx}
+              total={steps.length}
+              movesById={movesById}
+              aliasLookup={aliasLookup}
+              label={renderStepLabel(step, movesById)}
+              replacing={stepList.replacingIndex === idx}
+              onMoveUp={() => handleMoveUp(idx)}
+              onMoveDown={() => handleMoveDown(idx)}
+              onReplace={() => stepList.toggleReplace(idx)}
+              onDelete={() => handleDelete(idx)}
+              onEdit={() => openModifiers(idx)}
+            />
+          ))}
+          {steps.length === 0 && (
+            <li
+              className="py-3 text-center text-sm text-gray-400"
+              data-testid="setup-recipe-steps-empty"
+            >
+              {RECIPE_STEPS_EMPTY_LABEL}
+            </li>
+          )}
+        </ul>
+      </SortableStepList>
 
       <ModifiersEditor
         open={editingIndex !== null}
-        step={editingIndex !== null ? toInternalStep(steps[editingIndex]) as any : undefined}
+        step={editingIndex !== null ? toInternalStep(steps[editingIndex], editingIndex) : undefined}
         stepIndex={editingIndex}
         movesById={movesById}
         onSave={handleModifiersSave}

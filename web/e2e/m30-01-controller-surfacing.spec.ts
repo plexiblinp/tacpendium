@@ -175,7 +175,7 @@ test.describe("M30-01 仮想コントローラの出し分け", () => {
 
     await page.getByTestId("recipe-tab-common").click();
     const listed = page.locator('[data-testid^="recipe-common-"]');
-    // ★実 DB には 13 code すべてが 31 キャラぶん在る(CSV には 4 code しか無い)。
+    // ★実 DB には 13 code すべてが全キャラぶん在る(CSV には 4 code しか無い)。
     await expect(listed).toHaveCount(13);
     // 生ラッシュは move ではないため別ボタン。
     await expect(

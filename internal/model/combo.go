@@ -7,7 +7,7 @@ import "time"
 // just_parry_punish_counter は M18-01(CHANGE-082)で追加＝ジャストパリィ始動の確定反撃を
 // 別コンボとして一意化する(FR301 dup キーが hit_type を含むため同一レシピでも別扱い)。
 //
-// M27-01 で 4 値 → 8 値。DI(ドライブインパクト)系 3 種と stun を追加した(源泉 SM-033 /
+// M27-01 で 4 値 → 8 値、M43-12 で 9 値。M27-01 は DI(ドライブインパクト)系 3 種と stun を追加した(源泉 SM-033 /
 // SM-106 / SM-116 / P4M-025、開発者確定 2026-09-02)。既存 4 値は変更していない＝足すだけ。
 //
 // ★★新しい値は必ず末尾へ足すこと。web/src/constants/punish.ts が
@@ -15,13 +15,9 @@ import "time"
 // 確定反撃の写像が型検査もテストも通ったまま静かにずれる(M27-01 で名前参照へ是正済みだが、
 // 順序に意味を持たせない習慣そのものを保つ)。
 //
-// ★HitTypeDriveImpactPunishCounter は「名前だけパニッシュカウンター」である
-// (開発者確定 2026-09-02)。確定反撃ロジックのうち **生成の対象外判定にだけ**
-// 既存 PC 2 値と並べてある(Materialize の対象外分岐)。
-// ★タブ分け(punishlist の punishHitTypes)には入れていない —— どのタブに置くか、
-//
-//	「始動技がインパクトのときだけ使う」制約をどう掛けるかは別サブの判断である。
-//	⇒ 本値は引き続き「区分を判定できない反撃」に出る。
+// ★M43-12: HitTypeDriveImpactPunishCounter はガードのタブ、HitTypeDriveImpactJustParryPunishCounter は
+// ジャストパリィのタブに属する(インパクト始動の確定反撃)。タブ ⇄ 値の対応の正典は punish.go の punishTabs。
+// 「始動技がインパクトのときだけ使う」制約は値の保存には掛けない(変換で作る値を始動技で選ぶだけ)。
 const (
 	HitTypeNormal                 = "normal"
 	HitTypeCounter                = "counter"
@@ -32,6 +28,8 @@ const (
 	HitTypeDriveImpactWallSplatBlock = "drive_impact_wall_splat_block"
 	HitTypeDriveImpactPunishCounter  = "drive_impact_punish_counter"
 	HitTypeStun                      = "stun"
+	// 以下 M43-12 追加。表示名「パニッシュカウンター(インパクト、ジャストパリィ反撃)」。
+	HitTypeDriveImpactJustParryPunishCounter = "drive_impact_just_parry_punish_counter"
 )
 
 // opponent_size の取り得る値(DES-003 §3.4)。
@@ -45,8 +43,9 @@ const (
 //   - large を新設(既存行なし)
 //   - large1 / large2 は値を変えずラベルだけ例示付きにした
 //
-// ★check-enum-sync.sh は本ブロックを拾わない。同スクリプトの抽出パターンは接尾辞が
-// Category|Status|Type|Code のものにしか一致せず、OpponentSize* は対象外である。
+// ★check-enum-sync.sh は本ブロックを拾うが、情報提供の「(3b)」としてだけである
+// (2026-10-01 に接尾辞 Size|Stance を足した)。(3b) は生リテラルの散在を INFO で出すだけで、
+// ベースラインにも終了コードにも入らない。
 // ⇒ 「検査が緑」は相手サイズの同期の担保にならない。フロントとの対応は
 // web/src/constants/label-keys.test.ts の KEY_MAPS が見ている。
 const (
@@ -136,7 +135,9 @@ var OkiTechTypes = []string{OkiTechTypeNeutral, OkiTechTypeBack}
 //
 // ★表示語は internal/service/notation/resolver.go の flagText と
 //
-//	web/src/features/combo/labels.ts が持つ。値を増やすときは 3 か所を同時に直すこと。
+//	web/src/constants/modifier-flag.ts が持つ(M45-04 で features/combo/labels.ts から移した)。
+//
+// 値を増やすときは 3 か所(上記 2 つと DES-004 §2.3)を同時に直すこと。
 //
 // ★本フィールドが []string であって型付き定数でないのは、DB 制約ではなく画面 UI
 //

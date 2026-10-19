@@ -10,7 +10,7 @@
 # 判定: コマンドに git push を含まなければ許可(exit 0)。含む場合、
 #   「git push origin claude/<branch>」(単一ブランチ名・refspec/フラグ/複合コマンドなし)に
 #   完全一致するときのみ許可。それ以外は exit 2 でブロック。
-# 正本: docs/process/remote-ops.md §6 / CLAUDE.md §7・§10
+# 正本: docs/process/remote-ops.md §6 / AGENTS.md §7・§10
 set -euo pipefail
 
 input="$(cat)"
@@ -38,5 +38,5 @@ if printf '%s' "$cmd" | grep -qE '^[[:space:]]*git[[:space:]]+push[[:space:]]+or
   exit 0
 fi
 
-echo "pre-push-guard: ブロックしました。許可される push は「git push origin claude/<ブランチ名>」の単一形のみです(refspec 形〔HEAD:xxx〕・フラグ・複合コマンド・claude/ 以外の宛先は不可)。それ以外のリモート反映は開発者が行います(CLAUDE.md §7/§10、docs/process/remote-ops.md §6)。" >&2
+echo "pre-push-guard: ブロックしました。許可される push は「git push origin claude/<ブランチ名>」の単一形のみです(refspec 形〔HEAD:xxx〕・フラグ・複合コマンド・claude/ 以外の宛先は不可)。それ以外のリモート反映は開発者が行います(AGENTS.md §7/§10、docs/process/remote-ops.md §6)。" >&2
 exit 2

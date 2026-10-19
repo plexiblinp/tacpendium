@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Header from "@/components/Header";
@@ -12,6 +13,11 @@ import {
 import { useResolvedCharacterId } from "@/features/combo/hooks/useResolvedCharacterId";
 import { usePunishTree } from "@/features/punish/api";
 import { PunishTree } from "@/features/punish/components/PunishTree";
+import {
+  hasPunishReturnParams,
+  parsePunishReturnTarget,
+  stripPunishReturnParams,
+} from "@/features/punish/returnTarget";
 
 function parseIdParam(raw: string | null): number | null {
   if (raw == null) return null;
@@ -51,6 +57,25 @@ export default function PunishSearchPage() {
       return next;
     });
   };
+
+  // ★M43-14: 成立ツリーから新規登録して戻ったときの目印(開くノード ・保存したコンボ)。
+  //   最初の描画で 1 回だけ読み、URL からは消す(再読込 ・URL の共有で印が再び出ないため)。
+  //   ★読み終えた値はこの画面に居るあいだだけ持つ(ブラウザストレージは使わない＝§10.X)。
+  //   ★目印は戻った文脈(自キャラ ・相手キャラ ・タブ)にだけ効く。文脈を変えたら捨てる
+  //     ⇒ タブを行き来してツリーが描き直されても、目印を当て直さない。
+  //   ★鍵は URL の生の値で作る(自キャラの解決値はキャラ一覧の取得で動きうるため)。
+  const contextKey = `${searchParams.get("self") ?? ""}|${searchParams.get("opp") ?? ""}|${guard}`;
+  const [returnTarget, setReturnTarget] = useState(() => {
+    const target = parsePunishReturnTarget(searchParams);
+    return target ? { target, contextKey } : null;
+  });
+  useEffect(() => {
+    if (!hasPunishReturnParams(searchParams)) return;
+    setSearchParams((prev) => stripPunishReturnParams(prev), { replace: true });
+  }, [searchParams, setSearchParams]);
+  useEffect(() => {
+    if (returnTarget != null && returnTarget.contextKey !== contextKey) setReturnTarget(null);
+  }, [returnTarget, contextKey]);
 
   const treeQ = usePunishTree(self, opp, guard);
 
@@ -135,7 +160,14 @@ export default function PunishSearchPage() {
           走査に失敗しました: {treeQ.error.message}
         </p>
       ) : treeQ.data ? (
-        <PunishTree tree={treeQ.data} guardType={guard} />
+        <PunishTree
+          tree={treeQ.data}
+          guardType={guard}
+          returnTarget={
+            returnTarget?.contextKey === contextKey ? returnTarget.target : null
+          }
+          refreshing={treeQ.isFetching}
+        />
       ) : null}
       </div>
     </main>

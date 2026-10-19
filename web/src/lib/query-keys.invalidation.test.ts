@@ -99,6 +99,11 @@ const QUERIES: ReadonlyArray<{ name: string; key: readonly unknown[] }> = [
     name: "notices.gameUpdate",
     key: queryKeys.notices.gameUpdate(),
   },
+  // M49-02: 更新通知(useAppUpdateStatus)。
+  {
+    name: "notices.appUpdate",
+    key: queryKeys.notices.appUpdate(),
+  },
 ];
 
 /**

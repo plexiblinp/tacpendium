@@ -33,7 +33,22 @@ interface ErrorBody {
  * それ以外は元の message をそのまま返す(情報を捨てない)。
  */
 export function materializeErrorMessage(err: unknown): string {
-  const fallback = "パニッシュカウンター版の生成に失敗しました";
+  return punishMutationErrorMessage(
+    err,
+    "パニッシュカウンター版の生成に失敗しました",
+  );
+}
+
+/**
+ * adoptErrorMessage は確定反撃の採用(POST /api/combo-punishes)の失敗を 1 行にする(M43-10)。
+ * ★VAL-C17(パニッシュカウンター版でないコンボの採用)の理由を捨てない。
+ */
+export function adoptErrorMessage(err: unknown): string {
+  return punishMutationErrorMessage(err, "確定反撃に採用できませんでした");
+}
+
+// punishMutationErrorMessage は fetchJSON の失敗を「fallback: 理由」の 1 行にする(上の 2 つの本体)。
+function punishMutationErrorMessage(err: unknown, fallback: string): string {
   if (!(err instanceof Error)) return fallback;
 
   const raw = err.message.replace(HTTP_ERROR_PREFIX, "");

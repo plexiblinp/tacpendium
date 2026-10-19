@@ -52,8 +52,8 @@ func (h *Handler) CreateSetup(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "セットプレイ作成中にサーバーエラーが発生しました"))
 	}
 	if result.HasError() {
-		if hasDuplicateSetup(result) {
-			return c.JSON(http.StatusConflict, model.NewAPIError("duplicate_setup", "同一レシピのセットプレイが既にこのコンボに紐付いています"))
+		if dup := duplicateSetupIssue(result); dup != nil {
+			return c.JSON(http.StatusConflict, model.NewAPIErrorWithDetails("duplicate_setup", "同一レシピのセットプレイが既にこのコンボに紐付いています", dup.Details))
 		}
 		return c.JSON(http.StatusBadRequest, model.NewValidationFailedError(result))
 	}
@@ -211,8 +211,8 @@ func (h *Handler) UpdateSetup(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "セットプレイ更新中にサーバーエラーが発生しました"))
 	}
 	if result.HasError() {
-		if hasDuplicateSetup(result) {
-			return c.JSON(http.StatusConflict, model.NewAPIError("duplicate_setup", "同一レシピのセットプレイが既にこのコンボに紐付いています"))
+		if dup := duplicateSetupIssue(result); dup != nil {
+			return c.JSON(http.StatusConflict, model.NewAPIErrorWithDetails("duplicate_setup", "同一レシピのセットプレイが既にこのコンボに紐付いています", dup.Details))
 		}
 		return c.JSON(http.StatusBadRequest, model.NewValidationFailedError(result))
 	}
@@ -347,11 +347,15 @@ func parseIDParam(c echo.Context, name string) (int64, error) {
 	return id, nil
 }
 
-func hasDuplicateSetup(result validation.ValidationResult) bool {
-	for _, issue := range result.Issues {
-		if issue.Code == setupsvc.CodeS04Duplicate {
-			return true
+// duplicateSetupIssue は VAL-S04(同一レシピ重複)の issue を返す。無ければ nil。
+//
+// ★M45-03 §4.4: 409 duplicate_setup の details には issue の details
+// (既存のセットプレイの id＝existingSetupId)をそのまま写す。画面はその id でリンクする。
+func duplicateSetupIssue(result validation.ValidationResult) *validation.ValidationIssue {
+	for i := range result.Issues {
+		if result.Issues[i].Code == setupsvc.CodeS04Duplicate {
+			return &result.Issues[i]
 		}
 	}
-	return false
+	return nil
 }

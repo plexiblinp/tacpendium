@@ -103,7 +103,7 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
                 `M37-02` は縦の消費を減らすサブであり、その成果を食う(指示書 §4.5)。
                 ⇒ 2 列にすると 11 項目は 6 行に収まり、着手前の 7 行より短くなる。
               ★★分類の見出しは置かない —— 見出しを 4 本置くと、畳んだぶんがそのまま戻る。
-                分類は並び順(labels.ts のコメント)で表し、画面には出さない。
+                分類は並び順(constants/modifier-flag.ts のコメント)で表し、画面には出さない。
               ★modifier の欄は `MAX_BUTTONIZED_OPTIONS`(数字キー割当・上限 10)の
                 対象ではない(段 1-3 の実測)。本欄は素のチェックボックスであり、
                 OptionButtonGroup を通っていない。⇒ 14 値でも上限には当たらない。

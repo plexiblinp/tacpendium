@@ -87,7 +87,8 @@ func TestExportHeaders_AlwaysPresentEvenWhenNotTruncated(t *testing.T) {
 }
 
 func TestExportHeaders_ReimportBlockedIsReported(t *testing.T) {
-	// ★書出に上限が無いのに取込は上限で弾く非対称の観測。
+	// ★書出にセットプレイの行数 ・バイト数の上限が無いのに取込は上限で弾く非対称の観測
+	//   (コンボの行数には書出にも上限が在る。CHANGE-211)。
 	rec := exportWithResult(t, &comboiosvc.ExportResult{
 		Data:               []byte("PK\x03\x04fake-zip"),
 		TotalCombos:        10,

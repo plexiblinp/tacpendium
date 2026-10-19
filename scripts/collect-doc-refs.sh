@@ -61,8 +61,11 @@ fi
 INDEX="$(mktemp)"
 trap 'rm -f "$INDEX"' EXIT
 find docs -type f \( -name '*.md' -o -name '*.html' -o -name '*.txt' \) 2>/dev/null | sort > "$INDEX"
-for f in CLAUDE.md README.md AGENTS.md; do
-  [ -f "$f" ] && echo "$f" >> "$INDEX"
+# ★ルートの文書は固定の一覧ではなく `*.md` の全数で持つ(2026-10-01・followup doc-refs-check-skips-root-docs。
+#   旧版は CLAUDE.md ／ README.md ／ AGENTS.md の 3 つだけで、DEVELOPMENT.md ・CONTRIBUTING.md ・英語版 ・
+#   SECURITY.md ・SUPPORT.md 等への参照は解決できず、それらの中のリンク切れも見えなかった)
+for f in ./*.md; do
+  [ -f "$f" ] && echo "${f#./}" >> "$INDEX"
 done
 
 # 正規表現メタ文字のエスケープ(ファイル名の . を literal 化する等)
@@ -73,6 +76,8 @@ scope_of() {
   local p="$1"
   case "$p" in
     CLAUDE.md|README.md|AGENTS.md) echo "OK"; return ;;
+    */*) ;;
+    *.md) [ -f "$p" ] && { echo "OK"; return; } ;;   # ルートに実在するほかの文書
   esac
   case "$p" in
     docs/*)

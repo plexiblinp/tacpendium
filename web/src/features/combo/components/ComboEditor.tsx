@@ -10,7 +10,8 @@ import type { CreateSetupInput, SetupSummary } from "@/features/setup/types";
 import { useCreateSetupLink } from "@/features/setup/hooks/useSetupLinks";
 import { useRestoreCombo } from "@/features/combo/hooks/useRestoreCombo";
 import { useTagSelectorForm } from "@/features/tag/hooks/useTagSelectorForm";
-import { useAddPunish } from "@/features/punish/api";
+import { useAddPunish, useInvalidatePunish } from "@/features/punish/api";
+import { withRegisteredCombo } from "@/features/punish/returnTarget";
 import {
   HIT_TYPE_NORMAL,
   HIT_TYPE_VALUES,
@@ -30,7 +31,18 @@ import {
   useRequestLeave,
   useUnsavedChangesGuard,
 } from "@/features/navigation-guard/useUnsavedChangesGuard";
-import { PUNISH_SEARCH_LOCK_REASON } from "@/constants/punish";
+import {
+  isAdoptablePunishHitType,
+  MOVE_CATEGORY_DRIVE_IMPACT,
+  PUNISH_REGISTRATION_REQUIRES_PC_MESSAGE,
+  PUNISH_SEARCH_LOCK_REASON,
+  punishHitTypeForGuard,
+  punishHitTypesForGuard,
+} from "@/constants/punish";
+import {
+  VAL_C02_DUPLICATE_COMBO,
+  VAL_C03_STARTER_MATCHES_STEP1,
+} from "@/constants/api-error";
 import { STARTER_MEATY_LABEL } from "@/constants/combo-list";
 import {
   GAUGE_AT_START_LABEL_JA,
@@ -83,6 +95,13 @@ import {
 } from "../utils";
 import { useMoveAliasLookup } from "../hooks/useMoveAliasLookup";
 import { useResolvedCharacterId } from "../hooks/useResolvedCharacterId";
+import {
+  anchoredStarterMoveId,
+  isAnchoredRecipe,
+  parsePunishLockedLead,
+  resolveLockedLead,
+  respectsLockedLead,
+} from "../lockedLead";
 import type {
   BasicFieldsSection,
   BasicFieldsValue,
@@ -153,6 +172,14 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
     punishSelfCharacterId?: number;
     opponentMoveId?: number;
     hitType?: string;
+    /** ★M43-12: 確定反撃サーチのタブ(block ／ just_parry)。ヒット種別をレシピの始動技から決めるために使う。 */
+    punishGuardType?: string;
+    /**
+     * ★M43-13: 成立ツリーの「このコンボを新規登録する」で選んだ始動技とレーン。
+     *   レシピの先頭へ固定の手(ground＝[始動技] ／ dash ・jump＝[移動, 始動技])を入れてロックする。
+     *   ★手動確認レーンの「登録して採用」は渡さない(始動技を持たない導線＝固定しない)。
+     */
+    punishLockedLead?: unknown;
   } | null;
   // 確定反撃サーチ(M18-02)からの遷移時に戻り先 URL が state で渡される。
   // 存在すれば保存後・キャンセル時にそこへ復帰する(無ければ従来どおり=フォールバック必須)。
@@ -181,8 +208,29 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
       : undefined;
   const isPunishSearchContext =
     punishSelfCharacterId != null && punishHitType != null;
-  const isPunishRegistration =
-    punishOpponentMoveId != null && isPunishSearchContext;
+  // ★M43-12(開発者の選択 (b)): 確定反撃サーチのタブ。未知の値・古い state(無い)なら null
+  //   ⇒ ヒット種別は state の値で固定のまま(M43-12 より前と同じ)。
+  //   ★タブの検査はタブ ⇄ 値の対応の正典(punishHitTypesForGuard)で行う(タブの集合を写さない)。
+  //   ★state の区分がそのタブの区分に入っていないときも null に落とす(遷移の state を信用しきらない)。
+  const punishGuardType =
+    isPunishSearchContext &&
+    punishState?.punishGuardType != null &&
+    (punishHitTypesForGuard(punishState.punishGuardType) as string[]).includes(
+      punishHitType,
+    )
+      ? punishState.punishGuardType
+      : null;
+  // ★M43-10: 保存の後に確定反撃へ採用する(runCreate の onSuccess)条件。保存前の判定 ・
+  //   採用の呼び出し ・保存後のトーストの 3 つがこの 1 つを見る——片方だけ条件がずれると、判定をすり抜けて
+  //   コンボだけが作られ採用が 400 で失敗する半端な状態が生まれる。
+  const adoptsAfterCreate =
+    punishOpponentMoveId != null && punishSelfCharacterId != null;
+  // ★M43-13: 固定の手の指定(確定反撃サーチの新規登録だけ)。形が違えば null＝今までどおり固定しない。
+  const punishLockedLead = useMemo(
+    () =>
+      isPunishSearchContext ? parsePunishLockedLead(punishState?.punishLockedLead) : null,
+    [isPunishSearchContext, punishState?.punishLockedLead],
+  );
 
   // 新規モードの初期キャラ(M24-01 §4.1-4)。段 1 = ?character= の伝播値。
   // ★遅延初期化子で読んでよいのは config までである——App.tsx が GET /api/config の完了まで
@@ -213,7 +261,7 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
         : { ...prev, characterId: resolvedCharacterId },
     );
   }, [mode, initialCharacterId, resolvedCharacterId]);
-  const [steps, setSteps] = useState<Step[]>(() => initial?.steps ?? []);
+  const [steps, setStepsState] = useState<Step[]>(() => initial?.steps ?? []);
   const [showPutConfirm, setShowPutConfirm] = useState(false);
   // 新規/コピーモードのキャラ変更確認(CHANGE-036)。dirty 時のみ発火し、
   // 確定で全体リセット・取消で revert(選択は basic.characterId 制御のため変更しないだけ)。
@@ -223,6 +271,22 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
 
   // 選択中キャラの moves を取得。キャラ変更で characterId が変わると自動で再取得される。
   const movesQ = useMovesByCharacter(basic.characterId);
+  // ★M43-13: 固定の手(技の一覧が届くまでは null)。始動技 ・移動の行が一覧に無ければ null のまま
+  //   (固定しない＝今までどおり。全 32 キャラに行が在ることは着手前に実査した)。
+  const lockedLead = useMemo(
+    () =>
+      punishLockedLead != null && movesQ.data != null
+        ? resolveLockedLead(punishLockedLead, movesQ.data)
+        : null,
+    [punishLockedLead, movesQ.data],
+  );
+  // ★★ロックの最終防壁。レシピを変える経路はすべてここを通る(RecipeBuilder の onChange ・
+  //   補足の保存 ・キャラ変更)。固定の手を崩す次の並びは捨てる——部品側で 1 つ経路が漏れても破れない。
+  //   ★関数形の更新は使っていない(呼び出し側はすべて並びそのものを渡す)。
+  const setSteps = (next: Step[]) => {
+    if (lockedLead != null && !respectsLockedLead(next, lockedLead)) return;
+    setStepsState(next);
+  };
   // ★M48-02(CHANGE-247 h・P-55): 技の並び順の辞書(辞書の無いキャラは今の並び)。
   //   レシピ(仮想コントローラの全タブ・全技のプルダウン)とセットプレイ登録が受け取る。
   const orderedMoves = useOrderedMoves(basic.characterId, movesQ.data);
@@ -321,6 +385,18 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
     () => formDirtyKey(basic, steps, setupsToCreate, linkedSetups),
     [basic, steps, setupsToCreate, linkedSetups],
   );
+  // ★M43-13: 固定の手を 1 回だけ事前入力する(技の一覧が届いた時点で、レシピが空なら)。
+  //   ★離脱ガードの基準値も事前入力の後へ合わせる——事前入力は利用者の入力ではない。
+  //     合わせないと、開いて何も触らずにキャンセルしただけで「保存していない変更があります」が出る。
+  const lockedLeadPrefilledRef = useRef(false);
+  useEffect(() => {
+    if (lockedLead == null || lockedLeadPrefilledRef.current) return;
+    lockedLeadPrefilledRef.current = true;
+    if (steps.length !== 0) return;
+    setStepsState(lockedLead.steps);
+    setDirtyBaseline(formDirtyKey(basic, lockedLead.steps, setupsToCreate, linkedSetups));
+    // ★一度だけ走らせる(技の一覧が届いた時点)。steps 等の変化では走らせない。
+  }, [lockedLead]);
   const isUnsaved = currentDirtyKey !== dirtyBaseline;
   useUnsavedChangesGuard(isUnsaved);
   const { leaveTo, leaveBack } = useRequestLeave();
@@ -342,25 +418,79 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
   const createMut = useCreateCombo();
   const createSetupLinkMut = useCreateSetupLink();
   const addPunishMut = useAddPunish();
+  const invalidatePunish = useInvalidatePunish();
   const patchMut = useUpdateComboMetadata(initial?.id ?? 0);
   const putMut = useUpdateComboWithKeyChange(initial?.id ?? 0);
   // M23-09: 保存前ダイアログの「ゴミ箱から復元する」。★復元 API は変えていない。
   const restoreMut = useRestoreCombo();
   const { handleCreateTag, creating: tagCreating } = useTagSelectorForm();
 
-  const initialKey: ComboKeyFields | null = useMemo(
-    () => (initial && mode === "edit" ? extractKeyFields(initial) : null),
-    [initial, mode],
-  );
+  // ★M43-13: 初期値の始動技も現在値(autoStarterMoveId)と同じ規則で決める。
+  //   ★extractKeyFields はレシピの最初の技を始動技にするため、[移動, 始動技, …] のコンボでは
+  //     現在値とずれて、何も変えていないのに PUT(識別キーの変更)になる。
+  const initialKey: ComboKeyFields | null = useMemo(() => {
+    if (!initial || mode !== "edit") return null;
+    const key = extractKeyFields(initial);
+    return {
+      ...key,
+      starterMoveId: anchoredStarterMoveId(
+        key.steps,
+        movesQ.data,
+        initial.starterMoveId ?? null,
+      ),
+    };
+  }, [initial, mode, movesQ.data]);
 
+  // ★M43-13: [移動, 始動技, …] の始動技(新規の固定＝固定の手の始動技 ／ 編集＝保存済みの始動技)。
+  //   ★既存のコンボは始動技＝最初の技なので、編集でも結果は変わらない。
+  const starterAnchorMoveId =
+    lockedLead?.starterMoveId ?? (mode === "edit" ? initial?.starterMoveId ?? null : null);
+
+  // C-12: 始動技はレシピから自動確定に一本化(手動プルダウン廃止)。手動 basic.starterMoveId は参照せず、
+  //   常に autoStarterMoveId を送る。★規則の正本は lockedLead.ts の anchoredStarterMoveId である:
+  //   既定はレシピの最初の技。★M43-13 からは、レシピが [移動(前ステップ ・前ジャンプ ・垂直ジャンプ),
+  //   starterAnchorMoveId, …] の形なら 2 手目を送る(確定反撃サーチの dash ・jump レーンから登録したコンボ。
+  //   ツリーは starter_move_id で照合するため、先頭の移動を始動技にするとツリーのどこにも出ない)。
   const autoStarterMoveId = useMemo(
-    () => steps.find((s) => s.moveId != null)?.moveId ?? null,
-    [steps],
+    () => anchoredStarterMoveId(steps, movesQ.data, starterAnchorMoveId),
+    [steps, movesQ.data, starterAnchorMoveId],
+  );
+  const effectiveStarterMoveId = autoStarterMoveId;
+  // ★M43-13: この形では始動技と 1 手目がずれるのが正しい。⇒ 保存の結果から VAL-C03 を落とす。
+  const startsWithAnchoredStarter = isAnchoredRecipe(
+    steps,
+    movesQ.data,
+    starterAnchorMoveId,
   );
 
-  // C-12: 始動技はレシピ先頭 move から自動確定に一本化(手動プルダウン廃止)。
-  // 手動 basic.starterMoveId は参照せず、常に autoStarterMoveId(レシピ先頭)を送る。
-  const effectiveStarterMoveId = autoStarterMoveId;
+  // ★M43-12(開発者の選択 (b)): 確定反撃サーチからの新規登録では、ヒット種別をレシピの始動技
+  //   (autoStarterMoveId＝保存される始動技。★M43-13 から dash ・jump では先頭の移動ではなく 2 手目)
+  //   から決める——ドライブインパクトならタブのインパクトの値、それ以外はタブの通常の値。
+  //   ⇒ 手動レーンの「登録して採用」(始動技が未定のまま移る)でも、インパクト始動のコンボは
+  //   インパクトの値で保存 ・採用される(変換の規則と同じ。BE の materialize も始動技の category で決める)。
+  //   ★レシピが空なら state の値へ戻す(ツリーのインパクトの始動技から来たときは、既にインパクトの値が
+  //     入っている)。⇒ 足して消したときに、開いた直後と同じ値へ戻り、離脱の確認も誤って出ない。
+  //   ★技の一覧がまだ無いあいだは何もしない(今の値のまま据え置く)。★欄はロックのまま(利用者は選ばない)。
+  const punishDerivedHitType = useMemo(() => {
+    if (punishGuardType == null) return null;
+    if (autoStarterMoveId == null) return punishHitType ?? null;
+    const starter = movesQ.data?.find((m) => m.id === autoStarterMoveId);
+    if (starter == null) return null;
+    return (
+      punishHitTypeForGuard(
+        punishGuardType,
+        starter.category === MOVE_CATEGORY_DRIVE_IMPACT,
+      ) ?? null
+    );
+  }, [punishGuardType, punishHitType, autoStarterMoveId, movesQ.data]);
+  useEffect(() => {
+    if (punishDerivedHitType == null) return;
+    setBasic((prev) =>
+      prev.hitType === punishDerivedHitType
+        ? prev
+        : { ...prev, hitType: punishDerivedHitType },
+    );
+  }, [punishDerivedHitType]);
 
   // リアルタイム重複検知（M2-02 §4.2）
   const checkInput: CheckDuplicateInput | null = useMemo(() => {
@@ -542,6 +672,27 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
       return;
     }
 
+    // ★M43-10 §1.2-4: 「登録して採用」はパニッシュカウンター版のコンボしか採用できない
+    //   (サーバの採用の API が VAL-C17 で拒否する)。★コンボを作る前に止める——作ってから
+    //   採用だけが 400 で失敗すると、コンボだけが残る半端な状態になる(runCreate の採用は
+    //   コンボの作成が成功した後に別の要求で呼ぶため)。
+    //   区分の欄はこの導線ではロックされているが、遷移の state が来る経路を信用しきらない
+    //   (state の区分が PC 版でなければロックされず、opponentMoveId だけで採用が走る)。
+    if (adoptsAfterCreate && !isAdoptablePunishHitType(payload.hitType)) {
+      setValidationResult({
+        issues: [
+          {
+            code: "CLIENT",
+            severity: "error",
+            field: "hitType",
+            message: PUNISH_REGISTRATION_REQUIRES_PC_MESSAGE,
+          },
+        ],
+      });
+      toast.error("入力内容に誤りがあります。");
+      return;
+    }
+
     // copy/new → 常に POST。edit → hasKeyChanges で PATCH/PUT を分岐。
     if (mode === "new" || mode === "copy") {
       void runCreateWithTrashCheck();
@@ -622,7 +773,8 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
         ? "詳細画面"
         : "元の画面";
 
-  const handleSaveSuccess = (data: Combo, implicitCarry = false) => {
+  const handleSaveSuccess = (rawData: Combo, implicitCarry = false) => {
+    const data = dropAnchoredStarterWarning(rawData, startsWithAnchoredStarter);
     setValidationResult(data.validations ?? null);
     // ★★M24-04(CO-003): 保存が成功したら dirty を落とす。落とさないと保存直後の遷移で
     //   毎回「保存していない変更があります」が出て、機能そのものが邪魔になる。
@@ -631,7 +783,14 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
     setDirtyBaseline(formDirtyKey(basic, steps, setupsToCreate, linkedSetups));
     if (!data.id) return;
     // 確定反撃サーチからの遷移なら元の位置へ復帰する(登録したコンボが孫に現れる)。
-    const dest = returnTo ?? saveDestination(data);
+    // ★M43-14: 新規登録なら、保存したコンボの id を戻り先に足す ⇒ 探す画面がその行へフォーカスと印を置く
+    //   (戻り先が出発したノードの目印を持つとき＝成立ツリーからの新規登録だけ。他は URL を変えない)。
+    //   ★探す画面のツリーも取り直させる(useCreateCombo は確定反撃サーチを無効化しない)。
+    const dest =
+      mode === "new" && punishReturn != null
+        ? withRegisteredCombo(punishReturn, data.id)
+        : (returnTo ?? saveDestination(data));
+    if (mode === "new" && punishReturn != null) invalidatePunish();
     const hasWarning = data.validations?.issues?.some((i) => i.severity === "warning") ?? false;
     if (hasWarning) {
       setPendingNavigateTo(dest);
@@ -641,7 +800,9 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
         toast.success(
           `紐づくセットプレイ ${linkedCount} 件を引き継ぎました。必要に応じて内容を確認してください。`,
         );
-      } else if (punishContext && isPunishRegistration) {
+      } else if (punishContext && adoptsAfterCreate) {
+        // ★M43-10: 採用が走ったかは adoptsAfterCreate で決まる(旧 isPunishRegistration は区分の
+        //   プリフィルも条件に含んでおり、state の区分が不正でも採用だけは走る経路と食い違った)。
         // 確定反撃サーチ経由の登録。どの相手技(と始動技)向けに反映されたか見失わないよう明示する。
         toast.success(
           punishContext.starterLabel
@@ -743,6 +904,7 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
         }
         if (
           data.id &&
+          adoptsAfterCreate &&
           punishOpponentMoveId != null &&
           punishSelfCharacterId != null
         ) {
@@ -900,9 +1062,12 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
       return;
     }
     if (parsed.kind === "validation" && parsed.validations) {
-      setValidationResult(parsed.validations);
+      // ★M43-13: 400 の本文にも VAL-C03 の警告が並びうる(保存後と同じ扱いで落とす)。
+      setValidationResult(
+        dropAnchoredStarterIssue(parsed.validations, startsWithAnchoredStarter),
+      );
       const dup = parsed.validations.issues.find(
-        (i) => i.code === "VAL-C02" && i.severity === "error",
+        (i) => i.code === VAL_C02_DUPLICATE_COMBO && i.severity === "error",
       );
       if (dup) {
         setDuplicateIssue(dup);
@@ -973,7 +1138,10 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
   // 「変更して入力を破棄」: フォーム全体を新キャラの新規初期状態へリセット。
   const applyCharacterChange = (nextCharacterId: number) => {
     setBasic(initialBasic(undefined, nextCharacterId));
-    setSteps([]);
+    // ★M43-13: 確定反撃サーチの文脈ではキャラは固定であり、ここへは来ない。来たときも空へ戻す
+    //   (固定の手は前のキャラの技 id であり、新しいキャラのレシピへ残さない。新しいキャラの一覧に
+    //   その id は無いので、固定の手は解決できず、固定は外れる)。
+    setStepsState([]);
     setSetupsToCreate([]);
     setLinkedSetups([]);
     setValidationResult(null);
@@ -1155,6 +1323,7 @@ export function ComboEditor({ mode, initial, initialCharacterId, modeLabel }: Pr
           <RecipeBuilder
             characterId={basic.characterId}
             steps={steps}
+            lockedCount={lockedLead?.steps.length ?? 0}
             moves={orderedMoves ?? []}
             movesLoading={movesQ.isLoading}
             onChange={setSteps}
@@ -1439,11 +1608,13 @@ function initialBasic(
       opponentStance: OPPONENT_STANCE_ANY,
       // ★★★M38-01(射程 5): 新規登録の既定を「通常」(= HIT_TYPE_NORMAL)にした。
       //   ★着手前の既定は空文字であり、`withUnspecifiedFirst` が足した値域外の
-      //     「不問」が選ばれた状態で開いていた(SUPP-001 §3.2 の 8 値に「不問」は無い)。
+      //     「不問」が選ばれた状態で開いていた(SUPP-001 §3.2 の値域に「不問」は無い)。
       //   ★★これは表示だけの変更ではない —— 以後の新規登録の保存値が
       //     NULL → "normal" へ変わる。`hit_type` は重複判定キーの 1 つである。
       //   ★確定反撃サーチ経由(initialHitType あり)は従来どおりそちらが勝ち、
       //     欄は `hitTypeLockedReason` で全数 disabled になる。
+      //     ★M43-12(b): ただしそれはレシピを入れるまでの初期値であり、以後はレシピの始動技で決め直す
+      //     (punishDerivedHitType)。
       hitType: initialHitType ?? HIT_TYPE_NORMAL,
       opponentSize: "",
       starterMeaty: false,
@@ -1551,9 +1722,16 @@ function initialBasic(
   };
 }
 
+// ★M43-10: 確定反撃サーチから渡る区分は、パニッシュカウンター版(isAdoptablePunishHitType＝両タブの区分。
+//   M43-12 でインパクト始動の 2 値を足して 4 値)だけを受ける。
+//   それ以外(通常版等)は未知の値と同じく捨て、プリフィルもロックもしない(新規の既定へ落ちる)。
+//   ★採用の自動化はこれでは外れない——保存の後の採用は adoptsAfterCreate(opponentMoveId と
+//   検索キャラの有無)で決まり、区分を見ない。⇒ 区分が PC 版でないまま保存しようとすると、
+//   onSave の保存前の判定がコンボを作る前に止める(区分を判定できない採用を作らない)。
 function parsePunishHitType(value: string | undefined): HitType | undefined {
   return value != null &&
-    (HIT_TYPE_VALUES as readonly string[]).includes(value)
+    (HIT_TYPE_VALUES as readonly string[]).includes(value) &&
+    isAdoptablePunishHitType(value)
     ? (value as HitType)
     : undefined;
 }
@@ -1599,6 +1777,25 @@ function isFormDirty(
   }
   const pristine = initialBasic(undefined, basic.characterId);
   return JSON.stringify(basic) !== JSON.stringify(pristine);
+}
+
+// ★M43-13: [移動, 始動技, …] の形で保存したとき、保存の結果から VAL-C03(始動技 ≠ 1 手目)を落とす。
+//   ★落とすのは VAL-C03 だけである。他の警告は残す(未知のコードが足されたときに画面が黙らないため)。
+//   ★落とさないと警告つきの保存として編集画面に留まり、確定反撃サーチへ戻らない(handleSaveSuccess)。
+function dropAnchoredStarterWarning(data: Combo, anchored: boolean): Combo {
+  if (!anchored || data.validations == null) return data;
+  return { ...data, validations: dropAnchoredStarterIssue(data.validations, true) };
+}
+
+function dropAnchoredStarterIssue(
+  result: ValidationResult,
+  anchored: boolean,
+): ValidationResult {
+  if (!anchored) return result;
+  return {
+    ...result,
+    issues: result.issues.filter((i) => i.code !== VAL_C03_STARTER_MATCHES_STEP1),
+  };
 }
 
 function nullIfEmpty(s: string | null | undefined): string | null {

@@ -329,12 +329,14 @@ type Repository interface {
 	// 論理削除済みコンボは対象外で ErrNotFound を返す(M23-03 §4.2)。
 	GetRecipeCache(ctx context.Context, comboID int64) (*string, error)
 
-	// UpdateRecipeCache は recipe_cache を更新する���非 tx、遅延計算用）。
-	// updated_at も更新するが version はインクリメントしない（キャッシュは排他対象外）。
+	// UpdateRecipeCache は recipe_cache を更新する（非 tx、遅延計算用）。
+	// updated_at も version も進めない（M45-03。キャッシュは派生値であり利用者の編集ではない。
+	// 表記のキャッシュの読み出しから呼ばれるため、進めると「読んだだけで更新日時が動く」）。
+	// ★tx 版・setups 側と同じ扱いであり、片方だけ updated_at を足さないこと。
 	UpdateRecipeCache(ctx context.Context, comboID int64, cacheJSON string) error
 
 	// UpdateRecipeCacheTx は recipe_cache を tx 内で更新する。
-	// updated_at は更新しない（呼び出し元の tx で既に管理されているため）。
+	// updated_at も version も進めない（非 tx 版と同じ）。
 	UpdateRecipeCacheTx(ctx context.Context, tx *sql.Tx, comboID int64, cacheJSON string) error
 
 	// SetRecipeCacheNullTx は recipe_cache を NULL に設定する（論理削除時）。
@@ -673,11 +675,7 @@ const selectComboByIDAllowDeletedSQL = comboSelectSQL + `
 WHERE id = ?`
 
 func (r *repository) FindByIDAllowDeleted(ctx context.Context, id int64) (*model.Combo, error) {
-	combo, err := r.scanCombo(ctx, r.db.QueryRowContext(ctx, selectComboByIDAllowDeletedSQL, id))
-	if err != nil {
-		return nil, err
-	}
-	return combo, nil
+	return r.scanCombo(ctx, r.db.QueryRowContext(ctx, selectComboByIDAllowDeletedSQL, id))
 }
 
 // FindByIDAllowDeletedTx は FindByIDAllowDeleted の tx 版。
@@ -685,11 +683,7 @@ func (r *repository) FindByIDAllowDeleted(ctx context.Context, id int64) (*model
 // ★述語を持たないのは上と同じ理由である。復元直後は deleted_at が NULL に戻る途中
 // (未コミット)であり、生存だけを見る述語を足すと自分で自分を見失う。
 func (r *repository) FindByIDAllowDeletedTx(ctx context.Context, tx *sql.Tx, id int64) (*model.Combo, error) {
-	combo, err := r.scanCombo(ctx, r.runner(tx).QueryRowContext(ctx, selectComboByIDAllowDeletedSQL, id))
-	if err != nil {
-		return nil, err
-	}
-	return combo, nil
+	return r.scanCombo(ctx, r.runner(tx).QueryRowContext(ctx, selectComboByIDAllowDeletedSQL, id))
 }
 
 // FindByIDAllowDeletedWithChildren はゴミ箱の読み取り専用詳細用(M23-07 §4.2-2)。
@@ -1570,7 +1564,7 @@ func (r *repository) HardDelete(ctx context.Context, tx *sql.Tx, id int64) error
 	//   ★スキーマ(FK 句)は変えない。SQLite は制約の ALTER を持たず表の作り直しになる。
 	//   ★version / updated_at は動かさない。参照が外れただけで利用者から見たコンボの
 	//     内容は変わっていない。UpdateWithKeyChange が superseded_by_combo_id を打刻
-	//     するときの判断(service.go の「version は動かさない／updated_at も触らない」)
+	//     するときの判断(service/combo/update_with_key_change.go の「version は動かさない／updated_at も触らない」)
 	//     と同じ形である。
 	if _, err := exec.ExecContext(ctx,
 		`UPDATE combos SET materialized_from_combo_id = NULL WHERE materialized_from_combo_id = ?`,
@@ -1635,100 +1629,93 @@ ORDER BY cs.combo_id, cs.step_order`, strings.Join(placeholders, ","))
 // FindActiveByDuplicateKey(VAL-C02 候補抽出)
 // ---------------------------------------------------------------------------
 
+// FindActiveByDuplicateKey は VAL-C02 の候補(生きている本登録)を引く。
+//
+// ★M45-03 で述語の組み立てを duplicateKeyPredicates の 1 か所へ寄せた。それまでは本関数が
+// 自前の addNullable で同じ 7 項を別に組んでおり、「片方だけ直さないこと」の注記で守っていた
+// (followup combo-duplicate-key-predicates-duplicated)。⇒ 引く行は変えていない
+// (m45_03_duplicate_key_predicates_test.go が旧い組み立てと同じ入力で突き合わせる)。
 func (r *repository) FindActiveByDuplicateKey(ctx context.Context, tx *sql.Tx, key DuplicateKey) ([]model.Combo, error) {
-	whereParts := []string{
-		"character_id = ?",
-		"is_draft = 0",
-		"deleted_at IS NULL",
-	}
-	args := []any{key.CharacterID}
-
-	addNullable := func(col string, val any, isNil bool) {
-		if isNil {
-			whereParts = append(whereParts, col+" IS NULL")
-		} else {
-			whereParts = append(whereParts, col+" = ?")
-			args = append(args, val)
-		}
-	}
-	addNullable("starter_move_id", deref(key.StarterMoveID), key.StarterMoveID == nil)
-	addNullable("position", derefStr(key.Position), key.Position == nil)
-	addNullable("opponent_stance", derefStr(key.OpponentStance), key.OpponentStance == nil)
-	addNullable("hit_type", derefStr(key.HitType), key.HitType == nil)
-	addNullable("opponent_size", derefStr(key.OpponentSize), key.OpponentSize == nil)
-	// ★M37-07: starter_meaty は NOT NULL DEFAULT 0 のため addNullable を通さない。
-	//   ⇒ NULL 一致の分岐が存在しない(値は常に 0 か 1 である)。
-	whereParts = append(whereParts, "starter_meaty = ?")
-	args = append(args, key.StarterMeaty)
-
-	query := fmt.Sprintf(comboSelectSQL+`
-WHERE %s`, strings.Join(whereParts, " AND "))
-
-	rows, err := r.runner(tx).QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("find active by duplicate key: %w", err)
-	}
-	defer rows.Close()
-
-	combos := make([]model.Combo, 0)
-	for rows.Next() {
-		c, err := r.scanCombo(ctx, rows)
-		if err != nil {
-			return nil, err
-		}
-		combos = append(combos, *c)
-	}
-	return combos, rows.Err()
+	whereParts, args := duplicateKeyPredicates(key)
+	whereParts = append(whereParts, "is_draft = 0", "deleted_at IS NULL")
+	return r.queryCombosByDuplicateKey(ctx, tx, whereParts, args, "find active by duplicate key")
 }
 
 // ---------------------------------------------------------------------------
 // M23-05: 重複判定の外側を見る問い合わせ(VAL-C14 / VAL-R03)
 // ---------------------------------------------------------------------------
 
-// duplicateKeySelectSQL は M23-05 の新規 2 本が共有する SELECT 句。
+// duplicateKeySelectSQL は重複判定キーで引く 3 本(FindActiveByDuplicateKey ／
+// FindDeletedByDuplicateKey ／ FindActiveByDuplicateKeyExcludingTx)が共有する SELECT 句。
 //
-// ★列の並びは scanCombo の Scan 順に一致していること。FindActiveByDuplicateKey は
-// 同じ列を自前で持っているが、そちらは触らない(M23-05 §4.4・レビューチェックリスト §6
-// が「VAL-C02 の既存問い合わせには触れない」を明示している)。
-// ⇒ 本定数を FindActiveByDuplicateKey へ後から適用しないこと。
+// ★列の並びは scanCombo の Scan 順に一致していること(comboSelectSQL をそのまま使う)。
+// ★M23-05 時点では FindActiveByDuplicateKey に適用しない方針だったが、M45-03 で
+// 述語ごと 1 か所へ寄せた(引く行は変えていない)。
 const duplicateKeySelectSQL = comboSelectSQL + `
 WHERE `
 
-// duplicateKeyPredicates は重複判定キー 7 項の WHERE 句と引数を組む(M23-05 §4.4)。
+// duplicateKeyTerm は重複判定キーのうち SQL の述語で比べる 1 項。
+//
+// ★value は (値, NULL か) を返す。NULL の項には `col IS NULL` を生成する(下の注記)。
+type duplicateKeyTerm struct {
+	col   string
+	value func(DuplicateKey) (val any, isNil bool)
+}
+
+// duplicateKeyTerms は重複判定キーのうち SQL の述語で比べる 7 項(M45-03 で表にした)。
 //
 // ★M37-07 で 6 項 → 7 項になった(starter_meaty を追加・D-874)。
+// ★recipe_hash は SQL では比べない——候補を引いた後に service/combo.ComboDuplicateAdapter が算出し、
+// service/validation の VAL-C02 が比べる。⇒ service/combo.DuplicateCheckFields(8 項)は「本表の列 ＋ recipe_hash」と一致する。
+// その全数一致は service/combo の m45_03_duplicate_check_fields_test.go が見る
+// (DuplicateKeyColumns 経由。定数と述語の項目が食い違えば赤)。
+var duplicateKeyTerms = []duplicateKeyTerm{
+	{"character_id", func(k DuplicateKey) (any, bool) { return k.CharacterID, false }},
+	{"starter_move_id", func(k DuplicateKey) (any, bool) { return deref(k.StarterMoveID), k.StarterMoveID == nil }},
+	{"position", func(k DuplicateKey) (any, bool) { return derefStr(k.Position), k.Position == nil }},
+	{"opponent_stance", func(k DuplicateKey) (any, bool) { return derefStr(k.OpponentStance), k.OpponentStance == nil }},
+	{"hit_type", func(k DuplicateKey) (any, bool) { return derefStr(k.HitType), k.HitType == nil }},
+	{"opponent_size", func(k DuplicateKey) (any, bool) { return derefStr(k.OpponentSize), k.OpponentSize == nil }},
+	// ★M37-07: starter_meaty は NOT NULL DEFAULT 0 のため NULL の分岐が存在しない
+	//   (値は常に 0 か 1 である)。
+	{"starter_meaty", func(k DuplicateKey) (any, bool) { return k.StarterMeaty, false }},
+}
+
+// DuplicateKeyColumns は重複判定キーのうち SQL の述語で比べる列名を、述語と同じ順で返す
+// (M45-03。service/combo.DuplicateCheckFields との全数一致を確かめるための公開口)。
+// ★返すのは写しであり、書き換えても述語は変わらない。
+func DuplicateKeyColumns() []string {
+	cols := make([]string, len(duplicateKeyTerms))
+	for i, t := range duplicateKeyTerms {
+		cols[i] = t.col
+	}
+	return cols
+}
+
+// duplicateKeyPredicates は重複判定キー 7 項の WHERE 句と引数を組む(M23-05 §4.4)。
+// ★重複判定キーで引く 3 本はすべて本関数を通る(M45-03 で 1 か所にした)。
 //
 // ★★NULL 同士を一致として扱う。nil のキーには `col IS NULL` を生成する
 // (DES-006 §2.3)。ここを `col = ?` + nil 引数にすると SQL の三値論理で常に偽になり、
 // position などが未設定のコンボが 1 件も検出されなくなる。
-// ★FindActiveByDuplicateKey 内のローカルクロージャ addNullable と同じ意味論である。
-// 同関数は M23-05 では改変しないため、実装は 2 か所に並ぶ。片方だけ直さないこと。
 func duplicateKeyPredicates(key DuplicateKey) ([]string, []any) {
-	parts := []string{"character_id = ?"}
-	args := []any{key.CharacterID}
-
-	addNullable := func(col string, val any, isNil bool) {
+	parts := make([]string, 0, len(duplicateKeyTerms))
+	args := make([]any, 0, len(duplicateKeyTerms))
+	for _, t := range duplicateKeyTerms {
+		val, isNil := t.value(key)
 		if isNil {
-			parts = append(parts, col+" IS NULL")
-		} else {
-			parts = append(parts, col+" = ?")
-			args = append(args, val)
+			parts = append(parts, t.col+" IS NULL")
+			continue
 		}
+		parts = append(parts, t.col+" = ?")
+		args = append(args, val)
 	}
-	addNullable("starter_move_id", deref(key.StarterMoveID), key.StarterMoveID == nil)
-	addNullable("position", derefStr(key.Position), key.Position == nil)
-	addNullable("opponent_stance", derefStr(key.OpponentStance), key.OpponentStance == nil)
-	addNullable("hit_type", derefStr(key.HitType), key.HitType == nil)
-	addNullable("opponent_size", derefStr(key.OpponentSize), key.OpponentSize == nil)
-	// ★M37-07: starter_meaty は NOT NULL DEFAULT 0 のため addNullable を通さない
-	//   (FindActiveByDuplicateKey 側と同じ扱い。片方だけ直さないこと)。
-	parts = append(parts, "starter_meaty = ?")
-	args = append(args, key.StarterMeaty)
-
 	return parts, args
 }
 
-// queryCombosByDuplicateKey は組み立てた WHERE 句で候補を引く(M23-05 の新規 2 本の共通部)。
+// queryCombosByDuplicateKey は組み立てた WHERE 句で候補を引く。
+// 重複判定キーで引く 3 本(FindActiveByDuplicateKey ／ FindDeletedByDuplicateKey ／
+// FindActiveByDuplicateKeyExcludingTx)の共通部である(M23-05 で 2 本、M45-03 で 3 本になった)。
 func (r *repository) queryCombosByDuplicateKey(ctx context.Context, tx *sql.Tx, whereParts []string, args []any, what string) ([]model.Combo, error) {
 	query := duplicateKeySelectSQL + strings.Join(whereParts, " AND ")
 
@@ -2096,9 +2083,15 @@ func (r *repository) GetRecipeCache(ctx context.Context, comboID int64) (*string
 	return &cache.String, nil
 }
 
+// UpdateRecipeCache は recipe_cache だけを書く(M45-03)。
+//
+// ★M45-03 以前は updated_at = datetime('now') も書いていた。呼び元は表記のキャッシュの
+// 読み出し(GET /api/combos/:id/recipe のキャッシュの取りこぼし)であり、利用者が何も
+// 変えていないのに一覧の「更新日時順」で上がってきた。⇒ tx 版と揃えて外した。
+// ★setups 側(repository/setup.UpdateRecipeCache)と対であり、片方だけ戻さないこと。
 func (r *repository) UpdateRecipeCache(ctx context.Context, comboID int64, cacheJSON string) error {
 	_, err := r.db.ExecContext(ctx,
-		`UPDATE combos SET recipe_cache = ?, updated_at = datetime('now') WHERE id = ?`,
+		`UPDATE combos SET recipe_cache = ? WHERE id = ?`,
 		cacheJSON, comboID)
 	if err != nil {
 		return fmt.Errorf("update recipe cache: %w", err)

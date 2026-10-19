@@ -14,6 +14,8 @@ export interface ParsedSetupError {
   //   であり、競合モーダルへ寄せない(SetupEditorPage の handleError に理由がある)。
   //   ⇒ ここで null にすると、画面に何も出ないまま黙って失敗する。
   fatalMessage: string | null;
+  // 同一レシピ重複(duplicate_setup)のとき、既存のセットプレイの id(M45-03 §4.4)。それ以外は null。
+  existingSetupId: number | null;
 }
 
 // セットプレイ系 API のエラーを画面表示用に分類する。
@@ -30,5 +32,6 @@ export function parseSetupApiError(err: unknown): ParsedSetupError {
     kind: parsed.kind,
     fatalMessage:
       parsed.kind === "other" || parsed.kind === "notFound" ? parsed.message : null,
+    existingSetupId: parsed.existingSetupId,
   };
 }

@@ -20,6 +20,7 @@ import (
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/repository/punish"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 )
 
 // ErrInvalidGuardType は guard が許容値でない場合に返す(handler で 400)。
@@ -36,23 +37,22 @@ type Repository interface {
 	// ★★M31-01(P4M-014): 「この基底コンボからパニッシュカウンター版が既に作られたか」。
 	//   探す画面(§5.20 の畳み込み・M18-03c)が使っている既存メソッドをそのまま再利用する。
 	//   **新しい判定を書き起こさない**——2 本になると、片方だけ直って静かにずれる。
-	ListMaterializedBaseComboIDs(ctx context.Context, selfCharacterID int64) (map[int64]bool, error)
+	// ★M43-09: 生成物の hit_type(＝タブの区分)で絞る。⇒ ガード版しか無い基底は、
+	//   ジャストパリィのタブでは「作成済み」にならない。
+	// ★M43-12: タブの区分は 2 値(通常始動 ／ インパクト始動)であり、集合で渡す。
+	ListMaterializedBaseComboIDs(ctx context.Context, selfCharacterID int64, hitTypes []string) (map[int64]bool, error)
 }
 
-// guardTypeToHitType は走査タブ(guard)と紐づくコンボの hit_type の対応(指示書 §4.4-1)。
-// combo_punishes は guard_type を持たず、判別は常に combos.hit_type で行う(DES-003 §3.15)。
-// 4 値リテラルは新規定義せず internal/model の既存定数を参照する。
-var guardTypeToHitType = map[string]string{
-	model.PunishGuardTypeBlock:     model.HitTypePunishCounter,
-	model.PunishGuardTypeJustParry: model.HitTypeJustParryPunishCounter,
-}
-
-// punishHitTypes はマイリストのタブが扱う hit_type の集合。
-// ここに含まれない値(normal / counter / NULL)は「区分を判定できない反撃」へ回す。
-var punishHitTypes = map[string]bool{
-	model.HitTypePunishCounter:          true,
-	model.HitTypeJustParryPunishCounter: true,
-}
+// punishHitTypes はマイリストのタブが扱う hit_type の集合(両タブの区分の和＝4 値)。
+// ここに含まれない値(normal / counter / NULL 等)は「区分を判定できない反撃」へ回す。
+// ★M43-12: 値を写さず model の対応の正典から作る。drive_impact_punish_counter はガードのタブへ入る。
+var punishHitTypes = func() map[string]bool {
+	m := make(map[string]bool)
+	for _, h := range model.AdoptablePunishHitTypes() {
+		m[h] = true
+	}
+	return m
+}()
 
 // ListParams は取得の入力。
 type ListParams struct {
@@ -68,15 +68,20 @@ type List struct {
 	SelfCharacterID     int64  `json:"selfCharacterId"`
 	OpponentCharacterID *int64 `json:"opponentCharacterId,omitempty"`
 	GuardType           string `json:"guardType"`
-	HitType             string `json:"hitType"` // guardType に対応する combos.hit_type
+	// HitType は guardType で通常始動のときに作る combos.hit_type。★M43-12 以降、タブの区分は
+	// 2 値(インパクト始動の値を含む)であり、本フィールドは区分の全数ではない(契約は不変＝FE は読んでいない)。
+	HitType string `json:"hitType"`
 
-	Nodes []MoveNode `json:"nodes"` // 現タブ(hit_type 一致)の相手技ノード
-	// UnclassifiedNodes は hit_type が punish_counter / just_parry_punish_counter の
-	// いずれでもない(normal / counter / NULL)採用済み反撃。
+	Nodes []MoveNode `json:"nodes"` // 現タブ(hit_type がタブの区分＝2 値のどちらか)の相手技ノード
+	// UnclassifiedNodes は hit_type がどちらのタブの区分(model.AdoptablePunishHitTypes＝4 値)にも
+	// 属さない(normal / counter / NULL 等)採用済み反撃。★M43-12 で drive_impact_punish_counter は
+	// ガードのタブへ移った(以前は本バケツに入っていた)。
 	//
-	// 探す画面の「確定反撃に採用」は hit_type を見ないため、こうしたコンボが
-	// combo_punishes に入り得る。タブで絞ると黙って見えなくなるため、両タブ共通で別枠に出す
-	// (開発者確定 2026-07-26。M18 の「silent に消さない」思想の適用)。
+	// ★M43-10 で、新しい採用はタブの PC 版のコンボだけになった(採用の API が VAL-C17 で拒否し、
+	// 採用済みの区分を PC 版でない値へ変える PUT も VAL-C18 で拒否する)。⇒ 本バケツに入るのは
+	// M43-10 より前に作られた既存の行だけである(新しくは増えない)。
+	// タブで絞ると黙って見えなくなるため、両タブ共通で別枠に出す
+	// (開発者確定 2026-07-26。M18 の「silent に消さない」思想の適用。M43-10 §9.4-1 (a) で維持)。
 	// 本バケツは M18-03b の materialize が処理すべき入力キューであり、ゴミ箱ではない。
 	UnclassifiedNodes []MoveNode `json:"unclassifiedNodes"`
 
@@ -169,6 +174,8 @@ type service struct {
 // defaultPresetID が nil の場合は「既定プリセットが未注入」として扱い、Recipe は
 // 空文字になる(preset.New と同じ nil 扱い)。本番配線では必ず渡すこと。
 func New(repo Repository, defaultPresetID func() int64) Service {
+	// ★M45-01(§9.4-1): nil のまま本番で起動したら気付けるよう、生成時に警告する(動作は不変)。
+	depcheck.WarnIfNil("punishlist", "defaultPresetID", defaultPresetID == nil)
 	return &service{repo: repo, defaultPresetID: defaultPresetID}
 }
 
@@ -184,9 +191,17 @@ func (s *service) defaultRecipe(cache *string) string {
 //
 // 未 seed・不存在の(有効な)ID は 200＋空(リポジトリが空を返すため自然に空になる)。
 func (s *service) List(ctx context.Context, p ListParams) (*List, error) {
-	hitType, ok := guardTypeToHitType[p.GuardType]
+	// 走査タブ(guard)と紐づくコンボの hit_type(指示書 §4.4-1)。対応の正典は model 側
+	// (★M43-09 で 1 か所へ寄せた。以前は本ファイルに同じ対応の map を持っていた)。
+	// ★M43-12: タブの区分は 2 値(通常始動 ／ インパクト始動)。
+	hitType, ok := model.PunishHitTypeForGuardType(p.GuardType, false)
 	if !ok {
 		return nil, ErrInvalidGuardType
+	}
+	tabHitTypes := model.PunishHitTypesForGuardType(p.GuardType)
+	inTabHitType := make(map[string]bool, len(tabHitTypes))
+	for _, h := range tabHitTypes {
+		inTabHitType[h] = true
 	}
 	out := &List{
 		SelfCharacterID:     p.SelfCharacterID,
@@ -214,7 +229,7 @@ func (s *service) List(ctx context.Context, p ListParams) (*List, error) {
 	unclassified := make([]punish.PunishEntry, 0)
 	for _, e := range entries {
 		switch {
-		case e.HitType != nil && *e.HitType == hitType:
+		case e.HitType != nil && inTabHitType[*e.HitType]:
 			inTab = append(inTab, e)
 		case e.HitType == nil || !punishHitTypes[*e.HitType]:
 			// 区分(ガード始動 / ジャストパリィ始動)を判定できない記録。タブに依らず出す。
@@ -227,7 +242,8 @@ func (s *service) List(ctx context.Context, p ListParams) (*List, error) {
 	//   ★探す画面(§5.20 の畳み込み)が使っている既存メソッドの再利用である。
 	//   ★取得に失敗しても一覧そのものは落とさない——フラグは表示の補助であり、
 	//     マイリストを見るという主目的を巻き添えにしない(M23-04 の検証と同じ扱い)。
-	materializedBases, mErr := s.repo.ListMaterializedBaseComboIDs(ctx, p.SelfCharacterID)
+	// ★M43-09: このタブの区分の PC 版だけを数える(もう一方の区分の PC 版は「作成済み」にしない)。
+	materializedBases, mErr := s.repo.ListMaterializedBaseComboIDs(ctx, p.SelfCharacterID, tabHitTypes)
 	if mErr != nil {
 		slog.WarnContext(ctx, "punishlist: list materialized bases failed",
 			slog.String("err", mErr.Error()))

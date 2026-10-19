@@ -16,7 +16,8 @@
 #   という行だった。**参照されている ≠ 生きている。** 逆に `m14-*-review.md` のような
 #   正当な記録を誤検出する。⇒ 見るのは「既存運用の型に合っているか」である。
 #
-# 検査対象(狭く保つ): docs/{handover,process,progress,instructions} の **直下のみ**。
+# 検査対象(狭く保つ): 下の SCAN_DIRS に並べたディレクトリの **直下のみ**
+#   (2026-09-30 時点で docs/{handover,process,progress,instructions,audits,legal,release-notes} の 7 本)。
 #   phase1〜phase3 / archive / reviews / templates / design-reports / session-prompts は
 #   仕分け済みの置き場なので対象外。human-notes / postmortem は開発者の持ち物で対象外。
 #
@@ -42,7 +43,11 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$ROOT"
 
-SCAN_DIRS=(docs/handover docs/process docs/progress docs/instructions docs/audits docs/legal)
+SCAN_DIRS=(docs/handover docs/process docs/progress docs/instructions docs/audits docs/legal docs/release-notes)
+# ★docs/release-notes は 2026-09-30 に追加(M43-06・CHANGE-258。開発者承認＝Plan の承認)。
+#   リリースページの本文の先頭に置く「変更点」の原稿の置き場。★名前はタグそのもの(v0.3.0.md)であり、
+#   scripts/generate-release-notes.sh --resolve-changes がタグと一致する名前だけを拾う。
+#   ⇒ タグにならない名前のファイル(next.md 等)は CI に拾われないまま残るため、型で検出する。
 # ★docs/legal は 2026-09-23 に追加(法務の決定 3 本を future-notes から移して新設＝開発者判断・/cleanup_docs)。
 # ★docs/audits は 2026-09-22 に追加(`D-939` の判断 / 実施は `D-943`)。
 #   理由: 同ディレクトリは恒久 2 本 + 都度レポートが増え始めた置き場であり、
@@ -96,6 +101,7 @@ TYPES=(
   "docs/audits :: ^[0-9]{8}-[a-z0-9-]+\.md$ :: 監査レポート(都度・日付つき)"
   "docs/audits :: ^[a-z0-9-]+-runbook\.md$ :: 監査の実施手順書(ランブック)"
   "docs/legal :: ^[a-z0-9-]+\.(md|html)$ :: 法務の決定・方針(ライセンス・データ出所。2026-09-23 新設)"
+  "docs/release-notes :: ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?\.md$ :: リリースページの変更点の原稿(名前＝タグ。2026-09-30 M43-06・開発者承認＝Plan の承認)"
 )
 
 # ---------------------------------------------------------------------------
@@ -131,9 +137,9 @@ EXCEPT=(
   "docs/handover/cleanup-assistant-prompt.md :: cleanup_docs.md §K が「本コマンドの祖先(履歴資料)」として編集禁止に指定。置き場が archive/ でないのは別途 followup"
 
   # --- 命名が型から外れたまま定着したもの(是正は followup 側) ---
-  "docs/progress/cleanup-report-20260607.md :: 日付が接尾辞。現行の型は日付プレフィクス"
-  "docs/progress/cleanup-report-20260627.md :: 同上"
-  "docs/progress/cleanup-report-20260922.md :: 同上(cleanup_docs の出力。コマンドの設定がファイル名規則を持つ)"
+  # ★2026-10-16 cleanup-report-20260607 ・-20260627 は docs/progress/phase1/ ・phase2/ へ移した(仕分け済みの置き場＝走査対象外。
+  #   改善レーン 見直し 1 回目の束・見直し報告 §1.5 の 5-6)。例外表から 2 行を外した。
+  "docs/progress/cleanup-report-20260922.md :: 日付が接尾辞。現行の型は日付プレフィクス(cleanup_docs の出力。当時のコマンドの設定がファイル名規則を持っていた)"
 )
 
 # ★2026-08-13 の実績(この形が本検査の想定どおりの終わり方である)
@@ -207,7 +213,7 @@ self_test() {
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp'" EXIT
 
-  mkdir -p "$tmp/docs/handover/phase3" "$tmp/docs/progress" "$tmp/docs/instructions" "$tmp/docs/process"
+  mkdir -p "$tmp/docs/handover/phase3" "$tmp/docs/progress" "$tmp/docs/instructions" "$tmp/docs/process" "$tmp/docs/release-notes"
 
   # 陰性対照 1: 型に合う名前(各ディレクトリ 1 本ずつ)
   : > "$tmp/docs/handover/m19-to-m20-handover.md"
@@ -228,6 +234,10 @@ self_test() {
   : > "$tmp/docs/progress/M20-02-some-instruction-slug.md"
   # 陽性対照 3: 進捗の記録でない日付つき資料を progress へ置いた(2026-09-23 追加。型を狭めた理由そのもの)
   : > "$tmp/docs/progress/20260813-some-desk-study.md"
+  # 陰性対照 5 / 陽性対照 4: 変更点の原稿(2026-09-30 M43-06)。タグの名前は通し、タグにならない名前は検出する
+  : > "$tmp/docs/release-notes/v0.3.0.md"
+  : > "$tmp/docs/release-notes/v0.3.0-rc.1.md"
+  : > "$tmp/docs/release-notes/next.md"
 
   echo "## 自己検査(陽性対照・陰性対照)"
   echo
@@ -265,6 +275,14 @@ self_test() {
   n=$(printf '%s\n' "$out" | grep -c '^docs/progress/20260813-some-desk-study\.md$' || true)
   if [ "$n" -eq 1 ]; then echo "OK  陽性対照(進捗の記録でない調査を progress に置いた) → 検出した"
   else echo "NG  陽性対照(progress に置いた調査)を検出できなかった"; st_fail=1; fi
+
+  n=$(printf '%s\n' "$out" | grep -cE '^docs/release-notes/v0\.3\.0(-rc\.1)?\.md$' || true)
+  if [ "$n" -eq 0 ]; then echo "OK  陰性対照(タグの名前の変更点の原稿 2 本) → 検出しない"
+  else echo "NG  陰性対照(タグの名前の変更点の原稿)のうち $n 件を誤検出した"; st_fail=1; fi
+
+  n=$(printf '%s\n' "$out" | grep -c '^docs/release-notes/next\.md$' || true)
+  if [ "$n" -eq 1 ]; then echo "OK  陽性対照(タグにならない名前の変更点の原稿＝CI が拾わない) → 検出した"
+  else echo "NG  陽性対照(docs/release-notes/next.md)を検出できなかった"; st_fail=1; fi
 
   echo
   if [ "$st_fail" -eq 0 ]; then echo "自己検査: 合格(陽性は検出・陰性は不検出)"; return 0; fi

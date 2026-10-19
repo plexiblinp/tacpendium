@@ -68,11 +68,12 @@ func TestRealData_StrictStageHasNoCollisions(t *testing.T) {
 
 		sameText := sharedRawTexts(entries)
 		for _, c := range ix.StrictCollisions() {
-			// ★M48-08(CHANGE-256)以降、辞書そのものに「同じ文字列が別の技を指す」行がある
-			//   (プリセットを跨いだ一致。例 zangief の `2HP` = numeric のしゃがみ強P と srk の
-			//   フライングボディプレス)。これは正規化が同一視したのではなく、辞書が多義なのであり、
-			//   取込では候補として出る(黙って決まらない)。⇒ 本テストの主張(正規化の緩めすぎ)の外である。
-			//   ★件数は下で固定する。増えたら、その増分が本当に辞書の多義かを見ること。
+			// ★辞書そのものが「同じ文字列が別の技を指す」行を持つことがある(プリセットを跨いだ一致)。
+			//   これは正規化が同一視したのではなく辞書が多義なのであり、取込では候補として出る(黙って決まらない)。
+			//   ⇒ 本テストの主張(正規化の緩めすぎ)の外である。
+			//   ★M48-08(CHANGE-256)で 15 組が生まれ(例 zangief `2HP`＝numeric のしゃがみ強P ／ srk のフライング
+			//   ボディプレス)、M43-05(CHANGE-257)で空中の技に `j.` が付いて 0 組になった(今は実データに無い)。
+			//   それでも除外の経路は残す。件数は下で固定する。増えたら、その増分が本当に辞書の多義かを見ること。
 			if sharesOneRawText(sameText, c.MoveCodes) {
 				totalShared++
 				continue
@@ -94,8 +95,11 @@ func TestRealData_StrictStageHasNoCollisions(t *testing.T) {
 	}
 }
 
-// wantSharedRawTextCollisions は辞書そのものが持つ多義(同じ文字列が別の技を指す)の組数(M48-08 の実測)。
-const wantSharedRawTextCollisions = 15
+// wantSharedRawTextCollisions は辞書そのものが持つ多義(同じ文字列が別の技を指す)の組数。
+//
+// ★★【2026-09-30・M43-05】15 -> 0。15 組はすべて「空中の技 vs 地上の技」がプリセットを跨いで同じ文字列に
+// なった形(例 zangief `2HP`)であり、空中の技に `j.` が付いて解けた。★0 になっても除外の経路は残す。
+const wantSharedRawTextCollisions = 0
 
 // sharedRawTexts は「表記の文字列 → それを持つ技の集合」を返す(alias_text と alias_text_en の両方)。
 func sharedRawTexts(entries []model.AliasEntry) map[string]map[string]bool {
@@ -161,7 +165,7 @@ func TestRealData_RelaxedStageCollisionsAreOnlyCAvsSA3(t *testing.T) {
 				shared++
 				continue
 			}
-			// ★M48-08: 派生技の層 A で生まれた既知の 2 組(下の表)。どちらも第 1 段で当たる
+			// ★M48-08: 派生技の層 A で生まれた既知の組(下の表。M43-05 で 2 組 → 1 組)。第 1 段で当たる
 			//   入力の答えを変えない(第 2 段は第 1 段が 0 件のときだけ引く)。
 			if want, ok := m4808KnownRelaxed[charCode+"|"+c.Key]; ok {
 				if strings.Join(c.MoveCodes, ",") != want {
@@ -196,13 +200,12 @@ func TestRealData_RelaxedStageCollisionsAreOnlyCAvsSA3(t *testing.T) {
 
 // m4808KnownRelaxed は M48-08(派生技も層 A)で生まれた第 2 段の衝突(キャラ|緩和キー → 技の顔ぶれ)。
 //
-//   - akuma `236236k`: 天魔豪斬空(SA1 の空中版・派生)の `236236K (SA1)` が CA と SA3 の組に加わった。
-//     注記を省いた `236236K` は元から CA と SA3 の 2 候補であり、候補が 3 つになるだけ(黙って決まらない)。
+//   - ★【2026-09-30・M43-05】akuma `236236k` は外した。天魔豪斬空が `j.236236K (SA1)` になり、
+//     組は元の CA vs SA3 の 2 件へ戻った(下のループの CA vs SA3 の主張で見る)。
 //   - dee_jay `hk`: OD マキシマムストライクの追加入力 `HK` と、SA2 の追加入力 `HK (SA2)`。
 //     `HK` は第 1 段で前者に当たり、第 2 段は引かない ⇒ 答えは変わらない。
 var m4808KnownRelaxed = map[string]string{
-	"akuma|236236k": "ca_sip_of_calamity,sa1_tenma_gozanku,sa3_sip_of_calamity",
-	"dee_jay|hk":    "maximum_strike_od,sa2_encore_beat",
+	"dee_jay|hk": "maximum_strike_od,sa2_encore_beat",
 }
 
 // TestRealData_FullWidthAliasResolvesFromHalfWidthInput は §5 (a) の実データ版。

@@ -23,7 +23,12 @@
 //
 // すべて副作用なしの純関数。
 
-import { MOVE_CODE_DRIVE_REVERSAL, MOVE_CODE_JUMP_FORWARD } from "@/constants/move-code";
+import {
+  MOVE_CODE_DASH_FORWARD,
+  MOVE_CODE_DRIVE_REVERSAL,
+  MOVE_CODE_JUMP_FORWARD,
+  MOVE_CODE_JUMP_NEUTRAL,
+} from "@/constants/move-code";
 import type { Move } from "@/features/moves/types";
 
 import { SYSTEM_BUTTON_TO_MOVE_CODE } from "./components/VirtualController/useControllerInput";
@@ -59,7 +64,7 @@ export const ALL_BUTTONS: readonly AttackButton[] = ["punch", "kick"];
  *   移設前の常設行が持っていたのは 6 code だけで、**移動系の 7 code
  *   (前入力 / 後ろ入力 / 微歩き 2 / ジャンプ 3)はどの面にも出ていなかった**
  *   ——実 DB で 217 行(7 code × 31 キャラ)が未分類へ落ちていた。
- * ★13 code すべてが実 DB に 31 キャラぶん在り、`official_ja_move` の表示名も付いている
+ * ★13 code すべてが実 DB に全キャラぶん在り、`official_ja_move` の表示名も付いている
  *   (前入力 / 微歩き(前) / 垂直ジャンプ …)。⇒ ラベルは nameJa をそのまま使う。
  * ★生ラッシュ(`parry_drive_rush`)はここに入れない。move ではなく `modifiers.type`
  *   だからである(`DES-004` §2.1)。タブには別途ボタンとして置く。
@@ -69,14 +74,14 @@ export const COMMON_MOVE_CODES: readonly string[] = [
   "back",
   "micro_forward",
   "micro_back",
-  "jump_neutral",
+  MOVE_CODE_JUMP_NEUTRAL, // M43-13: 確定反撃サーチの固定の手も同じ code を名指しするため定数を参照する
   MOVE_CODE_JUMP_FORWARD, // M47-04: 安全飛びの採用も同じ code を名指しするため定数を参照する
   "jump_back",
   "drive_impact",
   "drive_parry",
   "throw_forward",
   "throw_back",
-  "dash_forward",
+  MOVE_CODE_DASH_FORWARD, // M45-04: 生の文字列を置かない(check-enum-sync.sh の散在)
   "dash_back",
 ];
 

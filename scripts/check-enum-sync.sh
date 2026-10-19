@@ -51,11 +51,22 @@ SRC_DIR="web/src"
 #     値の数だけ増えたものである。
 #   ★2 本のマップの統合は横断リファクタであり M27-01 の射程外(labels.ts が自ら明記)。
 #
-# ★★opponent_size は本検査に映らない。抽出パターン(下の extract_enums)は接尾辞が
-#   Category|Status|Type|Code のものにしか一致せず、model.OpponentSize* を拾わない。
-#   ⇒ 「本検査が緑」は相手サイズの同期の担保にならない。相手サイズの値域とキーの
-#     対応は web/src/constants/label-keys.test.ts の KEY_MAPS が見ている(M27-01 で登録)。
-BASELINE_SCATTER=28
+# 2026-10-18 に 28 → 29 へ更新(M43-12)。理由＝hit_type へ drive_impact_just_parry_punish_counter を
+#   足したため。当たり先は M27-01 の 4 値と同じ web/src/features/combo/labels.ts(エディタ専用の
+#   ラベル表 ・HIT_TYPE_FULL_ROW_VALUES)であり、既知の 2 本立て構造が 1 値ぶん増えたものである。
+#
+# ★★2026-10-01(改善レーン M45 束 1・followup check-enum-sync-misses-size-suffix)に
+#   接尾辞 Size|Stance を足した(model.OpponentSize* ・model.OpponentStance*)。それまでは
+#   Category|Status|Type|Code にしか一致せず、この 2 つは本検査に映らなかった。
+#   ★ただし足した 2 系統は **(3) の散在件数 ・本ベースラインに入れず「(3b)」として別に出す**
+#     (並走中は本定数を動かさない＝D-335。入れると同じツリーで 8 件増えて見える)。
+#     並走が解けた手番で (3) へ畳み、本定数を取り直すこと。
+#   相手サイズの値域とキーの 1 対 1 は引き続き web/src/constants/label-keys.test.ts の KEY_MAPS も見ている。
+#
+# ★本定数は「作業ツリー全体の総数」である。**レーン(worktree / ブランチ)ごとに測って下げてはならない。**
+#   check-md-emphasis.sh の同じ注記(2026-08-14 の M21-05 / M20-05 の事故)と同じ理由。
+#   下げるのは並走が解けている手番に限る(D-388 ・D-335。followup md-emphasis-baseline-per-lane-drift)。
+BASELINE_SCATTER=29
 
 STRICT=0
 MODE="check"
@@ -71,9 +82,11 @@ esac
 # (1) バックエンド列挙定数の抽出(const ブロック内 / 単独 const 宣言の 2 形式)
 #     出力: "定数名<TAB>値"
 # ---------------------------------------------------------------------------
+# 第 2 引数で接尾辞の組を差し替える(既定＝ベースラインに入る組。EXTRA_SUFFIXES＝(3b) の組)
+EXTRA_SUFFIXES='Size|Stance'
 extract_enums() {
-  local dir="${1:-$MODEL_DIR}"
-  grep -rhoE '(^|[[:space:]])(const[[:space:]]+)?[A-Z][A-Za-z0-9]*(Category|Status|Type|Code)[A-Za-z0-9]*[[:space:]]*=[[:space:]]*"[^"]+"' \
+  local dir="${1:-$MODEL_DIR}" suffixes="${2:-Category|Status|Type|Code}"
+  grep -rhoE "(^|[[:space:]])(const[[:space:]]+)?[A-Z][A-Za-z0-9]*(${suffixes})[A-Za-z0-9]*[[:space:]]*=[[:space:]]*\"[^\"]+\"" \
     "$dir"/*.go 2>/dev/null \
     | sed -E 's/^[[:space:]]*//; s/^const[[:space:]]+//' \
     | sed -E 's/[[:space:]]*=[[:space:]]*"/\t/; s/"$//' \
@@ -103,6 +116,11 @@ const (
 )
 
 const TagCategoryMyComboStatus = "mycombo_status"
+
+const (
+	OpponentSizeLarge = "large"
+	OpponentStanceAny = "any"
+)
 
 // 命名規則(Category|Status|Type|Code)に合わないため抽出されないべき
 const SomeLabel = "should_not_match"
@@ -145,6 +163,17 @@ EOF
     echo "OK  陽性対照(数値定数) → 抽出しない"
   fi
 
+  # 陰性対照 F: 接尾辞 Size|Stance は (3b) の組で拾い、既定の組では拾わない
+  local extra
+  extra="$(extract_enums "$tmp/model" "$EXTRA_SUFFIXES")"
+  if printf '%s\n' "$extra" | grep -q '^OpponentSizeLarge	large$' \
+     && printf '%s\n' "$extra" | grep -q '^OpponentStanceAny	any$' \
+     && ! printf '%s\n' "$got" | grep -q '^OpponentSize'; then
+    echo "OK  陰性対照(接尾辞 Size|Stance) → (3b) の組でだけ抽出できる"
+  else
+    echo "NG  接尾辞 Size|Stance の抽出が期待どおりでない"; st_fail=1
+  fi
+
   # 陽性対照 E: 抽出 0 件を検出できる(本スクリプトが壊れた実績のある状態)
   if [ -z "$(extract_enums "$tmp/empty")" ]; then
     echo "OK  陽性対照(抽出 0 件) → 空を返し、本体の ERROR 経路へ進む"
@@ -184,6 +213,7 @@ if [ ! -d "$MODEL_DIR" ]; then
 fi
 
 ENUMS="$(extract_enums)"
+EXTRA_ENUMS="$(extract_enums "$MODEL_DIR" "$EXTRA_SUFFIXES")"
 ENUM_COUNT=$(printf '%s\n' "$ENUMS" | grep -c . || true)
 
 if [ "$ENUM_COUNT" -eq 0 ]; then
@@ -199,7 +229,7 @@ if [ "$MODE" = "list" ]; then
   while IFS=$'\t' read -r name val; do
     [ -z "$name" ] && continue
     printf '%-38s %-28s %-10s %s\n' "$name" "$val" "$(in_constants "$val")" "$(scatter_hits "$val")"
-  done <<< "$ENUMS"
+  done <<< "$(printf '%s\n%s\n' "$ENUMS" "$EXTRA_ENUMS")"
   exit 0
 fi
 
@@ -219,7 +249,7 @@ while IFS=$'\t' read -r name val; do
     MISSING=$((MISSING + 1))
     printf 'INFO  %s = "%s" は %s に無い(バックエンド専用なら正常)\n' "$name" "$val" "$CONST_DIR"
   fi
-done <<< "$ENUMS"
+done <<< "$(printf '%s\n%s\n' "$ENUMS" "$EXTRA_ENUMS")"
 
 # (3) は「値」単位で数える。同じ値を複数の定数名が持つことがあるため
 # (実測: `normal` は HitTypeNormal と MoveCategoryNormal の 2 つが持つ)、
@@ -242,6 +272,15 @@ echo
 echo "注: 本検査は誤検出を含む。\`normal\` \`system\` \`throw\` \`block\` \`special\` \`unique\` 等の"
 echo "    汎用英単語は、CSS 値・i18n キー・無関係な比較にも一致する。"
 echo "    件数そのものではなく **ベースラインから増えたか** を見ること。"
+echo
+
+echo "## (3b) 接尾辞 Size|Stance の生リテラル散在(情報提供・ベースラインに入れない)"
+echo
+while IFS= read -r val; do
+  [ -z "$val" ] && continue
+  hits=$(scatter_hits "$val")
+  [ "$hits" -gt 0 ] && printf 'INFO  "%s" (%s ファイル)\n' "$val" "$hits"
+done <<< "$(printf '%s\n' "$EXTRA_ENUMS" | cut -f2 | sort -u)"
 echo
 
 DELTA=$((SCATTER - BASELINE_SCATTER))

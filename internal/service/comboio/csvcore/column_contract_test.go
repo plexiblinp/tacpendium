@@ -47,6 +47,10 @@ func TestCSVColumnNamesAreFrozen(t *testing.T) {
 		//   ★本列は重複判定キーの 8 つ目である ⇒ 載せないと出力 → 取込で
 		//     別コンボへ化ける(他の任意列より落とせない理由がある)。
 		"starter_meaty",
+		// ★M43-14: 保存されている始動技の技コード(任意列・列末尾追加)。
+		//   ★[移動, 始動技] のコンボ(CHANGE-274)は始動技が 1 手目ではない ⇒
+		//     載せないと取込が 1 手目から決め直し、始動技が移動へ化ける。
+		"starter_move_code",
 	}
 	if got := strings.Join(CSVColumns, ","); got != strings.Join(wantCombo, ",") {
 		t.Errorf("コンボ CSV の列名/列順が変わっている(DES-002 §7.6 の往復契約)\n got=%s\nwant=%s",
@@ -67,9 +71,10 @@ func TestCSVColumnNamesAreFrozen(t *testing.T) {
 	// ★M27-02b: oki_verified を任意列として足したため 11 → 12。
 	// ★M28-02a: 始動位置マス数・運び量を任意列として足したため 12 → 14。
 	// ★M37-07: starter_meaty を任意列として足したため 14 → 15。
+	// ★M43-14: starter_move_code を任意列として足したため 15 → 16。
 	//   ★必須列 22 は動いていない(旧 CSV の取込を壊していないことの観測)。
-	if len(optionalImportColumns) != 15 {
-		t.Errorf("任意列 = %d 件, want 15", len(optionalImportColumns))
+	if len(optionalImportColumns) != 16 {
+		t.Errorf("任意列 = %d 件, want 16", len(optionalImportColumns))
 	}
 }
 

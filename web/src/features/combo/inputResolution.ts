@@ -431,7 +431,7 @@ const STRENGTH_SUFFIX = new RegExp(`${STRENGTH_SEPARATOR}(?:${STRENGTH_LABELS})$
 // ★★丸括弧の中は見ない。先頭以外の装飾も見ない
 //   —— "フェイタルレッグツイスター(【ホールド】強フーリガン…派生)" に当たってはいけない。
 // ★★規則に当たらない形は**そのまま残す**のが既定である(§4.4＝壊すより残すほうがましである)。
-// ★全数の回帰は specialFamilyLabel.roster.test.ts が seed CSV 31 キャラで固定している。
+// ★全数の回帰は specialFamilyLabel.roster.test.ts が seed CSV の全キャラ(M43-08 の時点で 32 キャラ)で固定している。
 function stripStrengthLabel(nameJa: string): string {
   const stripped = nameJa
     .replace(STRENGTH_AFTER_DECORATION, "$1") // 先頭装飾の直後形(装飾は残す)
@@ -511,7 +511,7 @@ function collapseStrengthOnlyDifference(names: string[]): string | null {
 // --- OD 4 種フラット(必殺技 OD の非プレーン変種 → modifiers.flags) ---
 
 // OD の 4 種(プレーン/弱中/中強/弱強)。いずれも move は同一の <family>_od に解決し、
-// 非プレーン 3 種のみ modifiers.flags を付与する(§4.4、値は labels.ts の MODIFIER_FLAGS と対応)。
+// 非プレーン 3 種のみ modifiers.flags を付与する(§4.4、値は constants/modifier-flag.ts の MODIFIER_FLAGS と対応)。
 export type OdVariant = "plain" | "lm" | "mh" | "lh";
 
 export const OD_VARIANT_ORDER: OdVariant[] = ["plain", "lm", "mh", "lh"];

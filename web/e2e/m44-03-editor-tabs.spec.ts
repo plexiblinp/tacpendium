@@ -133,10 +133,10 @@ test.describe("M44-03 コンボ登録・編集の 5 タブ", () => {
     const position = page.getByTestId("combo-editor-position");
     expect(await firstRowCountOf(position)).toBe(4);
     expect(await rowsOf(position)).toBe(2);
-    // ヒット種別＝新規は 8 ボタン → 4 ＋ 4 の 2 行。
+    // ヒット種別＝新規は 9 ボタン → 4 ＋ 4 ＋ 行の幅いっぱいの 1 つ(M43-12)の 3 行。
     const hitType = page.getByTestId("combo-editor-hit-type");
     expect(await firstRowCountOf(hitType)).toBe(4);
-    expect(await rowsOf(hitType)).toBe(2);
+    expect(await rowsOf(hitType)).toBe(3);
   });
 
   // ★狭い幅(390)では値の選択肢が 2 列。起き攻めは 2 列のまま。

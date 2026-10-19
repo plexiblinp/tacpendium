@@ -40,8 +40,6 @@ const (
 	comboFileField = "combo_file" // コンボ CSV または zip
 	setupFileField = "setup_file" // 任意: セットプレイ CSV
 	zipMagic       = "PK\x03\x04"
-	comboEntryName = "combos.csv"
-	setupEntryName = "setups.csv"
 	// maxUploadBytes は 1 ファイル(またはアップロード zip)の受領上限・zip エントリ
 	// 展開上限。VAL-I01(10MiB)と対称。**全量メモリ展開前に上限で頭打ち**することで、
 	// 巨大アップロード・解凍爆弾(小さな zip が GB 級に展開)による DoS を防ぐ。
@@ -240,9 +238,9 @@ func extractZip(data []byte) (comboCSV, setupCSV string, err error) {
 			base = base[i+1:]
 		}
 		switch base {
-		case comboEntryName:
+		case comboiosvc.ComboCSVName:
 			comboCSV, err = readZipEntry(f)
-		case setupEntryName:
+		case comboiosvc.SetupCSVName:
 			setupCSV, err = readZipEntry(f)
 		}
 		if err != nil {
@@ -250,7 +248,7 @@ func extractZip(data []byte) (comboCSV, setupCSV string, err error) {
 		}
 	}
 	if comboCSV == "" {
-		return "", "", errors.New("zip 内に " + comboEntryName + " が見つかりません")
+		return "", "", errors.New("zip 内に " + comboiosvc.ComboCSVName + " が見つかりません")
 	}
 	return comboCSV, setupCSV, nil
 }

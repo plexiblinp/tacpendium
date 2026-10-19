@@ -13,7 +13,29 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(ls:*), Bash(find:*), Bash(gre
 > チャット分離が担保していた品質ゲートのうち、**レビュアーの独立性**は「fresh subagent（メイン会話文脈を継承しない新規エージェント）」で代替します。
 > **取り込み判断は自動化**しますが、人間トリアージ承認を外す代償として、(1) レビュー報告書の永続化、(2) 採否理由の事後監査可能化、(3) 「高」指摘を不採用とする場合のみのエスカレーション、で品質を補償します。
 
-**最初に以下のバリデーションを行い、問題があれば作業を中断して確認を求めてください。**
+**最初に下の「入口: ブランチの確認」と、続くバリデーションを行い、問題があれば作業を中断して確認を求めてください。**
+
+---
+
+## 入口: ブランチの確認（最初に必ず実行・指示書を読む前）
+
+製造のセッションが claude/ ブランチの無い `main` のまま始まることがある（`M52-04` ・`M52-05` で続けて起きた）。`git checkout` ・`git switch` は deny、push は `git push origin claude/<名前>` の単一形だけなので、気づかずに進むとコミットが `main` に積まれ、push の段で止まる。
+
+1. `git branch --show-current` を**単独の呼び出しで**打つ（読むだけの操作。パイプ・`cd …;` の前置きを付けない）
+2. 結果が **`main`** または **空（detached HEAD）** なら、**指示書を読む前に作業を止め**、開発者へ以下を伝えて返事を待つ（`<案>` は `docs/process/remote-ops.md` §6.1 の形＝引数のタスク ID から `claude/m{N}-{NN}`）
+
+```
+claude/ ブランチがありません（現在: main ／ detached HEAD）。
+このまま進むとコミットが main に積まれ、push の段で止まります。
+claude/<案> を作ってよいですか。
+```
+
+3. 開発者が許したら、`docs/process/remote-ops.md` §6.1.1 の補い方で進める（最初に 1 回だけ `git branch claude/<名前>` で名前を付ける。**push の前には毎回 `git branch -f claude/<名前> HEAD` を別の呼び出しで打ち**、続けて単一形の push＝`git push origin claude/<名前>` を打つ。名前は付けた時点のコミットに留まり、後のコミットについてこないため）。**`git checkout` ・`git switch` ・refspec 形（`HEAD:claude/…`）の push は使わない**
+4. それ以外のブランチ名なら、そのまま次の節へ進む。計画（または報告）の冒頭にブランチ名を書く
+
+> **`_wt` 版から呼ばれたとき**: worktree ガードが優先する。確認は読むだけで行い、`main` ・空なら停止して報告するだけにする（ブランチは作らない。worktree のブランチは開発者が `scripts/wt-new.sh` で `wt/<name>` として作る）。
+>
+> **Codex から呼ばれたとき**: push は `.codex/rules/default.rules` で forbidden である。補い方（手順 3）は使わず、ブランチの用意を開発者に委ねる。
 
 ---
 
@@ -153,7 +175,7 @@ find docs/progress -type f -name '*.md' -printf '%P\n' | grep -iE "(^|[-/])<タ�
 
 1. 指示書本体（指示書パス）を読む
    （`CLAUDE.md` は Claude Code が起動時に自動ロードするため、明示的に読み直す必要はない）
-2. 指示書が参照している設計書（docs/design/ 配下）を必要に応じて読む
+2. 指示書が名指しした設計書の節（docs/design/ 配下。指示書 §3 の必読と、本文の「DES-00N §X」）は、**計画を提示する前に必ず読む**。名指しの無い設計書は読まない（足りないと分かって読んだときは、読んだ節を計画に書く）
 3. 計画を提示する。以下を含めること
    - 作業対象ファイル一覧と作業順序
    - 不明点・推測で進める箇所（あれば明示）
@@ -370,7 +392,7 @@ find docs/progress -type f -name '*.md' -printf '%P\n' | grep -iE "(^|[-/])<タ�
 **★★★`go test ./...` / `pnpm test` / `make e2e` の合否を、パイプ越しに判定してはならない。**
 
 ```bash
-go test ./... > /tmp/gotest.txt 2>&1; echo "EXIT=$?"
+go test -count=1 ./... > /tmp/gotest.txt 2>&1; echo "EXIT=$?"
 grep -cE "^--- FAIL" /tmp/gotest.txt
 ```
 

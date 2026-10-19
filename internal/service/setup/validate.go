@@ -32,6 +32,11 @@ const (
 	CodeR04DuplicateAliveSetup = "VAL-R04"
 )
 
+// DetailsKeyExistingSetupID は VAL-S04(重複)で既存のセットプレイの id を載せる details のキー
+// (M45-03 §4.4)。★API は 409 duplicate_setup の details へ同じキーで写す(api/setup)。
+// ★画面は web/src/features/combo/types.ts の ComboErrorResponse の details.existingSetupId で読む(名前を揃えること)。
+const DetailsKeyExistingSetupID = "existingSetupId"
+
 // CharacterReader は VAL-S01 用のキャラ存在確認インタフェース。
 type CharacterReader interface {
 	ExistsByID(ctx context.Context, id int64) (bool, error)
@@ -134,7 +139,9 @@ func ValidateSetupCreate(ctx context.Context, parentComboID int64, input CreateS
 	if parentComboID != 0 && len(input.Steps) > 0 {
 		existingID, err := deps.SetupRepo.FindDuplicateInCombo(ctx, parentComboID, input.CharacterID, recipeHash, nil)
 		if err == nil && existingID != nil {
-			result.AddError(CodeS04Duplicate, "", "同一レシピのセットプレイが既にこのコンボに紐付いています")
+			// ★M45-03 §4.4: 既存のセットプレイの id を details に載せる(画面からリンクする)。
+			result.AddErrorWithDetails(CodeS04Duplicate, "", "同一レシピのセットプレイが既にこのコンボに紐付いています",
+				map[string]any{DetailsKeyExistingSetupID: *existingID})
 		}
 	}
 
@@ -170,7 +177,8 @@ func ValidateSetupUpdate(ctx context.Context, setupID int64, parentComboIDs []in
 		for _, comboID := range parentComboIDs {
 			existingID, err := deps.SetupRepo.FindDuplicateInCombo(ctx, comboID, characterID, recipeHash, &setupID)
 			if err == nil && existingID != nil {
-				result.AddError(CodeS04Duplicate, "", "同一レシピのセットプレイが既にこのコンボに紐付いています")
+				result.AddErrorWithDetails(CodeS04Duplicate, "", "同一レシピのセットプレイが既にこのコンボに紐付いています",
+					map[string]any{DetailsKeyExistingSetupID: *existingID})
 				break
 			}
 		}

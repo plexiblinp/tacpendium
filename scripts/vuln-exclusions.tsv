@@ -1,0 +1,20 @@
+# 容認している既知の勧告（除外の一覧）＝正本（M53-01）。
+#
+# 読むもの: scripts/app-build-supplychain-check.sh（手元の /app_build_check と CI の security-vuln.yml の両方）。
+# 人向けの読み方: docs/process/rules-dependency-policy.md「容認している既知の勧告」。
+#
+# 規則（M53-overview §2 #5 ＝ D-1124）:
+#   - 1 行 = 1 勧告。**勧告の ID だけで当てる。パッケージ名 ・重さでは除外しない**（同じパッケージの新しい勧告まで隠れる）。
+#   - 除外した ID は検査の出力の「除外した」の節に並ぶ（黙って消えない）。
+#   - 一覧に在るのに出なくなった ID は「一覧に在るが出ていない」の節に並ぶ（赤にはしない）＝見直しの合図。
+#   - 列はタブ区切り。# で始まる行と空行は読まない。判定に使うのは 1 列目（id）＝当てる鍵 と 2 列目（ecosystem＝go ／ npm）＝「出ていない ／ 未走査」の振り分け。
+#     理由（reason）・見直す契機（revisit）が空の行と、ecosystem が go ／ npm でない行は「一覧の書式の誤り」として出る（CI では赤）。他の列は人のための記録。
+#   - 行を足す ・消すことは判定を変えることである。⇒ 依存を変えるのと同じく PR で security-vuln.yml を通す。
+#
+# 列: id	ecosystem	dependency	severity	reason	revisit	checked
+id	ecosystem	dependency	severity	reason	revisit	checked
+GHSA-vfj7-8cjw-p6xm	npm	braces 3.0.3（tailwindcss 3 → chokidar ・micromatch ・fast-glob）	high	ビルドと開発サーバの時だけ動き、パターンは自分たちの設定から来る（信頼できる入力だけ）。配布物に入らない。修正版が無い（M45-05 §1-4）	修正版が出たとき ／ Tailwind 4 へ移るとき	2026-10-12
+GHSA-rj75-hqrm-r3gf	npm	postcss-selector-parser 6.1.4（tailwindcss 3 ・postcss-nested）	moderate	ビルド時に自分たちの CSS を解析するだけ。tailwindcss 3 は ^6.1.2 を要求し、override で 7.1.6 へ上げると壊れうる（M45-05 §1-4）	Tailwind 4 へ移るとき	2026-10-12
+GHSA-wrjc-x8rr-h8h6	npm	react-router 6.30.6（react-router-dom）	moderate	遷移先の先頭はすべて固定のパスか location.state（URL から入れられない）か同じオリジンを確かめたリンク。URL から読む 12 キーに遷移先は無い（M45-05 §1-4）	react-router-v7-major-bump のサブ	2026-10-12
+GHSA-337j-9hxr-rhxg	npm	react-router 6.30.6（react-router-dom）	moderate	SSR の hydration の経路。アプリは <BrowserRouter> で、データルータ ・SSR ・hydrationData を使わない（M45-05 §1-4）	react-router-v7-major-bump のサブ	2026-10-12
+GO-2026-5932	go	golang.org/x/crypto/openpgp（x/crypto は echo/v4 → acme 経由の indirect）	unknown	Fixed in N/A（openpgp は非推奨で修正版という概念が無い）。本アプリは openpgp を使わない（自コード 0 ・import 0）。Echo を使う限り依存グラフから外せない（followup x-crypto-openpgp-permanent-vuln-finding）	x/crypto から openpgp が消えたとき ／ Echo を外すとき ／ govulncheck が「呼ばれている」と言ったとき	2026-10-12

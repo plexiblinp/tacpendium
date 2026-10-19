@@ -4,10 +4,10 @@
 |------|------|
 | 文書ID | RULES-COMMANDS-AND-ENV |
 | 文書種別 | **規約の分冊**（`AGENTS.md` §11 の本文。**★正本は本書**。`AGENTS.md` §11 は見出しと 1〜2 行のポインタだけを持つ） |
-| バージョン | **1.1.0**（2026-09-23。1.0.0＝2026-09-22） |
+| バージョン | **1.1.1**（2026-10-16。1.1.1＝改善レーン（見直し 1 回目の束）：節番号の注記の「754 箇所」を「数百箇所」へ＝数は書かない。1.1.0＝2026-09-23。1.0.0＝2026-09-22） |
 | 由来 | 改善レーン 束 C 完了報告 §4-2（段 B＝ルールの分冊。方式＝オンデマンド・ポインタ）／ 開発者決定 2026-09-22（置き場＝`docs/process/rules-*.md`。`docs/rules/` 新設・`AGENTS.md` 内小節・`.claude/rules/` は不採用） |
 | **★いつ読むか** | **サーバやテストを起動する前・E2E を絞り込む前**（**★`playwright` を直接叩かない**）**・パッケージを操作する前・承認プロンプトが続くとき** |
-| 節番号 | **`AGENTS.md` §11 の番号は凍結されている**（754 箇所の `CLAUDE.md §N` 参照を壊さないため）。本書へ移しても §11 という呼び方は変わらない |
+| 節番号 | **`AGENTS.md` §11 の番号は凍結されている**（数百箇所の `CLAUDE.md §N` 参照を壊さないため）。本書へ移しても §11 という呼び方は変わらない |
 | 改訂 | 自由改訂（CHANGE 不要の運用文書）。**★内容を直すときは本書を直す。`AGENTS.md` 側には書き足さない**（`E-76`＝同じ情報を 2 か所に持つと必ずドリフトする） |
 
 > **★なぜ分冊したか**——`AGENTS.md` は毎ターン全文が文脈に載る。コマンド一覧は「実際に打つ手番」にだけ要る。
@@ -28,7 +28,7 @@ cd web && pnpm run dev
 make build
 
 # テスト
-go test ./...
+go test -count=1 ./...   # ★-count=1 を外さない(キャッシュの緑で空振りする。M45-02)。make test-go も同じ形
 cd web && pnpm test
 
 # Vitest(触ったファイルに関係するものだけ。段 (i) 作業中＝docs/process/rules-work-map.md §3.2)
@@ -38,6 +38,12 @@ make test-web-related F=src/lib/browser-storage.ts
 bash scripts/e2e-specs-for-route.sh /trash
 
 # E2E(全数)
+# ★M45-02 から: 再試行で通ったテスト(flaky)が 1 件でもあれば非 0 で終わる(failOnFlakyTests)。
+#   末尾の「N flaky」とその spec 名で数える。終わりにポートが空いたかを確かめる
+#   (scripts/e2e-ports-free.sh。残れば PID を出して非 0)。ビルドは make e2e-build を
+#   webServer が呼ぶ(手で呼ぶ必要は無い)。本番と同じ embed 配信を通る spec が 1 本含まれる。
+# ★改善レーン 束 3 から: make e2e / e2e-only は Playwright を pnpm を挟まずに呼ぶ。
+#   途中で止めた(SIGINT)ときに非 0 で終わる(`pnpm e2e` は「N interrupted」でも 0 を返す)。
 make e2e
 
 # E2E(絞り込み)。★`pnpm exec playwright test <pattern>` を直接叩かないこと ——
@@ -45,6 +51,11 @@ make e2e
 # `Executable doesn't exist ...` で全滅する(M24-09d / D-599)。
 make e2e-only P=combo-crud
 make e2e-only P="m24-13 -g 保存"
+# flaky の調べ方(再試行を切って繰り返す。M45-02)
+make e2e-only P="m31-02-tag-field-drag --repeat-each=20 --retries=0"
+
+# E2E の spec の型検査(Playwright は型を見ずに変換する。M45-02。PR の CI でも回る)
+cd web && pnpm typecheck:e2e
 
 # デバッグビルド(debug API を有効化)
 go build -tags=debug -o tacpendium ./cmd/tacpendium

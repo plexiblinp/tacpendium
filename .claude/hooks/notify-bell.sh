@@ -5,7 +5,8 @@
 #
 #   一時オフ : CLAUDE_BELL=0 を環境変数に設定
 #   オフ     : touch .claude/.no-bell   （再開: rm .claude/.no-bell）
-#   完全停止 : settings.local.json から hooks ブロックを削除
+#   完全停止 : .claude/settings.json の Stop 第2ブロックと Notification ブロック(本フックの登録)を削除する。
+#              Codex 側は .codex/hooks.json の同じ登録を削除する(settings.local.json には登録が無い)
 set -uo pipefail   # -e は使わない: 何があっても完走して exit 0
 
 # --- 無効化スイッチ(いずれか該当で無音) ---

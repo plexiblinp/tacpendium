@@ -1,6 +1,7 @@
+import type { ComponentProps } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 // ★M30-02 レビュー 中-5: 新設文言を locale へ寄せたため、実 ja.json を引く
 //   (VirtualController.test.tsx と同じ流儀)。
@@ -48,7 +49,9 @@ function makeNonMoveStep(overrides?: Partial<Step>): Step {
   };
 }
 
-function renderEditor(props?: { step?: Step; stepIndex?: number; onSave?: ReturnType<typeof vi.fn>; onOpenChange?: ReturnType<typeof vi.fn> }) {
+type EditorProps = ComponentProps<typeof ModifiersEditor>;
+
+function renderEditor(props?: { step?: Step; stepIndex?: number; onSave?: Mock<EditorProps["onSave"]>; onOpenChange?: Mock<EditorProps["onOpenChange"]> }) {
   return render(
     <ModifiersEditor
       open={true}
@@ -90,7 +93,7 @@ describe("ModifiersEditor", () => {
   });
 
   // ★★★M37-06 §2.3: 選択肢から外した 3 値が**選択肢に出ない**こと。
-  //   ⇒ 表示語そのものは labels.ts に残っている(既存行の表示に要る)。
+  //   ⇒ 表示語そのものは constants/modifier-flag.ts(M45-04 で labels.ts から移した)に残っている(既存行の表示に要る)。
   //     消えたのは「新規に選べること」だけである。
   it("★選択肢から外した 3 値(just / neutral_jump / forward_jump)は出ない", () => {
     renderEditor();

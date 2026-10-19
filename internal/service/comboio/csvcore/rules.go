@@ -60,12 +60,13 @@ var (
 	DefaultOpponentStances = []string{
 		"standing", "crouching", "airborne", "any",
 	}
-	// M27-01: model.HitType* と同じ 8 値。★リテラルの再定義であり model を参照していない
+	// M27-01: model.HitType* と同じ値(M43-12 で 9 値)。★リテラルの再定義であり model を参照していない
 	// ——同期はここを直す手番でしか保てない(値を足すときは両方直すこと)。
 	DefaultHitTypes = []string{
 		"normal", "counter", "punish_counter", "just_parry_punish_counter",
 		"drive_impact_wall_splat_hit", "drive_impact_wall_splat_block",
 		"drive_impact_punish_counter", "stun",
+		"drive_impact_just_parry_punish_counter",
 	}
 	// ★★本体(model.OpponentSize*)は standard / large / large1 / large2 の 4 値だが、
 	// 本リストは 3 値のままである。一致は 2/4。

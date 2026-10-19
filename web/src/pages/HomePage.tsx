@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRecentCombos } from "@/hooks/useRecentCombos";
+import AppUpdateBanner from "@/features/app-update/AppUpdateBanner";
 import DataMigrationBanner from "@/features/data-migration/DataMigrationBanner";
 import GameUpdateBanner from "@/features/game-update/GameUpdateBanner";
 import OnboardingBanner from "@/features/onboarding/OnboardingBanner";
@@ -33,6 +34,9 @@ export default function HomePage() {
         {/* ★M28-02c: ゲーム更新の告知。★ComboListPage にも同じものを置いてある
             (640px 以上では本ページが描画されないため。片方だけにしないこと)。 */}
         <GameUpdateBanner />
+        {/* ★M49-02: 更新通知(アプリの新しい版)。★ComboListPage にも同じものを置いてある
+            (640px 以上では本ページが描画されないため)。並びは ゲーム更新 の下(最も急がない)。 */}
+        <AppUpdateBanner />
         <OnboardingBanner />
 
         <section>

@@ -96,8 +96,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # -------------------------------------------------------------------------
+  # ★★リリース前のゲート(M53-01 §4.2)——依存の既知の脆弱性の検査を**ビルドより前に**通す。
+  #   判定は security-vuln.yml → scripts/app-build-supplychain-check.sh(手元と同じ判定)。
+  #   WAIT(除外の一覧に無い、閾値以上の勧告)・ERROR(検査を実行できなかった)なら release は走らない。
+  #   **除外の一覧(scripts/vuln-exclusions.tsv)で容認した ID だけが残るときは通る。**
+  #   ★if は release と同じ(公開側だけ)。非公開の開発リポでタグを打っても分数を使わない。
+  # -------------------------------------------------------------------------
+  vuln-gate:
+    name: vuln gate (before release)
+    if: github.event.repository.private == false
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-vuln.yml
+
   release:
     name: release (build / attest / publish)
+    # ★ゲートが緑でなければ走らない(skipped / failure のどちらでも止まる)。
+    needs: vuln-gate
     runs-on: ubuntu-24.04
 
     # -----------------------------------------------------------------------
@@ -241,10 +257,38 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
+      # ★★版の正本はタグである(M49-01)。タグ vX.Y.Z から先頭の v を外した X.Y.Z を
+      #   APP_VERSION として make へ渡し、-X で internal/api/health.Version へ埋め込む。
+      #   ⇒ 版を上げるために handler.go を手で直す手順は無い。
+      #   rc のタグ(v0.3.0-rc.1)は 0.3.0-rc.1 を名乗る。
+      #   ★dry-run(workflow_dispatch)ではタグが無いので 0.0.0-dryrun を渡す。
+      #     ⇒ 既定値(0.0.0-dev)と別の値にしてあるのは、「渡した値が届いた」ことを
+      #       下の照合の段で dry-run でも確かめられるようにするためである。
+      - name: 版を決める
+        run: |
+          set -uo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            APP_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            APP_VERSION="0.0.0-dryrun"
+          fi
+          if [ -z "$APP_VERSION" ]; then
+            echo "::error::版を決められません(ref=${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          # ★値は make を経てレシピのシェル行(-ldflags="… Version=<値>")へ展開される。
+          #   ⇒ 版に要る文字(英数 . + -)以外を含むタグはここで止める(レビュー 低-1)。
+          if ! printf '%s' "$APP_VERSION" | grep -qE '^[0-9A-Za-z.+-]+$'; then
+            echo "::error::版に使えない文字があります: '$APP_VERSION'(使えるのは英数字と . + - だけ)"
+            exit 1
+          fi
+          echo "埋め込む版: $APP_VERSION"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+
       - name: make build-all
-        # ★ビルドの旗(-tags=embed_web / CGO_ENABLED=0 / GOOS・GOARCH / 出力名)は
-        #   Makefile が正本である。ここへ写さない(E-76)。
-        run: make build-all
+        # ★ビルドの旗(-tags=embed_web / CGO_ENABLED=0 / GOOS・GOARCH / 出力名 / -X の対象)は
+        #   Makefile が正本である。ここへ写さない(E-76)。渡すのは版の値だけ。
+        run: make build-all APP_VERSION="$APP_VERSION"
 
       - name: 配布アーカイブを組む
         # ★M36-01 が「CI から呼ぶため引数なしの 1 コマンドで完結する形」にしてある入口。
@@ -266,6 +310,33 @@ jobs:
               echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # ★配布アーカイブへの誤混入(余計なファイル)を見る。check-release-archive.sh(上の段の末尾で呼ばれる)は
+      #   「あるべきものが在るか」しか見ず、「それしか無いか」は本スクリプトの射程である(射程が逆＝同スクリプト冒頭)。
+      #   ★2026-10-16 結線(改善レーン 見直し 1 回目の束。followup `release-extraneous-check-not-wired`)。
+      #     それまでの呼び手は observe-scale-scan.sh だけで、リリースの経路では 1 度も回っていなかった。
+      #   ★SBOM ・attestation ・公開より前に置く＝混入した配布物に署名しない。
+      - name: Gate — 配布アーカイブに説明できないファイルが混入していないか
+        run: bash scripts/check-release-extraneous.sh
+
+      # ★★作った配布物が名乗る版とタグを照合する(M49-01)。食い違えば SBOM ・attestation ・
+      #   公開より前にここで赤になる。
+      #   ⇒ linux のアーカイブを展開して起動し、GET /api/health の version を読む。
+      #     windows / darwin は ubuntu で起動できないため、Makefile の 3 レシピが同じ
+      #     $(VERSION_LDFLAGS) を渡していることを cmd/tacpendium/version_ldflags_test.go が担う。
+      #   ★★期待値はタグから**ここで独立に**作る(レビュー 中-2)。ビルドへ渡した $APP_VERSION を
+      #     そのまま期待値にすると、「版を決める」の導き方を誤っても両辺が同じ誤りを持ち、緑のまま通る。
+      #     ⇒ タグのときはタグから作り直す。dry-run にはタグが無いので、渡した値が届いたかだけを見る。
+      - name: Gate — 配布物が名乗る版がタグと一致するか
+        run: |
+          set -uo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            EXPECTED="${GITHUB_REF_NAME#v}"
+          else
+            EXPECTED="$APP_VERSION"
+          fi
+          echo "期待する版: $EXPECTED(ref=${GITHUB_REF_NAME} / ビルドへ渡した版=$APP_VERSION)"
+          bash scripts/check-release-version.sh "$EXPECTED"
 
       # ---------------------------------------------------------------------
       # 段 4: SBOM(射程 3)
@@ -382,7 +453,28 @@ jobs:
       - name: リリース本文を組む
         # ★正本は 1 つ。SHA-256 の手順は docs/usermanual/dist-readme.txt から抽出し、
         #   アーカイブ名は scripts/release-targets.sh から引く。手で 2 か所に書かない(E-76)。
-        run: bash scripts/generate-release-notes.sh "${GITHUB_REF_NAME}" > "${RUNNER_TEMP}/release-notes.md"
+        #
+        # ★★【M43-06・CHANGE-258】本文＝変更点(在れば先頭) ＋ 上の生成物。
+        #   変更点の原稿は開発者がタグの前に docs/release-notes/<タグ>.md へ置く
+        #   (rc は専用が無ければ本番の vX.Y.Z.md)。探し方の正本はスクリプトの
+        #   --resolve-changes であり、ここへ規則を写さない(E-76)。
+        #   ★ファイル名がタグと一致するものしか拾わない ⇒ 前回の原稿は紛れ込まない。
+        #   ★無ければ従来と 1 バイトも違わない本文になる(タグのときだけ警告を出す)。
+        run: |
+          set -uo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          CHANGES="$(bash scripts/generate-release-notes.sh --resolve-changes "$TAG")" || exit 1
+          ARGS=()
+          if [ -n "$CHANGES" ]; then
+            echo "変更点の原稿: $CHANGES"
+            ARGS+=(--changes "$CHANGES")
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            # ★rc は本番の版の原稿でもよい(探し方の正本はスクリプト)。案内だけを出し分ける。
+            WANT="docs/release-notes/$TAG.md"
+            case "$TAG" in v*.*.*-*) WANT="$WANT か docs/release-notes/${TAG%%-*}.md" ;; esac
+            echo "::warning::変更点の原稿がありません($WANT)。本文は生成物だけになります。公開後に足す手順は public-release-runbook.md §3。"
+          fi
+          bash scripts/generate-release-notes.sh ${ARGS[@]+"${ARGS[@]}"} "$TAG" > "${RUNNER_TEMP}/release-notes.md" || exit 1
 
       - name: リリース本文を要約へ出す
         run: cat "${RUNNER_TEMP}/release-notes.md" >> "$GITHUB_STEP_SUMMARY"

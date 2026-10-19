@@ -122,7 +122,7 @@ test.describe("M30-04 必殺技ファミリー行の並び", () => {
   test("★並べ替えは既定選択を動かさない(先頭は is_derived=false のファミリー)", async ({
     page,
   }) => {
-    // ★実測: 31 キャラのいずれも index 0 は非 derived である。
+    // ★実測: 全キャラ(M43-08 の arjun を含む 32 キャラ)のいずれも index 0 は非 derived である。
     //   ⇒ SpecialMovePanel の `families[0]` フォールバックは本サブで動かない。
     await gotoNewComboRecipeFor(page, "jamie");
     await page.getByTestId("recipe-tab-special").click();

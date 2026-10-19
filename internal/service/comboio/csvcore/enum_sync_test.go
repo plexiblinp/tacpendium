@@ -42,6 +42,7 @@ func TestDefaultHitTypesMatchesModel(t *testing.T) {
 		model.HitTypeDriveImpactWallSplatBlock,
 		model.HitTypeDriveImpactPunishCounter,
 		model.HitTypeStun,
+		model.HitTypeDriveImpactJustParryPunishCounter,
 	}
 	got := valueSet(DefaultHitTypes)
 

@@ -16,15 +16,16 @@ import (
 //
 // ★★★本定数は「正本の写し」であって、切り替えスイッチではない(2026-09-14・M37-07 の実査)。
 //
-//	着手前の SUPP-001 §2.2 は「将来 modifiers を比較から外す等の変更が必要になった場合、
-//	リスト定数を 1 箇所修正するだけで挙動を切り替えられる構造とする」と書いていたが、
-//	`grep -rn "DuplicateCheckFields"` の結果は**この定義行のみの 1 件**であり、
-//	判定ロジックからも自身のテストからも参照されていない。
-//	⇒ **本定数を書き換えても挙動は 1 バイトも変わらない。**
+//	本定数を書き換えても判定の挙動は変わらない。判定に使う SQL の述語は
+//	repository/combo の duplicateKeyTerms(表)が持ち、recipe_hash は VAL-C02 が比べる。
+//
+// ★M45-03 で定数と述語を結んだ: m45_03_duplicate_check_fields_test.go が
+// 「本定数 ＝ repository/combo.DuplicateKeyColumns() ＋ recipe_hash」の全数一致を見る。
+// ⇒ どちらか片方だけ増減すると赤になる(それ以前はどこからも参照されていなかった)。
 //
 // ★実際のキーは次の箇所に分かれて持たれている。キーを増減するときは全部を直すこと:
-//   - repository/combo.DuplicateKey と 2 つの WHERE ビルダ
-//     (FindActiveByDuplicateKey / duplicateKeyPredicates)
+//   - repository/combo.DuplicateKey と duplicateKeyTerms(WHERE の述語は duplicateKeyPredicates の
+//     1 か所で組む。M45-03 以前は FindActiveByDuplicateKey にも別の組み立てがあった)
 //   - service/validation.DuplicateKey とその組み立て(VAL-C02)
 //   - service/combo.CheckDuplicateInput / DuplicateInfo / duplicateKeyOf / ComboDuplicateAdapter
 //   - api/combo.CheckDuplicateRequest / DuplicateInfoResponse

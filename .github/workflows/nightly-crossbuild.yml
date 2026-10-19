@@ -1,6 +1,10 @@
 # nightly 検査(M24-09a / D-480、M24-09d / D-594)。
 # 目的(pr-checks.yml とは目的が違う): PR ごとの高速検査に載せられない検査を、
-# 1 日 1 回まとめて回す。★本ワークフローは job を 2 本持つ。
+# 非公開の開発リポでは週 1 回(JST 日曜 03:00)・公開リポでは毎晩、まとめて回す(2026-10-18 開発者決定。on: の注記)。
+# ★本ワークフローは重い job を 2 本持つ(＋ 先頭に軽い判定の job `gate`)。
+#
+#   gate —— 前回の Nightly から main に新しいコミットが無く、前回が緑なら、下の 2 本を skipped にする
+#     (2026-10-18 改善レーン actions-minutes。手動の起動では飛ばさない。詳細は job の注記)。
 #
 #   crossbuild —— DES-002 §11.3 の目的をそのまま保つ ——「macOS・Linux が非公式対応
 #     とはいえ、ビルドが通らなくなった時点で気づける体制を維持する」。
@@ -8,8 +12,8 @@
 #   e2e —— ★★main の E2E が緑かを「観測」する唯一の経路である(M24-09d / D-594)。
 #     これが無いと、main の E2E が緑かを知る手段は人間が書いた完了報告の文言しかない。
 #     **報告は主張であって観測ではない。**
-#     ★PR ごとには載せない(pr-checks.yml 末尾の注記を参照)。workers: 1 のため 4〜5 分
-#       かかり、PR ごとに足すかは別の判断である(M24-09d §1.6-6)。
+#     ★PR ごとには載せない(pr-checks.yml 末尾の注記を参照)。workers: 1 のため 8〜9 分
+#       (M45-02 の実測 8.5〜8.7 分。旧記述の 4〜5 分は M24-09d 当時の値)かかり、PR ごとに足すかは別の判断である(M24-09d §1.6-6)。
 #
 # ★本ワークフローは必須 check にしない(§11-2 の暫定案・2026-08-20 開発者確定)。
 #   nightly が赤いとき、壊れているのは当該 PR ではない場合がある。
@@ -25,8 +29,17 @@ on:
   #   個人 OSS で長期の中断がありうる以上、いつの間にか nightly が止まっている状態は起きる。
   #   ⇒ 久しぶりに再開したときは、まず Actions タブで本ワークフローが有効かを見ること。
   #   (無効化されていても workflow_dispatch の手動起動は使える)
+  #
+  # ★★cron は 2 本(2026-10-18 開発者決定。改善レーン actions-minutes)。1 つのファイルが両方のリポで動くため:
+  #   - WEEKLY  "0 18 * * 6"   = 土曜 UTC 18:00 = **JST 日曜 03:00**。**両方のリポで回る。**
+  #       (日曜にした理由＝赤が出たとき休日の方が対応しやすい。開発者の指定)
+  #   - DAILY   "0 18 * * 0-5" = 残りの 6 晩。**公開リポ(tacpendium)でだけ回る**(公開リポの Actions は無料)。
+  #       非公開の開発リポでは gate の job ごと skipped ＝ 全 job skipped ＝ **0 分**。
+  #   ★判定は github.event.schedule(起動した cron の文字列)で行う。⇒ cron を書き換えたら、gate の
+  #     `if:` の文字列も同じに直すこと(ずれると非公開側で毎晩走る＝分が戻る。走らなくなる側には倒れない)。
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "0 18 * * 6"
+    - cron: "0 18 * * 0-5"
   workflow_dispatch:
 
 permissions:
@@ -37,8 +50,112 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # ════════════════════════════════════════════════════════════════════
+  # gate —— 前回の Nightly から main に新しいコミットが無い夜は、重い 2 job を走らせない
+  #   (改善レーン actions-minutes・2026-10-18。Actions の無料枠を使い切ったため)。
+  #
+  # ★★skip するのは「直前の完了した run が**同じコミット**で**success**」のときだけ。
+  #   - 直前が failure なら skip しない ⇒ 赤は毎晩の run に出続ける(skip した run が緑で赤を覆わない)。
+  #   - 直前が cancelled ・skipped は数えない(観測していない)。
+  #   - skip した run も success で終わる ⇒ 次の夜は「同じコミットで success」を引き継ぐ。
+  #     鎖の起点は必ず重い 2 job が実際に緑だった run である。
+  # ★★schedule のときだけ判定する。workflow_dispatch(手動の起動)は常に全 job を回す。
+  # ★判定に失敗したら(API が引けない等)重い job は回る側へ倒す(fail-open＝観測を失わない側)。
+  # ★checkout をしない(API だけ。数秒)。
+  # ★★頻度(2026-10-18 開発者決定)＝非公開の開発リポは週 1(JST 日曜 03:00)・公開リポは毎晩(上の on: の注記)。
+  #   非公開リポの週 1 以外の夜は、本 job の `if:` で gate ごと skipped にする(全 job skipped ＝ 0 分)。
+  # ★★「直前の run」は **gate が実際に走った run** だけを数える(gate ごと skipped の run は観測していない)。
+  #   ⇒ 平日に gate ごと skipped の run が「同じコミットで success」と出ても、それを引き継がない。
+  #     gate の job が無い run(本 job を足す前)は、重い job を必ず回していたので数える。
+  # ════════════════════════════════════════════════════════════════════
+  gate:
+    name: new commits since last Nightly
+    # ★非公開リポの DAILY の cron では走らない(上の注記)。名前で見分けるのは security-vuln.yml と同じ
+    #   (公開リポの名前を変えたらここも直す。ずれると公開側の毎晩が止まり、週 1 だけになる)。
+    if: ${{ github.event_name != 'schedule' || github.event.schedule == '0 18 * * 6' || github.repository == 'plexiblinp/tacpendium' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run_heavy: ${{ steps.decide.outputs.run_heavy }}
+    steps:
+      - name: Decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+          # 本 job の表示名(直前の run の gate の結論を引くのに使う。name: を変えたらここも)。
+          GATE_NAME: new commits since last Nightly
+        run: |
+          set -uo pipefail
+          run_heavy=true
+          reason="schedule 以外(手動の起動)は常に回す"
+          prev="-"
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            reason="直前の完了した run が取れなかった ⇒ 回す側へ倒す"
+            # 本ワークフローの id は今の run から引く(ファイル名を直書きしない)。
+            if wf=$(gh api "repos/$REPO/actions/runs/$RUN_ID" -q .workflow_id) && [ -n "$wf" ]; then
+              # 同じブランチの完了した run を新しい順に引き、自分 ・cancelled ・skipped を除く。
+              if cands=$(gh api "repos/$REPO/actions/workflows/$wf/runs?branch=$REF_NAME&status=completed&per_page=30" \
+                    -q ".workflow_runs[] | select(.id != $RUN_ID and .conclusion != \"cancelled\" and .conclusion != \"skipped\") | \"\(.id) \(.head_sha) \(.conclusion)\""); then
+                found=false; jobs_failed=false
+                while read -r prev_id prev_sha prev_conc; do
+                  [ -n "$prev_id" ] || continue
+                  # その run の gate の結論。gate ごと skipped の run は観測していないので飛ばす(上の注記)。
+                  if ! gate_conc=$(gh api "repos/$REPO/actions/runs/$prev_id/jobs?per_page=100" \
+                        -q "[.jobs[] | select(.name == \"$GATE_NAME\") | .conclusion] | (.[0] // \"absent\")"); then
+                    jobs_failed=true; break
+                  fi
+                  [ "$gate_conc" = "skipped" ] && continue
+                  found=true; break
+                done <<<"$cands"
+                if [ "$jobs_failed" = true ]; then
+                  echo "::warning::run の job の一覧が取れなかった。重い job は回す側へ倒す"
+                elif [ "$found" = true ]; then
+                  prev="run $prev_id ・${prev_sha:0:7} ・$prev_conc"
+                  if [ "$prev_sha" = "$HEAD_SHA" ] && [ "$prev_conc" = "success" ]; then
+                    run_heavy=false
+                    reason="前回の Nightly から新しいコミットが無く、前回は success ⇒ 重い job を走らせない"
+                  elif [ "$prev_sha" = "$HEAD_SHA" ]; then
+                    reason="新しいコミットは無いが、前回が $prev_conc ⇒ 回す(赤を覆わない)"
+                  else
+                    reason="前回の Nightly から新しいコミットがある ⇒ 回す"
+                  fi
+                else
+                  reason="gate が走った完了した run が 1 本も無い ⇒ 回す"
+                fi
+              else
+                echo "::warning::run の一覧が取れなかった。重い job は回す側へ倒す"
+              fi
+            else
+              echo "::warning::workflow_id が取れなかった。重い job は回す側へ倒す"
+            fi
+          fi
+          echo "run_heavy=$run_heavy" >> "$GITHUB_OUTPUT"
+          {
+            echo "### new commits since last Nightly"
+            echo ""
+            echo "| 項目 | 値 |"
+            echo "| --- | --- |"
+            echo "| event | $EVENT_NAME |"
+            echo "| 今のコミット | \`${HEAD_SHA:0:7}\` |"
+            echo "| 直前の完了した run | $prev |"
+            echo "| run_heavy | **$run_heavy** |"
+            echo "| 理由 | $reason |"
+            echo ""
+            echo "> run_heavy=false のとき cross-build と E2E は skipped になる。**前回の緑をそのまま引き継いでいる**(同じコミット)。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   crossbuild:
     name: cross-build (windows / macos / linux)
+    # ★gate が false を出した夜と、gate ごと skipped の夜(非公開リポの週 1 以外)は skipped。gate が落ちても回る側へ倒す。
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.result != 'skipped' && needs.gate.outputs.run_heavy != 'false' }}
     # ═══════════════════════════════════════════════════════════════
     # ★ubuntu ランナー 1 台で 3 OS 分を出す(2026-08-20 開発者確定)。
     #
@@ -135,43 +252,61 @@ jobs:
       #       節約するため。nightly は毎日出るので古いものを長く持つ意味が薄い。
       #       ★保存期間の正本はこの retention-days である。DEVELOPMENT.md は日数を書かず本欄を参照する
       #         (両方に日数を書くと、片方を変えたときに必ずずれる)。
+      #       ★2026-10-18 に 14 → 7 日(改善レーン actions-minutes。Actions storage を減らす)。使い道は
+      #         macOS / Linux の実機起動の確認(DEVELOPMENT.md)だけで、最新の 1 本しか使わない。
+      #         ★gate が重い job を飛ばした夜は新しい artifact が出ない ⇒ 7 日より古くて消えていたら、
+      #           workflow_dispatch で 1 回走らせて作り直す(手動の起動は gate で飛ばない)。
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
           name: tacpendium-crossbuild
           path: dist/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
   # ════════════════════════════════════════════════════════════════════
   # e2e —— Playwright スイートを nightly で回す(M24-09d / D-594)。
   #
-  # ★★playwright.config.ts は 1 行も変えていない。意図である。
+  # ★★playwright.config.ts を CI 向けに分けない。意図である。
   #   本 job の目的は「main の E2E が緑か」を観測することであり、ローカルの
   #   `make e2e` と別条件で回すと、観測している対象がローカルと別物になる。
-  #   ⇒ workers: 1 / retries: 1 / reporter: list をそのまま使い、`make e2e` を呼ぶ。
+  #   ⇒ workers: 1 / retries: 1 / failOnFlakyTests: true / reporter: list をそのまま使い、
+  #     `make e2e` を呼ぶ。★M45-02 から flaky が 1 件でもあれば本 job は赤になる
+  #     (DES-002 §11.3 の契約 4「flaky > 0 は緑ではない」を終了コードで満たす)。
   #   ★workers: 1 は外さないこと(SUPP-001 §5.5 / CHANGE-135 / D-597)。
   #     干渉検知のカナリア spec(aa-interference-probe-{a,b})が並列を前提に壊れる設計である。
   #
   # ★★使い捨て DB と専用ポートが CI で成立する根拠(M24-09d §3.3-10 の実査):
   #   - DB: web/e2e/.tmp/tacpendium-e2e.db —— リポジトリ内の相対パス。ランナーで書ける。
   #     (絶対パスは config.ValidateDataPath が拒否するため、この形でなければならない)
-  #   - ポート: 47390(バックエンド) / 5273(Vite)。ubuntu-latest で空いている。
+  #   - ポート: 47390(バックエンド) / 5273(Vite) / 48390(偽の GitHub。M49-02) /
+  #     49390(本番と同じ embed 配信のサーバ。M45-02)。ubuntu-latest で空いている。
   #     ★config.toml が無いと playwright.config.ts の readDevBackendPort() が 47320 へ
   #       フォールバックし、オフセット 0 = 基準ポートになる。CI には config.toml が
   #       無いため、必ずこの経路を通る。
-  #   - フロントのビルドは playwright.config.ts の webServer が自分で走らせる
-  #     (`pnpm build && vite preview`)。★Makefile 側へ移さないこと(古い dist を緑で通す)。
+  #   - ビルドはバックエンドの webServer が `make e2e-build`(フロント ・debug のバイナリ ・
+  #     debug+embed_web のバイナリ)を呼んで走らせる(M45-02)。★make e2e の前段へ移さないこと
+  #     (pnpm e2e を直に叩いた経路が古い dist を緑で通す＝CHANGE-135 §5-1)。
+  #   - 各サーバは setpriv --pdeathsig TERM 付きで起動する(Playwright が突然死んでも
+  #     ポートが残らない。util-linux。ubuntu-latest に在る見込み)。make e2e の最後に
+  #     scripts/e2e-ports-free.sh がポートの空きを確かめる。
   #
-  # ★★「go build の事前ウォーム」は飾りではない。
-  #   バックエンド側の webServer は `go run ./cmd/tacpendium` であり、起動タイムアウトが
-  #   60 秒である(playwright.config.ts)。冷えた GOCACHE では初回コンパイルだけで
-  #   これを超えうる。⇒ 先にビルドしてキャッシュを温めてから make e2e を呼ぶ。
+  # ★★「go build の事前ウォーム」の理由(M45-02 で書き直した)。
+  #   バックエンドの webServer は `make e2e-build`(pnpm build と go build 2 本)を起動の
+  #   タイムアウト 300 秒の中で走らせる。冷えた GOCACHE では go build だけで枠の多くを使う。
+  #   ⇒ 同じ構成(-tags=debug)で先にビルドしてキャッシュを温めてから make e2e を呼ぶ。
+  #   ★旧版は「go run の 60 秒枠」を理由にタグなしで温めていたが、M45-02 でバイナリの
+  #     exec ・300 秒枠へ変わったため、構成を e2e-build に揃えた(embed_web は web/dist が
+  #     要るため温めない。debug と依存の大半は共通)。
   # ════════════════════════════════════════════════════════════════════
   e2e:
     name: E2E (Playwright)
+    # ★gate が false を出した夜と、gate ごと skipped の夜(非公開リポの週 1 以外)は skipped。gate が落ちても回る側へ倒す。
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.result != 'skipped' && needs.gate.outputs.run_heavy != 'false' }}
     runs-on: ubuntu-latest
-    # ローカル実測は 4〜5 分。CI はビルドとブラウザ取得の分だけ長い。
+    # ローカル実測は 8〜9 分(M45-02・2026-10-04。旧記述の 4〜5 分は M24-09d 当時の値で、
+    # spec の増加で伸びた)。CI はビルドとブラウザ取得の分だけ長い。
     # private リポジトリの Actions 分数を守るため既定の 360 分を使わない。
     timeout-minutes: 30
     steps:
@@ -219,10 +354,10 @@ jobs:
         working-directory: web
         run: pnpm exec playwright install --with-deps chromium
 
-      # go run ./cmd/tacpendium の初回コンパイルを webServer の 60 秒枠の外で済ませる。
+      # make e2e-build の go build を webServer の起動枠の外で温める(上の注記)。
       # -o /dev/null: 成果物は要らない。温めたいのは GOCACHE である。
       - name: Warm Go build cache
-        run: go build -o /dev/null ./cmd/tacpendium
+        run: go build -tags=debug -o /dev/null ./cmd/tacpendium
 
       # ★★`make e2e` をそのまま呼ぶ。playwright を直接叩かない。
       #   直接叩くと PW_EXECUTABLE_PATH の扱いが Makefile と割れる(M24-09d / E-76)。
@@ -267,6 +402,8 @@ jobs:
 
       # 赤のときだけ trace を残す(playwright.config.ts の trace: on-first-retry)。
       # 緑のときは何も出ないため、保存しても storage を食うだけである。
+      # ★2026-10-18 に 14 → 7 日(改善レーン actions-minutes)。赤は翌朝に見て followup へ 1 行足す運用であり、
+      #   trace を読むのは赤の直後だけ。★赤が続く間は毎晩新しい trace が出る(gate は直前が failure なら回す)。
       - name: Upload Playwright artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -276,4 +413,4 @@ jobs:
             web/test-results/
             e2e.log
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7

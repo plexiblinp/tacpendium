@@ -11,6 +11,30 @@ import (
 	"testing"
 )
 
+// notYetSeededCharacters は CSV は在るが、まだ投入マイグレを持たないキャラ(下の 2 本が照合から外す)。
+//
+// ★CSV は投入波より先にリポジトリへ入る(precheck 済みの CSV を seedgen のテストが読むため)。
+// その間、照合すると「CSV に在るが DB に無い」が投入するまで出続ける。
+// ★外し忘れの防止: リストのキャラが DB に 1 行でも在れば失敗する(assertNotYetSeededHasNoRows)。
+//
+// ★M43-08(000015)で arjun を投入したため空にした。次に CSV を投入より先に入れるキャラがあれば、ここへ足す。
+var notYetSeededCharacters = map[string]bool{}
+
+// assertNotYetSeededHasNoRows は notYetSeededCharacters のキャラが DB に技を持たないことを確かめる。
+func assertNotYetSeededHasNoRows(t *testing.T, db *sql.DB) {
+	t.Helper()
+	for ch := range notYetSeededCharacters {
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM moves m JOIN characters c ON c.id = m.character_id
+			JOIN games g ON g.id = c.game_id AND g.code = 'sf6' WHERE c.code = ?`, ch).Scan(&n); err != nil {
+			t.Fatalf("count moves of %s: %v", ch, err)
+		}
+		if n > 0 {
+			t.Errorf("%s は notYetSeededCharacters に在るが DB に技が %d 行ある ⇒ リストから外すこと", ch, n)
+		}
+	}
+}
+
 // TestCSVAndDBAgreeOnFrameCostColumns は character_data/*.csv と DB が
 // startup_basis / chain_cancel_total / fastest_unreachable / last_changed_game_version の
 // 4 列で一致することを固定する。
@@ -52,14 +76,17 @@ import (
 // ★CSV に行が無い move は対象外にする(意図的な欠落):
 //   - zangief の連打版 3 行(000051)と dhalsim の連打版 1 行(000097)
 //     … CSV に足すと生成物が変わって golden が壊れ、同じ値が 2 か所に存在する(D-94 / D-99)。
-//   - 移動 system move 9 code × 31 キャラ(000025 / 000083)
+//   - 移動 system move 9 code × 全キャラ(000004 ・arjun は 000015。旧系列では 000025 / 000083)
 //     … CSV は攻撃技のみを持つ。
+//
+// ★まだ投入していないキャラ(notYetSeededCharacters)の CSV 行も対象外にする。
 func TestCSVAndDBAgreeOnFrameCostColumns(t *testing.T) {
 	m, db := newMigrator(t)
 	defer db.Close()
 	if err := m.Up(); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
+	assertNotYetSeededHasNoRows(t, db)
 
 	// ★M37-04 で first_hit_startup を足して 5 列になった(型名は quad のまま据え置くと
 	//   次に読む人が 4 列だと思い込むため quint へ改名した)。
@@ -132,7 +159,7 @@ func TestCSVAndDBAgreeOnFrameCostColumns(t *testing.T) {
 			}
 		}
 		for _, r := range recs[1:] {
-			if len(r) <= iFirstHit {
+			if len(r) <= iFirstHit || notYetSeededCharacters[r[0]] {
 				continue
 			}
 			key := [2]string{r[0], r[1]}
@@ -157,8 +184,9 @@ func TestCSVAndDBAgreeOnFrameCostColumns(t *testing.T) {
 	}
 
 	// ★実測で固定する。CSV 行数が減ったらテストが空回りしていないかを疑う。
-	if checked != 2743 {
-		t.Errorf("突合した CSV 行数 = %d, want 2743(第四波までの全キャラ分)", checked)
+	// ★M43-08(000015)で 2743 -> 2827(arjun の CSV 84 行)。
+	if checked != 2827 {
+		t.Errorf("突合した CSV 行数 = %d, want 2827(第四波までの全キャラ分 ＋ arjun)", checked)
 	}
 	if len(diffs) > 0 {
 		// ★どちらが新しいかは判定しない。両方を出して人に判断させる。
@@ -228,12 +256,14 @@ func repoRootForCSV(t *testing.T) string {
 //	どのテストにも出ない(M43-03 の着手時点で、全 2743 行が一致していたことを実測している)。
 //
 // ★CSV に行が無い move は対象外(移動 system move・連打版)。上のテストと同じ理由である。
+// まだ投入していないキャラ(notYetSeededCharacters)の CSV 行も対象外にする。
 func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
 	m, db := newMigrator(t)
 	defer db.Close()
 	if err := m.Up(); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
+	assertNotYetSeededHasNoRows(t, db)
 
 	// seedgen が INSERT する列のうち、CSV に対応列を持つもの ＋ is_projectile(seedgen は INSERT しない。M43-03)。
 	// ★raw_data は CSV の複数列(notes / condition 等)を JSON へ畳んだ派生値なので外す。
@@ -328,6 +358,9 @@ func TestRun_HEAD_SeedValuesMatchCSV(t *testing.T) {
 			}
 		}
 		for _, rec := range recs[1:] {
+			if notYetSeededCharacters[rec[iChar]] {
+				continue
+			}
 			key := [2]string{rec[iChar], rec[iMove]}
 			got, ok := dbVals[key]
 			if !ok {

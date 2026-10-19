@@ -1,3 +1,4 @@
+import { MOVE_CODE_DASH_FORWARD } from "@/constants/move-code";
 import type { Move } from "@/features/moves/types";
 
 import type { Modifiers, Step } from "../../types";
@@ -26,7 +27,7 @@ export const SYSTEM_BUTTON_TO_MOVE_CODE: Partial<Record<LogicalButton, string>> 
   throw: "throw_forward", // 後方互換(旧・単一「投げ」)
   throw_forward: "throw_forward", // 前投げ(指摘14)
   throw_back: "throw_back", // 後ろ投げ(指摘14)
-  dash_forward: "dash_forward", // 前ステップ(指摘15、system 技 move_code)
+  dash_forward: MOVE_CODE_DASH_FORWARD, // 前ステップ(指摘15、system 技 move_code)
   dash_back: "dash_back", // 後ろステップ(指摘15、system 技 move_code)
 };
 

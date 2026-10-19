@@ -13,7 +13,7 @@ import { setplayNoticeStorage } from "../setplay-notice-storage";
 //
 // M19-LIMITATION-NOTICE: 文面(i18n `setplay.limitations.*`)は BE の制約実装
 // (target 列挙規則・filler 規則〔category!=target_combo〕・KA NULL/負 KA 扱い・
-// gap モード・打ち切り、internal/service/setplay/service.go ／ 型 B の重複をまとめる・
+// gap モード・打ち切り、internal/service/setplay/service.go ・suggest_for_combo.go ／ 型 B の重複をまとめる・
 // 型 A の隣り合い〔M47-05〕、internal/service/setplay/refine.go)と対を成す。
 // 制約を変更したら両方を同時に更新すること。
 export function SetplayLimitationNotice() {

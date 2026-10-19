@@ -215,7 +215,7 @@ func TestUpdateWithKeyChange_DoesNotEmitVALC14_KeyChanged(t *testing.T) {
 //
 // ★この経路は M23-05 以前から VAL-C02(ERROR)で落ちる——旧行はまだ生きているため
 //
-//	自分自身が重複候補に当たる(service.go の既知コメント)。本サブはその挙動を変えない。
+//	自分自身が重複候補に当たる(update_with_key_change.go の既知コメント)。本サブはその挙動を変えない。
 //	主張したいのは「そこへ VAL-C14 が足されていないこと」である。
 func TestUpdateWithKeyChange_DoesNotEmitVALC14_KeyUnchanged(t *testing.T) {
 	db, svc := newSvc(t)

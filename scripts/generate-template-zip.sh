@@ -14,7 +14,7 @@
 #
 # 使い方: bash scripts/generate-template-zip.sh
 #   出力先: docs/instructions/templates/design-templates.zip(上書き)。git 操作は行わない。
-#   next_milestone_kit / next_phase_kit の Step 3-0e(添付フォールバック時のみ)でも本スクリプトを実行する。
+#   next_phase_kit(および old/ へ退避した next_milestone_kit)の Step 3-0e(添付フォールバック時のみ)でも本スクリプトを実行する。
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"

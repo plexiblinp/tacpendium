@@ -1,6 +1,7 @@
+import type { ComponentProps } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
@@ -73,8 +74,8 @@ function renderRow(
   combo: ComboSummary,
   overrides?: {
     selected?: boolean;
-    onSelectionChange?: ReturnType<typeof vi.fn>;
-    onComboChanged?: ReturnType<typeof vi.fn>;
+    onSelectionChange?: Mock<ComponentProps<typeof TrashListRow>["onSelectionChange"]>;
+    onComboChanged?: Mock<ComponentProps<typeof TrashListRow>["onComboChanged"]>;
   },
 ) {
   const qc = new QueryClient({

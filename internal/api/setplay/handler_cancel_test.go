@@ -51,7 +51,7 @@ func canceledCtx() context.Context {
 
 func TestHandler_ClientCanceled_Returns499WithoutErrorLog(t *testing.T) {
 	logs := captureSlog(t)
-	// サービスは計算の途中で止まり、包んだ context.Canceled を返す(service.go の形)。
+	// サービスは計算の途中で止まり、包んだ context.Canceled を返す(suggest_for_combo.go の形)。
 	h := NewHandler(&fakeService{err: fmt.Errorf("suggest: %w", context.Canceled)})
 	rec := doReqWithCtx(t, h, canceledCtx())
 	if rec.Code != model.StatusClientClosedRequest {

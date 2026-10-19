@@ -94,10 +94,21 @@ unreadable = []
 uncertain = []
 counts = Counter()
 pipe_rows = 0
+# ★表から切り離された `|` 行(2026-10-01・followup followup-backlog-detached-rows-invisible-to-checker)。
+#   表の途中の空行 ・引用ブロック ・段落の直後に置かれた行は Markdown の表として描画されず、
+#   母数にも入らない。旧版は黙って読み飛ばしていた(2026-09-23 の実査で 42 行)。
+detached = []
+in_fence = False
 
 for index, line in enumerate(lines):
     line_no = index + 1
     next_line = lines[index + 1] if index + 1 < len(lines) else ''
+    if re.match(r'^ {0,3}(`{3,}|~{3,})', line):
+        in_fence = not in_fence
+        active = None
+        continue
+    if in_fence:
+        continue
     if line.startswith('## '):
         section = line[3:].strip()
         active = None
@@ -109,6 +120,18 @@ for index, line in enumerate(lines):
     if is_sep(line):
         continue
     row = cells(line)
+    if active is None and not is_sep(next_line):
+        prev = lines[index - 1] if index > 0 else ''
+        if not prev.strip():
+            why = '直前が空行'
+        elif prev.startswith('|'):
+            why = '直前の行も切り離されている'
+        elif prev.lstrip().startswith('>'):
+            why = '直前が引用ブロック'
+        else:
+            why = '直前が段落'
+        detached.append((section, line_no, ident(row[0]) if row else '(空)', why))
+        continue
     if is_sep(next_line):
         state_positions = [i for i, cell in enumerate(row) if '状態' in cell]
         status_idx = max(state_positions) if state_positions else None
@@ -154,6 +177,7 @@ print(f'- Markdown 表: **{len(tables)}**')
 print(f'- 全表のデータ行: **{population}**（構造を読めた {readable} / 読めなかった {len(unreadable)}）')
 print(f'- 状態列を持つ表: **{len(state_tables)}**')
 print(f'- 状態判定対象データ行: **{state_population}**（読めた {state_readable} / 読めなかった {sum(t["unreadable"] for t in state_tables)}）')
+print(f'- 表から切り離された `|` 行（表として描画されず、上の母数にも入らない）: **{len(detached)}**')
 print()
 print('## 表の形（ヘッダ実測）')
 print()
@@ -175,6 +199,14 @@ print()
 if unreadable:
     for sec, line_no, row_id, got, want, reason in unreadable:
         print(f'- L{line_no} `{row_id}` — {sec}: {reason}（{got} 列、ヘッダ {want} 列）')
+else:
+    print('- なし')
+print()
+print('## 表から切り離された行')
+print()
+if detached:
+    for sec, line_no, row_id, why in detached:
+        print(f'- L{line_no} `{row_id}` — {sec}: {why}（ヘッダ行と区切り行の下に続いていない）')
 else:
     print('- なし')
 print()
@@ -213,6 +245,8 @@ self_test() {
 |---|---|---|
 | odd | セル内 x | y | 未着手 |
 EOF
+  # 陽性対照: 表の途中へ空行を 1 つ挿し込むと、その下の行は表から切り離される
+  awk '{ print } /^\| partial / { print "" }' "$tmp/backlog.md" > "$tmp/detached.md"
 
   out="$(scan "$tmp/backlog.md")" || return 2
   echo "## 自己検査(陽性対照・陰性対照)"
@@ -236,6 +270,19 @@ EOF
     echo 'OK  陽性対照: 未エスケープ | による列崩れを読めない行として出す'
   else
     echo 'NG  未エスケープ | の列崩れを検出できない'; rc=1
+  fi
+  if grep -q '表から切り離された `|` 行（表として描画されず、上の母数にも入らない）: \*\*0\*\*' <<<"$out"; then
+    echo 'OK  陰性対照: 空行の無い表では切り離された行が 0'
+  else
+    echo 'NG  空行の無い表で切り離された行を数えた'; rc=1
+  fi
+  local out2
+  out2="$(scan "$tmp/detached.md")" || return 2
+  if grep -q '表から切り離された `|` 行（表として描画されず、上の母数にも入らない）: \*\*2\*\*' <<<"$out2" \
+     && grep -q 'L10 `suggestion` — A. 五列表: 直前が空行' <<<"$out2"; then
+    echo 'OK  陽性対照: 表の途中へ空行を挿すと、下の 2 行を切り離された行として出す'
+  else
+    echo 'NG  空行で切り離された行を検出できない'; rc=1
   fi
   if [ "$rc" -eq 0 ]; then
     echo

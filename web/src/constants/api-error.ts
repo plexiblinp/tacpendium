@@ -88,6 +88,13 @@ export const API_ERROR_CODE_RESTORE_IN_PROGRESS = "restore_in_progress";
  */
 export const API_ERROR_CODE_CROSS_ORIGIN_REJECTED = "cross_origin_rejected";
 
+/**
+ * 許可外の名前(Host)で開かれた要求を入口のミドルウェア(全経路)で拒んだ(HTTP 403。M53-02)。
+ * internal/model.ErrorCodeHostNotAllowed と同値。DNS リバインディング対策。
+ * ★画面がこれを受け取ることは実質無い(許可外の名前ではページ自体が開かない)。列挙同期のための定数。
+ */
+export const API_ERROR_CODE_HOST_NOT_ALLOWED = "host_not_allowed";
+
 // ─── 誰として操作するかが決まらない(M48-05 / CHANGE-249) ───────────────────────
 
 /**
@@ -97,3 +104,39 @@ export const API_ERROR_CODE_CROSS_ORIGIN_REJECTED = "cross_origin_rejected";
  * 画面は status 428 で判別し、選択の画面へ戻る(lib/http-interceptor.ts)。
  */
 export const API_ERROR_CODE_CURRENT_USER_REQUIRED = "current_user_required";
+
+/**
+ * 更新の確認が切られている(HTTP 409。M49-02)。internal/model.ErrorCodeUpdateCheckDisabled と同値。
+ * ★config.toml の [update_check] enabled = false。enabled は起動時にだけ読まれ、切られて
+ * いるとき画面は「今すぐ確かめる」を出さない。⇒ 本コードを受け取るのは、切って起動し直した
+ * 後に、古い状態のままの画面から押したとき(または API を直接呼んだとき)だけである。
+ */
+export const API_ERROR_CODE_UPDATE_CHECK_DISABLED = "update_check_disabled";
+
+/**
+ * 知らせる新しい版が無いのに「小さく表示する」が要求された(HTTP 409。M49-02)。
+ * internal/model.ErrorCodeNoUpdateToCollapse と同値。
+ */
+export const API_ERROR_CODE_NO_UPDATE_TO_COLLAPSE = "no_update_to_collapse";
+
+// ─── バリデーションの issue コード(400 validation_failed の issues[].code) ─────────
+
+/**
+ * 重複コンボ(VAL-C02)。internal/service/validation.CodeC02Duplicate と同値。
+ *
+ * ★上の API_ERROR_CODE_* は HTTP の error.code であり、本定数は 400 の本文に並ぶ
+ *   issue のコードである(層が違う)。重複は専用のダイアログ(DuplicateWarning)と
+ *   取込プレビューの専用バッジで扱うため、画面側がコードで拾い分ける。
+ * ★M45-04 まで生の文字列が画面の 5 か所(errors.ts ・ComboEditor.tsx ・ComboImportPage.tsx)に
+ *   散っていた。⇒ 拾い分けは必ず本定数を参照すること。
+ */
+export const VAL_C02_DUPLICATE_COMBO = "VAL-C02";
+
+/**
+ * 始動技がレシピの 1 手目と一致しない(BE internal/service/validation の CodeC03StarterMatchesStep1。WARNING)。
+ *
+ * ★M43-13: 確定反撃サーチの dash ・jump レーンから登録したコンボは [移動, 始動技, …] の形で、
+ *   始動技を 2 手目に置く(ツリーが starter_move_id で照合するため)。⇒ この形のときだけ、
+ *   保存の結果から本警告を落とす(開発者の決定＝フロントで扱い、BE の検証は変えない)。
+ */
+export const VAL_C03_STARTER_MATCHES_STEP1 = "VAL-C03";

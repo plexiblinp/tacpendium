@@ -20,6 +20,9 @@
 # 本スクリプトが検査すること:
 #   (1) 製造 CLI 4 本が手順マーカー `<!-- COMPLETION-REPORT-MD-EMPHASIS -->` を持つ
 #   (2) 指示書テンプレート §7.4 が同じ手順を **本文として** 持つ(下記「★対象は 4 + 1 である」)
+#   (3) 製造 CLI 4 本が作業の地図マーカー `<!-- WORK-MAP -->` を持つ
+#       (2026-10-01・followup work-map-marker-unchecked。同じ 4 本に置かれた同型のマーカーで、
+#        それまでは節が消えてもどの検査も赤くならなかった。読むルール ・回すテストの導線＝rules-work-map.md)
 #
 # 使い方:
 #   bash scripts/check-completion-report-md-emphasis.sh            # リポジトリを検査
@@ -67,6 +70,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 cd "$ROOT"
 
 MARKER='<!-- COMPLETION-REPORT-MD-EMPHASIS -->'
+WORK_MAP_MARKER='<!-- WORK-MAP -->'
 
 # 手順マーカーを持つべき製造 CLI(各1節)。
 #   ★`review_plan.md` が入るのが `check-progress-log-index.sh` の CLI_FILES との違い
@@ -94,10 +98,10 @@ ok()   { printf 'OK  %s\n' "$*"; }
 # ---------------------------------------------------------------------------
 
 # 手順マーカーを持つか。0=持つ / 1=持たない(ファイル不在を含む)
-marker_check_one() {
-  local file="$1"
+marker_check_one() {  # ファイル [マーカー(既定 $MARKER)]
+  local file="$1" marker="${2:-$MARKER}"
   [ -f "$file" ] || return 1
-  grep -qF -- "$MARKER" "$file"
+  grep -qF -- "$marker" "$file"
 }
 
 # 手順の本文を持つか。0=持つ / 1=持たない(ファイル不在を含む)
@@ -153,6 +157,19 @@ EOF
     printf 'NG  陽性対照(同体系の別マーカーのみ)が緑になった(検出漏れ)\n'; st_fail=1
   else
     ok "陽性対照(PROGRESS-LOG-INDEX / STOP-DISCIPLINE だけが在る) → 赤"
+  fi
+
+  # --- WORK-MAP マーカー(製造 CLI) ---
+  printf '%s\n%s\n' "### 計画前" "$WORK_MAP_MARKER" > "$tmp/with-work-map.md"
+  if marker_check_one "$tmp/with-work-map.md" "$WORK_MAP_MARKER"; then
+    ok "陰性対照(WORK-MAP あり) → 緑"
+  else
+    printf 'NG  陰性対照(WORK-MAP あり)が赤になった(誤検出)\n'; st_fail=1
+  fi
+  if marker_check_one "$tmp/with-marker.md" "$WORK_MAP_MARKER"; then
+    printf 'NG  陽性対照(別マーカーだけが在る)が WORK-MAP として緑になった(検出漏れ)\n'; st_fail=1
+  else
+    ok "陽性対照(COMPLETION-REPORT-MD-EMPHASIS だけが在る) → WORK-MAP は赤"
   fi
 
   # --- 本文検査(指示書テンプレート) ---
@@ -241,6 +258,21 @@ else
   note "期待するパターン: $TEMPLATE_RULE_PATTERN"
   note "言い換えただけなら本スクリプトの TEMPLATE_RULE_PATTERN を追随させること"
 fi
+
+echo
+echo "## 3. 製造 CLI の作業の地図マーカー(\`$WORK_MAP_MARKER\`)"
+echo
+
+for f in "${CLI_FILES[@]}"; do
+  if [ ! -f "$f" ]; then
+    fail "$f が存在しない"
+  elif marker_check_one "$f" "$WORK_MAP_MARKER"; then
+    ok "$f に作業の地図の節がある"
+  else
+    fail "$f に作業の地図の節がない(マーカー $WORK_MAP_MARKER を含む節を戻すこと)"
+    note "節の内容は .claude/commands/implement_plan.md の同マーカー節と docs/process/rules-work-map.md を参照"
+  fi
+done
 
 echo
 if [ "$VIOLATIONS" -eq 0 ]; then

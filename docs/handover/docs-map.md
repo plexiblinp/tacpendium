@@ -1,6 +1,7 @@
 # docs-map.md(自動生成 — **手編集禁止**)
 
-生成: 2026-09-29 / commit `6258486` / `scripts/generate-docs-map.sh`
+生成: 2026-10-16 / commit `b56df48` / `scripts/generate-docs-map.sh`
+生成したツリー: ブランチ `(detached HEAD)` ／ `origin/main` の内容をすべて含む
 
 本資料は設計担当(Web 版 Claude、リポジトリのファイル構成を直接見られない)向けの
 **文書ID ⇄ 実パス対応** と **docs 配下の役割マップ** です。指示書で `DES-002` のように
@@ -46,23 +47,23 @@
 | `CHANGE-175` | **1.0.0**（2026-09-09） | CHANGE-175 設計変更通知書: 必殺技ファミリー UI が 3 軸になった（`M30-02`） | `docs/change-notes/phase4/CHANGE-175-notification.md` |
 | `CHANGE-NUMBER-REGISTRY` | — | CHANGE 番号運用レジストリ(change-number-registry) | `docs/handover/change-number-registry.md` |
 | `CI-BASELINE-20260810` | — | CI ベースライン計測（工程改善 第一波 P2 ／ harness 計画 Track A Step A0） | `docs/progress/phase3/20260810-ci-baseline-measurement.md` |
-| `CLEANUP-REPORT-20260607` | — | ドキュメント整理レポート(/cleanup_docs)— 2026-06-07 | `docs/progress/cleanup-report-20260607.md` |
-| `CLEANUP-REPORT-20260627` | — | ドキュメント整理レポート(/cleanup_docs)— 2026-06-27 | `docs/progress/cleanup-report-20260627.md` |
+| `CLEANUP-REPORT-20260607` | — | ドキュメント整理レポート(/cleanup_docs)— 2026-06-07 | `docs/progress/phase1/cleanup-report-20260607.md` |
+| `CLEANUP-REPORT-20260627` | — | ドキュメント整理レポート(/cleanup_docs)— 2026-06-27 | `docs/progress/phase2/cleanup-report-20260627.md` |
 | `CLEANUP-REPORT-20260922` | — | ドキュメント整理レポート(/cleanup_docs)— 2026-09-22 | `docs/progress/cleanup-report-20260922.md` |
 | `CONTEXT-LOAD-AB-EXPANSION-20260811` | — | context 読込変更の A/B 拡大（M19-05）結果報告 | `docs/progress/phase3/20260811-context-load-ab-expansion.md` |
 | `CONTEXT-LOAD-AB-PILOT-20260811` | — | context 読込変更の A/B パイロット 結果報告（工程改善 第二波） | `docs/progress/phase3/20260811-context-load-ab-pilot.md` |
 | `CROSS-SESSION-MESSAGING-ISSUES-REPORT` | **1.0.0**（2026-09-22） | Claude Code セッション間メッセージング 外部調査 結果（2026-09-22） | `docs/progress/phase4/20260922-claude-code-cross-session-messaging-issues-report.md` |
 | `DENY-RULES-INVENTORY` | — | deny ルール 仕分け表（ヘルメット判定の土台） | `docs/process/deny-rules-inventory.md` |
-| `DEPENDENCY-PIN-OPS` | **1.3.0**（2026-09-07） | dependency-pin-ops — 依存の版固定と、その解除の手順 | `docs/process/dependency-pin-ops.md` |
-| `DES-001` | **1.10.0** | 技術スタック選定書 | `docs/design/01-tech-stack.md` |
-| `DES-002` | **1.110.0** | アーキテクチャ設計書 | `docs/design/02-architecture.md` |
-| `DES-003` | **1.86.0** | データモデル設計書 | `docs/design/03-data-model.md` |
-| `DES-004` | **1.37.0** | 内部表現仕様書 | `docs/design/04-notation-spec.md` |
-| `DES-005` | **2.143.0** | 画面設計書 | `docs/design/05-screen-design.md` |
-| `DES-006` | **1.51.0** | バリデーション設計書 | `docs/design/06-validation.md` |
+| `DEPENDENCY-PIN-OPS` | **1.5.0**（2026-10-11） | dependency-pin-ops — 依存の版固定と、その解除の手順 | `docs/process/dependency-pin-ops.md` |
+| `DES-001` | **1.12.0** | 技術スタック選定書 | `docs/design/01-tech-stack.md` |
+| `DES-002` | **1.119.0** | アーキテクチャ設計書 | `docs/design/02-architecture.md` |
+| `DES-003` | **1.89.0** | データモデル設計書 | `docs/design/03-data-model.md` |
+| `DES-004` | **1.39.0** | 内部表現仕様書 | `docs/design/04-notation-spec.md` |
+| `DES-005` | **2.147.0** | 画面設計書 | `docs/design/05-screen-design.md` |
+| `DES-006` | **1.53.0** | バリデーション設計書 | `docs/design/06-validation.md` |
 | `DESIGN-DESK-ISOLATION` | — | 設計卓の武装 — 実装ソースの物理排除と git 系遮断（正本） | `docs/process/design-desk-isolation.md` |
 | `DESIGN-DESK-SURFACE-STUDY-20260811` | — | 設計卓の面（Web / Code）— 決定材料レポート | `docs/progress/phase3/20260811-design-desk-surface-study.md` |
-| `DESIGN-INSTRUCTION-PLAYBOOK` | **3.1.1** | 詳細設計・指示書作成 Playbook | `docs/handover/design-instruction-playbook.md` |
+| `DESIGN-INSTRUCTION-PLAYBOOK` | **3.3.1** | 詳細設計・指示書作成 Playbook | `docs/handover/design-instruction-playbook.md` |
 | `DESIGN-INSTRUCTION-PLAYBOOK（**本文の分冊**）` | — | 詳細設計・指示書作成 Playbook —— CHANGE と設計書の改訂 | `docs/handover/playbook-change-and-design-docs.md` |
 | `DESIGN-INSTRUCTION-PLAYBOOK（**本文の分冊**）` | — | 詳細設計・指示書作成 Playbook —— 全作業に共通の前提（通読） | `docs/handover/playbook-common.md` |
 | `DESIGN-INSTRUCTION-PLAYBOOK（**本文の分冊**）` | — | 詳細設計・指示書作成 Playbook —— 受理・台帳・ボード ／ 並列 | `docs/handover/playbook-acceptance-and-ledgers.md` |
@@ -437,6 +438,18 @@
 | `M43-03-REVIEW` | 1.0.0 | M43-03 レビューチェックリスト | `docs/instructions/reviews/M43-03-review-checklist.md` |
 | `M43-04` | 1.0.0 | 指示書 M43-04: 指示書の置き場の仕分け（フェーズ3 ・フェーズ4 をアーカイブへ移す） | `docs/instructions/M43-04-instructions-archive-phase3-phase4.md` |
 | `M43-04-REVIEW` | 1.0.0 | M43-04 レビューチェックリスト | `docs/instructions/reviews/M43-04-review-checklist.md` |
+| `M43-05` | 1.0.0 | 指示書 M43-05: データの訂正の束②（ターゲットコンボの表記 ／ 空中の技に `j.` ／ キンバリーの疾駆け派生の親 ／ seed の手順） | `docs/instructions/M43-05-data-fixes-batch2-notation.md` |
+| `M43-05-REVIEW` | 1.0.0 | M43-05 レビューチェックリスト | `docs/instructions/reviews/M43-05-review-checklist.md` |
+| `M43-06` | 1.0.0 | 指示書 M43-06: リリースノートの「変更点」を CI の本文へ入れる入口 | `docs/instructions/M43-06-release-notes-changes-input.md` |
+| `M43-06-REVIEW` | 1.0.0 | M43-06 レビューチェックリスト | `docs/instructions/reviews/M43-06-review-checklist.md` |
+| `M43-07` | 2.0.0（2026-10-01） | 指示書 M43-07: 適用済みマイグレの固定（10/13 の SF6 追従の前準備） | `docs/instructions/M43-07-applied-migration-freeze.md` |
+| `M43-07-REVIEW` | 2.0.0 | M43-07 レビューチェックリスト | `docs/instructions/reviews/M43-07-review-checklist.md` |
+| `M43-08` | 1.1.0 | 指示書 M43-08: SF6 の 10/13 の更新への追従——新キャラ アルジュン（ARJUN）の追加 | `docs/instructions/M43-08-sf6-1013-arjun.md` |
+| `M43-08-REVIEW` | 1.1.0 | M43-08 レビューチェックリスト | `docs/instructions/reviews/M43-08-review-checklist.md` |
+| `M43-09` | 1.0.0 | 指示書 M43-09: ジャストパリィのタブの変換を、ジャストパリィのパニッシュカウンターとして生成する（ダメージは自動で計算しない） | `docs/instructions/M43-09-just-parry-materialize.md` |
+| `M43-09-REVIEW` | 1.0.0 | M43-09 レビューチェックリスト | `docs/instructions/reviews/M43-09-review-checklist.md` |
+| `M43-10` | 1.0.0 | 指示書 M43-10: 確定反撃の採用に、どちらのタブで採用したか（ガード ／ ジャストパリィ）を記録する | `docs/instructions/M43-10-punish-adoption-guard-type.md` |
+| `M43-10-REVIEW` | 1.0.0 | M43-10 レビューチェックリスト | `docs/instructions/reviews/M43-10-review-checklist.md` |
 | `M44-01` | 1.0.0 | 指示書 M44-01: 画面モックと照合（開発者の画面の不満 `02` / `04`〜`10`） | `docs/instructions/M44-01-screen-quality-mock.md` |
 | `M44-01-REVIEW` | 1.0.0 | M44-01 レビューチェックリスト | `docs/instructions/reviews/M44-01-review-checklist.md` |
 | `M44-02` | 1.0.0 | 指示書 M44-02: コンボ一覧・マイコンボ・比較の表示（見出しの折り返し ／ フィルタ ／ 縦表示の既定 ／ スマホ） | `docs/instructions/M44-02-list-and-mycombo.md` |
@@ -449,6 +462,19 @@
 | `M44-05-REVIEW` | 1.0.0 | M44-05 レビューチェックリスト | `docs/instructions/reviews/M44-05-review-checklist.md` |
 | `M44-CLOSE-REPORT` | — | M44 クローズ報告（画面品質） | `docs/handover/m44-close-report.md` |
 | `M44-OVERVIEW` | **2.0.0**（2026-09-26） | M44-overview: 画面品質——モックから | `docs/instructions/M44-overview.md` |
+| `M45-01` | 1.0.0 | 指示書 M45-01: 起動 ・配線 ・終了（`cmd/tacpendium/main.go` まわりの内部品質） | `docs/instructions/M45-01-startup-wiring-and-shutdown.md` |
+| `M45-01-REVIEW` | 1.0.0 | M45-01 レビューチェックリスト | `docs/instructions/reviews/M45-01-review-checklist.md` |
+| `M45-02` | 1.2.0（2026-10-01） | 指示書 M45-02: テスト基盤 ・CI（E2E が本番の配信を通らない ・型検査 ・`-count=1` ・debug タグ ・ポート ・flaky） | `docs/instructions/M45-02-test-infra-and-ci.md` |
+| `M45-02-REVIEW` | 1.2.0 | M45-02 レビューチェックリスト | `docs/instructions/reviews/M45-02-review-checklist.md` |
+| `M45-03` | 1.0.0 | 指示書 M45-03: コンボの保存と検証（重複キー ・更新の経路 ・`DES-006` との食い違い ・書き出しの上限） | `docs/instructions/M45-03-combo-save-and-validation.md` |
+| `M45-03-REVIEW` | 1.0.0 | M45-03 レビューチェックリスト | `docs/instructions/reviews/M45-03-review-checklist.md` |
+| `M45-04` | 1.0.0 | 指示書 M45-04: 定数の二重持ち（位置の帯 ・修飾のラベル ・zip の名前 ・検証コード ・`dash_forward` ・列挙の個数 ・queryKey） | `docs/instructions/M45-04-duplicated-constants.md` |
+| `M45-04-REVIEW` | 1.0.0 | M45-04 レビューチェックリスト | `docs/instructions/reviews/M45-04-review-checklist.md` |
+| `M45-05` | **1.2.0**（2026-10-07） | 指示書 M45-05: 依存の更新（既知の脆弱性の残り ・版の固定の撤去条件 ・上流が止まった 5 件） | `docs/instructions/M45-05-dependency-updates.md` |
+| `M45-05-REVIEW` | 1.2.0 | M45-05 レビューチェックリスト | `docs/instructions/reviews/M45-05-review-checklist.md` |
+| `M45-CLOSE-REPORT` | — | M45 クローズ報告（内部品質 ・検査 ・設計書の整合） | `docs/handover/m45-close-report.md` |
+| `M45-OVERVIEW` | **1.14.0**（2026-10-12） | M45-overview: 内部品質 ・検査 ・設計書の整合 | `docs/instructions/M45-overview.md` |
+| `M45-RESEARCH-01` | 1.0.0 | 指示書 M45-RESEARCH-01: 内部品質 ・検査 ・文書の生きている行の実査 | `docs/instructions/M45-RESEARCH-01-internal-quality-inventory.md` |
 | `M46-02` | 1.0.0 | 指示書 M46-02: 作業の種類ごとの「読むルール」と「回すテスト」の表（テストマップと段） | `docs/instructions/M46-02-work-map-and-test-stages.md` |
 | `M46-02-REVIEW` | 1.0.0 | M46-02 レビューチェックリスト | `docs/instructions/reviews/M46-02-review-checklist.md` |
 | `M46-03` | 1.0.1 | 指示書 M46-03: playbook を作業の種類ごとに分ける（退役の反映 ／ 構造の崩れの是正 ／ 表に設計卓の行） | `docs/instructions/M46-03-playbook-split-by-work.md` |
@@ -487,10 +513,42 @@
 | `M48-07-REVIEW` | 1.0.0 | M48-07 レビューチェックリスト | `docs/instructions/reviews/M48-07-review-checklist.md` |
 | `M48-08` | 1.0.0 | 指示書 M48-08: プリセットの表記を派生技にも付け、被ったら優先の 1 つだけ残す（＋ 確定反撃の画面にも表記を添える） | `docs/instructions/M48-08-preset-alias-derived-and-priority.md` |
 | `M48-08-REVIEW` | 1.0.0 | M48-08 レビューチェックリスト | `docs/instructions/reviews/M48-08-review-checklist.md` |
-| `M48-OVERVIEW` | **1.16.0**（2026-09-28） | M48-overview: 画面の分かりやすさ（説明書が肩代わりしている箇所） | `docs/instructions/M48-overview.md` |
+| `M48-CLOSE-REPORT` | — | M48 クローズ報告（画面の分かりやすさ） | `docs/handover/m48-close-report.md` |
+| `M48-OVERVIEW` | **2.0.0**（2026-09-29） | M48-overview: 画面の分かりやすさ（説明書が肩代わりしている箇所） | `docs/instructions/M48-overview.md` |
 | `M48-RESEARCH-01` | 1.0.0 | 指示書 M48-RESEARCH-01: 組み込みプリセットに行が無い技の原因の全数 | `docs/instructions/M48-RESEARCH-01-preset-alias-missing-rows.md` |
+| `M49-01` | 1.0.0 | 指示書 M49-01: 版の正本（ビルド時にタグから版を埋め込む） | `docs/instructions/M49-01-version-single-source.md` |
+| `M49-01-REVIEW` | 1.0.0 | M49-01 レビューチェックリスト | `docs/instructions/reviews/M49-01-review-checklist.md` |
+| `M49-02` | 1.0.0 | 指示書 M49-02: 更新通知（新しい版が出たことを知らせ、公式のリリースのページへ案内する） | `docs/instructions/M49-02-update-notification.md` |
+| `M49-02-REVIEW` | 1.0.0 | M49-02 レビューチェックリスト | `docs/instructions/reviews/M49-02-review-checklist.md` |
+| `M49-03` | 1.0.0 | 指示書 M49-03: 更新通知に「目玉の一言」を出す | `docs/instructions/M49-03-update-notice-highlight.md` |
+| `M49-03-REVIEW` | 1.0.0 | M49-03 レビューチェックリスト | `docs/instructions/reviews/M49-03-review-checklist.md` |
+| `M49-OVERVIEW` | **0.8.0**（2026-10-15） | M49-overview: 更新通知（アップデート戦略②） | `docs/instructions/M49-overview.md` |
+| `M49-RESEARCH-01` | 1.0.0 | 指示書 M49-RESEARCH-01: 更新通知（アップデート戦略②）の前提の事実 | `docs/instructions/M49-RESEARCH-01-update-notification-facts.md` |
 | `M5-OVERVIEW` | 1.0.1 | M5 マイルストーン全体像(M5-overview): コンボ比較系 | `docs/instructions/phase1/M5-overview.md` |
 | `M5-TO-M6-HANDOVER` | 1.0.0 | M5 → M6 引き継ぎ資料(m5-to-m6-handover) | `docs/handover/phase1/m5-to-m6-handover.md` |
+| `M52-01` | 1.0.0 | 指示書 M52-01: コード内の設計書の識別子の参照を検査する（分割の安全網） | `docs/instructions/M52-01-code-doc-id-ref-check.md` |
+| `M52-01-REVIEW` | 1.0.0 | M52-01 レビューチェックリスト | `docs/instructions/reviews/M52-01-review-checklist.md` |
+| `M52-02` | 1.0.0 | 指示書 M52-02: 分割の前の安全網（`comboio` の取込 ・`UpdateWithKeyChange` のテストを厚くする） | `docs/instructions/M52-02-safety-net-tests.md` |
+| `M52-02-REVIEW` | 1.0.0 | M52-02 レビューチェックリスト | `docs/instructions/reviews/M52-02-review-checklist.md` |
+| `M52-03` | 1.0.0 | 指示書 M52-03: Go の波 1——`service/combo` の 3 関数を分ける（`UpdateWithKeyChange` ・`Materialize` ・`UpdateMetadata`） | `docs/instructions/M52-03-split-service-combo.md` |
+| `M52-03-REVIEW` | 1.0.0 | M52-03 レビューチェックリスト | `docs/instructions/reviews/M52-03-review-checklist.md` |
+| `M52-04` | 1.0.0 | 指示書 M52-04: 波の後の是正 1——`service/combo` のエラーの経路（PUT の読み直し ・`Materialize` の Rollback） | `docs/instructions/M52-04-combo-error-path-fixes.md` |
+| `M52-04-REVIEW` | 1.0.0 | M52-04 レビューチェックリスト | `docs/instructions/reviews/M52-04-review-checklist.md` |
+| `M52-05` | 1.0.0 | 指示書 M52-05: 波の後の是正 2——取込の確定で、setup CSV の検証をコンボの作成より先にする | `docs/instructions/M52-05-import-commit-order.md` |
+| `M52-05-REVIEW` | 1.0.0 | M52-05 レビューチェックリスト | `docs/instructions/reviews/M52-05-review-checklist.md` |
+| `M52-06` | 1.0.0 | 指示書 M52-06: Go の波 2——取込の `csvcore.decodeRow` を分ける | `docs/instructions/M52-06-split-csvcore-decoderow.md` |
+| `M52-06-REVIEW` | 1.0.0 | M52-06 レビューチェックリスト | `docs/instructions/reviews/M52-06-review-checklist.md` |
+| `M52-07` | 1.0.0 | 指示書 M52-07: Go の波 3——`setplay.SuggestForCombo` を分ける（セットプレイの自動提案） | `docs/instructions/M52-07-split-setplay-suggestforcombo.md` |
+| `M52-07-REVIEW` | 1.0.0 | M52-07 レビューチェックリスト | `docs/instructions/reviews/M52-07-review-checklist.md` |
+| `M52-08` | 1.0.0 | 指示書 M52-08: Go の波 4——`api/setplay.GetSuggestions` を分ける（提案の API のハンドラ） | `docs/instructions/M52-08-split-api-setplay-getsuggestions.md` |
+| `M52-08-REVIEW` | 1.0.0 | M52-08 レビューチェックリスト | `docs/instructions/reviews/M52-08-review-checklist.md` |
+| `M52-OVERVIEW` | **0.15.0**（2026-10-16） | M52-overview: 長い関数 ・巨大ファイルの分割 | `docs/instructions/M52-overview.md` |
+| `M52-RESEARCH-01` | 1.0.0 | 指示書 M52-RESEARCH-01: 長い関数 ・巨大ファイルの分割の前の棚卸し | `docs/instructions/M52-RESEARCH-01-split-inventory.md` |
+| `M53-01` | 1.0.0 | 指示書 M53-01: CI の検査——脆弱性（govulncheck ・pnpm audit）・秘密情報（betterleaks）・gosec の 1 回の計測 | `docs/instructions/M53-01-ci-security-scans.md` |
+| `M53-01-REVIEW` | 1.0.0 | M53-01 レビューチェックリスト | `docs/instructions/reviews/M53-01-review-checklist.md` |
+| `M53-02` | 1.0.0 | 指示書 M53-02: 通信の入口の防御——Host の許可リスト ・基本のセキュリティヘッダ ・サーバのタイムアウト | `docs/instructions/M53-02-http-entry-hardening.md` |
+| `M53-02-REVIEW` | 1.0.0 | M53-02 レビューチェックリスト | `docs/instructions/reviews/M53-02-review-checklist.md` |
+| `M53-OVERVIEW` | **0.5.0**（2026-10-16） | M53-overview: セキュリティ強化（無料の範囲で） | `docs/instructions/M53-overview.md` |
 | `M6-OVERVIEW` | 1.0.0 | M6 マイルストーン全体像(M6-overview): 初期体験系 | `docs/instructions/phase1/M6-overview.md` |
 | `m6-to-m7-handover` | 1.0.0 | M6 → M7 引き継ぎ事項 | `docs/handover/phase1/m6-to-m7-handover.md` |
 | `M7-DESIGN-SESSION-HANDOVER` | 1.0.0 | M7 期間 設計セッション継承資料(m7-design-session-handover) | `docs/handover/phase1/m7-design-session-handover.md` |
@@ -505,7 +563,7 @@
 | `MILESTONE-STARTUP-GUIDE` | — | マイルストーン開始ガイド(開発者向け) | `docs/human-notes/milestone-startup-guide.md` |
 | `MODEL-ALLOCATION` | **1.47.0** | マイルストーン別モデル配分 | `docs/human-notes/archive/phase3/model-allocation.md` |
 | `MODEL-UPGRADE-OPS` | 1.0.0 | モデル更新時の運用手順 | `docs/process/model-upgrade-ops.md` |
-| `PARALLEL-BOARD` | **v2.655.0**（2026-09-28） | 並列運用ボード（parallel-board）— 状態の正本 | `docs/process/parallel-board.md` |
+| `PARALLEL-BOARD` | **v2.745.0**（2026-10-16） | 並列運用ボード（parallel-board）— 状態の正本 | `docs/process/parallel-board.md` |
 | `PARALLEL-EXEC-GUIDE` | 1.0.0 | 並列実行ガイド(開発者向け運用メモ) | `docs/human-notes/archive/phase1/parallel-execution-guide.md` |
 | `PHASE2-E2E-PLAYWRIGHT-HANDOVER` | 1.0.0 | フェーズ2 E2E 自動化（Playwright 前倒し）検討 引き継ぎ書 | `docs/handover/phase2/phase2-e2e-playwright-handover.md` |
 | `PHASE2-KICKOFF-DESIGN-SESSION-HANDOVER` | 1.0.0 | フェーズ2 キックオフ期間 設計セッション間引き継ぎ書（phase2-kickoff-design-session-handover） | `docs/handover/phase2/phase2-kickoff-design-session-handover.md` |
@@ -521,24 +579,25 @@
 | `PROGRESS-LOG-PHASE3` | — | 進捗ログ（フェーズ3 期間・M13〜M24 ＋ 改善レーン（〜2026-09-01））— アーカイブ | `docs/progress/phase3/progress-log-phase3.md` |
 | `PROGRESS-SUMMARY` | — | 進捗サマリ(progress-summary) | `docs/progress/progress-summary.md` |
 | `PROMPT-RULE-AUDIT-20260810` | — | プロンプト・ルール体系監査 レポート（工程改善 第一波） | `docs/progress/phase3/20260810-prompt-rule-audit.md` |
-| `PUBLIC-RELEASE-RUNBOOK` | **1.7.0**（2026-09-26） | 公開リリース手順書（public-release-runbook） | `docs/process/public-release-runbook.md` |
+| `PUBLIC-RELEASE-RUNBOOK` | **1.10.0**（2026-10-12） | 公開リリース手順書（public-release-runbook） | `docs/process/public-release-runbook.md` |
 | `REQ-001` | **2.31.1** | SF6 コンボマネージャー 要件定義書 | `docs/design/requirements.md` |
 | `RETRO-001` | — | 要件定義〜基本設計フェーズ 反省会レポート | `docs/human-notes/archive/postmortem/retro-001.md` |
 | `RETRO-002` | x.y.z | 実装準備工程(M1)反省会レポート | `docs/human-notes/archive/postmortem/retro-002-M1.md` |
 | `RETROSPECTIVE-LOG` | — | 設計担当ミス累積記録(retrospective-log) | `docs/handover/retrospective-log.md` |
 | `ROLES-AND-ROUTING` | — | 登場人物と宛先表（roles-and-routing） | `docs/handover/roles-and-routing.md` |
-| `RULES-COMMANDS-AND-ENV` | **1.1.0**（2026-09-23） | 実行環境・コマンド（`AGENTS.md` §11 の本文） | `docs/process/rules-commands-and-env.md` |
-| `RULES-DEPENDENCY-POLICY` | **1.0.0**（2026-09-22） | 依存ライブラリ追加ポリシー（`AGENTS.md` §6 の本文） | `docs/process/rules-dependency-policy.md` |
-| `RULES-MACHINE-CHECKS` | **1.1.1**（2026-09-25） | 常設の機械検査（`AGENTS.md` §8 の検査表と読み方） | `docs/process/rules-machine-checks.md` |
+| `RULES-COMMANDS-AND-ENV` | **1.1.1**（2026-10-16） | 実行環境・コマンド（`AGENTS.md` §11 の本文） | `docs/process/rules-commands-and-env.md` |
+| `RULES-DEPENDENCY-POLICY` | **1.3.1**（2026-10-16） | 依存ライブラリ追加ポリシー（`AGENTS.md` §6 の本文） | `docs/process/rules-dependency-policy.md` |
+| `RULES-MACHINE-CHECKS` | **1.5.0**（2026-10-16） | 常設の機械検査（`AGENTS.md` §8 の検査表と読み方） | `docs/process/rules-machine-checks.md` |
 | `RULES-VERIFY-AND-REPORT` | **1.0.0**（2026-09-24） | 製造の確かめ方と報告の書き方（playbook から移した製造の規則） | `docs/process/rules-verify-and-report.md` |
-| `RULES-WORK-MAP` | **1.1.1**（2026-09-25） | 作業の種類ごとの「読むルール」と「回すテスト」（ワークマップ） | `docs/process/rules-work-map.md` |
+| `RULES-WORK-MAP` | **1.2.0**（2026-10-16） | 作業の種類ごとの「読むルール」と「回すテスト」（ワークマップ） | `docs/process/rules-work-map.md` |
 | `SCALE-HEALTH-BASELINE` | — | 規模・健全性 定点観測 ベースライン系列表 | `docs/audits/scale-health-baseline.md` |
+| `SCALE-HEALTH-OBS-20260929` | — | 規模・健全性 定点観測 第8回 レポート | `docs/audits/20260929-scale-health-observation.md` |
 | `SCALE-HEALTH-RUNBOOK` | — | 規模・健全性 定点観測 実施手順書（ランブック） | `docs/audits/scale-health-runbook.md` |
 | `SESSION-PROMPT-20260908-IMPROVEMENT-D1-D2` | **1.0.0**（2026-09-08） | 改善レーン `D1`〜`D2` 投入プロンプト（**マーカー検査の新設 ＋ 旧ポートの雛形**） | `docs/handover/session-prompts/20260908-improvement-lane-d1-d2.md` |
 | `SESSION-PROMPT-20260912-CHORE` | **1.0.0**（2026-09-12） | chore レーン投入プロンプト: 教訓のバッチ反映 ＋ 派生資料メンテ（2026-09-12） | `docs/handover/session-prompts/20260912-chore-lane-derived-docs-and-retrospective.md` |
 | `SESSION-PROMPTS-INDEX` | — | 別セッション投入プロンプト置き場（session-prompts） | `docs/handover/session-prompts/README.md` |
 | `SHADCN-LICENSE-INQUIRY-REPORT` | **1.0.0**（2026-09-20） | shadcn/ui のライセンス条件 外部照会 結果（2026-09-20） | `docs/progress/phase4/20260920-shadcn-license-external-inquiry-report.md` |
-| `SUPP-001` | **1.78.0** | 設計補足資料 | `docs/design/supp-001-detailed-design.md` |
+| `SUPP-001` | **1.82.0** | 設計補足資料 | `docs/design/supp-001-detailed-design.md` |
 | `TRANSPORT-AUDIT-20260725` | — | 搬送段(設計成果物の disk 着地)総点検レポート | `docs/progress/phase3/transport-audit-20260725.md` |
 | `V9-CLOUD-VERIFICATION-REPORT` | **1.0.0**（2026-09-22） | V-9 (a) クラウド面 実測レポート（2026-09-22） | `docs/progress/phase4/20260922-v9-cloud-verification-report.md` |
 | `WORKTREE-SCRIPTS-GUIDE` | 1.1.0 | git worktree スクリプト + 並列コマンド ガイド(開発者向け運用メモ) | `docs/human-notes/worktree-scripts-guide.md` |
@@ -556,14 +615,14 @@
 
 ### `docs/design/` — 設計書本体(プロジェクト恒久・真の情報源)
 
-- `01-tech-stack.md` — 技術スタック選定書 (DES-001 v**1.10.0**)
-- `02-architecture.md` — アーキテクチャ設計書 (DES-002 v**1.110.0**)
-- `03-data-model.md` — データモデル設計書 (DES-003 v**1.86.0**)
-- `04-notation-spec.md` — 内部表現仕様書 (DES-004 v**1.37.0**)
-- `05-screen-design.md` — 画面設計書 (DES-005 v**2.143.0**)
-- `06-validation.md` — バリデーション設計書 (DES-006 v**1.51.0**)
+- `01-tech-stack.md` — 技術スタック選定書 (DES-001 v**1.12.0**)
+- `02-architecture.md` — アーキテクチャ設計書 (DES-002 v**1.119.0**)
+- `03-data-model.md` — データモデル設計書 (DES-003 v**1.89.0**)
+- `04-notation-spec.md` — 内部表現仕様書 (DES-004 v**1.39.0**)
+- `05-screen-design.md` — 画面設計書 (DES-005 v**2.147.0**)
+- `06-validation.md` — バリデーション設計書 (DES-006 v**1.53.0**)
 - `requirements.md` — SF6 コンボマネージャー 要件定義書 (REQ-001 v**2.31.1**)
-- `supp-001-detailed-design.md` — 設計補足資料 (SUPP-001 v**1.78.0**)
+- `supp-001-detailed-design.md` — 設計補足資料 (SUPP-001 v**1.82.0**)
 - `testid-convention.md` — test-id 規約
 
 ### `docs/handover/` — 引き継ぎ・恒久運用資料(設計担当の参照元)
@@ -573,13 +632,15 @@
 - `change-number-registry.md` — CHANGE 番号運用レジストリ(change-number-registry) (CHANGE-NUMBER-REGISTRY)
 - `cleanup-assistant-prompt.md` — ドキュメント整理担当 Claude へのスタートアップ指示
 - `code-facts.md` — code-facts.md(自動生成 — **手編集禁止**)
-- `design-instruction-playbook.md` — 詳細設計・指示書作成 Playbook (DESIGN-INSTRUCTION-PLAYBOOK v**3.1.1**)
+- `design-instruction-playbook.md` — 詳細設計・指示書作成 Playbook (DESIGN-INSTRUCTION-PLAYBOOK v**3.3.1**)
 - `docs-map.md` — docs-map.md(自動生成 — **手編集禁止**) (バージョン)
 - `followup-backlog.md` — 後続課題バックログ（followup-backlog・フェーズ3・マイルストーン横断の生きた計画資料） (FOLLOWUP-BACKLOG（フェーズ3・phase2 版から継承）)
 - `m42-close-report.md` — M42 クローズ報告（アップデート戦略①——次のリリースの安全網） (M42-CLOSE-REPORT)
 - `m44-close-report.md` — M44 クローズ報告（画面品質） (M44-CLOSE-REPORT)
+- `m45-close-report.md` — M45 クローズ報告（内部品質 ・検査 ・設計書の整合） (M45-CLOSE-REPORT)
 - `m46-close-report.md` — M46 クローズ報告（開発プロセスの作業別分冊化とテストマップ） (M46-CLOSE-REPORT)
 - `m47-close-report.md` — M47 クローズ報告（セットプレイ自動提案の改善） (M47-CLOSE-REPORT)
+- `m48-close-report.md` — M48 クローズ報告（画面の分かりやすさ） (M48-CLOSE-REPORT)
 - `phase4-to-phase5-handover.md` — フェーズ4 → フェーズ5 引き継ぎ書 (PHASE4-TO-PHASE5-HANDOVER v**1.0.0**（2026-09-21）)
 - `playbook-acceptance-and-ledgers.md` — 詳細設計・指示書作成 Playbook —— 受理・台帳・ボード ／ 並列 (DESIGN-INSTRUCTION-PLAYBOOK（**本文の分冊**）)
 - `playbook-change-and-design-docs.md` — 詳細設計・指示書作成 Playbook —— CHANGE と設計書の改訂 (DESIGN-INSTRUCTION-PLAYBOOK（**本文の分冊**）)
@@ -606,7 +667,7 @@
 
 - 設計変更通知書 `CHANGE-{番号}-{サブマイルストーン番号}-{概要}.md` と
   完了レポート `change-report-{番号}.md` の置き場。
-  直下 40 件。
+  直下 64 件。
 - (archive) `docs/change-notes/phase1/` — phase1 の変更通知書・レポートのアーカイブ(28 件)
 - (archive) `docs/change-notes/phase2/` — phase2 の変更通知書・レポートのアーカイブ(60 件)
 - (archive) `docs/change-notes/phase3/` — phase3 の変更通知書・レポートのアーカイブ(192 件)
@@ -615,8 +676,8 @@
 ### `docs/instructions/` — 指示書置き場
 
 - マイルストーン指示書 / 調査指示書(`*-RESEARCH-*`) / `*-overview.md` の置き場。
-  直下 41 件。
-- `docs/instructions/reviews/` — レビューチェックリストの置き場(31 件)。
+  直下 72 件。
+- `docs/instructions/reviews/` — レビューチェックリストの置き場(55 件)。
 - `docs/instructions/templates/` — 指示書・チェックリスト・通知書のテンプレート置き場(10 件)。**プレースホルダ ID を持つため §1 の逆引き表には出さない。実パスで開くこと。**
 - (archive) `docs/instructions/phase1/` — phase1 の指示書・レビューのアーカイブ(92 件)
 - (archive) `docs/instructions/phase2/` — phase2 の指示書・レビューのアーカイブ(42 件)
@@ -626,9 +687,9 @@
 ### `docs/progress/` — 進捗・レビュー・調査結果置き場
 
 - `progress-log.md` / `progress-summary.md`、各マイルストーンのレビュー結果、`*-RESEARCH-*-report.md`(調査結果)の置き場。
-  直下 76 件。
-- (archive) `docs/progress/phase1/` — phase1 の進捗・レビュー・調査のアーカイブ(42 件)
-- (archive) `docs/progress/phase2/` — phase2 の進捗・レビュー・調査のアーカイブ(28 件)
+  直下 123 件。
+- (archive) `docs/progress/phase1/` — phase1 の進捗・レビュー・調査のアーカイブ(43 件)
+- (archive) `docs/progress/phase2/` — phase2 の進捗・レビュー・調査のアーカイブ(29 件)
 - (archive) `docs/progress/phase3/` — phase3 の進捗・レビュー・調査のアーカイブ(234 件)
 - (archive) `docs/progress/phase4/` — phase4 の進捗・レビュー・調査のアーカイブ(142 件)
 

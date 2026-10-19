@@ -33,6 +33,7 @@ const MaxPositionMass = 160
 //
 // ★★本スライスの順序が表示順の正本である。フロント側の web/src/constants/position.ts と
 // 1 対 1 で対応させること(CLAUDE.md §4 の列挙定数同期)。
+// ⇒ 一致は position_sync_test.go が position.ts を読んで突き合わせる(M45-04。片側だけ変えると赤)。
 //
 // ★★並びは「不問」を先頭に置いた 8 値である。不問は値を持たない(NULL / 空文字)ため
 // 本スライスには含まれない ——

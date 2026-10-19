@@ -59,8 +59,10 @@ func (s *service) ParsePreview(ctx context.Context, comboCSV, setupCSV string) (
 			row.CharacterCode = c.CharacterCode
 			row.IsDraft = c.IsDraft
 			row.StepCount = len(c.Steps)
-			if len(c.Steps) > 0 {
-				row.StarterMoveCode = c.Steps[0].MoveCode
+			// ★M43-14: 取込が保存する始動技と同じ規則で示す(starter_move_code 列 → 無ければ 1 手目)。
+			//   ★解決できない技(VAL-I07 は WARNING で取り込める)を指すときも保存と同じく 1 手目を示す。
+			if i := importStarterStepIndex(c, s.toComboSteps(c.Steps, c.CharacterCode, resolver)); i >= 0 {
+				row.StarterMoveCode = c.Steps[i].MoveCode
 			}
 			batchLocals[row.LocalID] = true
 			// 重複判定(VAL-C02)。仮登録は重複対象外。
@@ -144,6 +146,21 @@ func (s *service) Commit(ctx context.Context, comboCSV, setupCSV string, selecte
 		return nil, fmt.Errorf("import: combo csv: %w", comboErr)
 	}
 
+	// セットプレイ(任意)のファイル単位の判定は、コンボを 1 行でも書く前に行う(M52-05)。
+	// ⇒ 拒否ならエラーを返し、何も書かない。解析は DB に依らないため、行の親解決
+	//   (createdByLocal)はコンボ作成の後に今までどおり行う。
+	var setupRes *csvcore.SetupResult
+	if setupCSV != "" {
+		var setupErr error
+		setupRes, setupErr = csvcore.ParseSetupsCSV(setupCSV, csvcore.Options{})
+		if setupRes.FileError != nil {
+			return nil, fmt.Errorf("import: setup csv rejected: %s", issueText(*setupRes.FileError))
+		}
+		if setupErr != nil {
+			return nil, fmt.Errorf("import: setup csv: %w", setupErr)
+		}
+	}
+
 	selectedSet := make(map[string]bool, len(selected))
 	for _, l := range selected {
 		selectedSet[l] = true
@@ -164,15 +181,8 @@ func (s *service) Commit(ctx context.Context, comboCSV, setupCSV string, selecte
 		s.commitOneCombo(ctx, rr.Combo, localID, rr.RowNumber, action, resolver, tags, createdByLocal, out)
 	}
 
-	// セットプレイ(任意)。
-	if setupCSV != "" {
-		setupRes, setupErr := csvcore.ParseSetupsCSV(setupCSV, csvcore.Options{})
-		if setupRes.FileError != nil {
-			return nil, fmt.Errorf("import: setup csv rejected: %s", issueText(*setupRes.FileError))
-		}
-		if setupErr != nil {
-			return nil, fmt.Errorf("import: setup csv: %w", setupErr)
-		}
+	// セットプレイ(任意)。ファイル単位の判定は上で済んでいる。
+	if setupRes != nil {
 		for _, rr := range setupRes.RowResults {
 			if rr.Setup == nil {
 				continue
@@ -335,10 +345,7 @@ func isOnlySetupDuplicateError(vr validation.ValidationResult) bool {
 // checkDuplicate は dto コンボの VAL-C02 重複先コンボ ID を返す(無ければ nil)。
 func (s *service) checkDuplicate(ctx context.Context, dto *csvcore.Combo, resolver *codeResolver) (*int64, error) {
 	steps := s.toComboSteps(dto.Steps, dto.CharacterCode, resolver)
-	var starter *int64
-	if len(steps) > 0 {
-		starter = steps[0].MoveID
-	}
+	starter := importStarterMoveID(dto, steps)
 	charID, ok := resolver.characterID(dto.CharacterCode)
 	if !ok {
 		return nil, nil // 未知キャラは VAL-I06 で別途 ERROR
@@ -364,18 +371,15 @@ func (s *service) checkDuplicate(ctx context.Context, dto *csvcore.Combo, resolv
 	return nil, nil
 }
 
-// toCreateInput は csvcore.Combo を combo.Service.Create 入力へ変換する(starter 再導出含む)。
+// toCreateInput は csvcore.Combo を combo.Service.Create 入力へ変換する(starter の決定含む)。
 func (s *service) toCreateInput(ctx context.Context, dto *csvcore.Combo, resolver *codeResolver, tags *tagResolver) (combosvc.CreateInput, error) {
 	charID, ok := resolver.characterID(dto.CharacterCode)
 	if !ok {
 		return combosvc.CreateInput{}, fmt.Errorf("未知の character_code %q", dto.CharacterCode)
 	}
 	steps := s.toComboSteps(dto.Steps, dto.CharacterCode, resolver)
-	// starter_move_id はレシピ先頭ステップの解決済 move_id から再導出(VAL-C03 整合)。
-	var starter *int64
-	if len(steps) > 0 {
-		starter = steps[0].MoveID
-	}
+	// starter_move_id は starter_move_code 列が指すステップ(無ければレシピ先頭)の解決済 move_id(M43-14)。
+	starter := importStarterMoveID(dto, steps)
 	tagIDs, err := tags.resolve(ctx, dto.Tags)
 	if err != nil {
 		return combosvc.CreateInput{}, fmt.Errorf("タグ解決に失敗: %w", err)
@@ -442,6 +446,31 @@ func okiOptionsFromFlatFlags(dto *csvcore.Combo) []model.OkiOption {
 	addIf(dto.OkiStrikeMeatyBackTech, model.OkiAttackTypeStrikeMeaty, model.OkiTechTypeBack, false)
 	addIf(dto.OkiStrikeMeatyBackTechDR, model.OkiAttackTypeStrikeMeaty, model.OkiTechTypeBack, true)
 	return out
+}
+
+// importStarterStepIndex は取り込むコンボの始動技にあたるステップの位置を返す(M43-14)。
+// starter_move_code 列がレシピのステップを指し、その技が解決できればその位置。
+// それ以外(旧 CSV ・レシピに無い値 ・解決できない技)は従来どおり 0(レシピ先頭)。レシピが空なら -1。
+//
+// ★[移動, 始動技, …] のコンボ(CHANGE-274)を往復させても始動技が移動へ化けないため。
+// ★プレビュー ・重複の検査 ・作成の 3 か所がこの位置を見る(示す値 ・検査 ・保存で始動技がずれないため)。
+func importStarterStepIndex(dto *csvcore.Combo, steps []model.ComboStep) int {
+	if len(steps) == 0 {
+		return -1
+	}
+	if i := dto.StarterStepIndex(); i > 0 && i < len(steps) && steps[i].MoveID != nil {
+		return i
+	}
+	return 0
+}
+
+// importStarterMoveID は取り込むコンボの starter_move_id(importStarterStepIndex の位置の解決済 move_id)。
+func importStarterMoveID(dto *csvcore.Combo, steps []model.ComboStep) *int64 {
+	i := importStarterStepIndex(dto, steps)
+	if i < 0 {
+		return nil
+	}
+	return steps[i].MoveID
 }
 
 // toComboSteps は csvcore.Step 列を model.ComboStep 列へ(move_code→id 解決・VAL-I07 は nil)。

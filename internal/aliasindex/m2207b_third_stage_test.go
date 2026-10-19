@@ -196,7 +196,13 @@ func TestThirdStage_AliasRowCountUnchanged(t *testing.T) {
 	// ★★【2026-09-27・M48-08(000012)】7635 -> 8342(+707 ＝ numeric 360 ＋ srk 347)。派生技を
 	//     層 A の対象にし、被った組は優先の 1 つを残すようにした seed の規則の変更である
 	//     (CHANGE-256)。★案 E が足したのではない(下の「素の SA 番号の行 0 行」が引き続き 0)。
-	const wantRows = 8342
+	// ★★【2026-09-30・M43-05(000014)】8342 -> 8473(+131 ＝ numeric 73 ＋ srk 58)。ターゲットコンボの
+	//     `~`/`(TC)` と空中の技の `j.` で被りが解けた技の表記が付いた(書き換え 321 行は行数を変えない)。
+	//     ★案 E が足したのではない(下の「素の SA 番号の行 0 行」が引き続き 0)。
+	// ★★【2026-10-18・M43-08(000015)】8473 -> 8731(+258 ＝ official_ja_move 94 ＋ numeric 82 ＋ srk 82)。
+	//     新キャラ arjun の投入である(official_ja_move＝CSV 84 ＋ system move 10 ／ numeric ・srk＝CSV 73 ＋ 移動系 9)。
+	//     ★案 E が足したのではない(下の「素の SA 番号の行 0 行」が引き続き 0)。
+	const wantRows = 8731
 	if rows != wantRows {
 		t.Errorf("preset_aliases の行数 = %d, want %d"+
 			"(案 E は辞書へ 1 行も足さない＝チェックリスト §9-4)", rows, wantRows)
@@ -311,9 +317,10 @@ ORDER BY m.category`
 	// ★★M14-03f(第四波 seed)で 79 → 138 / 17 → 32 になった。新キャラ 14 体分の SA / CA が
 	//   増えた分である。★下の「SA / CA の総数と一致する」対照が、増分が取りこぼしでも
 	//   誤当たりでもないことを同じ手番で主張している。
+	// ★★M43-08(000015・arjun)で 138 → 141 / 32 → 33(arjun の SA 3 ・CA 1)。
 	const (
-		wantSuperArt    = 138
-		wantCriticalArt = 32
+		wantSuperArt    = 141
+		wantCriticalArt = 33
 	)
 	if got := byCategory["super_art"]; got != wantSuperArt {
 		t.Errorf("super_art の当たり = %d, want %d", got, wantSuperArt)

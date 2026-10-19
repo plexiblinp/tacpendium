@@ -67,10 +67,10 @@ test.describe("M27-02a 束 B: 候補選択に操作が届く", () => {
         page.locator('[role="option"][aria-selected="true"]'),
       ).toHaveCount(2);
     } finally {
-      await deleteTags(
-        request,
-        tags.map((t) => t.id),
-      );
+      // ★`deleteTags` は `CreatedTag[]` を取る(中で `tag.id` を読む)。id の配列を渡すと
+      //   URL が `/api/tags/undefined` になり、`.catch()` に飲まれて後片付けが黙って空振りしていた
+      //   (M45-02 で spec の型検査を足して検出。m31-02 の spec が同じ注意を持つ)。
+      await deleteTags(request, tags);
     }
   });
 

@@ -342,3 +342,41 @@ func TestHandler_InvalidRefineFilter_Returns400(t *testing.T) {
 		}
 	}
 }
+
+// TestGetSuggestions_InvalidQuery_Returns400 は、整数 ・真偽値 ・正の整数として読めないクエリと不正な comboId を
+// 400 で返し、サービスを呼ばないことを固定する(分ける前に通っていなかった分岐)。
+func TestGetSuggestions_InvalidQuery_Returns400(t *testing.T) {
+	for _, tc := range []struct {
+		target   string
+		wantCode string
+		wantMsg  string
+	}{
+		{"/api/combos/abc/setplay-suggestions", "invalid_combo_id", "コンボ ID が不正です"},
+		{"/api/combos/0/setplay-suggestions", "invalid_combo_id", "コンボ ID が不正です"},
+		{"/api/combos//setplay-suggestions", "invalid_combo_id", "コンボ ID が不正です"},
+		{"/api/combos/5/setplay-suggestions?n_min=x", "invalid_query_parameter", "n_min は整数"},
+		{"/api/combos/5/setplay-suggestions?include_zero_damage=x", "invalid_query_parameter", "include_zero_damage は真偽値"},
+		{"/api/combos/5/setplay-suggestions?target_move_id=x", "invalid_query_parameter", "target_move_id は正の整数"},
+		{"/api/combos/5/setplay-suggestions?target_move_id=0", "invalid_query_parameter", "target_move_id は正の整数"},
+		{"/api/combos/5/setplay-suggestions?n_max=x", "invalid_query_parameter", "n_max は整数"},
+		{"/api/combos/5/setplay-suggestions?g_min=x", "invalid_query_parameter", "g_min は整数"},
+		{"/api/combos/5/setplay-suggestions?g_max=x", "invalid_query_parameter", "g_max は整数"},
+		{"/api/combos/5/setplay-suggestions?limit=x", "invalid_query_parameter", "limit は整数"},
+	} {
+		fs := &fakeService{res: &setplaysvc.SuggestResult{}}
+		rec := doReq(t, NewHandler(fs), tc.target)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: want 400, got %d", tc.target, rec.Code)
+			continue
+		}
+		var body map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &body)
+		errObj, _ := body["error"].(map[string]any)
+		if errObj["code"] != tc.wantCode || errObj["message"] != tc.wantMsg {
+			t.Errorf("%s: want %s/%q, got %v/%v", tc.target, tc.wantCode, tc.wantMsg, errObj["code"], errObj["message"])
+		}
+		if fs.gotCombo != 0 {
+			t.Errorf("%s: service must not be called", tc.target)
+		}
+	}
+}

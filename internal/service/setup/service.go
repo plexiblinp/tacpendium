@@ -10,6 +10,7 @@ import (
 	"github.com/plexiblinp/tacpendium/internal/model"
 	comborepo "github.com/plexiblinp/tacpendium/internal/repository/combo"
 	setuprepo "github.com/plexiblinp/tacpendium/internal/repository/setup"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 	"github.com/plexiblinp/tacpendium/internal/service/notation"
 	"github.com/plexiblinp/tacpendium/internal/service/validation"
 )
@@ -196,6 +197,9 @@ type service struct {
 // defaultPresetID が nil の場合は「既定プリセットが未注入」として扱い、defaultRecipe は
 // 空文字になる(preset.New と同じ nil 扱い)。本番配線では必ず渡すこと。
 func New(db *sql.DB, repo setuprepo.Repository, validDeps ValidationDeps, notationSvc notation.Service, comboReader ComboReader, defaultPresetID func() int64) Service {
+	// ★M45-01(§9.4-1): nil のまま本番で起動したら気付けるよう、生成時に警告する(動作は不変)。
+	depcheck.WarnIfNil("setup", "defaultPresetID", defaultPresetID == nil)
+	depcheck.WarnIfNil("setup", "validDeps.MoveRepo", validDeps.MoveRepo == nil)
 	return &service{
 		db:              db,
 		repo:            repo,

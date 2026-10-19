@@ -144,3 +144,19 @@ func (h *Handler) ClearGameUpdateNotice(c echo.Context) error {
 	}
 	return c.NoContent(http.StatusNoContent)
 }
+
+// ClearAppUpdateNotice は更新通知の「小さく表示する」(畳んだ)記録を消す(M49-02)。
+//
+// DELETE /api/debug/notices/app-update
+//
+// ★E2E が共有状態を元へ戻すために要る(ClearGameUpdateNotice と同じ理由)。本番には
+// 「畳んだのを戻す」操作が無い(もっと新しい版が出れば自然に大きいバナーへ戻る)。
+func (h *Handler) ClearAppUpdateNotice(c echo.Context) error {
+	if h.dir == "" {
+		return echo.NewHTTPError(http.StatusInternalServerError, "data dir is not configured")
+	}
+	if err := datadir.RemoveAppUpdateNotice(h.dir); err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+	}
+	return c.NoContent(http.StatusNoContent)
+}

@@ -81,6 +81,8 @@ spec 内のセレクタ選択は以下の優先順位に従う:
 | `settings-user-rename` ／ `-form` ／ `-name` ／ `-submit` ／ `-error` | `web/src/features/config/UserManagement.tsx` | 利用者の改名(M22-08) |
 | `conflict-dialog` ／ `-input-kept` ／ `-view-theirs` ／ `-reload` ／ `-close` ／ `-reload-confirm` ／ `-reload-execute` ／ `-reload-cancel` | `web/src/components/ConflictDialog.tsx` | 競合モーダル(M22-04)。版不一致と 404 の導線 |
 | `setup-editor-duplicate-setup` | `web/src/pages/SetupEditorPage.tsx` | 同一レシピ重複(`duplicate_setup`)のインライン表示(M22-04)。**版不一致とは別物** |
+| `setup-editor-duplicate-setup-link` | `web/src/pages/SetupEditorPage.tsx` | 重複のバナーから既存のセットプレイ（`/setups/{id}`）を開くリンク(M45-03・`CHANGE-262`) |
+| `duplicate-warning-existing-link` | `web/src/features/combo/components/DuplicateWarning.tsx` | コンボの重複のダイアログから既存コンボの詳細（`/combos/{id}`）を開くリンク(M45-03・`CHANGE-262`) |
 | `color-input` | `web/src/features/tag/components/TagFormDialog.tsx` | タグ色入力フィールド(M7-02 以前から存在) |
 | `combo-detail-image-path` | `web/src/features/combo/components/ComboDetailMetadata.tsx` | 詳細のメディア画像パス表示(M17-01)。テキスト表示のみの検証用 |
 | `combo-detail-link` | `web/src/features/combo/components/ComboDetailMetadata.tsx` | 詳細のメディアリンク表示(M17-01)。非リンク時(危険スキーム)のテキスト検証用 |

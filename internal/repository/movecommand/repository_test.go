@@ -114,7 +114,8 @@ func TestLoadIndex_RuntimeConsumption(t *testing.T) {
 	// 索引キャラ数 = M17-02 の 10 + M14-03d の manon + M14-03e の 6 + M14-03f の 14 = 31。
 	// ★M14-03f(第四波)で全 31 キャラが index を持つようになった。c_viper / dhalsim は
 	//   それまで command を 1 つも持たず索引に載っていなかった(仮登録・移動 9 種のみ)。
-	if got := len(ix.CharKeys()); got != 31 {
-		t.Errorf("CharKeys = %d, want 31", got)
+	// ★M43-08(000015)で arjun が加わり 32。
+	if got := len(ix.CharKeys()); got != 32 {
+		t.Errorf("CharKeys = %d, want 32", got)
 	}
 }

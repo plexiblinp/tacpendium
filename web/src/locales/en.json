@@ -127,6 +127,25 @@
     "retireFailed": "The previous data at {{path}} could not be set aside. It is still there, which is fine.",
     "dismiss": "Dismiss"
   },
+  "appUpdate": {
+    "available": "A new version {{version}} is available",
+    "openReleasePage": "Open the download page",
+    "open": "Open",
+    "checkNow": "Check now",
+    "checking": "Checking...",
+    "collapse": "Show smaller",
+    "compact": "A new version {{version}} is available",
+    "compactOpen": "Download page",
+    "highlightLabel": "Highlights:",
+    "upToDate": "You are on the latest version (checked at {{time}})",
+    "errorUnreachable": "Could not check. Make sure you are connected to the internet, wait a moment, and press the button again.",
+    "errorRateLimited": "Checked too many times, so it cannot check right now. Wait about an hour and press the button again.",
+    "errorBadResponse": "Could not check. Wait a moment and press the button again. You can also find new versions on the official download page.",
+    "actionError": "Something went wrong. Wait a moment and try again.",
+    "disabled": "Update checks are turned off",
+    "bannerTitle": "A new version {{version}} is out",
+    "bannerBody": "You can get it from the official download page."
+  },
   "gameUpdate": {
     "bannerTitle": "Some combos have not been checked since the game update",
     "bannerBody": "{{count}} combo(s) use moves that changed in the update (all characters). Review them and mark them as fine.",
@@ -345,7 +364,8 @@
       "confirm": "Go to the list",
       "cancel": "Cancel"
     },
-    "duplicateSetup": "A setup with the same steps is already registered for this combo. Change the steps, or use the existing setup."
+    "duplicateSetup": "A setup with the same steps is already registered for this combo. Change the steps, or use the existing setup.",
+    "duplicateSetupLink": "Open the existing setup"
   },
   "comboEditor": {
     "titleNew": "New Combo",
@@ -375,6 +395,32 @@
       "knockdownAdvantage": "Knockdown advantage",
       "tags": "Tag count",
       "loadError": "Could not load the existing combo, so differences cannot be shown here."
+    },
+    "stepList": {
+      "dragHandle": "Drag to reorder step {{n}}",
+      "dragHandleTitle": "Drag to reorder (keyboard: Space to pick up, arrow keys to move, Space to drop)",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "replace": "Change move",
+      "replaceAria": "Change the move in step {{n}}",
+      "replaceTitle": "The next move you enter replaces the move in this step",
+      "lockedAria": "Step {{n}} (locked)",
+      "lockedTitle": "Chosen in the punish search, so it cannot be deleted, moved, or changed",
+      "lockedNotice": "The starter (and movement) chosen in the punish search is locked. Add moves after it. You can still add notes to it.",
+      "modifiers": "Supplement",
+      "modifiersAria": "Edit supplement",
+      "modifiersHelpHeading": "About the Supplement button",
+      "modifiersHelpAria": "About the Supplement button (step supplementary settings)",
+      "replacingBanner": "Changing the move in step {{n}}. The next move you enter will replace it",
+      "replacingCancel": "Cancel",
+      "announce": {
+        "instructions": "Press Space to pick up, use the arrow keys to move, and press Space again to drop. Press Escape to cancel.",
+        "start": "Picked up step {{n}}",
+        "over": "Step {{n}} is over position {{to}}",
+        "outside": "Step {{n}} is outside the list",
+        "end": "Moved step {{n}} to position {{to}}",
+        "cancel": "Cancelled reordering step {{n}}"
+      }
     }
   },
   "myCombo": {
@@ -629,7 +675,7 @@
   "help": {
     "positionMass": "On the training-mode floor, 0 is you at your own corner and 160 (100%) is the opponent at their corner.",
     "modifier": "Per-step supplementary settings. You can edit flags, notes, and more.",
-    "recipeModifier": "From each step's Edit button, you can edit that step's supplementary settings (flags, notes, etc.).",
+    "recipeModifier": "From each step's Supplement button, you can edit that step's supplementary settings (flags, notes, etc.).",
     "opponentSize": "If none of these fits, use a tag or the memo field.",
     "driveDamage": "The change in the opponent's Drive gauge. Negative means drained, positive means recovered. Positive values are allowed because the opponent's gauge can recover during a combo (fractions represent less than one bar)."
   },
@@ -976,7 +1022,7 @@
       "true": "True safe jump"
     },
     "limitations": {
-      "_marker": "M19-LIMITATION-NOTICE: If you change this limitation copy, also review/update the BE target-enumeration rule (fastest_unreachable / startup_basis / parent refs), filler rule (exclude target_combo AND is_derived; exclude solo-unavailable moves), composite chain filler units, KA-NULL/negative-KA handling, gap mode, filler-only mode (remain, the remain>=KA reason, safe jumps limited to the normal forward jump; M47-04), result refinement (merging type-B duplicates, type-A adjacency, filters; refine.go in M47-05), and truncation (internal/service/setplay/service.go), and vice versa.",
+      "_marker": "M19-LIMITATION-NOTICE: If you change this limitation copy, also review/update the BE target-enumeration rule (fastest_unreachable / startup_basis / parent refs), filler rule (exclude target_combo AND is_derived; exclude solo-unavailable moves), composite chain filler units, KA-NULL/negative-KA handling, gap mode, filler-only mode (remain, the remain>=KA reason, safe jumps limited to the normal forward jump; M47-04), result refinement (merging type-B duplicates, type-A adjacency, filters; refine.go in M47-05), and truncation (internal/service/setplay/service.go, suggest_for_combo.go), and vice versa.",
       "title": "About suggestion limitations",
       "info": "Show suggestion limitations",
       "frameOnly": "Suggestions are derived from frame math only; spacing, opponent body size, and on-hit situation are not evaluated. Always verify in-game.",
@@ -1040,7 +1086,8 @@
       "drive_impact_wall_splat_hit": "Impact wall splat (hit)",
       "drive_impact_wall_splat_block": "Impact wall splat (block)",
       "drive_impact_punish_counter": "Punish counter (impact)",
-      "stun": "Stun"
+      "stun": "Stun",
+      "drive_impact_just_parry_punish_counter": "Punish counter (impact, just parry)"
     },
     "hitTypeShort": {
       "normal": "Normal",
@@ -1050,7 +1097,8 @@
       "drive_impact_wall_splat_hit": "DI wall (H)",
       "drive_impact_wall_splat_block": "DI wall (B)",
       "drive_impact_punish_counter": "PC (DI)",
-      "stun": "Stun"
+      "stun": "Stun",
+      "drive_impact_just_parry_punish_counter": "PC (DI, JP)"
     },
     "opponentStance": {
       "standing": "Standing",

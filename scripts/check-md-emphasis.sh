@@ -20,6 +20,12 @@
 #   出力 HTML からコードスパン(`<code>…</code>`)を除いたうえで、
 #   リテラルの `**` が残る行を「閉じない強調」として報告する。
 #   表の行はパイプを外して段落として描画する(セルは 1 行が独立した文脈のため)。
+#   ★2026-10-01(改善レーン M45 束 1)に偽陽性の 2 型を外した:
+#     (a) フェンス(``` / ~~~)の中の行は数えない(followup md-emphasis-check-fenced-block-false-positive)。
+#     (b) 行をまたぐ強調: 空行 ・フェンス ・表の行で区切った段落を丸ごと描画し、段落として閉じていれば、
+#         その段落の「`**` が奇数個の行」(開きだけ ・閉じだけの行)は数えない
+#         (followup md-emphasis-multiline-emphasis-false-positive)。
+#         ★`**` が偶数個の行は段落が閉じていても 1 行で判定する(偶数のまま壊れる型を隣の行と組ませて見逃さないため)。
 #
 # 使い方:
 #   bash scripts/check-md-emphasis.sh                 # 既定の対象範囲を検査
@@ -117,7 +123,16 @@ set -uo pipefail
 #     完了済み資料をフェーズ別フォルダへ移したこと**(直近コミットで改名 278 件)**と見込む。★内訳は数えていない。**
 #     陽性対照＝閉じない強調を 1 行足したコピーをファイル引数モードで回し「検出: 1 行」を確認した。
 #     並列 0 本・main HEAD `6ade2fb` ＋ docs の編集のみのツリー(D-335 の窓)。markdown-it-py 4.2.0 / Python 3.11.15。
-BASELINE_BROKEN=110
+#   ★2026-09-29 更新＝`M43-02`(`ab86c88`・D-1058): 149 -> 110(下げ方向・余白を閉じた)。
+#     markdown-it-py 4.2.0 / Python 3.11.15。上の「246 -> 149」は当時の記録。
+#   ★2026-10-01(改善レーン M45 束 1・main HEAD `498b158` 起点)に判定を変えた(冒頭「判定方法」の (a)(b))。
+#     同じツリーで 110 -> 49 行。**定数は動かしていない**(並走中＝D-335。下げるのは並走が解けた手番)。
+#     減った 61 行はすべて (b) の型(リスト項目の継続行で閉じる強調)であり、(a) は 0 行だった。
+#     markdown-it-py 4.2.0 / Python 3.11.15。
+#   ★2026-10-16 更新＝改善レーン 見直し 1 回目の束(起点 `fb31d38`。見直し報告 §1.5 の 5-1): 110 -> 49(下げ方向・
+#     上の 2026-10-01 に保留した 61 行の余白を閉じた)。実測＝同じツリーで「現在 49 行」。並走のレーンは本束だけ。
+#     markdown-it-py 4.2.0 / Python 3.13.16。
+BASELINE_BROKEN=49
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
@@ -133,19 +148,66 @@ except Exception:
     sys.exit(9)
 MD = MarkdownIt("commonmark")
 CODE = re.compile(r"<code>.*?</code>", re.S)
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+SPAN = re.compile(r"(`+).*?\1")
+
+def leaks(text):
+    return "**" in CODE.sub("", MD.render(text))
+
+def is_table(line):
+    return line.lstrip().startswith("|")
+
+def odd_marks(line):
+    return SPAN.sub("", line).count("**") % 2 == 1
+
 bad = 0
 for path in sys.argv[1:]:
     try:
         lines = open(path, encoding="utf-8").read().split("\n")
     except OSError:
         continue
+    # (1) フェンス内の行を外す(followup md-emphasis-check-fenced-block-false-positive)
+    fenced = [False] * len(lines)
+    fence = None
+    for k, line in enumerate(lines):
+        m = FENCE.match(line)
+        if fence is None:
+            if m:
+                fence = m.group(1)
+                fenced[k] = True
+        else:
+            fenced[k] = True
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) \
+                    and line.strip() == m.group(1):
+                fence = None
+    # (2) 段落(空行 ・フェンス ・表の行で区切った連続行)ごとに描画し、段落として閉じていれば
+    #     その段落の「`**` が奇数個の行」は数えない(followup md-emphasis-multiline-emphasis-false-positive)。
+    #     ★偶数個の行は段落が閉じていても数える——`**A（B）**は` の型(偶数のまま壊れる)が
+    #       隣の行の `**` と組んで段落としては閉じて見えることがあり、それを見逃さないため。
+    block_ok = [False] * len(lines)
+    k = 0
+    while k < len(lines):
+        if fenced[k] or not lines[k].strip() or is_table(lines[k]):
+            k += 1
+            continue
+        j = k
+        while j < len(lines) and not fenced[j] and lines[j].strip() and not is_table(lines[j]):
+            j += 1
+        if j - k > 1:
+            block = "\n".join(lines[k:j])
+            if "**" in block and not leaks(block):
+                for t in range(k, j):
+                    block_ok[t] = True
+        k = j
     for i, line in enumerate(lines, 1):
-        if "**" not in line:
+        if "**" not in line or fenced[i - 1]:
+            continue
+        if block_ok[i - 1] and odd_marks(line):
             continue
         body = line
-        if body.lstrip().startswith("|"):
+        if is_table(body):
             body = " ".join(c for c in body.strip().strip("|").split("|"))
-        if "**" in CODE.sub("", MD.render(body)):
+        if leaks(body):
             bad += 1
             print(f"{path}:{i}")
 print(f"__COUNT__{bad}")
@@ -199,6 +261,12 @@ self_test() {
   printf '**D-1〜D-259**（256 行）は退避した。\n' > "$tmp/negative-ok.md"
   # 陰性対照 B: コードスパン内のリテラル ** (誤検出しないこと)
   printf '`**` の個数を数える検査は足りない。\n' > "$tmp/negative-code.md"
+  # 陰性対照 C: フェンス内のグロブ(誤検出しないこと)
+  printf '```\npath = "**"\n```\n' > "$tmp/negative-fence.md"
+  # 陰性対照 D: 行をまたいで正しく閉じる強調(誤検出しないこと)
+  printf -- '- **長い強調が\n  次の行で閉じる**。\n' > "$tmp/negative-multiline.md"
+  # 陽性対照 3: 偶数個のまま壊れる行が、隣の行の ** と組んで段落としては閉じて見える形
+  printf '**A（B）**は壊れている。\n**C** も並ぶ。\n' > "$tmp/positive-paired.md"
 
   echo "## 自己検査(陽性対照・陰性対照)"
   echo
@@ -217,6 +285,21 @@ self_test() {
   if [ "$(printf '%s' "$out" | sed -n 's/^__COUNT__//p')" = "0" ]; then
     echo "OK  陰性対照(コードスパン内の **) → 緑"
   else echo "NG  コードスパン内の ** を誤検出した"; st_fail=1; fi
+
+  out=$(run_check "$tmp/negative-fence.md")
+  if [ "$(printf '%s' "$out" | sed -n 's/^__COUNT__//p')" = "0" ]; then
+    echo "OK  陰性対照(フェンス内の **) → 緑"
+  else echo "NG  フェンス内の ** を誤検出した"; st_fail=1; fi
+
+  out=$(run_check "$tmp/negative-multiline.md")
+  if [ "$(printf '%s' "$out" | sed -n 's/^__COUNT__//p')" = "0" ]; then
+    echo "OK  陰性対照(行をまたいで閉じる強調) → 緑"
+  else echo "NG  行をまたいで閉じる強調を誤検出した"; st_fail=1; fi
+
+  out=$(run_check "$tmp/positive-paired.md")
+  if [ "$(printf '%s' "$out" | sed -n 's/^__COUNT__//p')" = "1" ]; then
+    echo "OK  陽性対照(偶数個のまま壊れる行が隣と組む) → 赤"
+  else echo "NG  隣の行と組んだ壊れた行を見逃した"; st_fail=1; fi
 
   # 陽性対照 2: 依存欠落(未実行)の経路。**緑を返さないこと**が主張である
   #   2026-08-13 実在した欠陥の回帰検査。run_check の exit 2 が $(...) のサブシェルで
@@ -255,7 +338,7 @@ fi
 echo "# Markdown の閉じない強調の検査"
 echo
 echo "対象 commit: \`$(git rev-parse --short HEAD 2>/dev/null || echo unknown)\` / 対象 ${#TARGETS[@]} ファイル"
-echo "判定: CommonMark 実装で 1 行ずつ描画し、コードスパンを除いた出力にリテラルの \`**\` が残る行"
+echo "判定: CommonMark 実装で描画し(フェンス内は除外 ・行をまたぐ強調は段落で判定)、コードスパンを除いた出力にリテラルの \`**\` が残る行"
 echo
 
 OUT=$(run_check "${TARGETS[@]}")

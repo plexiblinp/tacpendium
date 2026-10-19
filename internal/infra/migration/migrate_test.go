@@ -466,8 +466,9 @@ func TestRun_SeedRowCounts(t *testing.T) {
 		// M14-03b(000024): 第一波 7 キャラ(terry/guile/lily/kimberly/juri/mai/zangief)を追加 → 12。
 		// M14-03d(000043): 第二波 manon を追加 → 13。
 		// M14-03e(000053): 第三波 6 キャラを追加 → 19。
-		// M14-03f(000082): 第四波 12 キャラを追加 → 31(全ロースター充足)。
-		{"SELECT count(*) FROM characters", 31, 31, "characters (19 + 000082 第四波 12)"},
+		// M14-03f(000082): 第四波 12 キャラを追加 → 31(当時の全ロースター)。
+		// M43-08(000015): SF6 の 2026-10-13 の更新の新キャラ arjun を追加 → 32。
+		{"SELECT count(*) FROM characters", 32, 32, "characters (19 + 000082 第四波 12 + 000015 arjun 1)"},
 		{"SELECT count(*) FROM characters WHERE code='ryu'", 1, 1, "characters ryu by code"},
 		// M12-05(000017)で aki/jamie/guile を除去後、guile は 000024、jamie は 000053 で再追加。
 		// ★aki は 000082(第四波)で再追加された。⇒ 3 体そろう。
@@ -524,9 +525,9 @@ func TestRun_SeedRowCounts(t *testing.T) {
 		//     持つ。ここは HEAD スコープなので期待値の更新が正しい対応である
 		//     (SUPP-001 §5.5.2 (2))。
 		{`SELECT count(*) FROM preset_aliases WHERE preset_id IN
-		    (SELECT id FROM presets WHERE code='numeric')`, 2635, 2635, "numeric alias count = 2635 (2275 + M48-08 の 360)"}, // ★M37-04 追補2 で 2276 -> 2275(soaring_eagle_punches が索引から外れた分)
+		    (SELECT id FROM presets WHERE code='numeric')`, 2790, 2790, "numeric alias count = 2790 (2275 + M48-08 の 360 + M43-05 の 73 + M43-08 の 82)"}, // ★M43-08 で 2708 -> 2790(arjun の移動系 9 ＋ CSV 73)。 ★M43-05 で 2635 -> 2708(書き換え 153 ・追加 73 ・削除 0)。 ★M37-04 追補2 で 2276 -> 2275(soaring_eagle_punches が索引から外れた分)
 		{`SELECT count(*) FROM preset_aliases WHERE preset_id IN
-		    (SELECT id FROM presets WHERE code='srk')`, 2650, 2650, "srk alias count = 2650 (2303 + M48-08 の 347)"}, // ★M37-04 追補2 で 2304 -> 2303(同上)
+		    (SELECT id FROM presets WHERE code='srk')`, 2790, 2790, "srk alias count = 2790 (2303 + M48-08 の 347 + M43-05 の 58 + M43-08 の 82)"}, // ★M43-08 で 2708 -> 2790(arjun の移動系 9 ＋ CSV 73)。 ★M43-05 で 2650 -> 2708(書き換え 168 ・追加 58 ・削除 0)。 ★M37-04 追補2 で 2304 -> 2303(同上)
 		// ★★M48-08(000012)が派生技の表記と、被った組の優先の 1 つを両プリセットへ足した
 		//   (numeric +360 / srk +347。srk は numeric の移動系の表記を予約するため少ない)。
 		//   本サブの契約は migrate_m4808_test.go が持つ。ここは HEAD スコープの件数である。

@@ -105,6 +105,8 @@ test.describe("M18-02 確定反撃サーチ", () => {
       data: {
         characterId: ryu,
         isDraft: true,
+        // ★M43-10: 採用できるのはタブ(just_parry)の PC 版だけ。
+        hitType: "just_parry_punish_counter",
         memo: `e2e-punish-${Date.now()}`,
         starterMoveId: starter!.id, // レシピ 1 手目と一致(VAL-C03)。BE はこの値で starter を保持
         steps: [{ stepOrder: 1, moveId: starter!.id }],

@@ -48,6 +48,7 @@ vi.mock("@/features/moves/api", () => ({
 }));
 vi.mock("@/features/punish/api", () => ({
   useAddPunish: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useInvalidatePunish: () => vi.fn(),
 }));
 vi.mock("@/features/character/hooks/useCharacters", () => ({
   useCharacters: () => ({

@@ -19,7 +19,11 @@ import (
 // 逆引きが同列を引く経路も実装が 0 件であり(M20-02 から続く状態)、通らないテストになる。
 const ()
 
-// p34Targets は投入対象の 13 件(character_code, move_code, alias_text, alias_text_en)。
+// p34Targets は投入対象の 17 件(character_code, move_code, alias_text, alias_text_en)。
+//
+// ★M20-06 の 13 件(先頭 13 行)＋ M43-08(000015)の arjun の 4 件(末尾 4 行。D-1166)。
+// arjun の 4 件は生成器の noInputDerivedTargets に先行作業で足した行であり、DB を見る本表へは投入と同じ手番で足す。
+// ★本ファイルの他の「13 件」は M20-06 の P-34 の集合を指す(既存の文面のまま)。
 //
 // ★本表は生成器の noInputDerivedTargets とは独立に書く。生成器と同じ源から作ると
 // 「生成器が壊れても両方いっしょに壊れる」ため、契約の主張にならない(値は D-367 が正本)。
@@ -42,6 +46,10 @@ var p34Targets = []struct {
 	{"rashid", "buffed_jump_back", "【強化】後ろジャンプ", "buffed jump back"},
 	{"rashid", "buffed_jump_forward", "【強化】前ジャンプ", "buffed jump forward"},
 	{"rashid", "buffed_jump_neutral", "【強化】垂直ジャンプ", "buffed jump neutral"},
+	{"arjun", "justice_beyond_light", "弱過剰な正義", "justice beyond light"},
+	{"arjun", "justice_beyond_medium", "中過剰な正義", "justice beyond medium"},
+	{"arjun", "justice_beyond_heavy", "強過剰な正義", "justice beyond heavy"},
+	{"arjun", "justice_beyond_od", "OD過剰な正義", "justice beyond OD"},
 }
 
 // m2006Presets は投入先の 2 プリセット(D-373)。
@@ -69,7 +77,7 @@ func aliasRow(t *testing.T, db *sql.DB, presetCode, charCode, moveCode string) (
 	return text, textEn, true
 }
 
-// TestRun_M2006_P34Rows は §5 (a)(b) を固定する——13 code × 2 プリセット = 26 行。
+// TestRun_M2006_P34Rows は §5 (a)(b) を固定する——17 code × 2 プリセット = 34 行(M20-06 の 13 ＋ M43-08 の arjun 4)。
 //
 //	(a) alias_text が name_ja と完全一致する(括弧の種類・記号を含む)
 //	(b) alias_text_en が move_code の整形結果と一致する(od → OD の 4 か所を含む)
@@ -104,7 +112,8 @@ func TestRun_M2006_P34Rows(t *testing.T) {
 	//   ⇒ 着手時点は全体で 13 行だったが、後続の seed 波で alias_text_en を持つ行が
 	//     増えた(現在 18)。★「余分に入れた」を検出したいのは *本サブが触った範囲* であり、
 	//     後続サブが正当に足した行まで数えると、波が進むたびに落ちる。
-	//   ⇒ 対象集合の中で「ちょうど 13 行」を主張すれば、ガードの強さは変わらない。
+	//   ⇒ 対象集合の中で「ちょうど len(p34Targets) 行」を主張すれば、ガードの強さは変わらない
+	//     (M20-06 の時点は 13 行。M43-08 で arjun の 4 行を足して 17 行)。
 	for _, preset := range m2006Presets {
 		var n int
 		for _, tc := range p34Targets {

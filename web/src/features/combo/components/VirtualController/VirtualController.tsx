@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import GamepadInputNotice, {
@@ -69,6 +69,14 @@ interface Props {
    *   型検査も lint も緑のまま静かに機能が死ぬ（他の 4 つと違い、既定値が成立してしまうため）。
    */
   stepCount: number;
+  /**
+   * この面のステップ一覧が「技変更」中か(M43-11)。
+   * ★true になったとき、この面を物理入力の受け手にする。行の「技変更」ボタンは本部品の外に
+   *   在るため、押しても下の onPointerDownCapture / onFocusCapture の claim が走らない。
+   *   ⇒ 渡さないと、入力面が複数ある画面(コンボ登録の中のセットプレイ行)で、キーボード・物理
+   *   コントローラ・コマンド技の入力が、最後に触った別の面の末尾へ足される。
+   */
+  replacing?: boolean;
 }
 
 // 解決表の取得失敗・取得中は空 entries = 段階1 だけで動く(壊れない、DES-002 §4.2)。
@@ -111,6 +119,7 @@ export function VirtualController({
   canSave,
   onOpenLastStepModifiers,
   stepCount,
+  replacing = false,
 }: Props) {
   const { t } = useTranslation();
   const { addResolvedMove, handleSystemButton } = useControllerInput({
@@ -180,6 +189,12 @@ export function VirtualController({
     onOpenLastStepModifiers,
     stepCount,
   });
+
+  // ★M43-11: 技変更を始めた面を物理入力の受け手にする(Props の replacing の注記)。
+  const claimPhysicalInput = gamepad.claim;
+  useEffect(() => {
+    if (replacing) claimPhysicalInput();
+  }, [replacing, claimPhysicalInput]);
 
   // 点灯用(§4.4)。状態源は論理ボタン層であって確定したステップではない。
   // ★ニュートラル(5)は点灯させない。方向は「状態」であるため未入力でも direction_neutral が

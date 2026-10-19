@@ -271,3 +271,38 @@ describe("★エラーコードで分岐している(ステータスで分岐し
     expect(screen.queryByTestId("setup-editor-duplicate-setup")).toBeNull();
   });
 });
+
+// ★M45-03 §4.4: 409 duplicate_setup の details.existingSetupId があれば、
+//   既存のセットプレイへのリンクを出す。無ければ出さない(文言は従来のまま)。
+describe("M45-03 ★同一レシピ重複から既存のセットプレイへ行ける", () => {
+  const duplicateSetupErrorWithID = (id: number) =>
+    new ApiError(
+      409,
+      {
+        error: {
+          code: "duplicate_setup",
+          message: "同一レシピのセットプレイが既にこのコンボに紐付いています",
+          details: { existingSetupId: id },
+        },
+      },
+      "同一レシピのセットプレイが既にこのコンボに紐付いています",
+    );
+
+  it("id があれば /setups/:id へのリンクを出す", async () => {
+    renderEditPage();
+    await saveAndFail(duplicateSetupErrorWithID(9));
+    const link = await screen.findByTestId("setup-editor-duplicate-setup-link");
+    expect(link.getAttribute("href")).toBe("/setups/9");
+    expect(link.textContent).toBe("既存のセットプレイを開く");
+    // 文言は変えていない。
+    const banner = screen.getByTestId("setup-editor-duplicate-setup");
+    expect(banner.textContent).toContain("同じ手順のセットプレイ");
+  });
+
+  it("id が無ければリンクを出さない(バナーは出る)", async () => {
+    renderEditPage();
+    await saveAndFail(duplicateSetupError());
+    expect(await screen.findByTestId("setup-editor-duplicate-setup")).toBeTruthy();
+    expect(screen.queryByTestId("setup-editor-duplicate-setup-link")).toBeNull();
+  });
+});

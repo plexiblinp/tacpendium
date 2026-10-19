@@ -17,8 +17,8 @@ const messageCrossOriginRejected = "他のサイトのページからの書き�
 //
 // 判定は標準ライブラリの net/http.CrossOriginProtection に任せる(新規依存なし):
 //   - GET ・HEAD ・OPTIONS は常に通す(★GET で利用者の入力を書く経路を持たない前提。
-//     ★例外: GET /api/combos/:id/recipe はキャッシュの取りこぼしで combos.recipe_cache と
-//     combos.updated_at を書く＝派生キャッシュの埋め直しであり、利用者の入力は変わらない)
+//     ★例外: GET /api/combos/:id/recipe はキャッシュの取りこぼしで combos.recipe_cache を
+//     書く＝派生キャッシュの埋め直しであり、利用者の入力は変わらない。updated_at は書かない＝M45-03)
 //   - Sec-Fetch-Site が same-origin ／ none なら通し、それ以外(cross-site ／ same-site)は拒む
 //   - Sec-Fetch-Site が無ければ Origin のホストを要求の Host と照合し、違えば拒む
 //   - どちらも無ければ通す(Origin を送らない curl 相当の復旧経路＝DES-002 §8.2 歯止め b、
@@ -27,8 +27,12 @@ const messageCrossOriginRejected = "他のサイトのページからの書き�
 // ★通るもの: 同じアプリの画面(127.0.0.1 ／ localhost)・LAN の IP で開いた画面
 // (Origin と Host が同じ。IP が副 NIC でも同じ)・Vite の dev ／ preview の proxy
 // (changeOrigin:false で Host と Origin が揃ったまま届く)。★許可 Origin の一覧(CORS)とは独立している。
+// ★ただし本ミドルウェアへ届く前に、前段の HostAllowlist(M53-02)が許可外の名前を 403 で止める。
+// ⇒ LAN の IP で開けるのは lan モードのとき(起動時に見つけた私設 IPv4)か、[server] allowed_hosts に
+// 書いたときだけである。local モードでは LAN の IP の画面はここまで来ない。
 //
-// ★守れないもの: Origin も Sec-Fetch-Site も送らない古いブラウザ ／ DNS rebinding。
+// ★本ミドルウェア単独で守れないもの: Origin も Sec-Fetch-Site も送らない古いブラウザ ／ DNS rebinding。
+// ★DNS rebinding は前段の HostAllowlist(M53-02)が守る(攻撃者の名前の Host は許可の一覧に無い)。
 //
 // ★拒んだ要求は next(認証 ・ハンドラ)へ入らない。⇒ 書き込みは起きない。
 // ★CORS の後ろに置く(CORS が OPTIONS を 204 で早期に返すため、プリフライトはここへ来ない)。

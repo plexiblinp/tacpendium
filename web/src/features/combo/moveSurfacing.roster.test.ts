@@ -107,19 +107,20 @@ const CHARACTER_FILES = readdirSync(SEED_DIR)
   .sort();
 
 describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
-  it("走査対象は 31 キャラ / 2743 行である(★実 DB は 3026 行。差はマイグレ由来)", () => {
-    expect(CHARACTER_FILES).toHaveLength(31);
+  it("走査対象は 32 キャラ / 2827 行である(★実 DB は 3026 行。差はマイグレ由来)", () => {
+    expect(CHARACTER_FILES).toHaveLength(32);
     const total = CHARACTER_FILES.reduce(
       (n, f) => n + loadCharacter(f).length,
       0,
     );
-    expect(total).toBe(2743);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】31 → 32 キャラ・2743 → 2827 行(＋アルジュン 84 行)。
+    expect(total).toBe(2827);
   });
 
   it("★★共通技 13 code のうち CSV に在るのは 4 code だけである(残り 9 code はマイグレ由来)", () => {
     // ★★これが初版の測り違いを直接押さえる主張である。
     //   CSV だけを見ると「前入力・微歩き・ジャンプ・前方ステップ等は存在しない」と読めるが、
-    //   実 DB には 31 キャラぶん在る。⇒ CSV を seed の正本と見なしてはいけない。
+    //   実 DB には全キャラぶん在る(M43-08 の arjun を含む 32 キャラ)。⇒ CSV を seed の正本と見なしてはいけない。
     const inCsv = new Set<string>();
     for (const f of CHARACTER_FILES) {
       for (const m of loadCharacter(f)) {
@@ -220,7 +221,8 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
         if (m.category === "special") leftover.push(`${basename(f, ".csv")}/${m.code}`);
       }
     }
-    expect(specials).toBe(1024);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】1024 → 1060(＋アルジュン 36 行)。
+    expect(specials).toBe(1060);
     expect(leftover).toEqual([]);
   });
 
@@ -285,7 +287,8 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
     //   ⇒ A2 は 105 → 96 になり、規則 1 で判定が付く側が 9 件増えた。
     //   ★10 件目の `sonic_cross_perfect_od` は改名前(`perfect_timing_sonic_cross_od`)から
     //     末尾が `_od` であり、もともと規則 1 側に居た。⇒ 動いたのは 9 件である。
-    expect(checked).toBe(928);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】928 → 964(＋アルジュン 36 行)。
+    expect(checked).toBe(964);
   });
 
   it("★★『素は押せるが OD が押せない』7 組が、素と OD で同じファミリーへ合流している", () => {
@@ -393,12 +396,13 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
     ]);
   });
 
-  it("★ターゲットコンボタブは seed 全体で 126 行を引き受ける", () => {
+  it("★ターゲットコンボタブは seed 全体で 132 行を引き受ける", () => {
     let tc = 0;
     for (const f of CHARACTER_FILES) {
       tc += surfaceBuckets(loadCharacter(f), NO_ENTRIES).targetCombo.length;
     }
-    expect(tc).toBe(126);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】126 → 132(＋アルジュン 6 行)。
+    expect(tc).toBe(132);
   });
 
   it("★★ジェイミー(開発者が名指ししたキャラ)の未分類は 4 行で、顔ぶれが固定である", () => {
@@ -456,7 +460,7 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
     //   ★大きく動いたのは A2 を多く持つキャラである
     //     (mai 22→1 / blanka 20→2 / cammy 13→1 / guile 11→2 / lily 10→0 / m_bison 9→0)。
     expect(actual).toEqual({
-      aki: 0, akuma: 0, alex: 5, blanka: 2, c_viper: 1, cammy: 1,
+      aki: 0, akuma: 0, alex: 5, arjun: 0, blanka: 2, c_viper: 1, cammy: 1,
       chun_li: 2, dee_jay: 0, dhalsim: 1, e_honda: 1, ed: 0, elena: 0,
       guile: 2, ingrid: 0, jamie: 4, jp: 1, juri: 2, ken: 1,
       kimberly: 0, lily: 0, luke: 0, m_bison: 0, mai: 1, manon: 0,
@@ -466,7 +470,7 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
   });
 });
 
-describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キャラ)", () => {
+describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・32 キャラ)", () => {
   /**
    * 並べ替え**前**の順序を復元する。
    *
@@ -492,8 +496,8 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
     return [...fams].sort((a, b) => firstId(a) - firstId(b));
   }
 
-  it("★キャラ別のファミリー行数(総数 369)。並べ替えで 1 件も増減しない", () => {
-    // ★★母集団を 1 行で書く: seed CSV 31 キャラ 2743 行のうち category='special' を
+  it("★キャラ別のファミリー行数(総数 380)。並べ替えで 1 件も増減しない", () => {
+    // ★★母集団を 1 行で書く: seed CSV 32 キャラ 2827 行(M43-08 の arjun 前は 31 キャラ 2743 行)のうち category='special' を
     //   `deriveSpecialFamilies` へ通した出力(変種畳み**後**)である。
     //   M30-03 完了報告 §6.2 は「342 → 372」と測った。
     //   ★★【2026-09-12 更新・M30-07】372 → 369。⇒ **本サブの成果そのものである。**
@@ -508,14 +512,15 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
       actual[basename(f, ".csv")] = deriveSpecialFamilies(loadCharacter(f)).length;
     }
     expect(actual).toEqual({
-      aki: 13, akuma: 20, alex: 6, blanka: 21, c_viper: 12, cammy: 21,
+      aki: 13, akuma: 20, alex: 6, arjun: 11, blanka: 21, c_viper: 12, cammy: 21,
       chun_li: 7, dee_jay: 12, dhalsim: 16, e_honda: 11, ed: 9, elena: 15,
       guile: 6, ingrid: 19, jamie: 21, jp: 9, juri: 10, ken: 15,
       kimberly: 16, lily: 10, luke: 10, m_bison: 11, mai: 12, manon: 6,
       marisa: 11, rashid: 10, ryu: 9, sagat: 8, terry: 7, yasmine: 10,
       zangief: 6,
     });
-    expect(Object.values(actual).reduce((a, b) => a + b, 0)).toBe(369);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】369 → 380(arjun 11)。
+    expect(Object.values(actual).reduce((a, b) => a + b, 0)).toBe(380);
 
     // ★並べ替えの前後で件数が同じであること(§2.2-4「1 件も消さない」)。
     for (const f of CHARACTER_FILES) {
@@ -528,7 +533,7 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
     }
   });
 
-  it("★★キャラ別の『末尾へ回った件数』(合計 175 / 369)", () => {
+  it("★★キャラ別の『末尾へ回った件数』(合計 179 / 380)", () => {
     // ★★★指示書 §2.3-2 が「実物で数え直すこと」と求めた値である。
     //   M30-02 が見積もった 66 件(A1 のみ)とは母集団が違う ——
     //   本サブは A1 / A2 を区別せず「そのファミリーの move が全部 is_derived」で判定する。
@@ -545,17 +550,18 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
       ).filter((x) => x.isDerived).length;
     }
     expect(actual).toEqual({
-      aki: 6, akuma: 12, alex: 2, blanka: 13, c_viper: 8, cammy: 16,
+      aki: 6, akuma: 12, alex: 2, arjun: 4, blanka: 13, c_viper: 8, cammy: 16,
       chun_li: 0, dee_jay: 5, dhalsim: 9, e_honda: 4, ed: 2, elena: 10,
       guile: 3, ingrid: 0, jamie: 15, jp: 3, juri: 4, ken: 9,
       kimberly: 7, lily: 5, luke: 5, m_bison: 7, mai: 8, manon: 2,
       marisa: 6, rashid: 5, ryu: 2, sagat: 3, terry: 0, yasmine: 4,
       zangief: 0,
     });
-    expect(Object.values(actual).reduce((a, b) => a + b, 0)).toBe(175);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】175 → 179(arjun 4)。
+    expect(Object.values(actual).reduce((a, b) => a + b, 0)).toBe(179);
   });
 
-  it("★★★陽性対照: 着手時点は 46 ファミリーが末尾に居なかった", () => {
+  it("★★★陽性対照: 着手時点は 49 ファミリーが末尾に居なかった", () => {
     // ★★「末尾に居る」だけを測ると、元から末尾だったキャラで緑になる(指示書 §4.2)。
     //   ⇒ **並べ替え前**の順序で「末尾ブロックの外に居た derived」を数える。
     //   0 でないことが、次の it の主張を意味あるものにする。
@@ -575,14 +581,15 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
       ).length;
     }
     expect(actual).toEqual({
-      aki: 1, akuma: 2, alex: 0, blanka: 4, c_viper: 2, cammy: 0,
+      aki: 1, akuma: 2, alex: 0, arjun: 3, blanka: 4, c_viper: 2, cammy: 0,
       chun_li: 0, dee_jay: 0, dhalsim: 0, e_honda: 2, ed: 0, elena: 2,
       guile: 0, ingrid: 0, jamie: 5, jp: 3, juri: 2, ken: 2,
       kimberly: 6, lily: 2, luke: 2, m_bison: 1, mai: 3, manon: 0,
       marisa: 1, rashid: 2, ryu: 1, sagat: 0, terry: 0, yasmine: 3,
       zangief: 0,
     });
-    expect(Object.values(actual).reduce((a, b) => a + b, 0)).toBe(46);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】46 → 49(arjun 3)。
+    expect(Object.values(actual).reduce((a, b) => a + b, 0)).toBe(49);
 
     // ★開発者が名指ししたキャラ(jamie)では、着手時点の derived の最も上は **2 行目**であった。
     const jamieBefore = originalOrder(
@@ -662,7 +669,7 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
     ).toHaveLength(3);
   });
 
-  it("★★★isDerived の分類そのものを全 369 ファミリーで独立に主張する", () => {
+  it("★★★isDerived の分類そのものを全 380 ファミリーで独立に主張する", () => {
     // ★★★これが 1.3(178)と 1.4(47)の床である —— あの 2 つは `fam.isDerived` を
     //   数えているだけなので、分類が壊れていれば両方そろって同じだけ狂う。
     //   ⇒ ここでは `fam.byVariant` の move id から**元の move を引き直して** AND を
@@ -683,7 +690,7 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
       // ★旧版は `fams[0].isDerived` を見ていたが、段 3 が在る限り
       //   「全ファミリーが derived のキャラ」以外では構造上必ず false になり、
       //   **段 3 を外す変異注入でも緑のままだった**(near-tautological)。
-      // ★実測: 31 キャラすべて、CSV の最初の `category=special` 行が
+      // ★実測: 全キャラ(M43-08 の arjun を含む 32 キャラ)、CSV の最初の `category=special` 行が
       //   `is_derived=false` である。⇒ 着手時点の先頭も非 derived であり、
       //   並べ替えの前後で `families[0]` は同じファミリーのままである。
       expect(
@@ -712,7 +719,8 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・31 キ�
       }
     }
     expect(wrong).toEqual([]);
-    expect(checked).toBe(369);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】369 → 380(arjun 11)。
+    expect(checked).toBe(380);
 
     // ★混在(素は false・変種だけ true)の全数。
     // ★★【2026-09-12 更新・M30-07】5 件 → 7 件。⇒ **増えたのは本サブの成果である。**

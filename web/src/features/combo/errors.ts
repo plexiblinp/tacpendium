@@ -1,8 +1,10 @@
+import { VAL_C02_DUPLICATE_COMBO } from "@/constants/api-error";
+
 import { ApiError } from "./api";
 import type { ValidationIssue, ValidationResult } from "./types";
 
 // VAL-C02: 重複コンボ。専用の DuplicateWarning ダイアログで扱うため分離する。
-const CODE_DUPLICATE = "VAL-C02";
+// ★コードは constants/api-error.ts の VAL_C02_DUPLICATE_COMBO を参照する(M45-04)。
 
 // コンボ系 API エラーを画面表示用に分類した結果。
 export interface ParsedComboError {
@@ -25,7 +27,7 @@ export function parseComboApiError(err: unknown): ParsedComboError {
     const validations = err.validations;
     const duplicateIssue =
       validations.issues.find(
-        (i) => i.code === CODE_DUPLICATE && i.severity === "error",
+        (i) => i.code === VAL_C02_DUPLICATE_COMBO && i.severity === "error",
       ) ?? null;
     return { validations, duplicateIssue, fatalMessage: null };
   }

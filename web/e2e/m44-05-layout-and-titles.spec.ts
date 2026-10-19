@@ -97,6 +97,35 @@ async function gotoAt(page: Page, path: string, width: number): Promise<void> {
   await page.goto(path);
 }
 
+/**
+ * ★`/settings` でナビが横にはみ出す幅を、その場で測って返す(改善レーン 束 3)。
+ *   旧 spec は「幅 800 ならはみ出す」と決め打ちしていたが、はみ出すかどうかは字形の幅で決まり、
+ *   日本語のフォントが無い環境(開発者の devContainer)では 800 で収まって前提が偽になった
+ *   (followup `m44-05-nav-overflow-depends-on-environment`)。⇒ フォントに依らないよう、
+ *   幅を縮めながら最初にはみ出した幅を使う。
+ *   下限は 640＝639 以下はナビがメニューに畳まれる(sm 未満)。見つからなければ赤にする(前提が崩れた)。
+ */
+const NAV_OVERFLOW_SEARCH_MAX = 1200;
+const NAV_OVERFLOW_SEARCH_MIN = 640;
+const NAV_OVERFLOW_SEARCH_STEP = 20;
+
+async function navOverflowWidth(page: Page): Promise<number> {
+  await gotoAt(page, "/settings", NAV_OVERFLOW_SEARCH_MAX);
+  const nav = page.locator("header nav");
+  await expect(nav.locator("a[aria-current]")).toBeVisible();
+  for (
+    let width = NAV_OVERFLOW_SEARCH_MAX;
+    width >= NAV_OVERFLOW_SEARCH_MIN;
+    width -= NAV_OVERFLOW_SEARCH_STEP
+  ) {
+    await page.setViewportSize({ width, height: 1080 });
+    if (await nav.evaluate((el) => el.scrollWidth > el.clientWidth)) return width;
+  }
+  throw new Error(
+    `前提が崩れた: 幅 ${NAV_OVERFLOW_SEARCH_MAX}〜${NAV_OVERFLOW_SEARCH_MIN} のどこでもナビがはみ出さない`,
+  );
+}
+
 /** h1 が sr-only(1px 四方)で見た目から外れているか。 */
 async function isVisuallyHidden(h1: Locator): Promise<boolean> {
   return h1.evaluate((el) => {
@@ -240,10 +269,11 @@ test.describe("(b) 画面名とナビの現在地", () => {
     );
   });
 
-  test("幅 800(ナビが横にはみ出す幅)でも現在地のリンクがナビの見える範囲にある", async ({
+  test("ナビが横にはみ出す幅(その場で測る)でも現在地のリンクがナビの見える範囲にある", async ({
     page,
   }) => {
-    await gotoAt(page, "/settings", 800);
+    const overflowWidth = await navOverflowWidth(page);
+    await gotoAt(page, "/settings", overflowWidth);
     const nav = page.locator("header nav");
     const current = nav.locator("a[aria-current]");
     await expect(current).toHaveCount(1);
@@ -257,9 +287,10 @@ test.describe("(b) 画面名とナビの現在地", () => {
     expect(c.right).toBeLessThanOrEqual(n.right + 1);
   });
 
-  test("幅 1280 で開いてから 800 へ縮めても、現在地のリンクがナビの見える範囲にある", async ({
+  test("幅 1280 で開いてからナビがはみ出す幅へ縮めても、現在地のリンクがナビの見える範囲にある", async ({
     page,
   }) => {
+    const overflowWidth = await navOverflowWidth(page);
     await gotoAt(page, "/settings", 1280);
     const nav = page.locator("header nav");
     const current = nav.locator("a[aria-current]");
@@ -267,7 +298,8 @@ test.describe("(b) 画面名とナビの現在地", () => {
     //   「縮めたときの送り直し」を見ていないことになる＝破壊確認で実際に踏んだ)。
     await expect(current).toBeVisible();
     expect(await nav.evaluate((el) => el.scrollWidth > el.clientWidth), "前提: 1280 ではみ出していない").toBe(false);
-    await page.setViewportSize({ width: 800, height: 1080 });
+    await page.setViewportSize({ width: overflowWidth, height: 1080 });
+    expect(await nav.evaluate((el) => el.scrollWidth > el.clientWidth), "前提: 縮めた幅ではみ出している").toBe(true);
     await expect
       .poll(async () => {
         const [n, c] = await Promise.all([

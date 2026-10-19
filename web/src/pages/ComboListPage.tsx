@@ -12,6 +12,7 @@ import ExportDialog from "@/features/combo-io/components/ExportDialog";
 import { useCharacterName } from "@/features/character/hooks/useCharacters";
 import { TAG_CATEGORY_MYCOMBO_STATUS, type MyComboStatus } from "@/constants/mycombo";
 import { useCombos, useDeleteCombo, type ComboListFilter } from "@/features/combo/api";
+import AppUpdateBanner from "@/features/app-update/AppUpdateBanner";
 import DataMigrationBanner from "@/features/data-migration/DataMigrationBanner";
 import AffectedCombosButton from "@/features/game-update/AffectedCombosButton";
 import GameUpdateBanner from "@/features/game-update/GameUpdateBanner";
@@ -168,7 +169,7 @@ export default function ComboListPage() {
 
       {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-7xl)。px-4 は残す */}
       <div className="max-w-none mx-auto px-4 py-6" data-page-width="table">
-        {/* ★★M28-01 / M28-02c: 告知バナー 2 本のマウント先である。
+        {/* ★★M28-01 / M28-02c / M49-02: 告知バナー 3 本のマウント先である。
             App.tsx のデスクトップ・リダイレクトにより 640px 以上では HomePage が
             一度も描画されない。⇒ ホームだけに置くと PC の利用者へ一度も届かない
             (移行告知が実際にそうなっていた = migration-banner-never-shown-on-desktop)。
@@ -176,6 +177,8 @@ export default function ComboListPage() {
         <div className="mb-4 space-y-3">
           <DataMigrationBanner />
           <GameUpdateBanner />
+          {/* ★M49-02: 更新通知。HomePage と同じく 2 か所に置く(開発者の決定 §9.4-1)。 */}
+          <AppUpdateBanner />
         </div>
 
         <div className="bg-white border border-slate-200 rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">

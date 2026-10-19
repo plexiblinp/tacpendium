@@ -117,6 +117,8 @@ func encodeCombo(c *Combo) (map[string]string, error) {
 		// ★M37-07: 載せないと出力 → 取込で値が消える。しかも本列は重複判定キーであり、
 		//   消えると往復のたびに別コンボへ化ける。
 		ColStarterMeaty: boolPtrToStr(c.StarterMeaty),
+		// ★M43-14: 載せないと取込が 1 手目から決め直し、[移動, 始動技] の始動技が移動へ化ける。
+		ColStarterMoveCode: c.StarterMoveCode,
 		// メディア 3 列(M17-01)。自由文字列のため memo と同じ VAL-I10 無害化を適用する
 		// (import 側の desanitize と対称なので verbatim 往復は保たれる)。
 		ColLink:      sanitizeFreeText(c.Link),

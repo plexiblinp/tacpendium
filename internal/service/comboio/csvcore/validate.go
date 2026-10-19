@@ -19,190 +19,24 @@ func (cfg resolved) decodeRow(rowNum int, rec []string, get func([]string, strin
 		rr.Issues = append(rr.Issues, Issue{Column: col, Code: code, Severity: sev, Message: msg})
 	}
 
-	// 防御: セル肥大の早期拒否(VAL-I01 を行レベルで補完)。
-	for _, col := range CSVColumns {
-		if v := cell(col); len(v) > cfg.maxCellBytes {
-			add(col, "VAL-I01", SeverityError,
-				fmt.Sprintf("cell size %d bytes exceeds limit %d", len(v), cfg.maxCellBytes))
-		}
-	}
+	// ★課題は呼ぶ順に積まれる。⇒ 下の呼び出しの順を入れ替えない(プレビューの並びが変わる)。
+	cfg.checkCellSizes(cell, add)
 
 	var c Combo
-
-	// local_id: 検証なし(往復・紐付け用の一時 ID)。
-	c.LocalID = cell(ColLocalID)
-
-	// character_code: 必須(空は ERROR)。存在検証は Lookup 注入時のみ(VAL-I06)。
-	c.CharacterCode = cell(ColCharacterCode)
-	if c.CharacterCode == "" {
-		add(ColCharacterCode, "VAL-I05", SeverityError, "character_code is required")
-	} else if cfg.lookup != nil && !cfg.lookup.CharacterExists(c.CharacterCode) {
-		add(ColCharacterCode, "VAL-I06", SeverityError,
-			fmt.Sprintf("unknown character_code %q", c.CharacterCode))
-	}
+	cfg.decodeCharacter(&c, cell, add)
 
 	// is_draft: 厳密 bool。
 	c.IsDraft = cfg.boolField(&rr, ColIsDraft, cell)
 
-	// 起き攻めフラット 12 フラグ: nullable bool(空=NULL)。M16-03 正規化(sparse・フラット列維持)。
-	// 既存 6 列。
-	c.OkiMeatyNeutralTechThrow = cfg.boolPtrField(&rr, ColOkiMeatyNeutralTechThrow, cell)
-	c.OkiMeatyNeutralTechThrowDR = cfg.boolPtrField(&rr, ColOkiMeatyNeutralTechThrowDR, cell)
-	c.OkiMeatyBackTechThrow = cfg.boolPtrField(&rr, ColOkiMeatyBackTechThrow, cell)
-	c.OkiMeatyBackTechThrowDR = cfg.boolPtrField(&rr, ColOkiMeatyBackTechThrowDR, cell)
-	c.OkiShimmyNeutralTech = cfg.boolPtrField(&rr, ColOkiShimmyNeutralTech, cell)
-	c.OkiShimmyBackTech = cfg.boolPtrField(&rr, ColOkiShimmyBackTech, cell)
-	// M16-03 新規任意列(欠損セル=NULL・旧 CSV 後方互換)。
-	c.OkiShimmyNeutralTechDR = cfg.boolPtrField(&rr, ColOkiShimmyNeutralTechDR, cell)
-	c.OkiShimmyBackTechDR = cfg.boolPtrField(&rr, ColOkiShimmyBackTechDR, cell)
-	c.OkiStrikeMeatyNeutralTech = cfg.boolPtrField(&rr, ColOkiStrikeMeatyNeutralTech, cell)
-	c.OkiStrikeMeatyNeutralTechDR = cfg.boolPtrField(&rr, ColOkiStrikeMeatyNeutralTechDR, cell)
-	c.OkiStrikeMeatyBackTech = cfg.boolPtrField(&rr, ColOkiStrikeMeatyBackTech, cell)
-	c.OkiStrikeMeatyBackTechDR = cfg.boolPtrField(&rr, ColOkiStrikeMeatyBackTechDR, cell)
-	// ★M27-02b: 空セル(旧 CSV)は nil。後段で false(未検証)として読む。
-	c.OkiVerified = cfg.boolPtrField(&rr, ColOkiVerified, cell)
-	// ★M28-02a: 始動位置マス数・運び量(0〜160)。空=NULL=nil。
-	//   ★値域外は ERROR。DB の CHECK と同じ値域であり、通しても INSERT で落ちる
-	//     ——そのときは行ごと失敗し、どのセルが悪いのか利用者に伝わらない。
-	//   ★★VAL-Cxx の番号を自採番しない(D-293 と同じ理由)。DES-006 へ検証コードが
-	//     要るかは設計卓の手番であり、製造は docs/design/ を編集しない(指示書 §2.2-3-b)。
-	//     ⇒ CSV 層に閉じた記述的コードを使う(先例＝VAL-ENUM。DES-006 に番号を持たない)。
-	c.StartPositionMass = cfg.intField(&rr, ColStartPositionMass, cell,
-		&PositionMassRange, "VAL-RANGE", SeverityError)
-	c.CarryDistanceMass = cfg.intField(&rr, ColCarryDistanceMass, cell,
-		&PositionMassRange, "VAL-RANGE", SeverityError)
-	// ★M37-07: 空セル(旧 CSV)は nil。後段で false(通常始動)として読む。
-	c.StarterMeaty = cfg.boolPtrField(&rr, ColStarterMeaty, cell)
-
-	// VAL-C11: 起き攻め整合性(DR 版が true なら同 (attack,tech) の非 DR 版も true であるべき)。WARNING。
-	// M16-03: 全 attack_type(throw_meaty / shimmy / strike_meaty)へ一様適用(開発者確定 2026-07-05)。
-	// 仮登録(is_draft)は DES-006 §2.2 により C11 を適用しない。
-	if !c.IsDraft {
-		checkC11 := func(drCol string, dr, base *bool) {
-			if derefBool(dr) && !derefBool(base) {
-				add(drCol, "VAL-C11", SeverityWarning,
-					fmt.Sprintf("DR flag %q is true but its no-gauge counterpart is false", drCol))
-			}
-		}
-		checkC11(ColOkiMeatyNeutralTechThrowDR, c.OkiMeatyNeutralTechThrowDR, c.OkiMeatyNeutralTechThrow)
-		checkC11(ColOkiMeatyBackTechThrowDR, c.OkiMeatyBackTechThrowDR, c.OkiMeatyBackTechThrow)
-		checkC11(ColOkiShimmyNeutralTechDR, c.OkiShimmyNeutralTechDR, c.OkiShimmyNeutralTech)
-		checkC11(ColOkiShimmyBackTechDR, c.OkiShimmyBackTechDR, c.OkiShimmyBackTech)
-		checkC11(ColOkiStrikeMeatyNeutralTechDR, c.OkiStrikeMeatyNeutralTechDR, c.OkiStrikeMeatyNeutralTech)
-		checkC11(ColOkiStrikeMeatyBackTechDR, c.OkiStrikeMeatyBackTechDR, c.OkiStrikeMeatyBackTech)
-	}
-
-	// 整数列(空=NULL)。範囲は DES-006 §2.1。
-	// drive/sa(C04/C05)は仮登録でも ERROR。knockdown(C10)は仮登録で範囲チェックを外す。
-	var kdRange *IntRange
-	if !c.IsDraft {
-		kdRange = &KnockdownRange
-	}
-	c.Damage = cfg.intField(&rr, ColDamage, cell, nil, "", 0)
-	// drive_available_at_start: 空=NULL=nil、非空=厳密 *float64。範囲 0〜6・0.5 刻み許容(VAL-C04、ERROR、M16-01)。
-	c.DriveAvailableAtStart = cfg.floatField(&rr, ColDriveAvailableAtStart, cell,
-		&DriveAvailableRange, "VAL-C04", SeverityError)
-	c.SAAvailableAtStart = cfg.intField(&rr, ColSAAvailableAtStart, cell,
-		&SAAvailableRange, "VAL-C05", SeverityError)
-	c.KnockdownAdvantage = cfg.intField(&rr, ColKnockdownAdvantage, cell,
-		kdRange, "VAL-C10", SeverityWarning)
-
-	// drive_damage: 空=NULL=nil、非空=厳密 *float64。範囲 -6〜6(VAL-C13、ERROR)。
-	c.DriveDamage = cfg.floatField(&rr, ColDriveDamage, cell, &DriveDamageRange, "VAL-C13", SeverityError)
-
-	// 消費ゲージ列(M16-02): 空=NULL=nil、非空=厳密 *int / *float64。範囲検証なし(VAL 非連動、
-	// range=nil)。型エラーのみ VAL-I05(既存 damage 列と同じ扱い)。範囲外値でも ERROR/WARNING は出さない。
-	c.SAGaugeConsumed = cfg.intField(&rr, ColSAGaugeConsumed, cell, nil, "", 0)
-	c.DriveGaugeConsumed = cfg.floatField(&rr, ColDriveGaugeConsumed, cell, nil, "", 0)
-
-	// enum 列(空は許容=NULL)。未知値は既定 WARNING(EnumStrict で ERROR)。
-	c.Position = cfg.enumField(&rr, ColPosition, cell, cfg.positions)
-	c.OpponentStance = cfg.enumField(&rr, ColOpponentStance, cell, cfg.stances)
-	c.HitType = cfg.enumField(&rr, ColHitType, cell, cfg.hitTypes)
-	c.OpponentSize = cfg.enumField(&rr, ColOpponentSize, cell, cfg.sizes)
-
-	// 自由入力(VAL-I10 で export 時に付与された ' を剥がして verbatim 復元)。
-	c.Memo = desanitizeFreeText(cell(ColMemo))
-
-	// メディア 3 列(M17-01): 緩検証=検証エラーを出さない。verbatim 復元(解決・書換なし)。
-	// 旧 CSV(3 列なし)は欠損セル("")=NULL 扱い(任意列・後方互換)。
-	c.Link = desanitizeFreeText(cell(ColLink))
-	c.VideoPath = desanitizeFreeText(cell(ColVideoPath))
-	c.ImagePath = desanitizeFreeText(cell(ColImagePath))
-
-	// situation: セル内 JSON を verbatim 保持。空=nil(DB NULL)、"null"=JSON の null。
-	if s := cell(ColSituation); s != "" {
-		if !json.Valid([]byte(s)) {
-			add(ColSituation, "VAL-I05", SeverityError, "situation is not valid JSON")
-		} else {
-			c.Situation = json.RawMessage(s)
-		}
-	}
-
-	// tags: セル内 JSON 配列 [{name, category?, color?}]。
-	if s := cell(ColTags); s != "" {
-		if err := json.Unmarshal([]byte(s), &c.Tags); err != nil {
-			add(ColTags, "VAL-I05", SeverityError, "tags JSON: "+err.Error())
-			c.Tags = nil
-		} else {
-			for i, tg := range c.Tags {
-				if tg.Name == "" {
-					// VAL-T02 相当。
-					//
-					// ★★M29-02 §2.2: VAL-C09 / VAL-S06 と違い、ここは WARNING のままが
-					//   正しい。確定側(import.go の commitOneCombo)は名前が空のタグを
-					//   **読み飛ばすだけで行は取り込む**。⇒ 「警告を出して処理を続行する」
-					//   という DES-006 §1.2 の WARNING の定義に、確定側の挙動が一致している。
-					//
-					//   ★★ここを ERROR へ揃えると、いままで取り込めていた行が取り込めなく
-					//   なる —— 本サブで唯一そうなる箇所である(指示書 §0.2)。だから揃えない。
-					//   ★見た目の非対称に引きずられて「揃え忘れ」と読まないこと。
-					add(ColTags, "VAL-T02", SeverityWarning,
-						fmt.Sprintf("tag[%d] name is empty", i))
-				}
-			}
-		}
-	}
-
-	// recipe: セル内 JSON 配列 [{move_code, modifiers}]。
-	recipeParsed := true
-	if s := cell(ColRecipe); s != "" {
-		if err := json.Unmarshal([]byte(s), &c.Steps); err != nil {
-			add(ColRecipe, "VAL-I05", SeverityError, "recipe JSON: "+err.Error())
-			c.Steps = nil
-			recipeParsed = false
-		}
-	}
-	if recipeParsed {
-		// VAL-C09: 空レシピ。
-		//
-		// ★★M29-02 §2.2b: severity を WARNING → ERROR へ揃えた(開発者選択・2026-09-07)。
-		//
-		//   経緯 —— M24-13 / CHANGE-139 は「仮登録でもレシピは 1 ステップ以上を要する」
-		//   と裁定したうえで、取込可否を変えないために本層の severity だけ WARNING に
-		//   据え置いた。その結果「プレビューは警告どまり → 確定で ERROR」という
-		//   非対称が残り、DES-006 §6 自身が「揃えるべきかは設計判断である」として
-		//   後続へ送っていた(followup csv-preview-commit-severity-asymmetry)。
-		//
-		//   ★★揃えても取り込める行は 1 件も変わらない —— 0 ステップの行は、
-		//   いまでも確定時に internal/service/validation が ERROR で落としている。
-		//   変わるのは「プレビューが嘘をつかなくなる」ことだけである。
-		//   ★DES-006 §2.1 の正典も ERROR であり、M24-13 の裁定の向きとも一致する。
-		if len(c.Steps) == 0 {
-			add(ColRecipe, "VAL-C09", SeverityError, "recipe is empty (0 steps)")
-		}
-		for i, st := range c.Steps {
-			if st.MoveCode == "" && st.Modifiers.Type == "" {
-				add(ColRecipe, "VAL-I05", SeverityWarning,
-					fmt.Sprintf("step[%d]: empty move_code without modifiers.type", i))
-			}
-			// 技存在検証は Lookup 注入時のみ(VAL-I07)。WARNING(NULL 扱いで取り込み)。
-			if st.MoveCode != "" && cfg.lookup != nil && !cfg.lookup.MoveExists(c.CharacterCode, st.MoveCode) {
-				add(ColRecipe, "VAL-I07", SeverityWarning,
-					fmt.Sprintf("step[%d]: unknown move_code %q for character %q", i, st.MoveCode, c.CharacterCode))
-			}
-		}
-	}
+	cfg.decodeOkiFlags(&rr, &c, cell)
+	cfg.decodePositionAndStarter(&rr, &c, cell)
+	checkOkiDRConsistency(&c, add)
+	cfg.decodeNumericFields(&rr, &c, cell)
+	cfg.decodeEnumFields(&rr, &c, cell)
+	decodeFreeTextFields(&c, cell)
+	decodeSituation(&c, cell, add)
+	decodeTags(&c, cell, add)
+	cfg.decodeRecipe(&c, cell, add)
 
 	// ★★VAL-C15: 本登録の必須欄(M29-02 §2.2)。★現在は 2 欄である(M38-01 追補2)。
 	//
@@ -216,6 +50,225 @@ func (cfg resolved) decodeRow(rowNum int, rec []string, get func([]string, strin
 
 	rr.Status, rr.Combo = finalize(rr.Issues, &c)
 	return rr
+}
+
+// checkCellSizes はどの列のセルもバイト上限を超えていないかを、行の最初に見る。
+func (cfg resolved) checkCellSizes(cell func(string) string, add func(col, code string, sev Severity, msg string)) {
+	// 防御: セル肥大の早期拒否(VAL-I01 を行レベルで補完)。
+	for _, col := range CSVColumns {
+		if v := cell(col); len(v) > cfg.maxCellBytes {
+			add(col, "VAL-I01", SeverityError,
+				fmt.Sprintf("cell size %d bytes exceeds limit %d", len(v), cfg.maxCellBytes))
+		}
+	}
+}
+
+// decodeCharacter は行の一時 ID とキャラコードを復元し、キャラコードの必須と存在を見る。
+func (cfg resolved) decodeCharacter(c *Combo, cell func(string) string, add func(col, code string, sev Severity, msg string)) {
+	// local_id: 検証なし(往復・紐付け用の一時 ID)。
+	c.LocalID = cell(ColLocalID)
+
+	// character_code: 必須(空は ERROR)。存在検証は Lookup 注入時のみ(VAL-I06)。
+	c.CharacterCode = cell(ColCharacterCode)
+	if c.CharacterCode == "" {
+		add(ColCharacterCode, "VAL-I05", SeverityError, "character_code is required")
+	} else if cfg.lookup != nil && !cfg.lookup.CharacterExists(c.CharacterCode) {
+		add(ColCharacterCode, "VAL-I06", SeverityError,
+			fmt.Sprintf("unknown character_code %q", c.CharacterCode))
+	}
+}
+
+// decodeOkiFlags は起き攻めのフラグ列と検証済みフラグを、空を NULL とする bool として復元する。
+func (cfg resolved) decodeOkiFlags(rr *RowResult, c *Combo, cell func(string) string) {
+	// 起き攻めフラット 12 フラグ: nullable bool(空=NULL)。M16-03 正規化(sparse・フラット列維持)。
+	// 既存 6 列。
+	c.OkiMeatyNeutralTechThrow = cfg.boolPtrField(rr, ColOkiMeatyNeutralTechThrow, cell)
+	c.OkiMeatyNeutralTechThrowDR = cfg.boolPtrField(rr, ColOkiMeatyNeutralTechThrowDR, cell)
+	c.OkiMeatyBackTechThrow = cfg.boolPtrField(rr, ColOkiMeatyBackTechThrow, cell)
+	c.OkiMeatyBackTechThrowDR = cfg.boolPtrField(rr, ColOkiMeatyBackTechThrowDR, cell)
+	c.OkiShimmyNeutralTech = cfg.boolPtrField(rr, ColOkiShimmyNeutralTech, cell)
+	c.OkiShimmyBackTech = cfg.boolPtrField(rr, ColOkiShimmyBackTech, cell)
+	// M16-03 新規任意列(欠損セル=NULL・旧 CSV 後方互換)。
+	c.OkiShimmyNeutralTechDR = cfg.boolPtrField(rr, ColOkiShimmyNeutralTechDR, cell)
+	c.OkiShimmyBackTechDR = cfg.boolPtrField(rr, ColOkiShimmyBackTechDR, cell)
+	c.OkiStrikeMeatyNeutralTech = cfg.boolPtrField(rr, ColOkiStrikeMeatyNeutralTech, cell)
+	c.OkiStrikeMeatyNeutralTechDR = cfg.boolPtrField(rr, ColOkiStrikeMeatyNeutralTechDR, cell)
+	c.OkiStrikeMeatyBackTech = cfg.boolPtrField(rr, ColOkiStrikeMeatyBackTech, cell)
+	c.OkiStrikeMeatyBackTechDR = cfg.boolPtrField(rr, ColOkiStrikeMeatyBackTechDR, cell)
+	// ★M27-02b: 空セル(旧 CSV)は nil。後段で false(未検証)として読む。
+	c.OkiVerified = cfg.boolPtrField(rr, ColOkiVerified, cell)
+}
+
+// decodePositionAndStarter は始動位置 ・運び量のマス数と、始動の重ねフラグ ・始動技の技コード(M43-14)を復元する。
+func (cfg resolved) decodePositionAndStarter(rr *RowResult, c *Combo, cell func(string) string) {
+	// ★M28-02a: 始動位置マス数・運び量(0〜160)。空=NULL=nil。
+	//   ★値域外は ERROR。DB の CHECK と同じ値域であり、通しても INSERT で落ちる
+	//     ——そのときは行ごと失敗し、どのセルが悪いのか利用者に伝わらない。
+	//   ★★コードは記述的な "VAL-RANGE" であり、サービス層の validation.CodePositionMassRange と
+	//     同じ文字列である。DES-006 は VAL-C16 と書いていたが、M45-03 で開発者が「設計書を
+	//     VAL-RANGE へ揃える」を選んだ。⇒ VAL-C16 へ置き換えないこと(設計書は CHANGE-262)。
+	c.StartPositionMass = cfg.intField(rr, ColStartPositionMass, cell,
+		&PositionMassRange, "VAL-RANGE", SeverityError)
+	c.CarryDistanceMass = cfg.intField(rr, ColCarryDistanceMass, cell,
+		&PositionMassRange, "VAL-RANGE", SeverityError)
+	// ★M37-07: 空セル(旧 CSV)は nil。後段で false(通常始動)として読む。
+	c.StarterMeaty = cfg.boolPtrField(rr, ColStarterMeaty, cell)
+	// ★M43-14: 検証しない。レシピとの突き合わせは Combo.StarterStepIndex が行い、
+	//   一致しなければ 1 手目へ戻す(旧 CSV ・壊れた CSV は従来どおり)。
+	c.StarterMoveCode = cell(ColStarterMoveCode)
+}
+
+// checkOkiDRConsistency は本登録の行で、ゲージ版のフラグだけが立っている組を警告する。
+func checkOkiDRConsistency(c *Combo, add func(col, code string, sev Severity, msg string)) {
+	// VAL-C11: 起き攻め整合性(DR 版が true なら同 (attack,tech) の非 DR 版も true であるべき)。WARNING。
+	// M16-03: 全 attack_type(throw_meaty / shimmy / strike_meaty)へ一様適用(開発者確定 2026-07-05)。
+	// 仮登録(is_draft)は DES-006 §2.2 により C11 を適用しない。
+	if c.IsDraft {
+		return
+	}
+	checkC11 := func(drCol string, dr, base *bool) {
+		if derefBool(dr) && !derefBool(base) {
+			add(drCol, "VAL-C11", SeverityWarning,
+				fmt.Sprintf("DR flag %q is true but its no-gauge counterpart is false", drCol))
+		}
+	}
+	checkC11(ColOkiMeatyNeutralTechThrowDR, c.OkiMeatyNeutralTechThrowDR, c.OkiMeatyNeutralTechThrow)
+	checkC11(ColOkiMeatyBackTechThrowDR, c.OkiMeatyBackTechThrowDR, c.OkiMeatyBackTechThrow)
+	checkC11(ColOkiShimmyNeutralTechDR, c.OkiShimmyNeutralTechDR, c.OkiShimmyNeutralTech)
+	checkC11(ColOkiShimmyBackTechDR, c.OkiShimmyBackTechDR, c.OkiShimmyBackTech)
+	checkC11(ColOkiStrikeMeatyNeutralTechDR, c.OkiStrikeMeatyNeutralTechDR, c.OkiStrikeMeatyNeutralTech)
+	checkC11(ColOkiStrikeMeatyBackTechDR, c.OkiStrikeMeatyBackTechDR, c.OkiStrikeMeatyBackTech)
+}
+
+// decodeNumericFields はダメージ ・開始時の残量 ・有利フレーム ・ドライブダメージ ・消費ゲージの数値列を復元する。
+// 型は全列で見る。値域は開始時の残量 ・有利フレーム ・ドライブダメージだけを見る(ダメージと消費ゲージは見ない)。
+func (cfg resolved) decodeNumericFields(rr *RowResult, c *Combo, cell func(string) string) {
+	// 整数列(空=NULL)。範囲は DES-006 §2.1。
+	// drive/sa(C04/C05)は仮登録でも ERROR。knockdown(C10)は仮登録で範囲チェックを外す。
+	var kdRange *IntRange
+	if !c.IsDraft {
+		kdRange = &KnockdownRange
+	}
+	c.Damage = cfg.intField(rr, ColDamage, cell, nil, "", 0)
+	// drive_available_at_start: 空=NULL=nil、非空=厳密 *float64。範囲 0〜6・0.5 刻み許容(VAL-C04、ERROR、M16-01)。
+	c.DriveAvailableAtStart = cfg.floatField(rr, ColDriveAvailableAtStart, cell,
+		&DriveAvailableRange, "VAL-C04", SeverityError)
+	c.SAAvailableAtStart = cfg.intField(rr, ColSAAvailableAtStart, cell,
+		&SAAvailableRange, "VAL-C05", SeverityError)
+	c.KnockdownAdvantage = cfg.intField(rr, ColKnockdownAdvantage, cell,
+		kdRange, "VAL-C10", SeverityWarning)
+
+	// drive_damage: 空=NULL=nil、非空=厳密 *float64。範囲 -6〜6(VAL-C13、ERROR)。
+	c.DriveDamage = cfg.floatField(rr, ColDriveDamage, cell, &DriveDamageRange, "VAL-C13", SeverityError)
+
+	// 消費ゲージ列(M16-02): 空=NULL=nil、非空=厳密 *int / *float64。範囲検証なし(VAL 非連動、
+	// range=nil)。型エラーのみ VAL-I05(既存 damage 列と同じ扱い)。範囲外値でも ERROR/WARNING は出さない。
+	c.SAGaugeConsumed = cfg.intField(rr, ColSAGaugeConsumed, cell, nil, "", 0)
+	c.DriveGaugeConsumed = cfg.floatField(rr, ColDriveGaugeConsumed, cell, nil, "", 0)
+}
+
+// decodeEnumFields は位置 ・相手の状態 ・ヒットの種類 ・相手の体格の列挙列を復元する。
+func (cfg resolved) decodeEnumFields(rr *RowResult, c *Combo, cell func(string) string) {
+	// enum 列(空は許容=NULL)。未知値は既定 WARNING(EnumStrict で ERROR)。
+	c.Position = cfg.enumField(rr, ColPosition, cell, cfg.positions)
+	c.OpponentStance = cfg.enumField(rr, ColOpponentStance, cell, cfg.stances)
+	c.HitType = cfg.enumField(rr, ColHitType, cell, cfg.hitTypes)
+	c.OpponentSize = cfg.enumField(rr, ColOpponentSize, cell, cfg.sizes)
+}
+
+// decodeFreeTextFields はメモとメディアの列を、書き出し時の無害化を剥がしてそのまま復元する。検証はしない。
+func decodeFreeTextFields(c *Combo, cell func(string) string) {
+	// 自由入力(VAL-I10 で export 時に付与された ' を剥がして verbatim 復元)。
+	c.Memo = desanitizeFreeText(cell(ColMemo))
+
+	// メディア 3 列(M17-01): 緩検証=検証エラーを出さない。verbatim 復元(解決・書換なし)。
+	// 旧 CSV(3 列なし)は欠損セル("")=NULL 扱い(任意列・後方互換)。
+	c.Link = desanitizeFreeText(cell(ColLink))
+	c.VideoPath = desanitizeFreeText(cell(ColVideoPath))
+	c.ImagePath = desanitizeFreeText(cell(ColImagePath))
+}
+
+// decodeSituation は状況の列をセル内の JSON のまま保持し、JSON として読めるかだけを見る。
+func decodeSituation(c *Combo, cell func(string) string, add func(col, code string, sev Severity, msg string)) {
+	// situation: セル内 JSON を verbatim 保持。空=nil(DB NULL)、"null"=JSON の null。
+	if s := cell(ColSituation); s != "" {
+		if !json.Valid([]byte(s)) {
+			add(ColSituation, "VAL-I05", SeverityError, "situation is not valid JSON")
+		} else {
+			c.Situation = json.RawMessage(s)
+		}
+	}
+}
+
+// decodeTags はタグの列(セル内の JSON 配列)を復元し、名前が空のタグを警告する。
+func decodeTags(c *Combo, cell func(string) string, add func(col, code string, sev Severity, msg string)) {
+	// tags: セル内 JSON 配列 [{name, category?, color?}]。
+	s := cell(ColTags)
+	if s == "" {
+		return
+	}
+	if err := json.Unmarshal([]byte(s), &c.Tags); err != nil {
+		add(ColTags, "VAL-I05", SeverityError, "tags JSON: "+err.Error())
+		c.Tags = nil
+		return
+	}
+	for i, tg := range c.Tags {
+		if tg.Name == "" {
+			// VAL-T02 相当。
+			//
+			// ★★M29-02 §2.2: VAL-C09 / VAL-S06 と違い、ここは WARNING のままが
+			//   正しい。確定側(import.go の commitOneCombo)は名前が空のタグを
+			//   **読み飛ばすだけで行は取り込む**。⇒ 「警告を出して処理を続行する」
+			//   という DES-006 §1.2 の WARNING の定義に、確定側の挙動が一致している。
+			//
+			//   ★★ここを ERROR へ揃えると、いままで取り込めていた行が取り込めなく
+			//   なる —— 本サブで唯一そうなる箇所である(指示書 §0.2)。だから揃えない。
+			//   ★見た目の非対称に引きずられて「揃え忘れ」と読まないこと。
+			add(ColTags, "VAL-T02", SeverityWarning,
+				fmt.Sprintf("tag[%d] name is empty", i))
+		}
+	}
+}
+
+// decodeRecipe はレシピの列(セル内の JSON 配列)を復元し、空のレシピ ・中身の無いステップ ・
+// 存在しない技を見る。JSON として読めなかったときは、空のレシピの検査を重ねない。
+func (cfg resolved) decodeRecipe(c *Combo, cell func(string) string, add func(col, code string, sev Severity, msg string)) {
+	// recipe: セル内 JSON 配列 [{move_code, modifiers}]。
+	if s := cell(ColRecipe); s != "" {
+		if err := json.Unmarshal([]byte(s), &c.Steps); err != nil {
+			add(ColRecipe, "VAL-I05", SeverityError, "recipe JSON: "+err.Error())
+			c.Steps = nil
+			return
+		}
+	}
+	// VAL-C09: 空レシピ。
+	//
+	// ★★M29-02 §2.2b: severity を WARNING → ERROR へ揃えた(開発者選択・2026-09-07)。
+	//
+	//   経緯 —— M24-13 / CHANGE-139 は「仮登録でもレシピは 1 ステップ以上を要する」
+	//   と裁定したうえで、取込可否を変えないために本層の severity だけ WARNING に
+	//   据え置いた。その結果「プレビューは警告どまり → 確定で ERROR」という
+	//   非対称が残り、DES-006 §6 自身が「揃えるべきかは設計判断である」として
+	//   後続へ送っていた(followup csv-preview-commit-severity-asymmetry)。
+	//
+	//   ★★揃えても取り込める行は 1 件も変わらない —— 0 ステップの行は、
+	//   いまでも確定時に internal/service/validation が ERROR で落としている。
+	//   変わるのは「プレビューが嘘をつかなくなる」ことだけである。
+	//   ★DES-006 §2.1 の正典も ERROR であり、M24-13 の裁定の向きとも一致する。
+	if len(c.Steps) == 0 {
+		add(ColRecipe, "VAL-C09", SeverityError, "recipe is empty (0 steps)")
+	}
+	for i, st := range c.Steps {
+		if st.MoveCode == "" && st.Modifiers.Type == "" {
+			add(ColRecipe, "VAL-I05", SeverityWarning,
+				fmt.Sprintf("step[%d]: empty move_code without modifiers.type", i))
+		}
+		// 技存在検証は Lookup 注入時のみ(VAL-I07)。WARNING(NULL 扱いで取り込み)。
+		if st.MoveCode != "" && cfg.lookup != nil && !cfg.lookup.MoveExists(c.CharacterCode, st.MoveCode) {
+			add(ColRecipe, "VAL-I07", SeverityWarning,
+				fmt.Sprintf("step[%d]: unknown move_code %q for character %q", i, st.MoveCode, c.CharacterCode))
+		}
+	}
 }
 
 // requiredPublishedCSVFields は本登録(is_draft=false)で必須になる欄。

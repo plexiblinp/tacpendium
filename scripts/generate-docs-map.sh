@@ -22,6 +22,22 @@ OUT="docs/handover/docs-map.md"
 # 時刻は含めず日付のみ(同日の再生成を冪等にし、不要な diff を避けるため)。
 GEN_DATE="$(date '+%Y-%m-%d')"
 GEN_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
+# ★生成したツリーが main より欠けていないかを、読む側が判断できるよう生成物へ書く
+#   (2026-10-01・followup docs-map-has-no-incomplete-tree-guard 案 B。止めはしない)。
+#   generate-code-facts.sh と違い本スクリプトは docs/ だけを読むため、欠けたツリーでも黙って生成でき、
+#   生成日が新しくなるため check-derived-docs.sh は ✅ を返す(計測点 M-185)。
+#   ★参照系の git だけを使う(取り込みはしない)。origin/main の参照はローカルの最終取得時点の値である。
+GEN_BRANCH="$(git symbolic-ref --short -q HEAD 2>/dev/null || echo '(detached HEAD)')"
+if git rev-parse -q --verify origin/main >/dev/null 2>&1; then
+  GEN_BEHIND="$(git rev-list --count HEAD..origin/main 2>/dev/null || echo '?')"
+  if [ "$GEN_BEHIND" = "0" ]; then
+    GEN_MAIN_NOTE="\`origin/main\` の内容をすべて含む"
+  else
+    GEN_MAIN_NOTE="**★\`origin/main\` の ${GEN_BEHIND} コミットを含まない**(main にあって本表に無い文書がありうる)"
+  fi
+else
+  GEN_MAIN_NOTE="\`origin/main\` の参照が無く、main との差は不明"
+fi
 
 # ---------------------------------------------------------------------------
 # 抽出ヘルパ(決定論)
@@ -255,6 +271,7 @@ fi
 # docs-map.md(自動生成 — **手編集禁止**)
 
 生成: ${GEN_DATE} / commit \`${GEN_COMMIT}\` / \`scripts/generate-docs-map.sh\`
+生成したツリー: ブランチ \`${GEN_BRANCH}\` ／ ${GEN_MAIN_NOTE}
 
 本資料は設計担当(Web 版 Claude、リポジトリのファイル構成を直接見られない)向けの
 **文書ID ⇄ 実パス対応** と **docs 配下の役割マップ** です。指示書で \`DES-002\` のように

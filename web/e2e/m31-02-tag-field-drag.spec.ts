@@ -5,6 +5,7 @@ import {
   EDGE,
   expectSelectionSurvivesDragOut,
   popoverBox,
+  waitForPopoverSettled,
 } from "./support/drag-selection";
 
 // M31-02 追補: タグ欄(TagSelector)の検索欄で始めたドラッグの、文字選択の維持。
@@ -130,6 +131,8 @@ test.describe("M31-02 追補: タグ欄で始めたドラッグの文字選択",
     const tags = await createTags(request, [`${STAMP}-live`]);
     try {
       const search = await openTagField(page, STAMP);
+      // ★測る前にアニメの完了を待つ(support/drag-selection.ts の注記。M45-02)。
+      await waitForPopoverSettled(search);
       const b = (await search.boundingBox())!;
       const pop = (await popoverBox(search))!;
 

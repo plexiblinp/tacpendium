@@ -6,7 +6,7 @@
 | 発信 | 製造担当 Claude Code（2026-09-27。`/ipf M48-08` と同じセッションの中で作成 ／ **改訂①（2026-09-28）＝開発者の手動確認の結果を §3-1 に、確認で出た 2 件を §4-7 ・§4-8 に足した ／ 改訂②（2026-09-28）＝取込 ・ホールド版の確認の結果を §3-1 に、確認で出た 1 件を §4-9 に足した**） |
 | 指示書 | `docs/instructions/M48-08-preset-alias-derived-and-priority.md` v1.0.0 ／ `docs/change-notes/CHANGE-256-notification.md` v1.0.0 |
 | 実装コミット | ブランチ `claude/vibrant-hypatia-fms4fh` ／ 着手基点 `175cfa0`。本レポートの前までのコミットは 7 本。本レポートと同じ手番で `claude/` ブランチへ push する |
-| 関連 | 完了報告 `docs/progress/M48-08-completion-report.md` ／ レビュー `docs/progress/m48-08-review.md` ／ 被りの全一覧 `docs/progress/M48-08-alias-collisions-report.md` |
+| 関連 | 完了報告 `docs/progress/M48-08-completion-report.md` ／ レビュー `docs/progress/m48-08-review.md` ／ 被りの全一覧 `docs/progress/20260927-M48-08-alias-collisions-report.md` |
 | レビュー集計 | 高 3 / 中 2 / 低 8 ＝ 全 13 件 ・採用 12 / 不採用 1 ・「高」の不採用 0 件 ・再レビューの往復 0 回（上限 2） |
 | CHANGE / マイグレ / 依存 | CHANGE 0 本（`CHANGE-256` は起票済みを使った）／ **マイグレ 1 本（`000012`）** ／ 新規依存 0 件 ／ `docs/design/`・`followup-backlog.md`・`docs-map.md` の差分 0 |
 | Plan の承認 | 2026-09-27。AskUserQuestion の回答（逐語）＝§9.4-1「非派生→派生→id (Recommended)」（最初は「この優先度が重要になる具体的な技の例をもっと出してもらえますか？」と求められ、具体例の表を示してから選択）／ §9.4-2「(a) で進める (Recommended)」／ §9.4-3「(a) 足さない (Recommended)」／ §9.4-4 ＋ 追加「横に小さく＋移動系を予約 (Recommended)」 |
@@ -82,7 +82,7 @@
 
 - スラッグ: `m48-08-alias-collision-review`
 - 何が起きるか: 優先を「非派生 → 派生 → `moves.id`」にしたため、不自然に見える組が残る（numeric 57 ・srk 43。例 dee_jay `4P`＝OD ジャグリングスウェイが非 OD より先、cammy `LP+LK`＝投げのレッグシザースチョークがフーリガン派生 7 行より先）。
-- 根拠: `docs/progress/M48-08-alias-collisions-report.md` §1（別表）・§2（全組）。
+- 根拠: `docs/progress/20260927-M48-08-alias-collisions-report.md` §1（別表）・§2（全組）。
 - 割付の候補: `M43`（データの訂正の束。指示書 §10 のとおり開発者が一覧を見てから）。
 - 新規登録。
 
@@ -100,7 +100,7 @@
 
 ### 4-4 `check-doc-inventory.sh` の 1 件
 
-- `docs/progress/M48-08-alias-collisions-report.md` が「型に無いファイル」に出る（情報提供型）。置き場は指示書 §7.4 が求めたとおり。型への登録は設計卓の判断。
+- `docs/progress/M48-08-alias-collisions-report.md` が「型に無いファイル」に出る（情報提供型）。置き場は指示書 §7.4 が求めたとおり。型への登録は設計卓の判断。（**★2026-10-16 に `docs/progress/20260927-M48-08-alias-collisions-report.md` へ改名して型に合わせた**＝改善レーン 見直し 1 回目の束）
 
 ### 4-5 レビュー低指摘の繰越
 
@@ -154,7 +154,7 @@
 | 別技の同入力 | ラシード アラビアン・スカイハイ ← イーグル・スパイク 4 ／ ダルシム ヨガコメット ← ヨガフレイム 4 ／ ザンギエフ シベリアンエクスプレス 2 ／ エド 強サイコシュート ← コブラパンチ ／ ジュリ OD疾空閃 ／ キンバリー OD荒鵺捻り | 13 |
 | 投げ vs 空中投げ | ガイル フライングメイヤー ← 前投げ ／ フライングバスタードロップ ← 後ろ投げ | 2 |
 
-  （型の数え分けは製造が 1 件ずつ振った。計 66。全組 ・残る側 ・id は `docs/progress/M48-08-alias-collisions-report.md` §2）
+  （型の数え分けは製造が 1 件ずつ振った。計 66。全組 ・残る側 ・id は `docs/progress/20260927-M48-08-alias-collisions-report.md` §2）
 - **カエルムアーク（ホールド）が srk でも負ける理由**: 層 B（`standing_`/`crouching_`/`jumping_` ＋強度＋ボタンの完全形）は `_holding` の接尾辞を持つ技に当たらない（`internal/seedgen/generate_m2002.go` の `layerB`＝部品がちょうど 2 つのときだけ）。⇒ 【ホールド】しゃがみ強P は層 A の `2HP(hold)` になり、srk でも `cr.` が付かず、カエルムアーク（`2HP(hold)`）と被る。★【ホールド】しゃがみ強P が srk で `cr.HP(hold)` になれば、srk ではカエルムアーク（ホールド）に表記が付く（numeric では残る）。
 - 考えられる直し方（判断は設計卓 ・開発者。製造は直していない＝指示書 §1.3 の射程外）:
   - (1) 層 B を `_holding` の接尾辞まで広げる（srk の `cr.HP(hold)` 等）。★**既存の行の表記が変わる**（srk の【ホールド】しゃがみ強P 等）＝データの訂正の手番。

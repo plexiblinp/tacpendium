@@ -8,6 +8,14 @@
 # lan:   0.0.0.0 で bind、CORS は localhost/127.0.0.1 + 検出した代表 LAN IP を許可
 mode = "local"
 port = 47318
+# 開いてよいアドレス(名前)を足す(M53-02。DNS リバインディング対策)。
+# 既定で開けるのは localhost ・127.0.0.1 ・[::1] と、lan のときは起動時に見つけた LAN の IP だけ。
+# それ以外の名前で開くと 403(host_not_allowed)になる。別の名前で開くときだけ、アプリを終了してから
+# ここに書き、起動し直す(起動中に書くと、画面で設定を保存したときに消えることがある)。
+#   完全一致:           "mypc.local" ・"192.168.1.50"
+#   先頭のワイルドカード: "*.app.github.dev"(前に 1 つ以上の区切りがある名前だけに当たる)
+# ★ポート ・スキーム(http://)は書かない(判定はポートを見ない)。
+# allowed_hosts = ["*.app.github.dev", "mypc.local"]
 
 [database]
 # 空ならOS標準のアプリデータディレクトリを使用する
@@ -40,3 +48,11 @@ password_enabled = false
 #     忘れた当のパスワードを要求するためである(internal/service/auth の SetPassword は
 #     password_enabled を見ず、hash が空でないかだけを見る)。
 # password_hash = ""
+
+[update_check]
+# 新しい版が出たかを確かめ、設定画面とホーム(コンボ一覧)で知らせる(M49-02)。
+# 起動時に 1 回と、設定画面の「今すぐ確かめる」を押したときに、GitHub の公開リポ
+# (plexiblinp/tacpendium)へ最新の版を問い合わせる。送るのは版の問い合わせだけで、
+# コンボなどのデータは送らない。自動でダウンロード・置き換えはしない。
+# false にすると一度も問い合わせない。既定は true。
+enabled = true

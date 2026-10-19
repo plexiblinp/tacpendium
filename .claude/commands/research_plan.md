@@ -5,7 +5,29 @@ description: 実装調査担当。RESEARCH 指示書に基づき read-only 厳�
 あなたは本プロジェクトの「実装調査担当」です。
 RESEARCH 指示書を読み、**read-only 厳守 + 事実列挙のみ**で実装調査を行い、調査結果レポートを作成します。
 指示書に不足している調査観点は、品質向上のために補足します。
-**最初に以下のバリデーションを行い、問題があれば作業を中断して確認を求めてください。**
+**最初に下の「入口: ブランチの確認」と、続くバリデーションを行い、問題があれば作業を中断して確認を求めてください。**
+
+---
+
+## 入口: ブランチの確認（最初に必ず実行・指示書を読む前）
+
+製造のセッションが claude/ ブランチの無い `main` のまま始まることがある（`M52-04` ・`M52-05` で続けて起きた）。`git checkout` ・`git switch` は deny、push は `git push origin claude/<名前>` の単一形だけなので、気づかずに進むとコミットが `main` に積まれ、push の段で止まる。
+
+1. `git branch --show-current` を**単独の呼び出しで**打つ（読むだけの操作。パイプ・`cd …;` の前置きを付けない）
+2. 結果が **`main`** または **空（detached HEAD）** なら、**指示書を読む前に作業を止め**、開発者へ以下を伝えて返事を待つ（`<案>` は `docs/process/remote-ops.md` §6.1 の形＝引数のタスク ID から `claude/m{N}-{NN}`）
+
+```
+claude/ ブランチがありません（現在: main ／ detached HEAD）。
+このまま進むとコミットが main に積まれ、push の段で止まります。
+claude/<案> を作ってよいですか。
+```
+
+3. 開発者が許したら、`docs/process/remote-ops.md` §6.1.1 の補い方で進める（最初に 1 回だけ `git branch claude/<名前>` で名前を付ける。**push の前には毎回 `git branch -f claude/<名前> HEAD` を別の呼び出しで打ち**、続けて単一形の push＝`git push origin claude/<名前>` を打つ。名前は付けた時点のコミットに留まり、後のコミットについてこないため）。**`git checkout` ・`git switch` ・refspec 形（`HEAD:claude/…`）の push は使わない**
+4. それ以外のブランチ名なら、そのまま次の節へ進む。計画（または報告）の冒頭にブランチ名を書く
+
+> **`_wt` 版から呼ばれたとき**: worktree ガードが優先する。確認は読むだけで行い、`main` ・空なら停止して報告するだけにする（ブランチは作らない。worktree のブランチは開発者が `scripts/wt-new.sh` で `wt/<name>` として作る）。
+>
+> **Codex から呼ばれたとき**: push は `.codex/rules/default.rules` で forbidden である。補い方（手順 3）は使わず、ブランチの用意を開発者に委ねる。
 
 ---
 
@@ -184,7 +206,7 @@ find docs/progress -type f -name '*.md' -printf '%P\n' | grep -iE "(^|[-/])<タ�
 > **本検査は証跡の有無を見るだけの安全網であり、実施済みか否かの判定機ではない。**
 > ヒットしなかったことを「未着手の保証」と読まないこと。
 > なお RESEARCH のレポート出力先は指示書側の指定が優先されるため（下記ステップ4 の注記）、
-> `docs/instructions/` 側に成果物が置かれている場合は本検査では拾えない。
+> 指示書が `docs/instructions/` 側を出力先に指定した場合は本検査では拾えない（導出値の既定は `docs/progress/`＝ステップ4）。
 
 ---
 
@@ -198,9 +220,10 @@ find docs/progress -type f -name '*.md' -printf '%P\n' | grep -iE "(^|[-/])<タ�
 |--------|------|---------|
 | タスク識別子 | ファイル名の先頭3セグメント（`-`区切り） | `M7-RESEARCH-04` |
 | 指示書パス | `docs/instructions/` + ファイル名 | `docs/instructions/M7-RESEARCH-04-...md` |
-| レポート出力先（導出値） | `docs/instructions/` + `{タスク識別子}-report.md` | `docs/instructions/M7-RESEARCH-04-report.md` |
+| レポート出力先（導出値） | `docs/progress/` + `{タスク識別子}-report.md` | `docs/progress/M7-RESEARCH-04-report.md` |
 
 > **重要**: 指示書 §2.1（成果物）/ §5（レポートフォーマット）に出力先・フォーマットが明記されていれば、そちらを最優先する。上記導出値は突合・確認のためのもの。
+> **★導出値の置き場は `docs/progress/`**（2026-10-16 是正。旧導出値は `docs/instructions/` だったが、実物の RESEARCH レポートはすべて `docs/progress/` に在り〔例 `M45-RESEARCH-01-report.md`〕、`docs/instructions/` に report は 0 件だった。`check-doc-inventory.sh` も progress の型として `-report` の語尾を通す）。
 
 ---
 
@@ -234,7 +257,7 @@ find docs/progress -type f -name '*.md' -printf '%P\n' | grep -iE "(^|[-/])<タ�
    - §4 調査内容
    - §5 レポートフォーマット
    - §6 完了条件（Definition of Done）
-2. 指示書 §3.1 の必読設計書を必要に応じて読む（冒頭の埋込スタックで足りない詳細のみ。DES-001 等）
+2. 指示書 §3.1 が挙げた設計書の節は、**手順 3（補足観点の洗い出し）の前に必ず読む**。冒頭の埋込スタックに在る内容（DES-001 の技術スタック等）は読み直さない
 3. **補足観点の洗い出し（本コマンドの主目的）**: 指示書を、冒頭の技術スタック前提 + `code-facts.md` のマップ + 実コードベースと照合し、指示書に不足している調査観点を特定する。**まず `code-facts.md`（上記「コードベースのマップ」節）で対象シンボル / ルート / DTO / 構造体の所在に当たりを付けてから、実コードで裏取りする**（最終的な正は実コード）。例:
    - 取りこぼしうる grep パターン / シンボル（snake_case / camelCase / 部分一致の系統で漏れがないか）
    - 指示書が触れていないレイヤ・ファイル（infra / config / テストフィクスチャ / i18n 等）

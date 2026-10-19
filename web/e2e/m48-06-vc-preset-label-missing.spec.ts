@@ -23,6 +23,12 @@ import { gotoNewComboRecipeFor, openRecipeTab } from "./support/editor-input";
 //   ★表記が出ない側は、被りに負けた相手の系統(アラビアン・スカイハイ ／ 斬空波動拳 ／ 空中百裂脚)へ移った。
 //   ⇒ target を負けた側へ、winner を旧 target(いまは表記が出る)へ付け替えた。主張の型(出ない ・対照は出る ・
 //   公式なら取得しない ・押した技は変わらない)は変えていない。
+//
+// ★★★【2026-09-30・M43-05 / CHANGE-257】空中から出す技に `j.` が付き、M48-08 の target 3 系統
+//   (アラビアン・スカイハイ ／ 斬空波動拳 ／ 空中百裂脚)は被りが解けて表記が出るようになった
+//   (その主張は `m43-05-notation-tc-aerial.spec.ts` が持つ)。⇒ 表記が出ない例を、今も被りに負ける
+//   rashid【強化】イーグル・スパイク(派生技。イーグル・スパイクと同じ `214K` 系で負ける)の 1 系統へ付け替えた。
+//   akuma ・chun_li には表記が出ない必殺技の系統が残っていないため、CASES から外した。
 
 interface PresetJSON {
   id: number;
@@ -42,9 +48,14 @@ const CASES: Case[] = [
   {
     character: "rashid",
     target: {
-      family: "arabian_skyhigh",
-      official: "アラビアン・スカイハイ",
-      variants: ["arabian_skyhigh_light", "arabian_skyhigh_medium", "arabian_skyhigh_heavy", "arabian_skyhigh_od"],
+      family: "buffed_eagle_spike",
+      official: "【強化】イーグル・スパイク",
+      variants: [
+        "buffed_light_eagle_spike",
+        "buffed_medium_eagle_spike",
+        "buffed_heavy_eagle_spike",
+        "buffed_od_eagle_spike",
+      ],
     },
     winner: {
       family: "eagle_spike",
@@ -53,46 +64,6 @@ const CASES: Case[] = [
       variants: ["eagle_spike_light", "eagle_spike_medium", "eagle_spike_heavy", "eagle_spike_od"],
     },
     control: { family: "spinning_mixer", official: "スピニング・ミキサー", alias: "236P" },
-  },
-  {
-    character: "akuma",
-    target: {
-      family: "zanku_hadoken",
-      official: "斬空波動拳",
-      variants: ["zanku_hadoken_light", "zanku_hadoken_medium", "zanku_hadoken_heavy", "zanku_hadoken_od"],
-    },
-    winner: {
-      family: "gou_hadoken",
-      official: "豪波動拳",
-      alias: "236P",
-      variants: ["gou_hadoken_light", "gou_hadoken_medium", "gou_hadoken_heavy", "gou_hadoken_od"],
-    },
-    control: { family: "gou_shoryuken", official: "豪昇竜拳", alias: "623P" },
-  },
-  {
-    character: "chun_li",
-    target: {
-      family: "aerial_hundred_lightning_kicks",
-      official: "空中百裂脚",
-      variants: [
-        "aerial_hundred_lightning_kicks_light",
-        "aerial_hundred_lightning_kicks_medium",
-        "aerial_hundred_lightning_kicks_heavy",
-        "aerial_hundred_lightning_kicks_od",
-      ],
-    },
-    winner: {
-      family: "hundred_lightning_kicks",
-      official: "百裂脚",
-      alias: "236K",
-      variants: [
-        "hundred_lightning_kicks_light",
-        "hundred_lightning_kicks_medium",
-        "hundred_lightning_kicks_heavy",
-        "hundred_lightning_kicks_od",
-      ],
-    },
-    control: { family: "kikoken", official: "気功拳", alias: "[4]6P" },
   },
 ];
 
@@ -157,7 +128,7 @@ test.describe("M48-06 必殺技タブで表記が出ない系統(型 B＝プリ�
   });
 
   for (const presetKind of ["numeric", "srk", "custom"] as const) {
-    test(`★既定が ${presetKind} のとき、被りに負けた 3 系統は再読み込みを挟んでも常に技名だけ(勝った側・対照は表記が出る)`, async ({
+    test(`★既定が ${presetKind} のとき、被りに負けた系統は再読み込みを挟んでも常に技名だけ(勝った側・対照は表記が出る)`, async ({
       page,
     }, testInfo) => {
       const presetId =
@@ -201,7 +172,7 @@ test.describe("M48-06 必殺技タブで表記が出ない系統(型 B＝プリ�
     expect(aliasRequests).toEqual([]);
   });
 
-  test("★★原因の裏づけ: numeric・srk・その複製は、負けた 3 系統の変種の行を持たず、勝った側の行を持つ", async ({
+  test("★★原因の裏づけ: numeric・srk・その複製は、負けた系統の変種の行を持たず、勝った側の行を持つ", async ({
     page,
   }) => {
     const customId = await createCustomFromNumeric(page);
@@ -227,16 +198,16 @@ test.describe("M48-06 必殺技タブで表記が出ない系統(型 B＝プリ�
     await setDefaultPreset(page, numericId);
     await gotoNewComboRecipeFor(page, "rashid");
     await page.getByTestId("recipe-tab-special").click();
-    await familyButton(page, "arabian_skyhigh").click();
+    await familyButton(page, "buffed_eagle_spike").click();
     await page.getByTestId("recipe-special-strength-heavy").click();
     await familyButton(page, "spinning_mixer").click();
     await page.getByTestId("recipe-special-strength-light").click();
     const steps = page.getByTestId("recipe-step-list").locator("li");
     await expect(steps).toHaveCount(2);
-    await expect(steps.nth(0)).toContainText("強アラビアン・スカイハイ");
+    await expect(steps.nth(0)).toContainText("【強化】強イーグル・スパイク");
     await expect(steps.nth(0).getByTestId("recipe-step-preset-alias")).toHaveCount(0);
     await expect(steps.nth(1)).toContainText("弱スピニング・ミキサー");
     await expect(steps.nth(1).getByTestId("recipe-step-preset-alias")).toHaveText("236LP");
-    await expect(page.getByTestId("combo-editor-recipe-summary")).toHaveText("強アラビアン・スカイハイ > 236LP");
+    await expect(page.getByTestId("combo-editor-recipe-summary")).toHaveText("【強化】強イーグル・スパイク > 236LP");
   });
 });

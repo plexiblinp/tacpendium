@@ -33,15 +33,21 @@ func (h *Handler) Materialize(c echo.Context) error {
 	if req.OpponentMoveID == 0 {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", "opponentMoveId is required"))
 	}
+	// ★M43-09: ガード種別の値の検証はサービスが持つ(ErrMaterializeInvalidGuardType)。
+	//   ⇒ 許す値の列挙をここへ写さない(写すと片方だけ直って静かにずれる)。
 
 	result, vres, err := h.service.Materialize(c.Request().Context(), combosvc.MaterializeInput{
 		UserID:         userID,
 		BaseComboID:    id,
 		OpponentMoveID: req.OpponentMoveID,
 		Note:           req.Note,
+		GuardType:      req.GuardType,
 	})
 	if err != nil {
 		switch {
+		case errors.Is(err, combosvc.ErrMaterializeInvalidGuardType):
+			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request",
+				"guardType は block / just_parry のいずれかを指定してください"))
 		case errors.Is(err, combosvc.ErrNotFound):
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
 		case errors.Is(err, combosvc.ErrMaterializeIneligibleHitType):
@@ -60,7 +66,7 @@ func (h *Handler) Materialize(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "サーバーエラーが発生しました"))
 	}
 
-	// ★★M31-01: VAL-C15(本登録の必須 4 欄)は ERROR であり、生成を止める。
+	// ★★M31-01: VAL-C15(本登録の必須欄。★M38-01 以降は 2 欄)は ERROR であり、生成を止める。
 	//   ⇒ POST /api/combos と同じ 400 validation_failed で返す(FE は同じ表示経路に乗る)。
 	//   ★着手前、本経路だけが VAL-C15 を素通りしていた
 	//     (followup `materialize-bypasses-required-fields`)。

@@ -11,6 +11,7 @@ import (
 	"github.com/labstack/echo/v4"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 	presetsvc "github.com/plexiblinp/tacpendium/internal/service/preset"
 )
 
@@ -23,7 +24,7 @@ type Handler struct {
 	service presetsvc.Service
 	// rebuildRecipeCache は当該プリセット分の recipe_cache を作り直す(M24-08 第 2 部 B)。
 	// ★関数注入にしてあるのは、api 層から notation サービスへの直接依存を増やさないため
-	//   (先例＝main.go が config サービスへ同じ形で渡している)。nil 可＝機能を出さない。
+	//   (先例＝cmd/tacpendium/wiring.go が config サービスへ同じ形で渡している)。nil 可＝機能を出さない。
 	rebuildRecipeCache RecipeCacheRebuilder
 }
 
@@ -38,6 +39,8 @@ type RecipeCacheRebuilder func(ctx context.Context, presetID int64) error
 // rebuildRecipeCache は nil を渡してよい(その場合 POST /presets/:id/recipe-cache/rebuild は
 // 501 を返す)。テストは読み書きの検証だけを行うため nil を渡している。
 func NewHandler(service presetsvc.Service, rebuildRecipeCache RecipeCacheRebuilder) *Handler {
+	// ★M45-01(§9.4-1): nil のまま本番で起動したら気付けるよう、生成時に警告する(動作は不変)。
+	depcheck.WarnIfNil("preset handler", "rebuildRecipeCache", rebuildRecipeCache == nil)
 	return &Handler{service: service, rebuildRecipeCache: rebuildRecipeCache}
 }
 
@@ -46,7 +49,7 @@ func NewHandler(service presetsvc.Service, rebuildRecipeCache RecipeCacheRebuild
 // 【なぜ本ルートが要るか】(M24-08 第 2 部 B / D-615)
 // recipe_cache は {presetId: 表示文字列} の JSON であり、preset_aliases を直すだけでは
 // 追随しない。着手前は作り直す手段が実質存在しなかった:
-//   - 起動時の自動再構築は無い(main.go は RecomputePresetCache を注入するだけ)
+//   - 起動時の自動再構築は無い(本番の配線＝cmd/tacpendium/wiring.go は RecomputePresetCache を注入するだけ)
 //   - 設定画面の「キャッシュ再構築」ボタンは disabled の未実装で、対応 API も無かった
 //   - 組み込みプリセット(official_ja_move)は PUT /presets/:id が 403 のため、
 //     エイリアス更新経由の再計算にも乗せられない

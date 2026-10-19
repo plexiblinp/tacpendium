@@ -80,9 +80,23 @@ export function SetupEditorPage() {
   const [conflictKind, setConflictKind] = useState<ConflictKind | null>(null);
   // 同一レシピ重複(duplicate_setup)。★版不一致とは別物であり、別の文言で出す(§4.2-5)。
   const [duplicateSetup, setDuplicateSetup] = useState(false);
+  // 同一レシピ重複のとき、既存のセットプレイの id(M45-03 §4.4)。応答に無ければ null。
+  const [duplicateSetupId, setDuplicateSetupId] = useState<number | null>(null);
   // バグ #6(VAL-S02): 登録・編集のバリデーションエラー(HTTP 400)を全幅表示する。
   const [validationError, setValidationError] = useState<ValidationResult | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
+
+  // ★M45-03 §4.4(レビュー 高-4): 保存の拒否の表示は、開いている対象が変わったら消す。
+  //   /combos/:comboId/setups/new と /setups/:setupId は同じ位置で本画面を描くため、
+  //   重複のリンク(/setups/:id)で移っても再マウントされず、state が残る。
+  //   ⇒ 消さないと、移った先の既存のセットプレイに「重複しています」のバナーが出たままになる。
+  useEffect(() => {
+    setConflictKind(null);
+    setDuplicateSetup(false);
+    setDuplicateSetupId(null);
+    setValidationError(null);
+    setFatalError(null);
+  }, [comboId, setupId]);
 
   // ★★M24-04(CO-003): 離脱ガードの基準値。
   //   新規モードの初期値は空。編集モードは読み込んだセットプレイが初期値になるため、
@@ -229,6 +243,7 @@ export function SetupEditorPage() {
     const parsed = parseSetupApiError(err);
     setValidationError(parsed.validations);
     setDuplicateSetup(parsed.kind === "duplicateSetup");
+    setDuplicateSetupId(parsed.kind === "duplicateSetup" ? parsed.existingSetupId : null);
     // ★404 は競合モーダルへ寄せない(下記の理由)。従来どおりサーバのメッセージを出す。
     setFatalError(
       parsed.kind === "other" || parsed.kind === "notFound" ? parsed.fatalMessage : null,
@@ -267,6 +282,7 @@ export function SetupEditorPage() {
 
     setConflictKind(null);
     setDuplicateSetup(false);
+    setDuplicateSetupId(null);
     setValidationError(null);
     setFatalError(null);
     if (mode === "create") {
@@ -502,6 +518,16 @@ export function SetupEditorPage() {
           data-testid="setup-editor-duplicate-setup"
         >
           {t("conflict.duplicateSetup")}
+          {/* ★M45-03 §4.4: 既存のセットプレイへのリンク。id が応答に無ければ出さない。 */}
+          {duplicateSetupId != null && (
+            <Link
+              to={`/setups/${duplicateSetupId}`}
+              className="ml-2 text-blue-600 underline hover:text-blue-800"
+              data-testid="setup-editor-duplicate-setup-link"
+            >
+              {t("conflict.duplicateSetupLink")}
+            </Link>
+          )}
         </div>
       )}
 

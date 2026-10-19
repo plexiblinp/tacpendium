@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { ComboEditor, SAVE_BLOCKED_EMPTY_RECIPE } from "./ComboEditor";
 import type { ComboDetail } from "../types";
@@ -26,12 +27,19 @@ function expectNotNavigatedTo(spy: { mock: { calls: unknown[][] } }, dest: unkno
 const mockNavigate = vi.fn();
 const mockPatchMutate = vi.fn();
 const mockCreateMutate = vi.fn();
+// ★M43-13: 編集の PUT(識別キーの変更)の payload を見るため。
+const mockPutMutate = vi.fn();
 const mockAddPunishMutateAsync = vi.fn();
+const mockInvalidatePunish = vi.fn();
 let mockLocationState: unknown = null;
-const mockMovesByCharacter = vi.fn((_characterId: number) => ({
-  data: [],
-  isLoading: false,
-}));
+// ★M43-12: 技の category を返すテスト(始動技がドライブインパクトか)のため、要素の型を持たせる。
+type MockMove = { id: number; code: string; nameJa: string; category: string };
+const mockMovesByCharacter = vi.fn(
+  (_characterId: number): { data: MockMove[]; isLoading: boolean } => ({
+    data: [],
+    isLoading: false,
+  }),
+);
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
@@ -60,6 +68,8 @@ vi.mock("@/features/punish/api", () => ({
     mutateAsync: mockAddPunishMutateAsync,
     isPending: false,
   }),
+  // ★M43-14: 成立ツリーから新規登録して戻る前に、探す画面のツリーを取り直させる。
+  useInvalidatePunish: () => mockInvalidatePunish,
 }));
 
 // ComboEditor は内部で useCharacters() を呼び custom_states 定義を解決する(M11-01)。
@@ -105,7 +115,7 @@ vi.mock("../api", () => ({
   },
   useCreateCombo: () => ({ mutate: mockCreateMutate, isPending: false }),
   useUpdateComboMetadata: () => ({ mutate: mockPatchMutate, isPending: false }),
-  useUpdateComboWithKeyChange: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateComboWithKeyChange: () => ({ mutate: mockPutMutate, isPending: false }),
 }));
 
 vi.mock("../hooks/useCheckDuplicate", () => ({
@@ -125,20 +135,33 @@ vi.mock("./RecipeBuilder", () => ({
     characterId,
     steps,
     onChange,
+    lockedCount,
   }: {
     characterId: number;
-    steps: unknown[];
+    steps: { moveId?: number }[];
     onChange: (next: unknown[]) => void;
+    lockedCount?: number;
   }) => (
     <div data-testid="recipe-builder">
       <span data-testid="recipe-character-id">{characterId}</span>
       <span data-testid="recipe-steps-count">{steps.length}</span>
+      {/* ★M43-13: 固定の手の観測用(並びの技 id ・固定する手の数)。 */}
+      <span data-testid="recipe-step-ids">{steps.map((st) => st.moveId ?? "-").join(",")}</span>
+      <span data-testid="recipe-locked-count">{lockedCount ?? 0}</span>
       <button
         type="button"
         data-testid="recipe-add-step"
         onClick={() => onChange([{ id: 1, stepOrder: 1, moveId: 5 }])}
       >
         add step
+      </button>
+      {/* ★M43-12: レシピを空へ戻す入口(足して消したときにヒット種別が初期値へ戻るかを見る)。 */}
+      <button
+        type="button"
+        data-testid="recipe-clear-steps"
+        onClick={() => onChange([])}
+      >
+        clear steps
       </button>
       {/*
         ★M24-13: 「レシピタブ側で落ちる」状況を作るための入口。
@@ -157,6 +180,21 @@ vi.mock("./RecipeBuilder", () => ({
         }
       >
         add invalid step
+      </button>
+      {/* ★M43-13: 後ろへ足す ・先頭を消す入口(最初にフォーカスを受ける要素を変えないため末尾に置く)。 */}
+      <button
+        type="button"
+        data-testid="recipe-append-step"
+        onClick={() => onChange([...steps, { stepOrder: steps.length + 1, moveId: 7 }])}
+      >
+        append step
+      </button>
+      <button
+        type="button"
+        data-testid="recipe-drop-first-step"
+        onClick={() => onChange(steps.slice(1))}
+      >
+        drop first step
       </button>
     </div>
   ),
@@ -253,6 +291,15 @@ vi.mock("./ComboEditorBasicFields", () => ({
         onClick={() => onChange({ ...value, damage: "300" })}
       >
         set damage
+      </button>
+      {/* M43-10: 区分を通常へ変える操作(確定反撃サーチの導線では本物の欄はロックされる。
+          保存前の判定が遷移の state を信用しきらないことを見るために使う) */}
+      <button
+        type="button"
+        data-testid="basic-set-hit-type-normal"
+        onClick={() => onChange({ ...value, hitType: "normal" })}
+      >
+        set hit type normal
       </button>
       {/* ★★M27-02b(P4M-009): 本登録の必須欄を埋める。
           ★★既に値が在る欄は上書きしない——mode="edit" の fixture が持つ値を
@@ -381,7 +428,13 @@ vi.mock("./KnockdownAdvantageChangeModal", () => ({
 }));
 
 vi.mock("./PutConfirmDialog", () => ({
-  PutConfirmDialog: () => null,
+  // ★M43-13: 開いたときだけ確定の入口を出す(編集の PUT の payload を見るため)。閉じていれば何も描かない。
+  PutConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
+    open ? (
+      <button type="button" data-testid="put-confirm" onClick={onConfirm}>
+        put confirm
+      </button>
+    ) : null,
 }));
 
 vi.mock("@/features/setup/components/SetupRecipeEditor", () => ({
@@ -1223,6 +1276,97 @@ describe("M18-03c 確定反撃サーチからの登録", () => {
     );
   });
 
+  // ★M43-14: 成立ツリーから新規登録して保存したら、出発したノードへ戻し、保存したコンボを示す。
+  //   戻り先が目印(focusOpp 等)を持つときだけ registered を足し、探す画面のツリーを取り直させる。
+  it("★M43-14: 成立ツリーの新規登録を保存すると、戻り先に保存したコンボの id が付き、ツリーを取り直させる", async () => {
+    const back =
+      "/punish/search?self=1&opp=2&guard=block&focusOpp=10&focusStarter=100&focusLane=dash";
+    mockLocationState = {
+      punishReturn: back,
+      punishContext: { opponentLabel: "強P", starterLabel: "立ち弱P" },
+      punishSelfCharacterId: 1,
+      hitType: "punish_counter",
+    };
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    clickSave();
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+    const [, options] = mockCreateMutate.mock.calls[0];
+    await act(async () => {
+      await options.onSuccess(createdCombo);
+    });
+
+    expectNavigatedTo(mockNavigate, `${back}&registered=321`);
+    expect(mockInvalidatePunish).toHaveBeenCalled();
+    expect(mockAddPunishMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("★M43-14: キャンセルは戻り先をそのまま使う(registered を付けない＝ボタンへフォーカス)", () => {
+    const back =
+      "/punish/search?self=1&opp=2&guard=block&focusOpp=10&focusStarter=100&focusLane=dash";
+    mockLocationState = {
+      punishReturn: back,
+      punishContext: { opponentLabel: "強P", starterLabel: "立ち弱P" },
+      punishSelfCharacterId: 1,
+      hitType: "punish_counter",
+    };
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+
+    expectNavigatedTo(mockNavigate, back);
+    expect(mockInvalidatePunish).not.toHaveBeenCalled();
+  });
+
+  // ★M43-10 §1.2-4: 「登録して採用」はパニッシュカウンター版しか採用できない。
+  //   区分が PC 版でないまま保存しようとしたら、コンボを作る前に止める(半端な状態を作らない)。
+  it("M43-10: 登録して採用で区分が PC 版でなければ、コンボを作る前に止める", async () => {
+    mockLocationState = {
+      punishReturn: "/punish/search?self=1&opp=2&guard=block",
+      punishContext: { opponentLabel: "波動拳" },
+      punishSelfCharacterId: 1,
+      opponentMoveId: 20,
+      hitType: "punish_counter",
+    };
+    const toastError = vi.spyOn(toast, "error");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+
+    fireEvent.click(screen.getByTestId("basic-set-hit-type-normal"));
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    clickSave();
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith("入力内容に誤りがあります。"),
+    );
+    expect(mockCreateMutate).not.toHaveBeenCalled();
+    expect(mockAddPunishMutateAsync).not.toHaveBeenCalled();
+    toastError.mockRestore();
+  });
+
+  it("M43-10: 遷移の state の区分が PC 版でないときも、採用つきの登録はコンボを作る前に止める", async () => {
+    mockLocationState = {
+      punishReturn: "/punish/search?self=1&opp=2&guard=block",
+      punishContext: { opponentLabel: "波動拳" },
+      punishSelfCharacterId: 1,
+      opponentMoveId: 20,
+      hitType: "normal",
+    };
+    const toastError = vi.spyOn(toast, "error");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+
+    // PC 版でない区分はプリフィルしない(新規の既定へ落ちる)。
+    expect(screen.getByTestId("basic-hit-type").textContent).toBe(
+      HIT_TYPE_NORMAL,
+    );
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    clickSave();
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith("入力内容に誤りがあります。"),
+    );
+    expect(mockCreateMutate).not.toHaveBeenCalled();
+    expect(mockAddPunishMutateAsync).not.toHaveBeenCalled();
+    toastError.mockRestore();
+  });
+
   it("保存結果のキャラが検索条件と異なる場合は紐づけず詳細へ退避する", async () => {
     mockLocationState = {
       punishReturn: "/punish/search?self=1&opp=2&guard=block",
@@ -1244,6 +1388,144 @@ describe("M18-03c 確定反撃サーチからの登録", () => {
 
     expect(mockAddPunishMutateAsync).not.toHaveBeenCalled();
     expectNavigatedTo(mockNavigate, "/combos/321");
+  });
+});
+
+// ★M43-12(開発者の選択 (b)): 確定反撃サーチからの新規登録では、ヒット種別をレシピの始動技から決める。
+//   始動技(先頭の技)がドライブインパクトならタブのインパクトの値、それ以外は通常の値。ロックはそのまま。
+describe("M43-12 確定反撃サーチからの登録: ヒット種別をレシピの始動技から決める", () => {
+  const createdCombo = {
+    id: 654,
+    characterId: 1,
+    isDraft: false,
+    stepCount: 1,
+    version: 1,
+    createdAt: "2026-10-18T00:00:00Z",
+    updatedAt: "2026-10-18T00:00:00Z",
+    tags: [],
+    defaultRecipe: "DI",
+    starterMoveCode: "drive_impact",
+  };
+  const movesWithCategory = (category: string) => ({
+    data: [{ id: 5, code: "m5", nameJa: "技5", category }],
+    isLoading: false,
+  });
+
+  it.each([
+    ["just_parry", "just_parry_punish_counter", "drive_impact_just_parry_punish_counter"],
+    ["block", "punish_counter", "drive_impact_punish_counter"],
+  ])(
+    "手動レーン(%s): 始動技がドライブインパクトならインパクトの値になり、その値で保存 ・採用される",
+    async (guard, normal, driveImpact) => {
+      mockMovesByCharacter.mockReturnValue(movesWithCategory("drive_impact"));
+      mockLocationState = {
+        punishReturn: `/punish/search?self=1&opp=2&guard=${guard}`,
+        punishContext: { opponentLabel: "波動拳" },
+        punishSelfCharacterId: 1,
+        opponentMoveId: 20,
+        hitType: normal,
+        punishGuardType: guard,
+      };
+      mockAddPunishMutateAsync.mockResolvedValue(undefined);
+      render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+      expect(screen.getByTestId("basic-hit-type").textContent).toBe(normal);
+
+      fireEvent.click(screen.getByTestId("recipe-add-step"));
+      await waitFor(() =>
+        expect(screen.getByTestId("basic-hit-type").textContent).toBe(driveImpact),
+      );
+      expect(
+        screen.getByTestId("basic-hit-type-locked-reason").textContent,
+      ).toBe("確定反撃サーチからの登録では変更不可");
+
+      clickSave();
+      await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+      const [payload, options] = mockCreateMutate.mock.calls[0];
+      expect(payload.hitType).toBe(driveImpact);
+      await act(async () => {
+        await options.onSuccess(createdCombo);
+      });
+      expect(mockAddPunishMutateAsync).toHaveBeenCalledWith({ comboId: 654, opponentMoveId: 20 });
+    },
+  );
+
+  // ★下げる方向(レビュー 追補 中-2): ツリーのインパクトの始動技から来ても(state＝インパクトの値)、
+  //   レシピの 1 手目が通常の技ならタブの通常の値へ下がり、その値で保存される。
+  it("ツリーのインパクトの始動技から来ても、1 手目が通常の技ならタブの通常の値へ下がり、その値で保存される", async () => {
+    mockMovesByCharacter.mockReturnValue(movesWithCategory("normal"));
+    mockLocationState = {
+      punishReturn: "/punish/search?self=1&opp=2&guard=just_parry",
+      punishSelfCharacterId: 1,
+      hitType: "drive_impact_just_parry_punish_counter",
+      punishGuardType: "just_parry",
+    };
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    expect(screen.getByTestId("basic-hit-type").textContent).toBe(
+      "drive_impact_just_parry_punish_counter",
+    );
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    await waitFor(() =>
+      expect(screen.getByTestId("basic-hit-type").textContent).toBe("just_parry_punish_counter"),
+    );
+    clickSave();
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+    expect(mockCreateMutate.mock.calls[0][0].hitType).toBe("just_parry_punish_counter");
+  });
+
+  // ★レビュー 追補 中-1: 足して消すと、開いた直後の値へ戻り、離脱の確認も出ない。
+  it("レシピを空へ戻すと遷移で渡された値へ戻り、キャンセルで確認が出ない", async () => {
+    mockMovesByCharacter.mockReturnValue(movesWithCategory("drive_impact"));
+    mockNavigate.mockClear();
+    mockLocationState = {
+      punishReturn: "/punish/search?self=1&opp=2&guard=just_parry",
+      punishSelfCharacterId: 1,
+      opponentMoveId: 20,
+      hitType: "just_parry_punish_counter",
+      punishGuardType: "just_parry",
+    };
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    await waitFor(() =>
+      expect(screen.getByTestId("basic-hit-type").textContent).toBe(
+        "drive_impact_just_parry_punish_counter",
+      ),
+    );
+    fireEvent.click(screen.getByTestId("recipe-clear-steps"));
+    await waitFor(() =>
+      expect(screen.getByTestId("basic-hit-type").textContent).toBe("just_parry_punish_counter"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
+    expect(mockNavigate).toHaveBeenCalled();
+  });
+
+  it("対照: タブと state の区分が食い違うときは従来どおり state の値で固定のまま", async () => {
+    mockMovesByCharacter.mockReturnValue(movesWithCategory("drive_impact"));
+    mockLocationState = {
+      punishReturn: "/punish/search?self=1&opp=2&guard=block",
+      punishSelfCharacterId: 1,
+      opponentMoveId: 20,
+      hitType: "just_parry_punish_counter",
+      punishGuardType: "block",
+    };
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    await waitFor(() => expect(screen.getByTestId("recipe-steps-count").textContent).toBe("1"));
+    expect(screen.getByTestId("basic-hit-type").textContent).toBe("just_parry_punish_counter");
+  });
+
+  it("対照: タブが渡らない state(M43-12 より前の形)では state の値で固定のまま", async () => {
+    mockMovesByCharacter.mockReturnValue(movesWithCategory("drive_impact"));
+    mockLocationState = {
+      punishReturn: "/punish/search?self=1&opp=2&guard=just_parry",
+      punishSelfCharacterId: 1,
+      opponentMoveId: 20,
+      hitType: "just_parry_punish_counter",
+    };
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    await waitFor(() => expect(screen.getByTestId("recipe-steps-count").textContent).toBe("1"));
+    expect(screen.getByTestId("basic-hit-type").textContent).toBe("just_parry_punish_counter");
   });
 });
 
@@ -2083,5 +2365,264 @@ describe("M24-04 SM-093 状態の既定は「不問」", () => {
       { wrapper: createWrapper() },
     );
     expect(screen.getByTestId("basic-opponent-stance").textContent).toBe("");
+  });
+});
+
+// ★M43-13: 成立ツリーの「このコンボを新規登録する」は始動技とレーンを渡し、エディタは
+//   レシピの先頭へ固定の手を入れてロックする。保存する始動技は固定の手の始動技。
+describe("M43-13 確定反撃サーチからの新規登録: 先頭の手を固定する", () => {
+  const moves = {
+    data: [
+      { id: 10, code: "dash_forward", nameJa: "前ステップ", category: "system" },
+      { id: 11, code: "jump_forward", nameJa: "前ジャンプ", category: "system" },
+      { id: 12, code: "jump_neutral", nameJa: "垂直ジャンプ", category: "system" },
+      { id: 20, code: "crouching_medium_kick", nameJa: "しゃがみ中K", category: "normal" },
+      { id: 22, code: "neutral_jumping_heavy_kick", nameJa: "垂直J強K", category: "normal" },
+      { id: 7, code: "m7", nameJa: "技7", category: "normal" },
+    ],
+    isLoading: false,
+  };
+  const treeState = (lane: string, starterMoveId: number, starterCode: string) => ({
+    punishReturn: "/punish/search?self=1&opp=2&guard=just_parry",
+    punishContext: { opponentLabel: "波動拳", starterLabel: "しゃがみ中K" },
+    punishSelfCharacterId: 1,
+    hitType: "just_parry_punish_counter",
+    punishGuardType: "just_parry",
+    punishLockedLead: { lane, starterMoveId, starterCode },
+  });
+  const created = {
+    id: 777,
+    characterId: 1,
+    isDraft: false,
+    stepCount: 3,
+    version: 1,
+    createdAt: "2026-10-18T00:00:00Z",
+    updatedAt: "2026-10-18T00:00:00Z",
+    tags: [],
+    defaultRecipe: "",
+    starterMoveCode: "crouching_medium_kick",
+  };
+  const ids = () => screen.getByTestId("recipe-step-ids").textContent;
+
+  it.each([
+    ["ground", 20, "crouching_medium_kick", "20", 1],
+    ["dash", 20, "crouching_medium_kick", "10,20", 2],
+    ["jump", 22, "neutral_jumping_heavy_kick", "12,22", 2],
+  ])(
+    "%s: 固定の手を事前入力してロックし、保存する始動技は固定の手の始動技",
+    async (lane, starterId, starterCode, expectedIds, lockedCount) => {
+      mockMovesByCharacter.mockReturnValue(moves);
+      mockLocationState = treeState(lane, starterId, starterCode);
+      render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+      await waitFor(() => expect(ids()).toBe(expectedIds));
+      expect(screen.getByTestId("recipe-locked-count").textContent).toBe(String(lockedCount));
+
+      fireEvent.click(screen.getByTestId("recipe-append-step"));
+      expect(ids()).toBe(`${expectedIds},7`);
+      clickSave();
+      await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+      const [payload] = mockCreateMutate.mock.calls[0];
+      // ★先頭の移動を始動技にしない(ツリーは starter_move_id で照合する)。
+      expect(payload.starterMoveId).toBe(starterId);
+      expect(payload.steps.map((st: { moveId: number }) => st.moveId)).toEqual(
+        [...expectedIds.split(",").map(Number), 7],
+      );
+      expect(payload.hitType).toBe("just_parry_punish_counter");
+    },
+  );
+
+  it("★★最終防壁: 固定の手を崩す並び(先頭を消す ・丸ごと差し替える ・空にする)は受け付けない", async () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockLocationState = treeState("dash", 20, "crouching_medium_kick");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    await waitFor(() => expect(ids()).toBe("10,20"));
+    fireEvent.click(screen.getByTestId("recipe-drop-first-step"));
+    expect(ids()).toBe("10,20");
+    fireEvent.click(screen.getByTestId("recipe-add-step")); // [moveId 5] へ丸ごと差し替え
+    expect(ids()).toBe("10,20");
+    fireEvent.click(screen.getByTestId("recipe-clear-steps"));
+    expect(ids()).toBe("10,20");
+    // ★後ろは自由に足せる。
+    fireEvent.click(screen.getByTestId("recipe-append-step"));
+    expect(ids()).toBe("10,20,7");
+  });
+
+  it("★dash ・jump の保存では VAL-C03(始動技 ≠ 1 手目)を落とし、確定反撃サーチへ戻る", async () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockNavigate.mockClear();
+    mockLocationState = treeState("dash", 20, "crouching_medium_kick");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    await waitFor(() => expect(ids()).toBe("10,20"));
+    clickSave();
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+    const [, options] = mockCreateMutate.mock.calls[0];
+    await act(async () => {
+      await options.onSuccess({
+        ...created,
+        validations: {
+          issues: [
+            {
+              code: "VAL-C03",
+              severity: "warning",
+              field: "starterMoveId",
+              message: "始動技がレシピ 1 ステップ目の technique と一致しません",
+            },
+          ],
+        },
+      });
+    });
+    expectNavigatedTo(mockNavigate, "/punish/search?self=1&opp=2&guard=just_parry");
+  });
+
+  it("対照: VAL-C03 以外の警告は落とさない(編集画面に留まる)", async () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockNavigate.mockClear();
+    mockLocationState = treeState("dash", 20, "crouching_medium_kick");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    await waitFor(() => expect(ids()).toBe("10,20"));
+    clickSave();
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+    const [, options] = mockCreateMutate.mock.calls[0];
+    await act(async () => {
+      await options.onSuccess({
+        ...created,
+        validations: {
+          issues: [
+            { code: "VAL-C03", severity: "warning", message: "x" },
+            { code: "VAL-C14", severity: "warning", message: "ゴミ箱に同じコンボがあります" },
+          ],
+        },
+      });
+    });
+    expectNotNavigatedTo(mockNavigate, "/punish/search?self=1&opp=2&guard=just_parry");
+  });
+
+  it.each([
+    ["手動確認レーン(始動技を渡さない)", { opponentMoveId: 20 }],
+    ["形の違う指定", { punishLockedLead: { lane: "air", starterMoveId: 20, starterCode: "x" } }],
+  ])("対照: %s は今までどおり固定しない", async (_label, extra) => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    const { punishLockedLead: _drop, ...base } = treeState("dash", 20, "crouching_medium_kick");
+    mockLocationState = { ...base, ...extra };
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    expect(ids()).toBe("");
+    expect(screen.getByTestId("recipe-locked-count").textContent).toBe("0");
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    expect(ids()).toBe("5");
+  });
+
+  it("対照: 確定反撃サーチを通らない新規登録は固定しない(state が無い)", () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockLocationState = null;
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    expect(ids()).toBe("");
+    expect(screen.getByTestId("recipe-locked-count").textContent).toBe("0");
+  });
+
+  const editInitial = {
+    id: 9,
+    characterId: 1,
+    isDraft: false,
+    affectedByGameUpdate: false,
+    affectedMoves: [],
+    stepCount: 2,
+    version: 1,
+    createdAt: "",
+    updatedAt: "",
+    steps: [
+      { id: 1, stepOrder: 1, moveId: 10 },
+      { id: 2, stepOrder: 2, moveId: 20 },
+    ],
+    starterMoveId: 20,
+    hitType: "just_parry_punish_counter",
+    tags: [],
+    setups: [],
+    defaultRecipe: "",
+    starterMoveCode: "crouching_medium_kick",
+  };
+
+  it("★編集: [移動, 保存済みの始動技, …] の形を保つ間は、PUT でも保存済みの始動技を送る(ロックはしない)", async () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockLocationState = null;
+    render(<ComboEditor mode="edit" initial={editInitial} />, { wrapper: createWrapper() });
+    expect(screen.getByTestId("recipe-locked-count").textContent).toBe("0");
+    // 後ろへ足す(識別キーの変更 ⇒ PUT)。
+    fireEvent.click(screen.getByTestId("recipe-append-step"));
+    clickSave();
+    fireEvent.click(await screen.findByTestId("put-confirm"));
+    await waitFor(() => expect(mockPutMutate).toHaveBeenCalled());
+    expect(mockPutMutate.mock.calls[0][0].starterMoveId).toBe(20);
+  });
+
+  it("★編集: 何も変えなければ PATCH(初期値の始動技も同じ規則で決める)", () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockLocationState = null;
+    render(<ComboEditor mode="edit" initial={editInitial} />, { wrapper: createWrapper() });
+    clickSave();
+    expect(mockPatchMutate).toHaveBeenCalledTimes(1);
+    expect(mockPutMutate).not.toHaveBeenCalled();
+  });
+
+  it("対照(編集): [移動, 始動技] の形でなくなったら、今までどおりレシピの最初の技を送る", async () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockLocationState = null;
+    render(<ComboEditor mode="edit" initial={editInitial} />, { wrapper: createWrapper() });
+    // [前ステップ, 7] にする(2 手目が保存済みの始動技でない)。
+    fireEvent.click(screen.getByTestId("recipe-drop-first-step"));
+    fireEvent.click(screen.getByTestId("recipe-drop-first-step"));
+    expect(ids()).toBe("");
+    fireEvent.click(screen.getByTestId("recipe-add-step")); // [5]
+    fireEvent.click(screen.getByTestId("recipe-append-step")); // [5, 7]
+    clickSave();
+    fireEvent.click(await screen.findByTestId("put-confirm"));
+    await waitFor(() => expect(mockPutMutate).toHaveBeenCalled());
+    expect(mockPutMutate.mock.calls[0][0].starterMoveId).toBe(5);
+  });
+
+  it("★開いて何も触らずにキャンセルしても、離脱の確認は出ない(事前入力は利用者の入力ではない)", async () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockNavigate.mockClear();
+    mockLocationState = treeState("dash", 20, "crouching_medium_kick");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    await waitFor(() => expect(ids()).toBe("10,20"));
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
+    expect(mockNavigate).toHaveBeenCalled();
+  });
+
+  it("対照: 後ろへ足してからキャンセルすると離脱の確認が出る", async () => {
+    mockMovesByCharacter.mockReturnValue(moves);
+    mockNavigate.mockClear();
+    mockLocationState = treeState("dash", 20, "crouching_medium_kick");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    await waitFor(() => expect(ids()).toBe("10,20"));
+    fireEvent.click(screen.getByTestId("recipe-append-step"));
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(await screen.findByTestId("unsaved-changes-dialog")).toBeTruthy();
+  });
+
+  it("★dash レーンのドライブインパクト始動: ヒット種別は 2 手目(始動技)で決まり、インパクトの値で保存される", async () => {
+    mockMovesByCharacter.mockReturnValue({
+      data: [
+        ...moves.data,
+        { id: 30, code: "drive_impact", nameJa: "ドライブインパクト", category: "drive_impact" },
+      ],
+      isLoading: false,
+    });
+    // ★ツリーはインパクトの始動技なら state にインパクトの値を入れて渡す。ここではあえて通常の値で渡し、
+    //   エディタが始動技(2 手目)から決め直すことを見る(1 手目の前ステップで決めると通常の値のまま)。
+    mockLocationState = treeState("dash", 30, "drive_impact");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    await waitFor(() => expect(ids()).toBe("10,30"));
+    await waitFor(() =>
+      expect(screen.getByTestId("basic-hit-type").textContent).toBe(
+        "drive_impact_just_parry_punish_counter",
+      ),
+    );
+    clickSave();
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+    const [payload] = mockCreateMutate.mock.calls[0];
+    expect(payload.starterMoveId).toBe(30);
+    expect(payload.hitType).toBe("drive_impact_just_parry_punish_counter");
   });
 });

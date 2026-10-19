@@ -55,7 +55,8 @@ export interface RunExportParams {
   onTruncated?: (observation: ExportObservation) => void;
   /**
    * 出力したファイルを取込に掛けると上限で弾かれるとき(往復不能)に呼ばれる。
-   * ★書出に行数・バイト数の上限が無いのに取込は上限で弾く、という非対称の観測。
+   * ★書出にセットプレイの行数・バイト数の上限が無いのに取込は上限で弾く、という非対称の観測
+   *   (コンボの行数には書出にも上限が在る。CHANGE-211)。
    */
   onReimportBlocked?: (observation: ExportObservation) => void;
 }

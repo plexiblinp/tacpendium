@@ -76,8 +76,15 @@ PR ごとのフィードバックと 3 OS ビルドの健全性確認とで、�
 
 | ワークフロー | ファイル | 起動 | 目的 | 必須 check |
 |---|---|---|---|---|
-| PR 高速検査 | `.github/workflows/pr-checks.yml` | PR ／ `main` への push ／ 手動 | `go vet` ・ `go build` ・ `go test -count=1` ・ Vitest を並列に回す | **する** |
-| nightly | `.github/workflows/nightly-crossbuild.yml` | 毎日 18:00 UTC(翌 03:00 JST) ／ 手動 | job 2 本。**crossbuild** = Windows / macOS / Linux 向け `go build` が通ることを確認し成果物を artifact に残す ／ **e2e** = Playwright スイートを回す(**`main` の E2E が緑かを観測する唯一の経路**。M24-09d) | **しない** |
+| PR 高速検査 | `.github/workflows/pr-checks.yml` | PR ／ `main` への push（**公開リポでだけ**。非公開の開発リポでは 4 job とも skipped。2026-10-18）／ 手動 | `go vet` ・ `go build` ・ `go test -count=1` ・ **`go test -count=1 -tags=debug`**（M45-02）・ Vitest ・ **型検査**（`web/src` の `pnpm lint` と E2E spec の `pnpm typecheck:e2e`。M45-02。web-test job の中）を並列に回す | **する** |
+| nightly | `.github/workflows/nightly-crossbuild.yml` | **非公開の開発リポ＝週 1 回**（土曜 18:00 UTC ＝ JST 日曜 03:00）・**公開リポ＝毎日** 18:00 UTC（2026-10-18）／ 手動 | 先頭の `gate` が「前回の Nightly から `main` に新しいコミットが無く、前回が緑」の夜は下の 2 本を skipped にする(定期の起動のときだけ。手動の起動は常に全部回す。2026-10-18)。job 2 本。**crossbuild** = Windows / macOS / Linux 向け `go build` が通ることを確認し成果物を artifact に残す ／ **e2e** = Playwright スイートを回す(**`main` の E2E が緑かを観測する唯一の経路**。M24-09d) | **しない** |
+
+### 同じ PR の古い run の打ち切り（`concurrency`）
+
+PR checks ・Security - secrets ・Security - dependency vulnerabilities は、**同じ PR に追加の push（コンフリクト解消の
+コミットを含む）が来ると、走行中の古い run を cancelled にする**（group は PR 番号）。**`main` への push ・手動起動 ・
+リリースから呼ばれた run は途中で止めない**（`cancel-in-progress` が PR のときだけ true。Nightly ・Release は常に false）。
+PR checks の docs だけの判定は `go vet + go build` の最初の step にある（独立の job は 2026-10-18 に畳んだ）。
 
 ### 受入条件
 
@@ -140,7 +147,8 @@ macOS・Linux は非公式対応であり、**ビルドが通ることまでを 
 
 1. Actions → **Nightly** → 最新の成功した実行を開く(job は `cross-build (windows / macos / linux)`)。
 2. ページ下部の Artifacts から **`tacpendium-crossbuild`** を落とす（zip。保存期間はワークフローの
-   `retention-days` が正本）。
+   `retention-days` が正本）。**`gate` が重い job を飛ばした夜は artifact が出ない。** 最新の artifact が
+   保存期間を過ぎて消えていたら、Nightly を手動起動（`workflow_dispatch`）して作り直す。
 3. 中身は 3 点。
    - `tacpendium-windows-amd64.exe` (公式サポート)
    - `tacpendium-darwin-arm64` (非公式・Apple Silicon)
@@ -181,8 +189,10 @@ private リポジトリでは実行時間が macOS 10 倍・Windows 2 倍で課�
 3. **nightly を手動起動する。** `workflow_dispatch` で 1 回走らせ、artifact に 3 点が残ることと、
    job summary の `file(1)` 出力が PE32+ / Mach-O arm64 / ELF x86-64 になっていることを確認する。
 4. **必須 check を登録する。** `main` の branch protection で
-   **`go vet + go build` ／ `go test` ／ `web test (Vitest)`** の 3 つを必須 check にする。
+   **`go vet + go build` ／ `go test` ／ `go test (debug tag)` ／ `web test (Vitest)`** の 4 つを必須 check にする。
    **登録名は job の表示名（`name:` の値）である**（`go-vet-build` のような job ID ではない）。
+   （`go test (debug tag)` は 2026-10-16 に一覧へ足した＝`pr-checks.yml` の `go-test-debug` job。docs だけの PR では
+   他の 2 本と同じく skipped＝成功扱いになるため、必須にしてもマージは止まらない）
    nightly は登録しない。
 5. 1〜4 が済んだら、job summary の実測値を `docs/progress/progress-log.md` へ追記する。
    (初回の受入確認のときに、ワークフロー冒頭の「未検証」の注記と上の表の「予定」の記述は消しており、いまは無い)

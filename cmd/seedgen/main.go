@@ -11,11 +11,20 @@
 //	internal/seedgen/testdata/ へ「凍結 golden」として移した。
 //
 //	(a) 凍結 golden 17 stem の再生成 … ★CLI では行わない。テスト経由で行う:
-//	      TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/
+//	      TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ -run TestGolden_
+//	    ★-run を絞ること(M43-07)。絞らずに回すと、作業中の未固定の差分マイグレまで出し直す。
 //	    ⇒ 生成に使う引数(-chars / -note / 形式)がテスト本体と同一になるため、
 //	      下記の「再生成コマンド」を人が転記して誤るという経路が構造的に消える。
 //	      ★着手時点は note を Go の定数から人が転記する形であった。
 //	(b) 新しい seed 波 … 従来どおり CLI で新しい連番(000010 以降)へ生成する。
+//
+// ★★★【M43-07】固定の一覧(internal/migrationpin/applied.sha256)に載っているマイグレ(＝適用済み)へは書かない。
+//
+//	出し直してよいのは未固定(作業中のサブ)のものだけである。固定済みの stem を -out に渡すと、
+//	書かずにエラーで止まる。直すなら新しい連番のマイグレを起こす。
+//	マイグレを作ったサブは、完了報告の前に自分のマイグレの sha256 を一覧へ足す:
+//	  (cd migrations && sha256sum 000015_xxx.up.sql 000015_xxx.down.sql) >> internal/migrationpin/applied.sha256
+//	レビューで未マージの自分のマイグレを直すときは、一覧の行を外し、出し直し、もう一度足す。
 //
 // 使い方:
 //
@@ -55,6 +64,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/plexiblinp/tacpendium/internal/migrationpin"
 	"github.com/plexiblinp/tacpendium/internal/moveindex"
 	"github.com/plexiblinp/tacpendium/internal/seedgen"
 )
@@ -156,8 +166,8 @@ func formatFor(stem string) seedgen.SQLFormat {
 // 表記プリセットの凍結 golden(internal/seedgen/format.go の FormatPreM4808)。
 //
 // ★閉じた集合であり今後増えない。これらを既定(新しい規則)で再生成すると -check が恒常的に赤くなる。
-// ★M48-08 の差分マイグレ(000012)は CLI ではなく生成器のテストが生成する
-// (TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ -run TestM4808_)。
+// ★M48-08 の差分マイグレ(000012)は CLI ではなく生成器のテストが生成した。★M43-07 以降は固定済み
+// (internal/migrationpin)であり、出し直さない(TestM4808_DeltaMigrationIsGenerated は在ることだけを確かめる)。
 var preM4808Stems = map[string]bool{
 	"000090_seed_aliases_numeric_fourth_wave": true,
 	"000091_seed_aliases_srk_fourth_wave":     true,
@@ -167,14 +177,32 @@ var preM4808Stems = map[string]bool{
 //
 // ★「再生成しろ」とだけ書いてはならない。出力先が凍結 golden の場合、
 // 従うと「なぜ変わったか」を特定せずに写しを書き換えることになる(M20-03 §2.2)。
-func diffHint(stem string) string {
+// ★★出力先が固定済み(適用済み)のマイグレなら、出し直しを案内しない(M43-07)。
+func diffHint(stem string, pins migrationpin.Manifest) string {
+	if pins.Has(stem+".up.sql") || pins.Has(stem+".down.sql") {
+		return fmt.Sprintf("生成物と既存ファイルに差分あり。★%s は固定済み(%s に載っている＝適用済み)であり、"+
+			"出し直してはならない。今の CSV ・規則と食い違うのは正常である。%s", stem, migrationpin.ManifestPath, migrationpin.Guidance)
+	}
 	if preM2003Stems[stem] {
 		return fmt.Sprintf("生成物と既存ファイルに差分あり。★%s は凍結 golden であり、"+
 			"理由を特定せずに上書きしてはならない(M20-03 §2.2 / SUPP-001 §5.5)。"+
 			"CSV 正本か変換規則が変わったということなので、どちらが変わったかを特定してから "+
-			"TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ で更新すること", stem)
+			"TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ -run TestGolden_ で更新すること", stem)
 	}
-	return "生成物と既存ファイルに差分あり(未適用の生成物であれば再生成してよい)"
+	return fmt.Sprintf("生成物と既存ファイルに差分あり。%s は未固定(作業中のサブのもの)なので、-check を外して出し直してよい。"+
+		"★出し直してよいのは未固定のものだけである。終えたら完了報告の前に sha256 を %s へ足すこと"+
+		"(レビューで直すときは、行を外し・出し直し・もう一度足す)", stem, migrationpin.ManifestPath)
+}
+
+// refusePinned は出力先の stem が固定済み(適用済み)なら、書かずに止めるためのエラーを返す(M43-07)。
+func refusePinned(stem string, pins migrationpin.Manifest) error {
+	for _, dir := range []string{"up", "down"} {
+		if name := stem + "." + dir + ".sql"; pins.Has(name) {
+			return fmt.Errorf("%s は固定済み(%s に載っている＝適用済み)のため書かない。%s",
+				name, migrationpin.ManifestPath, migrationpin.Guidance)
+		}
+	}
+	return nil
 }
 
 // migDirExplicit は -migrations がコマンドラインで明示されたかを返す。
@@ -247,6 +275,17 @@ func run() error {
 		stem = *outStem
 	}
 
+	// ★【M43-07】固定済み(適用済み)のマイグレへは書かない。-check(書かない)は通す。
+	pins, err := migrationpin.Load()
+	if err != nil {
+		return fmt.Errorf("load migration pins: %w", err)
+	}
+	if !*check {
+		if err := refusePinned(stem, pins); err != nil {
+			return err
+		}
+	}
+
 	rowsByChar := map[string][]seedgen.MoveRow{}
 	next := 0
 	for _, code := range charOrder {
@@ -273,11 +312,10 @@ func run() error {
 			}
 		}
 		return runAliases(*preset, *aliasReport, outDirFor(stem, *migDir, migDirExplicit()), stem, *note, *check, *noInputOnly,
-			charOrder, rowsByChar, movChars)
+			charOrder, rowsByChar, movChars, pins)
 	}
 
 	var res *seedgen.Result
-	var err error
 	switch {
 	case *mode == "derived-backfill":
 		res, err = seedgen.GenerateDerivedBackfill(charOrder, rowsByChar, seedgen.BackfillHeader(stem, *note))
@@ -316,7 +354,7 @@ func run() error {
 			}
 		}
 		if diff {
-			return fmt.Errorf("%s", diffHint(stem))
+			return fmt.Errorf("%s", diffHint(stem, pins))
 		}
 		fmt.Println("OK: 生成物は既存ファイルと一致")
 	} else {
@@ -390,7 +428,7 @@ var aliasRules = map[string]seedgen.AliasPresetRule{
 // ★成果物は「17 キャラ分を入れるマイグレ」ではなく「規則」の出力である(D-181)。
 // 新キャラ CSV を投入する seed 波では、本モードを再実行して新しい連番のマイグレを起こす。
 func runAliases(preset, reportPath, migDir, stem, note string, check, noInputOnly bool,
-	charOrder []string, rowsByChar map[string][]seedgen.MoveRow, movementChars []string) error {
+	charOrder []string, rowsByChar map[string][]seedgen.MoveRow, movementChars []string, pins migrationpin.Manifest) error {
 
 	rule, ok := aliasRules[preset]
 	if !ok {
@@ -421,7 +459,7 @@ func runAliases(preset, reportPath, migDir, stem, note string, check, noInputOnl
 			}
 		}
 		if diff {
-			return fmt.Errorf("%s", diffHint(stem))
+			return fmt.Errorf("%s", diffHint(stem, pins))
 		}
 		fmt.Println("OK: 生成物は既存ファイルと一致")
 	} else {

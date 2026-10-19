@@ -23,3 +23,13 @@ func RegisterGameUpdateRoutes(g *echo.Group, h *GameUpdateHandler) {
 	g.GET("/notices/game-update", h.Get)
 	g.POST("/notices/game-update/postpone", h.Postpone)
 }
+
+// RegisterAppUpdateRoutes は更新通知の API のルートを登録する(M49-02 / CHANGE-261)。
+//
+// ★/api グループ配下に置く(素通しの /api/health には載せない)。
+// ★GET は外へ問い合わせない。外へ出るのは POST .../check だけである。
+func RegisterAppUpdateRoutes(g *echo.Group, h *AppUpdateHandler) {
+	g.GET("/notices/app-update", h.Get)
+	g.POST("/notices/app-update/check", h.Check)
+	g.POST("/notices/app-update/collapse", h.Collapse)
+}

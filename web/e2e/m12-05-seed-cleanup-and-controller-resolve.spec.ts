@@ -17,7 +17,8 @@ test.describe("M12-05 配布クリーン + B-7 仮想コントローラ回帰", 
   // 旧 000017 で除去された 3 体(aki / guile / jamie)はいずれも正式な手入力 CSV seed として
   // 戻ってきたため、その主張は失効した。
   // ⇒ 本テストが今も守っているのは「旧 000017 の除去と、後続波での再追加が両立している」ことである。
-  test("(配布クリーン) 旧 000017 で除いた 3 体は後続 seed で再追加され、ロースターは 31 体", async ({
+  // ★2026-10-18(M43-08・000015)で SF6 の 2026-10-13 の更新の新キャラ arjun が加わり 32 体になった。
+  test("(配布クリーン) 旧 000017 で除いた 3 体は後続 seed で再追加され、ロースターは 32 体", async ({
     page,
   }) => {
     const res = await page.request.get("/api/games/1/characters");
@@ -38,9 +39,9 @@ test.describe("M12-05 配布クリーン + B-7 仮想コントローラ回帰", 
     for (const present of ["ryu", "ken", "ingrid", "c_viper", "dhalsim"]) {
       expect(codes, `${present} は存在するはず`).toContain(present);
     }
-    // ★第四波(M14-03f)で全ロースターが充足した。重複が無いことも同時に見る。
-    expect(codes.length, "ロースターは 31 体").toBe(31);
-    expect(new Set(codes).size, "code の重複が無い").toBe(31);
+    // ★第四波(M14-03f)で当時の全ロースターが充足し、M43-08 で arjun が加わった。重複が無いことも同時に見る。
+    expect(codes.length, "ロースターは 32 体").toBe(32);
+    expect(new Set(codes).size, "code の重複が無い").toBe(32);
   });
 
   test("(B-7 回帰) ryu の仮想コントローラで通常技・投げがステップに追加される", async ({

@@ -11,6 +11,8 @@
 #   .claude/rules/ は同日に導入した path-scoped rule の置き場で、
 #   いずれも root と同じくルール面であるため対象に含める。
 #   docs/ 配下全体への拡大は誤検出の母数が大きいため、別途 followup とする。
+#   **コード(internal/ ・cmd/ ・web/src/ ・web/e2e/)のコメントが引く設計書の識別子は見ない**——
+#   それは scripts/check-code-doc-refs.sh が見る(M52-01)。
 #
 # 使い方:
 #   bash scripts/check-doc-refs.sh              # リポジトリを検査
@@ -42,7 +44,9 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 cd "$ROOT"
 
 # 検査対象のパス表記(リポジトリルート相対)を拾う正規表現
-PATH_RE='(docs|internal|web|scripts|migrations|cmd)/[A-Za-z0-9_./-]+\.(md|sh|go|ts|tsx|json|sql|yaml|yml|html|txt|csv)'
+# ★tsv は M53-01 で足した(scripts/vuln-exclusions.tsv)。候補に無いと `.tsv` の参照が `.ts` までで切れて拾われ、
+#   「scripts/vuln-exclusions.ts が無い」と偽の赤になった。
+PATH_RE='(docs|internal|web|scripts|migrations|cmd)/[A-Za-z0-9_./-]+\.(md|sh|go|ts|tsx|tsv|json|sql|yaml|yml|html|txt|csv)'
 
 # ---------------------------------------------------------------------------
 # 陰性対照: 実在しなくてよいパス(例示・プレースホルダ)。「パス :: 理由」
@@ -54,10 +58,11 @@ ALLOW=(
   "docs/instructions/reviews/M1-03-review-checklist.md :: 同上・パス導出の記述例"
   "docs/progress/m1-03-review.md :: 同上・出力先の記述例"
   "docs/instructions/M7-RESEARCH-04-...md :: research_plan のプレースホルダ表記"
-  "docs/instructions/M7-RESEARCH-04-report.md :: research_plan の記述例"
+  "docs/progress/M7-RESEARCH-04-report.md :: research_plan の記述例(2026-10-16 に導出値の置き場が docs/instructions/ から docs/progress/ へ移った)"
   "docs/audits/YYYYMMDD-resource-exhaustion-audit-delta.md :: 日付プレースホルダ"
+  "docs/audits/YYYYMMDD-scale-health-observation.md :: 日付プレースホルダ(/audit_scale_health の出力先)"
   "docs/handover/phase2-kickoff-handover.md :: next_phase_kit の入力例(フェーズ2 は既にアーカイブ済み)"
-  "web/src/constants/tag.ts :: CLAUDE.md §4 の定数同期の記述例(実在する必要はない)"
+  "internal/citest_temp_test.go :: DEVELOPMENT.md の CI 確認手順が「一時的に置いて消す」ファイル(実在しないのが正常)"
 )
 
 allow_reason() {
@@ -166,6 +171,12 @@ esac
 #   分冊された(段 B)。どちらも走査対象に入れる。CLAUDE.md は @AGENTS.md の入口として残るので据え置く。
 #   (束 C が見つけた穴＝規約本文を動かした時点で dead reference 検査が黙って外れていた。D-777 の一般形)
 TARGETS=(CLAUDE.md AGENTS.md)
+# ★2026-10-01: ルートのほかの文書(README ・DEVELOPMENT ・CONTRIBUTING ・英語版 ・SECURITY ・SUPPORT 等)も走査する
+#   (followup doc-refs-check-skips-root-docs。旧版はここに無く、それらのリンク切れは緑のまま通った)。
+for f in ./*.md; do
+  case "${f#./}" in CLAUDE.md|AGENTS.md) continue ;; esac
+  [ -f "$f" ] && TARGETS+=("${f#./}")
+done
 [ -f web/CLAUDE.md ] && TARGETS+=(web/CLAUDE.md)
 while IFS= read -r f; do TARGETS+=("$f"); done < <(find docs/process -maxdepth 1 -name 'rules-*.md' 2>/dev/null | sort)
 while IFS= read -r f; do TARGETS+=("$f"); done < <(find .claude/rules -name '*.md' 2>/dev/null | sort)
@@ -174,7 +185,7 @@ while IFS= read -r f; do TARGETS+=("$f"); done < <(find .claude/commands -name '
 echo "# dead file reference 検査"
 echo
 echo "対象 commit: \`$(git rev-parse --short HEAD 2>/dev/null || echo unknown)\` / 対象 ${#TARGETS[@]} ファイル"
-echo "対象範囲: CLAUDE.md ／ AGENTS.md ／ docs/process/rules-*.md ／ web/CLAUDE.md ／ .claude/rules/*.md ＋ .claude/commands/*.md(ルール面)"
+echo "対象範囲: CLAUDE.md ／ AGENTS.md ／ ルートの *.md ／ docs/process/rules-*.md ／ web/CLAUDE.md ／ .claude/rules/*.md ＋ .claude/commands/*.md(ルール面)"
 echo
 
 ARMED=0

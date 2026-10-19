@@ -2,6 +2,7 @@ package punishfinder
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,9 +24,16 @@ type fakeRepo struct {
 	verdicts     map[int64][]punish.StarterVerdict
 	adopted      map[int64][]punish.ComboPunishKey
 	materialized map[int64]map[int64]bool
-	entries      map[int64][]punish.PunishEntry // 自キャラ id → 採用済み確定反撃(表示用投影・M18-03a)
+	// ★M43-09: ListMaterializedBaseComboIDs に渡された hit_type(タブの区分で絞っているかの観測)。
+	materializedHitTypes [][]string
+	entries              map[int64][]punish.PunishEntry // 自キャラ id → 採用済み確定反撃(表示用投影・M18-03a)
 
 	upsertCalls []punish.StarterVerdict
+
+	// ★M43-10: 採用の判定が引く生存コンボの hit_type(無い id は ErrComboNotFound)と、
+	// 判定を通った後に repo.AddPunish へ渡った combo id。
+	hitTypes    map[int64]*string
+	addPunished []int64
 }
 
 func (f *fakeRepo) ListMovesForScan(_ context.Context, characterID int64) ([]punish.ScanMove, error) {
@@ -46,7 +54,8 @@ func (f *fakeRepo) ListStarterVerdicts(_ context.Context, selfCharacterID int64)
 func (f *fakeRepo) ListAdoptedComboPunishes(_ context.Context, selfCharacterID int64) ([]punish.ComboPunishKey, error) {
 	return f.adopted[selfCharacterID], nil
 }
-func (f *fakeRepo) ListMaterializedBaseComboIDs(_ context.Context, selfCharacterID int64) (map[int64]bool, error) {
+func (f *fakeRepo) ListMaterializedBaseComboIDs(_ context.Context, selfCharacterID int64, hitTypes []string) (map[int64]bool, error) {
+	f.materializedHitTypes = append(f.materializedHitTypes, hitTypes)
 	if f.materialized[selfCharacterID] == nil {
 		return map[int64]bool{}, nil
 	}
@@ -66,7 +75,32 @@ func (f *fakeRepo) ListPrunings(context.Context, int64, *int64) ([]punish.Prunin
 	return nil, nil
 }
 func (f *fakeRepo) DeleteStarter(context.Context, int64, int64, int64) error { return nil }
-func (f *fakeRepo) AddPunish(context.Context, int64, int64, *string) error   { return nil }
+func (f *fakeRepo) GetLiveComboHitType(_ context.Context, comboID int64) (*string, error) {
+	h, ok := f.hitTypes[comboID]
+	if !ok {
+		return nil, punish.ErrComboNotFound
+	}
+	return h, nil
+}
+func (f *fakeRepo) AddPunish(_ context.Context, comboID, _ int64, _ *string) error {
+	f.addPunished = append(f.addPunished, comboID)
+	return nil
+}
+
+// AddPunishIfHitTypeIn は実物と同じく、生存コンボの hit_type が hitTypes のどれかのときだけ書く。
+func (f *fakeRepo) AddPunishIfHitTypeIn(_ context.Context, comboID, _ int64, _ *string, hitTypes []string) (bool, error) {
+	h, ok := f.hitTypes[comboID]
+	if !ok || h == nil {
+		return false, nil
+	}
+	for _, want := range hitTypes {
+		if *h == want {
+			f.addPunished = append(f.addPunished, comboID)
+			return true, nil
+		}
+	}
+	return false, nil
+}
 func (f *fakeRepo) RemovePunish(context.Context, int64, int64) error         { return nil }
 func (f *fakeRepo) AddPruning(context.Context, int64, int64, *string) error  { return nil }
 func (f *fakeRepo) RemovePruning(context.Context, int64, int64) error        { return nil }
@@ -389,9 +423,10 @@ func TestScan_JumpLane_SeedRegression_ExistingJumpHeavyPlusNeutral(t *testing.T)
 	//   (blanka / c_viper / chun_li / e_honda / juri / ken)。
 	//   ★キャラが 19 → 31 になったことによる増分であり、
 	//   規則の変更ではない(下の「従来候補が案 C で消えていない」主張が守っている)。
+	// 2026-10-18(M43-08・arjun 投入)で再計測: legacy 65→67 / 案 C 71→73(どちらも arjun の jumping_heavy_{punch,kick})。
 	const (
-		wantLegacyJumpHeavy = 65
-		wantOptionC         = 71
+		wantLegacyJumpHeavy = 67
+		wantOptionC         = 73
 		wantUniqueAerial    = 32
 	)
 
@@ -571,6 +606,12 @@ func TestScan_CombosAttachedWithAdopted(t *testing.T) {
 	if c501 == nil || c501.HasMaterializedVersion {
 		t.Errorf("combo 501 は materialize 生成物なしのはず")
 	}
+	// ★M43-09: 「作成済み」はこのタブ(block)の区分の PC 版だけで数える。
+	// ★M43-12: 区分は 2 値(通常始動 ／ インパクト始動)。
+	wantHitTypes := []string{model.HitTypePunishCounter, model.HitTypeDriveImpactPunishCounter}
+	if len(repo.materializedHitTypes) != 1 || !slices.Equal(repo.materializedHitTypes[0], wantHitTypes) {
+		t.Errorf("ListMaterializedBaseComboIDs の hit_type = %v, want [%v]", repo.materializedHitTypes, wantHitTypes)
+	}
 }
 
 func TestScan_MaterializedFlagDoesNotDependOnOpponentMove(t *testing.T) {
@@ -636,7 +677,9 @@ func TestScan_MaterializedFlagDoesNotDependOnOpponentMove(t *testing.T) {
 		 VALUES(?,?,?,?)`,
 		selfID,
 		starterID,
-		model.HitTypePunishCounter,
+		// ★M43-09: 「作成済み」はタブの区分の PC 版だけで数えるようになった。⇒ 生成物の
+		//   区分を走査するタブ(just_parry)に揃える。本テストの主題(相手技に依らない)は不変。
+		model.HitTypeJustParryPunishCounter,
 		baseComboID,
 	); err != nil {
 		t.Fatal(err)

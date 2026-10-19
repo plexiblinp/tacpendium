@@ -15,7 +15,7 @@
 | **Reports of security problems** | Private vulnerability reporting on the public repository (`SECURITY.md` §2) |
 | **Corrections to frame data** | Email `plexiblinp.contact@gmail.com` (`SECURITY.md` §5) |
 | Requests from rights holders / inquiries about the origin of the data | Same as above |
-| The app still cannot start some time after being detected by antivirus software | Same as above |
+| Feedback and bug reports (no reply needed) | [Feedback form](https://docs.google.com/forms/d/e/1FAIpQLScU9atQeYhPFm1eMJrNTHItL00f1COh6NTqgnLB5HXADMThIg/viewform) (we cannot reply through it; please do not include personal information. Use email for anything that needs an answer, and `SECURITY.md` for vulnerabilities) |
 
 - **Errors in frame data are accepted as reports.** Direct changes (commits) are not accepted; the developer checks the report and makes the fix.
   - Please include **how you measured it** (steps in training mode, the characters and conditions used) and **when you measured it** (values change with game updates).

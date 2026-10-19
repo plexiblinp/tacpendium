@@ -77,12 +77,42 @@ export const PUNISH_VERDICT_LABELS: Record<string, string> = {
 //   ⇒ 型注釈だけで同じ安全性が得られる。
 const byName = (name: HitType): HitType => name;
 
-export const PUNISH_HIT_TYPE_BY_GUARD: Readonly<
-  Partial<Record<string, HitType>>
+// ★M43-12: タブ(ガード種別)ごとに 2 値を持つ——通常始動 ／ インパクト始動(始動技がドライブインパクト)。
+//   バックエンド model.punishTabs と同じ対応であり、対応の正典は本表の 1 か所(採用 ・探す画面の
+//   採用のボタン ・「登録して採用」の事前入力がここを見る)。
+export const PUNISH_HIT_TYPES_BY_GUARD: Readonly<
+  Partial<Record<string, { normal: HitType; driveImpact: HitType }>>
 > = {
-  [PUNISH_GUARD_TYPE_BLOCK]: byName("punish_counter"),
-  [PUNISH_GUARD_TYPE_JUST_PARRY]: byName("just_parry_punish_counter"),
+  [PUNISH_GUARD_TYPE_BLOCK]: {
+    normal: byName("punish_counter"),
+    driveImpact: byName("drive_impact_punish_counter"),
+  },
+  [PUNISH_GUARD_TYPE_JUST_PARRY]: {
+    normal: byName("just_parry_punish_counter"),
+    driveImpact: byName("drive_impact_just_parry_punish_counter"),
+  },
 };
+
+// そのタブで作る PC 版の hit_type(M43-12)。driveImpactStarter が true ならインパクトの値。
+// 未知のタブは undefined。バックエンド model.PunishHitTypeForGuardType と同じ対応。
+export function punishHitTypeForGuard(
+  guardType: string,
+  driveImpactStarter = false,
+): HitType | undefined {
+  const tab = PUNISH_HIT_TYPES_BY_GUARD[guardType];
+  if (tab === undefined) return undefined;
+  return driveImpactStarter ? tab.driveImpact : tab.normal;
+}
+
+// タブの区分(そのタブに属する hit_type の全数＝2 値。M43-12)。未知のタブは空。
+export function punishHitTypesForGuard(guardType: string): HitType[] {
+  const tab = PUNISH_HIT_TYPES_BY_GUARD[guardType];
+  return tab === undefined ? [] : [tab.normal, tab.driveImpact];
+}
+
+// 始動技がドライブインパクトか(M43-12)。バックエンドの判定(moves.category = drive_impact)と同じ列を見る。
+// 値はバックエンド model.MoveCategoryDriveImpact と同期する。
+export const MOVE_CATEGORY_DRIVE_IMPACT = "drive_impact";
 
 // PUNISH_COUNTER_HIT_TYPES は materialize 対象外(§4.1)の hit_type 集合。
 //
@@ -93,21 +123,74 @@ export const PUNISH_HIT_TYPE_BY_GUARD: Readonly<
 // ★★M27-01 で drive_impact_punish_counter を足した(開発者確定 2026-09-02)。
 //   理由＝名前上すでにパニッシュカウンターであるものに「パニッシュカウンター版を作る」
 //   ボタンが出て、実際に作れてしまうため。
-//   ★足したのは **生成の対象外にすることだけ** である。タブ分け(punishlist の
-//     punishHitTypes)には足していない —— 開発者の逐語＝「名前だけパニッシュカウンター。
-//     確定反撃のロジックは変更が必要で始動技がインパクトの時だけ使う」であり、
-//     どのタブに置くか・始動技の制約をどう掛けるかは **別サブの判断**である。
-//   ⇒ 本値は引き続き「区分を判定できない反撃」に出る。そこは変えていない。
+// ★★M43-12 で、両タブの区分(4 値)をそのまま対象外にする形へ改めた(新しい値
+//   drive_impact_just_parry_punish_counter も PC 版である。足し忘れると生成の導線が開く)。
 //
 // ★壁やられ 2 種と stun は足していない。PC ではないため、生成できてよい。
-export const PUNISH_COUNTER_HIT_TYPES: ReadonlySet<string> = new Set([
-  PUNISH_HIT_TYPE_BY_GUARD[PUNISH_GUARD_TYPE_BLOCK]!,
-  PUNISH_HIT_TYPE_BY_GUARD[PUNISH_GUARD_TYPE_JUST_PARRY]!,
-  byName("drive_impact_punish_counter"),
-]);
+export const PUNISH_COUNTER_HIT_TYPES: ReadonlySet<string> = new Set(
+  Object.keys(PUNISH_HIT_TYPES_BY_GUARD).flatMap(punishHitTypesForGuard),
+);
+
+// ★M43-10: 新しく確定反撃に採用できる hit_type か(どちらかのタブのパニッシュカウンター版)。
+//   バックエンド model.IsAdoptablePunishHitType と同じ判定(値の表は PUNISH_HIT_TYPES_BY_GUARD の 1 か所)。
+//   ★M43-12: インパクト始動の 2 値を含む 4 値。
+export function isAdoptablePunishHitType(
+  hitType: string | null | undefined,
+): boolean {
+  return hitType != null && PUNISH_COUNTER_HIT_TYPES.has(hitType);
+}
+
+// ★M43-10: 「登録して採用」で区分がパニッシュカウンター版でないときに、コンボを作る前に出す文言。
+export const PUNISH_REGISTRATION_REQUIRES_PC_MESSAGE =
+  "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。区分をパニッシュカウンターにしてから保存してください";
+
+// ★M43-10: 探す画面のコンボの行に出す採用のボタンの種類(指示書 §4.1)。
+//   - adopt         : タブと一致するパニッシュカウンター版・未採用 →「確定反撃に採用」
+//   - adopted       : タブと一致するパニッシュカウンター版・採用済み →「確定反撃に採用済み」(押すと外す)
+//   - adopted_other : それ以外の区分のまま採用済み(M43-10 より前に作られた既存の行)→
+//                     「確定反撃に採用済み（通常版）」等(押すと外す)。★新しく採用するボタンは出さない
+//   - none          : それ以外の区分・未採用 → 採用のボタンを出さない(PC 版を作るボタンだけ)
+// ★新しい採用はタブと一致する PC 版だけ(サーバも VAL-C17 で拒否する)。区分を hit_type で
+//   判定できない採用は両タブに出て、どちらのタブでも変換できてしまうため(D-1155)。
+// ★変換済み(PC 版を作成済み)の基底も、PC 系でなければ none である——タブと一致する PC 版は
+//   同じ始動技の下に自分の行として並び、その行の「確定反撃に採用」でその PC 版を採用する
+//   (開発者の Plan の回答＝基底の行にはボタンを出さない)。
+export type PunishAdoptButton = "adopt" | "adopted" | "adopted_other" | "none";
+
+// ★M43-12: 「タブと一致する」はタブの区分(2 値)に含まれること。
+export function punishAdoptButton(
+  hitType: string | undefined,
+  guardType: string,
+  adopted: boolean,
+): PunishAdoptButton {
+  if (
+    hitType !== undefined &&
+    (punishHitTypesForGuard(guardType) as string[]).includes(hitType)
+  ) {
+    return adopted ? "adopted" : "adopt";
+  }
+  return adopted ? "adopted_other" : "none";
+}
+
+// adopted_other の文言。もう一方のタブの PC 版ならそのタブ名を、それ以外は「通常版」を添える。
+export function punishAdoptedOtherLabel(hitType: string | undefined): string {
+  const otherTab = Object.keys(PUNISH_HIT_TYPES_BY_GUARD).find(
+    (guard) =>
+      hitType !== undefined &&
+      (punishHitTypesForGuard(guard) as string[]).includes(hitType),
+  );
+  const note =
+    otherTab !== undefined ? PUNISH_GUARD_TYPE_LABELS[otherTab] : "通常版";
+  return `確定反撃に採用済み（${note}）`;
+}
 
 // 生成元バッジのラベル(§4.8-2)。内部値(materializedFromComboId が非 NULL)と表示ラベルを分離する(L-7)。
 export const MATERIALIZED_BADGE_LABEL = "PC版(生成)";
+
+// MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL は BE の combosvc.MaterializeDamageJustParryManual(M43-09)。
+export const MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL = "just_parry_manual";
+// MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL は BE の combosvc.MaterializeDamageDriveImpactManual(M43-12)。
+export const MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL = "drive_impact_manual";
 
 // MATERIALIZE_DAMAGE_SKIP_LABELS は加算しなかった理由コード → 表示文言(§4.3)。
 // BE の combosvc.MaterializeDamage* と 1:1 で同期する
@@ -118,9 +201,55 @@ export const MATERIALIZE_DAMAGE_SKIP_LABELS: Record<string, string> = {
   starter_move_damage_null: "始動技のダメージが未設定のため、加算していません",
   starter_move_not_pc_scaled:
     "Super Arts／Critical Arts は補正対象外のため、加算していません",
+  // M43-09: ジャストパリィの生成は計算しない(D-1143)。
+  // ★画面のトーストはこの行を使わず、materializeDamageDescription が先に
+  //   MATERIALIZE_JUST_PARRY_NOTICE を返す。本行は BE の理由コードとの 1:1 の同期のために置く。
+  [MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL]: "ジャストパリィの確定反撃は、ダメージを自動で計算しません",
+  // M43-12: インパクト始動の生成も計算しない(Plan §9.4-3 (a))。トーストは MATERIALIZE_DRIVE_IMPACT_NOTICE。
+  [MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL]: "インパクトの確定反撃は、ダメージを自動で計算しません",
 };
 
-// 多段技の初段ダメージを moves から判別できないため、生成結果にかかわらず常に伝える。
+// ジャストパリィの生成(M43-09)はダメージを計算せず、生成元の値をそのまま写す(D-1143)。
+// ★印は付けない(開発者の Plan の回答＝説明文で伝える)。⇒ 生成後のトーストとボタンの title で伝える。
+export const MATERIALIZE_JUST_PARRY_NOTICE =
+  "ジャストパリィの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。";
+
+// インパクト始動の生成(M43-12)も同じくダメージを計算せず、生成元の値をそのまま写す。
+export const MATERIALIZE_DRIVE_IMPACT_NOTICE =
+  "インパクトの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。";
+
+// 変換ボタンの文言(M43-09 §4.2)。★ジャストパリィだけ種別を付ける(開発者の Plan の回答)。
+//   ガードの文言は M43-09 より前のまま。
+export function materializeButtonLabel(guardType: string): string {
+  return guardType === PUNISH_GUARD_TYPE_JUST_PARRY
+    ? "パニッシュカウンター版を作る（ジャストパリィ）"
+    : "パニッシュカウンター版を作る";
+}
+
+// ③「PC 版が既にある」行の置き換えボタンの文言(M43-09)。上と同じくジャストパリィだけ種別を付ける。
+export function materializeReplaceButtonLabel(guardType: string): string {
+  return guardType === PUNISH_GUARD_TYPE_JUST_PARRY
+    ? "PC 版に置き換える（ジャストパリィ）"
+    : "PC 版に置き換える";
+}
+
+// 変換ボタンの title(M43-09)。ジャストパリィのときだけ、計算しないことを添える。
+// ★M43-12: 始動技がドライブインパクトなら、タブによらずインパクトの PC 版として作り、計算しないことを添える。
+export function materializeButtonTitle(
+  guardType: string,
+  driveImpactStarter = false,
+): string | undefined {
+  if (driveImpactStarter) {
+    return "インパクトのパニッシュカウンターとして作ります。ダメージは自動で計算せず、生成元の値を写します";
+  }
+  return guardType === PUNISH_GUARD_TYPE_JUST_PARRY
+    ? "ジャストパリィのパニッシュカウンターとして作ります。ダメージは自動で計算せず、生成元の値を写します"
+    : undefined;
+}
+
+// 多段技の初段ダメージを moves から判別できないため、ガードの生成では結果にかかわらず常に伝える。
+// ★M43-09: ジャストパリィの生成(理由コード just_parry_manual)・M43-12: インパクト始動の生成(drive_impact_manual)には付けない——計算していない値の
+//   誤差の注記は誤読させるため(materializeDamageDescription)。
 export const MATERIALIZE_DAMAGE_ESTIMATE_NOTICE =
   "生成したダメージは、始動技が多段の場合に実測と異なる可能性があります。生成後に実測値へ調整してください。";
 
@@ -164,6 +293,14 @@ export function materializeDamageDescription(
   damageAdded: boolean,
   damageSkipReason?: string,
 ): string {
+  // ★M43-09: ジャストパリィは計算しない。多段の概算の注記(ESTIMATE_NOTICE)は計算した値の話なので付けない。
+  if (damageSkipReason === MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL) {
+    return MATERIALIZE_JUST_PARRY_NOTICE;
+  }
+  // ★M43-12: インパクト始動も計算しない。同じ理由で概算の注記を付けない。
+  if (damageSkipReason === MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL) {
+    return MATERIALIZE_DRIVE_IMPACT_NOTICE;
+  }
   if (damageAdded) {
     return `通常版の合計ダメージに、始動技ダメージの20%を加えて登録しました。${MATERIALIZE_DAMAGE_ESTIMATE_NOTICE}`;
   }

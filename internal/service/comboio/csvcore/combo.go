@@ -80,6 +80,9 @@ type Combo struct {
 	// ★*bool である。空セル(旧 CSV)= nil = false(通常始動)として読む
 	//   —— OkiVerified と同じ扱い。★DB 列は NOT NULL であり「不明」を持たない。
 	StarterMeaty *bool `json:"starter_meaty,omitempty"`
+	// StarterMoveCode は保存されている始動技の技コード(M43-14)。空 = 旧 CSV(1 手目から決める)。
+	// ★取込はこの値を StarterStepIndex でレシピと突き合わせてから使う。
+	StarterMoveCode string `json:"starter_move_code,omitempty"`
 	// Tags は付与タグ(combo_tags 経由)。順序は呼び出し側の与えた順を保つ。
 	Tags []Tag `json:"tags,omitempty"`
 	// Steps はレシピ(combo_steps を step_order 昇順で並べたもの)。
@@ -120,4 +123,23 @@ type Tag struct {
 	Name     string `json:"name"`
 	Category string `json:"category,omitempty"`
 	Color    string `json:"color,omitempty"`
+}
+
+// StarterStepIndex は始動技にあたるレシピのステップ位置を返す(M43-14)。
+// StarterMoveCode がレシピのいずれかのステップの技コードと一致すれば、その最初の位置。
+// 一致しない・空(旧 CSV)なら 0(従来の規則＝1 手目)。レシピが空なら -1。
+//
+// ★レシピに無い技を始動技にしない(壊れた CSV で不正な始動技を作らない)。
+func (c *Combo) StarterStepIndex() int {
+	if len(c.Steps) == 0 {
+		return -1
+	}
+	if c.StarterMoveCode != "" {
+		for i, st := range c.Steps {
+			if st.MoveCode == c.StarterMoveCode {
+				return i
+			}
+		}
+	}
+	return 0
 }

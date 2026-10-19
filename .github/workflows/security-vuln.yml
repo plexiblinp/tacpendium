@@ -1,0 +1,134 @@
+# 依存の既知の脆弱性の検査(M53-01)。govulncheck(Go)と pnpm audit(npm)。
+#
+# ★判定は scripts/app-build-supplychain-check.sh が持つ(手元の /app_build_check と同じ判定)。
+#   ⇒ **CI だけの判定を本ファイルへ書かない。** 除外の一覧の正本は scripts/vuln-exclusions.tsv。
+#   ⇒ 本ファイルは「いつ回すか」と「CI のモード(APP_CHECK_CI=1)で呼ぶ」だけを持つ。
+#
+# ★★同じファイルが 2 つのリポジトリで動く(public-snapshot-manifest.txt の `ALLOW .github/**`)。
+#   契機の決定(M53-overview §2 ・§5 ＝ D-1129):
+#   | 契機              | combomgr(非公開・開発) | tacpendium(公開)            |
+#   |-------------------|--------------------------|------------------------------|
+#   | 依存を変える PR   | 回る                     | 回る(PR があれば)            |
+#   | workflow_dispatch | 回る                     | 回る                          |
+#   | schedule(週 1)   | **skipped(分数 0)**     | 回る                          |
+#   | release.yml から  | 走らない(release 自体が公開側だけ) | 回る(リリース前のゲート) |
+#
+#   ★週 1 を置く理由: Dependabot alerts は Go のモジュールの勧告を受け持つが、標準ライブラリ
+#     (ツールチェイン)の勧告は出さない(M53-01 §3.3-2 ・完了報告 §11.3)。
+#     - GitHub の文書には標準ライブラリ ・`go` ／ `toolchain` のディレクティブの記述が無い。
+#     - 実績: go1.26.8 の標準ライブラリの勧告 10 件(M45-05。GO-2026-6617 等)の間、tacpendium の
+#       Dependabot の警告は増えなかった。それらは GitHub の reviewed の勧告にも無かった。
+#     判定の規則＝「出さない ・決まらない → 週 1 を置く」。出すようになったら schedule を外す。
+#
+# ★Actions の SHA 固定は本サブの射程外(followup `security-actions-sha-pin-and-sbom-scan`)。
+#   アクションは既存の流儀(floating major タグ)に合わせる。外部の道具(govulncheck)は版で固定し、
+#   go run が sum.golang.org で照合する(版の正本はスクリプトの GOVULNCHECK_VERSION)。
+
+name: Security - dependency vulnerabilities
+
+on:
+  pull_request:
+    # 依存のファイル 4 つ(決定 2)。
+    # ★加えて検査そのもの 3 つ(本ファイル ・判定のスクリプト ・除外の一覧)。除外の一覧を変えることは
+    #   判定を変えることであり、依存を変えるのと同じく CI を通す(M53-01 計画 未決 ① ＝開発者承認)。
+    paths:
+      - go.mod
+      - go.sum
+      - web/package.json
+      - web/pnpm-lock.yaml
+      - .github/workflows/security-vuln.yml
+      - scripts/app-build-supplychain-check.sh
+      - scripts/vuln-exclusions.tsv
+  workflow_dispatch:
+  # 推測: 月曜 UTC 19:00(= JST 火曜 04:00)。nightly-crossbuild の UTC 18:00 とずらした。
+  # ★job の if: で tacpendium だけに絞る(combomgr では skipped ＝分数を使わない)。
+  # ★schedule は「リポジトリが 60 日間非アクティブだと GitHub が自動で無効化する」(nightly と同じ)。
+  schedule:
+    - cron: "0 19 * * 1"
+  # release.yml のリリース前のゲートから呼ばれる。
+  workflow_call:
+
+permissions:
+  contents: read
+
+# ★ワークフローの concurrency は置かない。workflow_call で呼ばれると github.workflow が**呼び出し元の名前**になり、
+#   呼び出し元(release.yml)の concurrency の group と衝突しうるため。job は数分で終わる。
+# ★★代わりに job の concurrency を置く(改善レーン actions-minutes・2026-10-18)。group は**固定の接頭辞**で作り、
+#   github.workflow を使わない(上の衝突を避ける)。打ち切るのは PR の古い run だけ。
+#   release.yml から呼ばれたとき(event は tag の push)・schedule ・手動起動は途中で止めない。
+
+jobs:
+  vuln-scan:
+    name: vuln scan (govulncheck + pnpm audit)
+    # ★★schedule は tacpendium でだけ走る。
+    #   `github.event.repository.private` を使わないのは、schedule のイベントには repository の
+    #   ペイロードが載らない見込みのため(載らないと == false も != true も期待どおりに働かない)。
+    #   ⇒ リポジトリの名前で照合する。名前が変わったら**走らない側**へ倒れる(fail-closed＝分数を使わない)。
+    #   ★公開リポジトリの名前を変えたら、ここも直すこと(sync-public-snapshot.ps1 の $ExpectedOriginRepo と同じ値)。
+    if: ${{ github.event_name != 'schedule' || github.repository == 'plexiblinp/tacpendium' }}
+    concurrency:
+      group: security-vuln-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    # 実測の見込み: go run で govulncheck をビルド(1〜2 分)＋ 走査 ＋ pnpm audit。既定の 360 分を使わない。
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          # ★govulncheck は**このツールチェインの版**の標準ライブラリを見る。go.mod の toolchain に揃える。
+          cache: false
+
+      # pnpm の版は書かない(web/package.json の packageManager が正本。pr-checks.yml と同じ)。
+      # ★pnpm audit は lockfile を読むだけで、pnpm install は要らない。
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # ★パイプを挟まない(終了コードがそのまま step の合否になる)。出力はファイルへ全量を落とす。
+      #   exit 0 = SAFE / CAUTION ・2 = WAIT ・1 = ERROR(CI では検査を実行できなければ赤)。
+      - name: app-build-supplychain-check (CI mode)
+        env:
+          APP_CHECK_CI: "1"
+          APP_CHECK_GO_VULN: "1"
+        run: bash scripts/app-build-supplychain-check.sh > vuln-scan.log 2>&1
+
+      - name: Show log
+        if: always()
+        run: |
+          if [ -f vuln-scan.log ]; then cat vuln-scan.log; else echo "ログ不在(検査に到達する前に失敗)"; fi
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### dependency vulnerabilities"
+            echo ""
+            echo "| 項目 | 値 |"
+            echo "| --- | --- |"
+            echo "| event | ${{ github.event_name }} |"
+            echo "| repository | ${{ github.repository }} |"
+            if [ -f vuln-scan.log ]; then
+              VERDICT=$(grep -E '^(SAFE|CAUTION|WAIT|ERROR)$' vuln-scan.log | tail -1)
+              echo "| 判定 | **${VERDICT:-判定の行が無い(読めなかった)}** |"
+              echo "| 除外した | $(grep -c '除外した: ' vuln-scan.log) 件 |"
+              echo "| 一覧に在るが出ていない | $(grep -c '一覧に在るが出ていない: ' vuln-scan.log) 件 |"
+              echo ""
+              echo "<details><summary>全出力</summary>"
+              echo ""
+              echo '```'
+              cat vuln-scan.log
+              echo '```'
+              echo "</details>"
+            else
+              echo "| 判定 | **ログ不在(検査に到達する前に失敗)** |"
+            fi
+            echo ""
+            echo "> 除外の一覧は scripts/vuln-exclusions.tsv。**「一覧に在るが出ていない」は見直しの合図**(赤にはしない)。"
+          } >> "$GITHUB_STEP_SUMMARY"

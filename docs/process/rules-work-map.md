@@ -4,7 +4,7 @@
 |------|------|
 | 文書ID | RULES-WORK-MAP |
 | 文書種別 | **規約の分冊**（`AGENTS.md` §5 から指す。**★正本は本書**。`AGENTS.md` 側はポインタ 1 行だけを持つ） |
-| バージョン | **1.1.1**（2026-09-25。1.1.1＝`M46-04`：設計卓の 4 行と §1.1 の冒頭に、digest の作業の種類ごとのファイルを名指した（索引 ＋ 作業のファイル）。1.1.0＝2026-09-24・`M46-03`：§1.2 に設計卓の 4 行を埋めた ／ §1.1 に `rules-verify-and-report.md` を足した ／ §4 に playbook から §4.46・§4.47 を移した。1.0.0＝2026-09-23・`M46-02`） |
+| バージョン | **1.2.0**（2026-10-16。1.2.0＝改善レーン 見直し 1 回目の束（followup `rules-work-map-version-after-bundle-2`＝束 2 ・`M45-02` のマージ後に版を上げる、を兼ねる）。1.1.1 の後に規則の文書が変わった 4 つの手番を受けた——**束 2**（2026-10-04〜05。プロセス見直しの手順 `docs/process/20261004-process-review-cadence.md` ・playbook 3.2.0）／ **`M45-02`**（2026-10-04。Go のテストの `-count=1` ・`pnpm typecheck:e2e` ・CI の debug タグ。本書の §1.2 と §2.2 はマージの時点で反映済み）／ **束 3**（2026-10-11。`playwright.config.ts` が `pnpm typecheck:e2e` の対象へ）／ **本束**（`check-change-number-sync.sh` の新設 ・`/next_milestone_kit` の `old/` への退避 ・`check-go-test-count1.sh` の PR checks への結線）。本書で変えたのは 3 行＝`web/` のその他（`playwright.config.ts`）・設計卓 CHANGE（`check-change-number-sync.sh`）・設計卓 起動キット（`/next_milestone_kit`）。1.1.1＝2026-09-25。1.1.1＝`M46-04`：設計卓の 4 行と §1.1 の冒頭に、digest の作業の種類ごとのファイルを名指した（索引 ＋ 作業のファイル）。1.1.0＝2026-09-24・`M46-03`：§1.2 に設計卓の 4 行を埋めた ／ §1.1 に `rules-verify-and-report.md` を足した ／ §4 に playbook から §4.46・§4.47 を移した。1.0.0＝2026-09-23・`M46-02`） |
 | 由来 | `M46-02`（`D-968`）／ 開発者決定 `D-966`・`D-967`（テストは 3 段 ／ 導線は `AGENTS.md` のポインタ ＋ 製造 CLI の手順 ／ debug タグのテストはサブ完了の段で回す）／ 材料＝`docs/progress/M46-RESEARCH-01-report.md` |
 | **★いつ読むか** | **計画を立てる前**（作業の種類と触る面を決め、その行の「回すテスト」を計画に書く）**・完了報告を書く前**（段 (ii) を回したかを確かめる）**・レビューの前**（完了報告が段 (ii) を満たしているかを見る） |
 | 改訂 | 自由改訂（CHANGE 不要の運用文書）。**★内容を直すときは本書を直す。`AGENTS.md` 側には書き足さない**（`E-76`）。**★書くテストの基準（何のテストを書くか）は `SUPP-001` §5.5 が正本であり、本書は変えない。** 本書が決めるのは「**いつ・何を回すか**」だけである |
@@ -24,6 +24,8 @@
 
 **★どの面でも、`docs/process/rules-verify-and-report.md` を読む**（`M46-03` で playbook から移した製造の規則＝検索・検査で「無い」と報告する前〔§4.35・§4.37〕と、完了報告・設計伝達レポートを書く前〔§4.42・§4.43・§4.45・§11〕）。下表の「読むルール」列はそれに加えて開くものである。**★過去に同型の事故があった領域に触れるときは、教訓の蒸留版 `docs/handover/retrospective-digest-verify-and-report.md`（テスト・破壊確認・計測・完了報告）を引く**（索引は `retrospective-digest.md`。`M46-04`）。
 
+**★`docs/handover/docs-map.md`（生成物）は再生成しない**（製造 ・RESEARCH とも。`D-979` ・`D-981`＝設計卓と同時に存在する担当が作り直すと、設計卓の受理の手番の再生成とマージで競合する。**作り直すのは設計卓と、設計卓がいないときに動く担当**＝改善レーン ・`next_milestone_kit` ・`next_phase_kit`）。索引として**読む**のは構わない。
+
 **★触る面が複数なら、該当する行をすべて足し合わせる**（例＝API と画面を両方触る → 両方の行。**E2E 全数は 1 行でも「回す」なら回す**）。**★どの行にも当たらない面を触ったら、最も近い行に倣い、迷ったら §2.2 を全部回す。**
 
 | 触る面 | 読むルール（追加で開くもの） | 段 (i) に足すもの | 段 (ii) の E2E 全数 |
@@ -34,8 +36,8 @@
 | **Go のその他**（`cmd/`・`internal/config/` 等） | `AGENTS.md` §2・§3 | — | 段の定めでは不要。**★推測で置いた推奨**: 起動・設定の読み込みを変えたなら回す（E2E スタックはバイナリを起動する） |
 | **マイグレ・seed**（`migrations/`・`character_data/`） | `AGENTS.md` §10（データ破壊の事前確認）／ `scripts/check-migration-license.sh` の冒頭（命名 `_data_` 規約）／ seed の突合は `/precheck_seed_data` | `bash scripts/check-migration-license.sh`（Go 全数のうち `internal/infra/migration` が 26% を占める＝`M46-RESEARCH-01` §3.3） | 段の定めでは不要。**★推測で置いた推奨**: 画面に出るデータ（技・プリセット等）を変えたなら回す |
 | **画面**（`web/src/`） | `web/CLAUDE.md`（§1 ブラウザストレージ台帳 ／ §1.5 `queryKey` ／ §2 コンボ型 ／ §3 型検査の範囲）／ `AGENTS.md` §10.X | `make test-web-related F=…`（§3.2）／ 触った画面の E2E（§3.3）／ `bash scripts/check-import-order.sh`・`check-enum-sync.sh`・`check-browser-storage-keys.sh` | **回す** |
-| **E2E spec を足す・直す**（`web/e2e/`） | `/add_e2e_spec` ／ `docs/process/rules-commands-and-env.md`（**★`playwright` を直接叩かない**＝`D-599`） | その spec だけ `make e2e-only P=<spec 名>` | **回す**（`web/` に触れている） |
-| **`web/` のその他**（`web/package.json`・`web/vite.config.ts`・`web/playwright.config.ts` 等） | `docs/process/rules-commands-and-env.md` ／ 依存なら `docs/process/rules-dependency-policy.md` | `make test-web`（全数。設定は全テストに効く） | **回す**（`web/` に触れている） |
+| **E2E spec を足す・直す**（`web/e2e/`） | `/add_e2e_spec` ／ `docs/process/rules-commands-and-env.md`（**★`playwright` を直接叩かない**＝`D-599`） | その spec だけ `make e2e-only P=<spec 名>` ／ **`cd web && pnpm typecheck:e2e`**（spec の型検査。`M45-02`。E2E が緑でも型は確かめていない） | **回す**（`web/` に触れている） |
+| **`web/` のその他**（`web/package.json`・`web/vite.config.ts`・`web/playwright.config.ts` 等） | `docs/process/rules-commands-and-env.md` ／ 依存なら `docs/process/rules-dependency-policy.md` | `make test-web`（全数。設定は全テストに効く）／ **`playwright.config.ts` を触ったら `cd web && pnpm typecheck:e2e`**（束 3 から同コマンドが型検査する＝`web/CLAUDE.md` §3） | **回す**（`web/` に触れている） |
 | **依存を足す・固定する** | `docs/process/rules-dependency-policy.md`（**★先に開発者へ提案**＝`AGENTS.md` §6） | 触った側の全数（Go ／ `make test-web`） | `web/` 側なら回す |
 | **`docs/`・`scripts/`・`.claude/` だけ** | `docs/process/rules-machine-checks.md` ／ `AGENTS.md` §10.Y（`docs/` へのファイル新設） | **段 (iii)**（Go 全数も回さない） | 不要（段 (iii)） |
 | **`Makefile` を変える** | `docs/process/rules-commands-and-env.md` | **変えた・足したターゲットそのものを回し、出力を完了報告へ逐語で貼る** | 既存ターゲットの振る舞いを変えたら、そのターゲットが属する段の全数を回す |
@@ -47,14 +49,14 @@
 | **製造：RESEARCH**（`/research_plan`） | 指示書 ／ `docs/handover/docs-map.md`（索引）／ `docs/process/rules-verify-and-report.md` §4.35・§4.37（「無い」と報告する前） | **なし**（read-only）。**★指示書が計測を求めたときだけ、指示書のコマンドを回す** |
 | **レビュー**（`/review_plan`） | 指示書のレビュー観点 ／ レビューチェックリスト ／ `docs/handover/roles-and-routing.md` | **完了報告が段 (ii)（またはソースに触れていなければ段 (iii)）を満たしているかを見る**（§2.4）。チェックリストがコマンドの実行を求めたら回す |
 | **取り込み**（`/incorporate_plan` ／ `/implement_plan_full` Phase C） | レビュー報告書 ／ `AGENTS.md` §9（停止規律） | 直した面の段 (i) → **取り込み後にもう一度その面の段 (ii)**（取り込みでソースを変えたら、段 (ii) の記録は取り込み後のものに差し替える） |
-| **リリース** | `docs/process/public-release-runbook.md` ／ `docs/process/rules-machine-checks.md` のリリース系の行 | `make release-archives` の後に `check-release-archive.sh`・`check-release-extraneous.sh`・`check-manual-images.sh`・`check-dist-readme.sh` |
+| **リリース** | `docs/process/public-release-runbook.md` ／ `docs/process/rules-machine-checks.md` のリリース系の行 | `make release-archives` の後に `check-release-archive.sh`・`check-release-extraneous.sh`・`check-manual-images.sh`・`check-dist-readme.sh`。**版を付けて組んだときは `check-release-version.sh <版>`**(`M49-01`。`make build-all APP_VERSION=<版>` で組む) |
 | **改善レーン**（検査・コマンド・フックの変更） | `docs/process/rules-machine-checks.md`（**新しい検査を足す前**）／ `AGENTS.md` §10.Y ／ `.claude/commands/` を変えたら `docs/human-notes/codex/README.md`（Codex の派生物の同期） | 段 (iii)。**★検査を変えた・足したら、実際の事故で赤くなることを示す** |
 | **Git の取り込み**（`fetch` / `pull` / `merge`） | `AGENTS.md` §7・§10 ／ `docs/process/remote-ops.md` §6.3 | 取り込んだ差分の面について段 (i)（**★コンフリクトは解決せず `git merge --abort` して報告する**＝`AGENTS.md` §7） |
 | **資料の保守**（docs 整理・派生資料の再生成） | `AGENTS.md` §10.Y ／ `/cleanup_docs` ／ `/check_derived_docs` | 段 (iii) |
 | **設計卓：指示書・チェックリストを書く** | `docs/handover/playbook-writing-instructions.md` ／ `docs/instructions/templates/`（節の骨格の正本）／ `docs/handover/retrospective-digest.md`（索引 §0・§1）＋ `docs/handover/retrospective-digest-writing-instructions.md`（`M46-04`。他の作業の教訓は索引の表で引く） | **段 (iii)**（設計卓の 4 行で共通＝常設の検査の全数から `check-browser-storage-keys.sh` を除く。**武装中は台帳の正本 `web/CLAUDE.md` が無く必ず落ちる**＝playbook §4.62.3）。1 本目は `check-artifact-integrity.sh`。**★発行の前に `check-instruction-format.sh`**（指示書の版数一致と禁則表現＝playbook §4.1）・`check-md-emphasis.sh`・`check-doc-refs.sh` |
 | **設計卓：受理・台帳・ボード** | `docs/handover/playbook-acceptance-and-ledgers.md` ／ `docs/process/parallel-board.md` ／ `docs/handover/retrospective-digest-acceptance-and-ledgers.md`（教訓。索引 §0・§1 と併せて） | **段 (iii)**（設計卓の共通＝全数から `check-browser-storage-keys.sh` を除く）。**★最低でも playbook §4.62.3 の標準セット**（1 本目は `check-artifact-integrity.sh`）。**§J を書いたら `check-stop-discipline.sh`・`check-followup-backlog.sh`** |
-| **設計卓：CHANGE と設計書の改訂** | `docs/handover/playbook-change-and-design-docs.md` ／ `docs/handover/retrospective-digest-change-and-design-docs.md`（教訓。索引 §0・§1 と併せて）／ `docs/handover/change-number-registry.md` §1 ／ `docs/instructions/templates/` の CHANGE・change-report | **段 (iii)**（設計卓の共通＝全数から `check-browser-storage-keys.sh` を除く）。**★最低でも playbook §4.62.3 の標準セット**（1 本目は `check-artifact-integrity.sh`）。**★表のセルに `\|` を書いたら `check-stop-discipline.sh`**（playbook §16.4.1） |
-| **設計卓：起動キット・引き継ぎ ／ Q&A ／ playbook の保守** | `docs/handover/playbook-kits-and-handover.md` ／ `docs/handover/retrospective-digest-kits-and-handover.md`（教訓。索引 §0・§1 と併せて）／ `/next_milestone_kit` ／ `/next_phase_kit` ／ `/check_derived_docs` | **段 (iii)**（設計卓の共通＝全数から `check-browser-storage-keys.sh` を除く。1 本目は `check-artifact-integrity.sh`）。とくに `check-derived-docs.sh`（情報提供型）。**新しい引き継ぎ書・本文のファイルを作ったら `check-doc-inventory.sh`**（情報提供型） |
+| **設計卓：CHANGE と設計書の改訂** | `docs/handover/playbook-change-and-design-docs.md` ／ `docs/handover/retrospective-digest-change-and-design-docs.md`（教訓。索引 §0・§1 と併せて）／ `docs/handover/change-number-registry.md` §1 ／ `docs/instructions/templates/` の CHANGE・change-report | **段 (iii)**（設計卓の共通＝全数から `check-browser-storage-keys.sh` を除く）。**★採番・registry の版上げをしたら `check-change-number-sync.sh`**（写し 7 か所の一致。2026-10-16）。**★最低でも playbook §4.62.3 の標準セット**（1 本目は `check-artifact-integrity.sh`）。**★表のセルに `\|` を書いたら `check-stop-discipline.sh`**（playbook §16.4.1） |
+| **設計卓：起動キット・引き継ぎ ／ Q&A ／ playbook の保守** | `docs/handover/playbook-kits-and-handover.md` ／ `docs/handover/retrospective-digest-kits-and-handover.md`（教訓。索引 §0・§1 と併せて）／ `/next_phase_kit` ／ `/check_derived_docs`（`/next_milestone_kit` は 2026-10-16 に `old/` へ退避＝M24 以降は使っていない） | **段 (iii)**（設計卓の共通＝全数から `check-browser-storage-keys.sh` を除く。1 本目は `check-artifact-integrity.sh`）。とくに `check-derived-docs.sh`（情報提供型）。**新しい引き継ぎ書・本文のファイルを作ったら `check-doc-inventory.sh`**（情報提供型） |
 
 ---
 
@@ -77,10 +79,10 @@
 
 | 対象 | コマンド | いつ回すか |
 |---|---|---|
-| Go | `make test-go-debug > /tmp/go.txt 2>&1; echo "EXIT=$?"` | **ソースに触れたら常に**。**★テストの集合は `make test-go` の上位集合である**（`go test -tags=debug ./...`。2026-09-23 に実測＝`make test-go` の 60 パッケージ ＋ `internal/api/debug` の 61 パッケージ、どちらも EXIT=0。`M46-02` 完了報告）。**⇒ テストを回す目的では `make test-go` を別に回さなくてよい。** **★ただし `//go:build !debug` のファイル**（`internal/api/debug/routes_noop.go`）**は debug ビルドではコンパイルされない。** 非 debug ビルドは段 (i) の `make test-go`・Stop フック・PR の CI（`go test ./...`）が見る。**`!debug` のファイルを触ったら `make test-go` も回す** |
+| Go | `make test-go-debug > /tmp/go.txt 2>&1; echo "EXIT=$?"` | **ソースに触れたら常に**。**★テストの集合は `make test-go` の上位集合である**（`go test -count=1 -tags=debug ./...`。`-count=1` は `M45-02` で足した。2026-09-23 に実測＝`make test-go` の 60 パッケージ ＋ `internal/api/debug` の 61 パッケージ、どちらも EXIT=0。`M46-02` 完了報告）。**⇒ テストを回す目的では `make test-go` を別に回さなくてよい。** **★ただし `//go:build !debug` のファイル**（`internal/api/debug/routes_noop.go`）**は debug ビルドではコンパイルされない。** 非 debug ビルドは段 (i) の `make test-go`・Stop フック・PR の CI（`go test -count=1 ./...`）が見る（**★debug タグのテストも `M45-02` から PR の CI〔`go-test-debug` job〕で回る**）。**`!debug` のファイルを触ったら `make test-go` も回す** |
 | Vitest | `make test-web > /tmp/web.txt 2>&1; echo "EXIT=$?"` | **ソースに触れたら常に**（全数） |
 | E2E | `make e2e > /tmp/e2e.txt 2>&1; echo "EXIT=$?"` | **`web/` か API（`internal/api/`・`internal/service/`）に触れたときだけ**（開発者決定 `D-966`）。**★2026-09-23 の開発者決定で `internal/repository/`・`internal/model/`・`internal/infra/` も加えた**（API の応答を変えうるため） |
-| 常設の検査 | `bash scripts/check-artifact-integrity.sh` を **1 本目**に、`docs/process/rules-machine-checks.md` の表の全数（**★リリース系の 4 本＝`check-release-archive.sh`・`check-release-extraneous.sh`・`check-manual-images.sh`・`check-dist-readme.sh` は除く**。§1.2 のリリースの行で回す） | 常に |
+| 常設の検査 | `bash scripts/check-artifact-integrity.sh` を **1 本目**に、`docs/process/rules-machine-checks.md` の表の全数（**★リリース系の 5 本＝`check-release-archive.sh`・`check-release-extraneous.sh`・`check-manual-images.sh`・`check-dist-readme.sh`・`check-release-version.sh`(`M49-01` で追加) は除く**。§1.2 のリリースの行で回す） | 常に |
 
 - **★E2E 全数を回さないときは、触れていないことを完了報告に示す**: `git diff --stat <着手基点> -- web/ internal/api/ internal/service/ internal/repository/ internal/model/ internal/infra/`（**出力が空であること**を貼る）。
 - **★完了報告を入力に取る検査**（`check-progress-log-index.sh` 等）**は、完了報告を書き終えた後にもう一度回す**（製造 CLI の同名の節）。
@@ -128,7 +130,7 @@ make test-web-related F=src/lib/browser-storage.ts
 make test-web-related F="src/lib/a.ts src/components/B.tsx"
 ```
 
-- **パスは `web/` からの相対**で渡す（先頭の `web/` は Makefile が外すため、リポジトリのルートからのパスでもよい）。**★1 件も当たらなければ赤で終わる**（`--passWithNoTests=false`。付けないと `No test files found` のまま EXIT=0 になる）。`vitest related` は import を推移的にたどって関係するテストを選ぶ（Vitest 3.2.7 の標準機能。新規依存なし）。
+- **パスは `web/` からの相対**で渡す（先頭の `web/` は Makefile が外すため、リポジトリのルートからのパスでもよい）。**★1 件も当たらなければ赤で終わる**（`--passWithNoTests=false`。付けないと `No test files found` のまま EXIT=0 になる）。`vitest related` は import を推移的にたどって関係するテストを選ぶ（Vitest の標準機能。新規依存なし。導入時は 3.2.7、`M45-05` で 4.1.11 へ上げた後も同じ形で動き、`--passWithNoTests=false` も 1 件も当たらなければ赤で終わる＝2026-10-11 実測）。
 - 中身は `cd web && pnpm exec vitest related --run --passWithNoTests=false $(patsubst web/%,%,$(F))`。**★`pnpm exec` はローカルの vitest を解決するため、`pnpm` 本体の版**（`packageManager` は 9.13.0、クラウドのセッションでは 10.33.0 を実測＝`M46-RESEARCH-01` §0.4）**の食い違いに影響されない。**
 
 ### 3.3 E2E——画面（ルート）から spec を引く
@@ -175,6 +177,14 @@ bash scripts/e2e-specs-for-route.sh /combos/:id /compare   # 複数（和集合�
 | **3** | **★ただし合流した相手が本番コードにも E2E spec にも触らないサブ**〔設計卓の資料のみ・プロセス改善の文書のみ 等〕**なら、規約 2 を免除する** |
 | **★★4** | **★★この判定は設計卓が行い、指示書 §7.2 へ「基準値を採る／採らない」を明示する。** **★製造に判定させない**（**他サブの射程を読ませることになる**＝`D-217`） |
 | **5** | **★★完了報告は「全数緑〔N 件〕」とだけ書く。前サブの報告の数字を引かない**（**★引くのは §4.37 が名指しで禁じた形である**） |
+
+**★採ると決めたときの採り方**（`E-663` ・`E-671` ・`E-676` ・`E-678`・2026-10-02 追加・playbook 3.2.0 と同じ手番＝`D-1104`）
+
+| # | 規則 | 理由 |
+|---|---|---|
+| 1 | **基準値は前景で回し終えてから編集に入る** | 新しい spec が基準値に混ざる（`E-671`） |
+| 2 | **裏で回すなら、別のディレクトリ（worktree）で回す。** 同じ作業ツリーで裏で回している間は **Go のファイルを編集しない** | E2E のバックエンドは `go run` で起動するため、編集が基準値に入る（`E-678`） |
+| 3 | **判定表の「直前のマージが 1 本か 2 本以上か」は `git log --merges` で数えてから判定する** | 記憶で数えて誤った（`E-676`） |
 
 **★★あわせて、判断の前提になった事実を明記する**——**E2E は `pr-checks.yml` にも `nightly-crossbuild.yml` にも載っていない**（`M24-13` 製造の実測）。**⇒ main の E2E が緑かを知る経路は、人間が書いた完了報告の文言しかない。**
 

@@ -43,6 +43,8 @@ func (m *mockService) Security() appconfig.SecurityConfig {
 	return m.securityFn()
 }
 
+func (m *mockService) DefaultPresetID() int64 { return 0 }
+
 func (m *mockService) SetPasswordHash(hash string) error {
 	if m.setHashFn == nil {
 		return nil

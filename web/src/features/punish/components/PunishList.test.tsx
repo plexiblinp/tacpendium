@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import {
   MATERIALIZE_ATTENTION_TOAST_ID,
+  MATERIALIZE_JUST_PARRY_NOTICE,
   MATERIALIZE_RESULT_TOAST_ID,
 } from "@/constants/punish";
 import { PunishList } from "./PunishList";
@@ -48,6 +49,12 @@ function renderList(list: PunishListData) {
     </QueryClientProvider>,
   );
 }
+
+// ★M43-09: ジャストパリィのタブでは変換ボタンの文言に種別が付く(ガードは従来どおり)。
+//   ⇒ 両方の文言に当たる正規表現で引く。完全一致の文字列で引くと、ジャストパリィのタブ
+//   (本ファイルの既定 fixture)では「出さない」の主張が文言の違いだけで空振りする。
+const MATERIALIZE_BUTTON_RE = /^パニッシュカウンター版を作る/;
+const REPLACE_BUTTON_RE = /^PC 版に置き換える/;
 
 function combo(over: Partial<PunishListComboNode> = {}): PunishListComboNode {
   return {
@@ -146,7 +153,7 @@ describe("PunishList", () => {
     fireEvent.click(screen.getAllByLabelText("expand")[0]);
     // 生成物 1 件だけにバッジが出る(タブ側でもバッジは出す。変換ボタンはタブ側には出さない)。
     expect(screen.getAllByText("PC版(生成)").length).toBe(1);
-    expect(screen.queryByText("パニッシュカウンター版を作る")).toBeNull();
+    expect(screen.queryByText(MATERIALIZE_BUTTON_RE)).toBeNull();
   });
 
   it("レシピがあればコンボ行に出し、無ければ出さない", () => {
@@ -232,7 +239,7 @@ describe("PunishList", () => {
     // 相手技ノードを展開すると各コンボ行に変換ボタンが出る(区分不明＝normal/未設定は生成対象)。
     fireEvent.click(screen.getByText("昇龍拳"));
     expect(
-      screen.getAllByText("パニッシュカウンター版を作る").length,
+      screen.getAllByText(MATERIALIZE_BUTTON_RE).length,
     ).toBe(2);
   });
 
@@ -254,9 +261,9 @@ describe("PunishList", () => {
     );
     fireEvent.click(screen.getByText("区分を判定できない反撃(1 件)"));
     fireEvent.click(screen.getByText("昇龍拳"));
-    fireEvent.click(screen.getByText("パニッシュカウンター版を作る"));
+    fireEvent.click(screen.getByText(MATERIALIZE_BUTTON_RE));
     expect(materialize).toHaveBeenCalledWith(
-      { baseComboId: 88, opponentMoveId: 21 },
+      { baseComboId: 88, opponentMoveId: 21, guardType: "just_parry" },
       expect.anything(),
     );
 
@@ -296,7 +303,7 @@ describe("PunishList", () => {
     );
     fireEvent.click(screen.getByText("区分を判定できない反撃(1 件)"));
     fireEvent.click(screen.getByText("昇龍拳"));
-    fireEvent.click(screen.getByText("パニッシュカウンター版を作る"));
+    fireEvent.click(screen.getByText(MATERIALIZE_BUTTON_RE));
 
     const [, options] = materialize.mock.calls[0];
     act(() =>
@@ -505,6 +512,8 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     expect(screen.queryByTestId("punish-unclassified-reusable")).toBeNull();
   });
 
+  // ★M43-12 以降、サーバは PC 系 4 値をすべてどちらかのタブへ入れる(drive_impact_punish_counter は
+  //   ガードのタブ)。⇒ 本テストはサーバと画面の版ずれで PC 系が第 3 セクションに来たときの受け皿を見る。
   it("★パニッシュカウンター系(インパクト)は ②(再利用可能)へ入る", () => {
     renderList(
       unclassifiedList([combo({ comboId: 103, hitType: "drive_impact_punish_counter" })]),
@@ -529,7 +538,7 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
       within(screen.getByTestId("punish-unclassified-reusable")).getByLabelText("expand"),
     );
 
-    expect(screen.queryByText("パニッシュカウンター版を作る")).toBeNull();
+    expect(screen.queryByText(MATERIALIZE_BUTTON_RE)).toBeNull();
   });
 
   it("★① には「パニッシュカウンター版を作る」を出す", () => {
@@ -539,7 +548,7 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
       within(screen.getByTestId("punish-unclassified-convertible")).getByLabelText("expand"),
     );
 
-    expect(screen.getByText("パニッシュカウンター版を作る")).toBeTruthy();
+    expect(screen.getByText(MATERIALIZE_BUTTON_RE)).toBeTruthy();
   });
 
   it("★同じ相手技に ① と ② のコンボが混ざっていたら両方に出る", () => {
@@ -611,8 +620,8 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
 
     expect(within(block).getByText("確定反撃の採用を解除")).toBeTruthy();
     // ★新しく作る導線は出さない(既に PC 版が在る)。代わりに置き換えを出す(M48-03 案 1)。
-    expect(within(block).queryByText("パニッシュカウンター版を作る")).toBeNull();
-    expect(within(block).getByText("PC 版に置き換える")).toBeTruthy();
+    expect(within(block).queryByText(MATERIALIZE_BUTTON_RE)).toBeNull();
+    expect(within(block).getByText(REPLACE_BUTTON_RE)).toBeTruthy();
   });
 
   // ★M48-03(#10 追加・開発者決定＝案 1): ③ の置き換えは同じ materialize を呼ぶ。
@@ -626,10 +635,10 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     fireEvent.click(screen.getByLabelText("expand"));
     const block = screen.getByTestId("punish-unclassified-already-materialized");
     fireEvent.click(within(block).getByLabelText("expand"));
-    fireEvent.click(within(block).getByText("PC 版に置き換える"));
+    fireEvent.click(within(block).getByText(REPLACE_BUTTON_RE));
 
     expect(materialize).toHaveBeenCalledWith(
-      { baseComboId: 102, opponentMoveId: 30 },
+      { baseComboId: 102, opponentMoveId: 30, guardType: "just_parry" },
       expect.anything(),
     );
     const [, options] = materialize.mock.calls[0];
@@ -668,5 +677,100 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
       ]),
     );
     expect(screen.getByText("区分を判定できない反撃(3 件)")).toBeTruthy();
+  });
+});
+
+// ===========================================================================
+// M43-09: 変換はいま表示しているタブの種別で要求する
+//
+// ★着手前は要求にガード種別が無く、ジャストパリィのタブで押してもガードの PC 版が
+//   作られていた。⇒ 押したタブ(list.guardType)をそのまま送ることを固定する。
+// ★文言はジャストパリィだけ種別を付ける(開発者の Plan の回答)。ガードは従来どおり。
+// ===========================================================================
+describe("PunishList の変換はタブの種別で要求する(M43-09)", () => {
+  function listOn(guardType: string, hitType: string, comboOver = {}) {
+    return baseList({
+      guardType,
+      hitType,
+      nodes: [],
+      unclassifiedNodes: [
+        {
+          moveId: 30,
+          code: "sweep",
+          nameJa: "足払い",
+          opponentCharacterId: 2,
+          opponentCharacterNameJa: "ケン",
+          combos: [combo({ comboId: 101, hitType: "normal", ...comboOver })],
+        },
+      ],
+    });
+  }
+
+  it("ジャストパリィのタブ: 文言に種別が付き、just_parry で要求する", () => {
+    renderList(listOn("just_parry", "just_parry_punish_counter"));
+    fireEvent.click(screen.getByLabelText("expand"));
+    fireEvent.click(
+      within(screen.getByTestId("punish-unclassified-convertible")).getByLabelText("expand"),
+    );
+
+    const button = screen.getByText("パニッシュカウンター版を作る（ジャストパリィ）");
+    expect(button.getAttribute("title")).toContain("自動で計算せず");
+    fireEvent.click(button);
+    expect(materialize).toHaveBeenCalledWith(
+      { baseComboId: 101, opponentMoveId: 30, guardType: "just_parry" },
+      expect.anything(),
+    );
+  });
+
+  it("ガードのタブ: 文言は従来どおりで、block で要求する", () => {
+    renderList(listOn("block", "punish_counter"));
+    fireEvent.click(screen.getByLabelText("expand"));
+    fireEvent.click(
+      within(screen.getByTestId("punish-unclassified-convertible")).getByLabelText("expand"),
+    );
+
+    const button = screen.getByText("パニッシュカウンター版を作る");
+    expect(button.getAttribute("title")).toBeNull();
+    fireEvent.click(button);
+    expect(materialize).toHaveBeenCalledWith(
+      { baseComboId: 101, opponentMoveId: 30, guardType: "block" },
+      expect.anything(),
+    );
+  });
+
+  it("③ の置き換えもタブの種別で要求し、ジャストパリィだけ文言に種別が付く", () => {
+    renderList(listOn("just_parry", "just_parry_punish_counter", { hasMaterializedVersion: true }));
+    fireEvent.click(screen.getByLabelText("expand"));
+    const block = screen.getByTestId("punish-unclassified-already-materialized");
+    fireEvent.click(within(block).getByLabelText("expand"));
+    fireEvent.click(within(block).getByText("PC 版に置き換える（ジャストパリィ）"));
+    expect(materialize).toHaveBeenCalledWith(
+      { baseComboId: 101, opponentMoveId: 30, guardType: "just_parry" },
+      expect.anything(),
+    );
+  });
+
+  it("ジャストパリィの生成は、計算しないことをトーストの説明文で伝える", () => {
+    renderList(listOn("just_parry", "just_parry_punish_counter"));
+    fireEvent.click(screen.getByLabelText("expand"));
+    fireEvent.click(
+      within(screen.getByTestId("punish-unclassified-convertible")).getByLabelText("expand"),
+    );
+    fireEvent.click(screen.getByText("パニッシュカウンター版を作る（ジャストパリィ）"));
+
+    const [, options] = materialize.mock.calls[0];
+    act(() =>
+      options.onSuccess({
+        comboId: 300,
+        alreadyExisted: false,
+        adoptedExisting: false,
+        damageAdded: false,
+        damageSkipReason: "just_parry_manual",
+      }),
+    );
+    expect(toastSuccess).toHaveBeenCalledWith(
+      "パニッシュカウンター版を作成しました",
+      expect.objectContaining({ description: MATERIALIZE_JUST_PARRY_NOTICE }),
+    );
   });
 });

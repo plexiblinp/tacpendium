@@ -210,5 +210,12 @@ export const queryKeys = {
      * ★「問題なし」を押したら無効化する(件数が減るため)。
      */
     gameUpdate: () => ["notices", "game-update"] as const,
+    /**
+     * 更新通知(M49-02: アプリの新しい版)。
+     *
+     * ★★設定画面の版の横とバナーが同じ 1 本を見る。⇒ 片方だけ古い状態を出さない。
+     * ★「今すぐ確かめる」の結果で上書きし、「小さく表示する」(POST …/collapse)で無効化する。
+     */
+    appUpdate: () => ["notices", "app-update"] as const,
   },
 } as const;

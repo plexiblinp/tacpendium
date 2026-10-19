@@ -8,7 +8,10 @@ import { type Position } from "@/constants/combo-list";
  *
  * ★★バックエンド側の正本は internal/model/position.go の PositionBands である。
  * 本ファイルはその写しであり、値がずれると「画面に出る区分」と
- * 「サーバが重複判定に使う区分」が食い違う。⇒ position.test.ts が両者の形を固定する。
+ * 「サーバが重複判定に使う区分」が食い違う。
+ * ⇒ 両者の一致は internal/model/position_sync_test.go が本ファイルを読んで突き合わせる
+ *   (M45-04。片側だけ値を変えると Go のテストが赤になる)。
+ *   position.test.ts は本ファイルの値を固定するだけで、Go 側は見ない。
  *
  * ★★本ファイルは定数と純関数だけを持つ。3 つの入力方式(従来型 / マス数 / パーセント)の
  * **UI は features/combo/components/ 側にある**。

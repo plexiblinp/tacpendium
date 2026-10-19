@@ -115,6 +115,14 @@ func (h *Handler) CreatePunish(c echo.Context) error {
 		return badRequest(c, "invalid_id", "comboId / opponentMoveId は正の整数で指定してください")
 	}
 	if err := h.service.AddPunish(c.Request().Context(), req.ComboID, req.OpponentMoveID, req.Note); err != nil {
+		// M43-10: パニッシュカウンター版でないコンボの採用は 400 validation_failed(VAL-C17)。
+		var rejected *punishfinder.AdoptRejectedError
+		if errors.As(err, &rejected) {
+			return c.JSON(http.StatusBadRequest, model.NewValidationFailedError(rejected.Result))
+		}
+		if errors.Is(err, punishfinder.ErrComboNotFound) {
+			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
+		}
 		return internalError(c, "create punish", err)
 	}
 	return c.NoContent(http.StatusNoContent)

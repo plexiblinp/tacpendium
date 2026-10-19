@@ -1738,7 +1738,7 @@
   - ボタンの行なし numeric 558 → 310 ／ srk 549 → 289。今出ている表記が消えるボタン 0。
   - 確定反撃の画面の必殺技・特殊技に、既定のプリセットの表記を横に小さく添えた。既存のカスタムプリセットには足さない（表示は基へ戻って引く）。
   - Go ・Vitest ・E2E の全数は緑（E2E 444 passed）。レビューの「高」の不採用は 0 件。
-- **報告**: 完了報告 `docs/progress/M48-08-completion-report.md` ／ レビュー `docs/progress/m48-08-review.md` ／ 被りの一覧 `docs/progress/M48-08-alias-collisions-report.md`
+- **報告**: 完了報告 `docs/progress/M48-08-completion-report.md` ／ レビュー `docs/progress/m48-08-review.md` ／ 被りの一覧 `docs/progress/20260927-M48-08-alias-collisions-report.md`（2026-10-16 に型へ合わせて改名。旧名 `M48-08-alias-collisions-report.md`）
 - **★横断課題**:
   - 被りの一覧（不自然に見える組 numeric 57 ・srk 43）を開発者が見直し、変えたい組は `M43` で直す。
   - 取込の ① トークン照合は、同じコマンドの非派生技を `moves.id` 最小へ黙って確定する（既存の挙動。本サブの射程外）。
@@ -1806,3 +1806,354 @@
 - **結果**: 開発者の指示で「この版の主な改善」を「最近の更新」へ統合し、「0.2.0(2026-09-29) — 主な改善」の下へ 6 行を置いた（日英）。「開発中の機能」からセットプレイの自動提案を消した。リリースノートの原稿にも版と日付を足した。
 - **報告**: 完了報告 `docs/progress/M43-02-completion-report.md` §9 ／ 設計伝達レポート `docs/handover/design-reports/20260929-m43-02-design-exceptions.md` §3-1 ・§4-1 ・§4-3
 - **★横断課題**: 公開日がずれたら 0.2.0 の日付を直す（README 日英 ・リリースノートの原稿）。
+
+### 改善レーン: 画面の評価の仕組みの調査・段 1（2026-09-29・読むだけ・followup `screen-quality-eval-function-research` ／ D-1056 ・D-1057）
+
+- **結果**: 過去の画面の指摘を M13 以降の 6 出典から洗い、96 経緯・14 の型に整理した。覆しは 48 件で、最も多い型は「入力の手数・操作感」（15 件中 13 件に覆し。最初に見つけたのは 12 件が開発者の手動確認）。閉ループ 8 段のうち「ある」は (7) 修正だけで、ほかの 7 段は「一部ある」と判定した（実際に回っている区間は (5) 画面生成 → (6) 実画面レビュー → (7) 修正）。打ち合わせの論点は 17 問。本番コードの差分は 0。
+- **報告**: `docs/process/20260929-screen-eval-research.md`（§A 棚卸し ／ §B 既にある仕組み ／ §C 論点 ／ §D 設計卓への原稿）
+- **★横断課題**: `retrospective-log` に M47 ・M48 の教訓がまだ入っていない（log の最終節は §6.6.41）。外部調査（DeepResearch）の結果はまだ受け取っていない。受け取ったら §C-1 を照らし直す。
+
+### 改善レーン: 画面の評価の仕組みの調査・段 1 追補（外部調査との照らし合わせ）（2026-09-29・読むだけ）
+
+- **結果**: 開発者が中継した外部調査（DeepResearch）を §A ・§B の事実に照らした。外部調査は「製品が画面を生成する ・評価者が複数 ・トラフィックがある ・重みを学習できる」を前提にしており、7 段の優先順位のうち ④ 以降（SFT ／ DPO ・報酬モデル ・RL ・蒸留）は本プロジェクトの事実と合わない。合う点は、修正履歴の三点セット ・多次元の評価 ・見本データの偏りへの注意など。問いを 6 つ足した（撮影の寿命 ・履歴の単位 ・指摘の書き方 ・固定した基準が次の改善を塞ぐ問題 ・型の分類 ・再質問）。
+- **報告**: `docs/process/20260929-screen-eval-research.md` §E
+- **★横断課題**: 外部調査が引いた論文 ・公式資料の原典は本セッションでは確かめていない。
+
+### 改善レーン: 画面の評価の仕組みの調査・段 1 追補 2（打ち合わせ 5 回 ・再質問の照らし合わせ）（2026-09-29・読むだけ）
+
+- **結果**: 開発者と 5 回に分けて打ち合わせ、§C の問いに答えを得た（§F）。決まったこと＝対象の型（操作感 ・手がかり無し ・語 ・幅と縦 ・新しい「画面内の説明文」・スマホは撮影の幅まで）、正解の形＝現時点の最終判断と理由、評価は手動確認の前に別の手番、画面の経緯は 1 か所の台帳へ、段の担当は §F-4 の案。外部 AI への再質問の回答を §G で照らし合わせ、原文を付録 B に置いた。
+- **報告**: `docs/process/20260929-screen-eval-research.md` §F ・§G ・付録 B
+- **★横断課題**: 再質問の回答が引いた情報源は、コンテナのネットワーク制限で 1 件も開けていない（裏取り無し）。PC では初回案内へ戻る道が無い（§G-2 #9）。台帳の置き場と画面の基準の戻し先は開発者の判断待ち。
+
+### 改善レーン: 画面の評価の仕組みの調査・段 1 追補 3（残りの判断 5 つ）（2026-09-30・読むだけ）
+
+- **結果**: 開発者の判断待ちだった 5 つに答えを得た（§F-6）。台帳は新しい恒久ファイル（`AGENTS.md` §10.Y の承認として扱う）、画面の基準は同じ台帳の節に置き `rules-work-map.md` の画面の行から指す、覆しの問いは基準を起こすときに要る分だけ、PC の初回案内はそのまま、基準は 3 つを比べる問いで起こす。
+- **報告**: `docs/process/20260929-screen-eval-research.md` §F-6
+- **★横断課題**: 台帳のファイル名は未決。新設時に `check-doc-inventory.sh` の例外表への追加が要る。
+### M45-RESEARCH-01: 内部品質 ・検査 ・文書の生きている行の実査（2026-09-29）
+
+- 結果: 母集団 214 行（一次分け付録 A の主軸 Q ・W 176 ／ 2026-09-23 以降の追加行 19 ＋ 境界 12 ／ ボード §4 の保留 5 ／ 名指し 2）＝生存 108 ／ 部分 30 ／ 失効 72 ／ 確認不能 4。生存 ・部分 138 行のうち改善レーンで済む（`docs` ・`scripts` ・`.claude` だけ）54 ／ 済まない 78 ／ 判定外 6。常設検査 20 本はベースライン超過が `check-enum-sync.sh`（29 ／ 28）の 1 本、release 系 2 本は `dist/release/` が無く未取得。`go test ./...`（27 s）・`pnpm test`（252 ファイル ／ 3315 件・106 s）は合格。
+- 報告: [M45-RESEARCH-01-report.md](M45-RESEARCH-01-report.md)。コード ・テスト ・スクリプト ・`docs/design/` ・`followup-backlog.md` ・ボードの変更なし。
+- 横断課題: 失効 72 行のうち少なくとも 23 行は実物が直っているのに状態欄が開いたまま。ボード §4 の `P-10` ・`P-23` は失効、`P-20` は部分なのに状態が更新されていない。同じ論点が複数の行に分かれている組が 9 組（報告 §7）。
+
+### M43-05: データの訂正の束②（ターゲットコンボの表記 ／ 空中の技に `j.` ／ キンバリーの疾駆け派生の親 ／ seed の手順）（2026-09-30）
+
+- **結果**: numeric / srk のターゲットコンボを `5HP~5HK(TC)` ／ `st.HP~st.HK (TC)` の形へ、空中から出す技に `j.`（垂直ジャンプ `nj.` ・ハイジャンプ `hj.`）を付けた。キンバリーの疾駆け派生 8 技に親（`sprint` ／ `sprint_od`）を足し、セットプレイの「採用済み」は親行を除いた並びでも突き合わせる。**マイグレ `000014` を消費**（組み込みの書き換え 153 ／ 168 ・追加 73 ／ 58 ・削除 0 ＋ カスタムの書き換えていない複製 ＋ `move_derivations` 8 行）。取込の (a) 別の技へ変わる入力＝0。段 (ii) は取り込み後に Go ・Vitest ・E2E（456 passed）とも緑。
+- **報告**: 完了報告 `docs/progress/M43-05-completion-report.md` ／ レビュー `docs/progress/m43-05-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20260930-m43-05-design-exceptions.md`
+- **★横断課題**: 次の seed 波で CSV を足すと、適用済みの差分マイグレ（000012 ・000014）の生成物テストが必ず赤になる。赤を消す再生成は適用済みの書き換えになるため、10/13 の追従の前に扱いを決める（レポート §4-1）。`DES-004` §5.7.4 (b) を満たさない件の裁定（§2-1）。rashid フロント・フリップの `is_aerial=1` の是正（§4-2）。
+
+### M43-05 追補①: terry ジャンプラリアットパンチ ・ジャンプニーアタックから `j.` を外す（2026-09-30・開発者の指摘）
+
+- **結果**: 名前に jumping を含むが地上のターゲットコンボであるため、空中の固定表から除外表へ移した（numeric `5MP~5MK~5MP(TC)` ／ `5MP~5MK~5MK(TC)`）。000014 を出し直した（未適用。terry の 2 技の書き換え値だけ）。段 (ii) は Go ・Vitest ・E2E（456 passed）とも緑。
+- **報告**: 完了報告 `docs/progress/M43-05-completion-report.md` §13 ／ 設計伝達レポート `docs/handover/design-reports/20260930-m43-05-design-exceptions.md` 改訂①
+- **★横断課題**: なし
+### M43-06: リリースノートの「変更点」を CI の本文へ入れる入口（2026-09-30）
+
+- **結果**: `scripts/generate-release-notes.sh` に `--changes <ファイル>`（本文の先頭に置く。空白だけ・無い・読めないなら止まる）と `--resolve-changes <タグ>`（置き場 `docs/release-notes/<タグ>.md`、rc は本番の版へ 1 段落ちる。**名前がタグと一致するものだけを拾う＝古い原稿は紛れ込まない**）。`release.yml` 段 6 が原稿の在るときだけ渡す。**原稿が無いときの本文は従来と byte 一致**（4 通りで `cmp`）。自己検査 陰性 11 ／ 陽性 8。`check-doc-inventory.sh` に型、`public-release-runbook.md` 1.8.0。段 (iii)・実装差分 0・マイグレ消費 0・CHANGE 自採番なし（`CHANGE-258` の as-built は設計伝達レポート §1）。置き場は開発者承認（Plan・§10.Y を兼ねる）。
+- **報告**: 完了報告 `docs/progress/M43-06-completion-report.md` ／ レビュー `docs/progress/m43-06-review.md`（高 1 ・中 2 ・低 5、採用 7 ・不採用 1＝低-5、「高」の不採用 0）
+- **★横断課題**: **`release.yml` を変えたため、次のリリースは runbook §2.C（rc の実走）が要る。** `generate-docs-map.sh` は `docs/release-notes/` を列挙しない（最初の原稿が置かれた後に節を足すかは設計卓）。
+### M49-RESEARCH-01: 更新通知（アップデート戦略②）の前提の事実（2026-09-30）
+
+- 結果: A＝版は `handler.go:11` の手書きの定数 `"0.1.0"` だけで、タグ・アーカイブ名・`web/package.json` とは結ばれていない。B＝外へ出る通信は Go・フロントとも 0 件（唯一の HTTP クライアントは loopback の二重起動判定）・CSP なし。GitHub の `releases/latest` の公開仕様と認証なしの上限（IP ごとに 1 時間 60 回）を OpenAPI 記述などで確かめた（`docs.github.com` は egress で遮断されたので源泉リポで代えた・`api.github.com` は叩いていない）。C＝知らせの型はバナー 3 種・トースト・起動時ダイアログ。「この版は知らせない」の先例はサーバの `.game-update-notice.json`。D＝構想 §12 の 16 項目のうち、在るのは 5 項目。要決定事項は 11 件。
+- 報告: [M49-RESEARCH-01-report.md](M49-RESEARCH-01-report.md)。コード・テスト・スクリプト・`docs/design/`・`followup-backlog.md` の変更なし。
+- 横断課題: README は 0.2.0（2026-09-29）と書くが、基準コミットの版の定数は `0.1.0` のまま（0.2.0 のタグの実在は確認不能）。指示書の「②」は構想 HTML の丸数字（§03 の「② SF6 追従」）と一致しない。`M41-RESEARCH-01:423` の `SettingsSectionDetails.tsx` は `M48-04` で `SettingsHeaderInfo.tsx` へ移っている。指示書の `DES-002` §8 の指定は、実際には §3.2 と §4.4（報告 §6）。
+### M49-01: 版の正本（ビルド時にタグから版を埋め込む）（2026-10-01）
+
+- **結果**: `health.Version` を `var` にし、既定値 `0.0.0-dev`（`DefaultVersion`）を置いた。Makefile は `APP_VERSION` が在るときだけ `VERSION_LDFLAGS`（`-X …/internal/api/health.Version=…`）を渡す（配布 3 レシピ ＋ `build` ・`build-debug`。`-H=windowsgui` は Windows だけのまま）。`release.yml` は「版を決める」段でタグ `vX.Y.Z` から `X.Y.Z` を作って `make build-all APP_VERSION=…` に渡し、新しい `scripts/check-release-version.sh` が linux 版を起動して `/api/health` をタグと照合する（SBOM ・公開より前）。`web/package.json` の `version` 欄は外した（§9.4-2 (c)。開発者決定で設計卓の暫定案 (a) から変更）。Go（debug ・非 debug）・Vitest 3315 ・E2E 456 はすべて EXIT=0。マイグレ消費 0
+- **報告**: 完了報告 `docs/progress/M49-01-completion-report.md` ／ レビュー `docs/progress/m49-01-review.md`（高 0 ・中 4 ・低 4、8 件すべて採用、「高」の不採用 0）
+- **★横断課題**: **リンカは存在しない `-X` 先を黙って無視する。`go build` は後の `-ldflags` で前を丸ごと上書きする**（実測。どちらも門で塞いだ）。**rc と本番のタグを同じ commit に打っても、配布物の中身は版の値だけ違うようになった**（runbook の書き換えは設計卓）。`release.yml` を変えたため、次のリリースは rc の実走が要る。
+### M43-07: 適用済みマイグレの固定（2026-10-01）
+
+- **結果**: 固定の一覧 `internal/migrationpin/applied.sha256`（`000001`〜`000014` の up ・down 28 本）を新設し、**判定の基準を「一覧に載っているか」にした**（指示書 v2.0.0＝`D-1092`）。固定済みは生成物テスト 2 本 ・グラウンドトゥルース 3 本で今の CSV と照らさず、`TACPENDIUM_UPDATE_GOLDEN=1` ・`cmd/seedgen` でも書かない。固定漏れ（固定済みの最大の番号**以下**の未固定）は赤。`seed-progress.md` の手順を書き直した。段 (ii) 全数緑（Go ・Vitest 3315 ・E2E 456）。マイグレ消費 0 ・スキーマ変更なし ・新規依存 0。
+- **報告**: 完了報告 `docs/progress/M43-07-completion-report.md` ／ レビュー `docs/progress/m43-07-review.md`（高 2 ・中 2 ・低 5、採用 8 ・不採用 1＝低-3、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261001-m43-07-design-exceptions.md`
+- **★横断課題**: **マイグレを作るサブは、完了報告の前に自分のマイグレを固定の一覧へ足す**（テンプレートへの文言は設計伝達 §4-1）。リポジトリ内の M43-07 の指示書 ・チェックリストは v1.0.0 のまま（v2.0.0 は設計卓側から入る）。固定漏れを「以下」で判定した（§2-1 の裁定待ち）。
+
+### 20261001-improvement-lane-m45-bundle-1: 改善レーン M45 束 1 — 検査のスクリプト ・`.claude/` ・`AGENTS.md` ・`remote-ops.md`（2026-10-01）
+
+- 結果: F2 ・F3 と台帳 25 行を処理（直した 21 ・部分 2 を含む ・解消済み 1 ・直さなかった 3）。`check-md-emphasis.sh` の偽陽性 2 型を外して 110 → 49 行（定数は不変）。新しい検査 `check-playbook-index.sh`。`generate-code-facts.sh` の §4 が `/api/auth/*` の 4 ルートを落としていたのを独立の分母の突合で見つけて直した。
+- 報告: [20261001-improvement-lane-m45-bundle-1-completion-report.md](20261001-improvement-lane-m45-bundle-1-completion-report.md)。ブランチ `claude/improvement-lane-m45-bundle-1-work`（起点 `498b158`・detached HEAD から作成）。`internal/` ・`web/` ・`followup-backlog.md` ・`.claude/settings.json` の変更なし。
+- 横断課題: 下げてよいベースライン＝`BASELINE_BROKEN` 49（並走が解けた手番で）。`code-facts.md` は次の再生成で §4 に 4 行増える。`internal/model/combo.go` の enum-sync のコメントが古くなった（束 2 ・後続サブへ）。
+### M45-01: 起動 ・配線 ・終了（本番の配線を通るテスト ・設定の競合 ・nil の依存 ・シグナルでの停止）（2026-10-01）
+
+- **結果**: `configsvc.Service.DefaultPresetID()`（`Update` と同じ mutex の下で読む）を各サービスへ注入する読み口にした。新規 `internal/service/depcheck` で、nil 可の依存 16 本が nil なら生成時に警告する（§9.4-1＝警告して続行。動作は不変）。DI を `cmd/tacpendium/wiring.go` の `wireServices` へ移設し、`wiring_test.go` が本番の配線を通る（nil の警告 0 ・重複検査アダプタの型 ・利用者のセッションの置き場 ・読み口の追随と `-race`）。Ctrl-C ・SIGTERM はトレイの「終了」と同じ手順で止める（§9.4-2。2 度目は即時終了）。破壊確認 6 本。段 (ii) は Go（debug）・`-race`（`-timeout 45m`）・Vitest・E2E（456 passed）とも EXIT=0。マイグレ消費 0・CHANGE 自採番なし・スキーマ ・API ・画面の変更なし。
+- **報告**: 完了報告 `docs/progress/M45-01-completion-report.md` ／ レビュー `docs/progress/m45-01-review.md`（高 3 ・中 2 ・低 6、採用 9 ・不採用 2＝低-1 ・低-4、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261001-m45-01-design-exceptions.md`
+- **★横断課題**: **`DES-002` の (f)「呼び手はトレイの『終了』1 つだけ」が失効した**（シグナルが 2 つ目の呼び手。設計伝達レポート §1-1）。**DI の置き場が `main.go` から `wiring.go` へ移った**（派生資料 `code-facts.md` は未再生成）。**`go test -race ./...` は既定の 10 分では `internal/infra/migration` が時間切れで赤になる**（単独で 714〜727 秒）。Windows の手動確認（コンソール版の Ctrl-C ・閉じるボタン ・配布版のトレイの「終了」）は 2026-10-01 に開発者が済ませ、問題なし（完了報告 §13）。
+
+### M49-02: 更新通知（サーバが新しい版を確かめ、設定画面とバナーで知らせて公式のリリースのページへ案内する）（2026-10-02）
+
+- **結果**: サーバだけが公開リポの `releases/latest` を問い合わせる（起動時に 1 回 ＋ 設定画面の「今すぐ確かめる」。送るのは GET だけで、認証 ・Cookie ・本文を持たず、UA に版を載せない）。新設は `internal/service/appupdate`（SemVer は自前）・`GET /api/notices/app-update` と `POST …/check` ・`…/dismiss` ・`config.toml` の `[update_check] enabled`（既定 true）・告知ファイル `.app-update-notice.json`。画面は設定の版の横と、バナー 2 か所（ホーム ・コンボ一覧。§9.4 は Plan で開発者が決定）。問い合わせ先の差し替えは debug ビルドだけ（E2E は偽の GitHub に向ける）。段 (ii) は Go（debug ・通常）・Vitest（3328）・E2E（459 passed＝基準 456 ＋ 3）とも EXIT=0。マイグレ 0 本 ・新規依存 0 件 ・CHANGE の自採番なし（`CHANGE-261`）。
+- **報告**: 完了報告 `docs/progress/M49-02-completion-report.md` ／ レビュー `docs/progress/m49-02-review.md`（高 1 ・中 4 ・低 5、採用 9 ・不採用 1＝低-2、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261002-m49-02-design-exceptions.md`
+- **★横断課題**: **アプリが初めて外へ通信する。** 実バイナリを起動するテスト ・スクリプト（`version_ldflags_test.go` ・`signal_unix_test.go` ・`check-release-version.sh`）は確認を切って起動する形にした。**今後、実バイナリを起動するテストを足すときも同じ手当てが要る。** `SUPP-001:803` の「debug ルート 6 本の登録だけ」が失効した（設計伝達 §1-6）。本物の GitHub での確認（Windows の配布物 ・オフライン ・社内の網）は開発者に頼む（設計伝達 §4-1）。次のリリースのリリースノートに「この版から更新をお知らせします」を書く（`M43` レーン）。
+
+### M49-02 追補: 「この版は知らせない」を「小さく表示する」（控えめな表示に畳む）へ（2026-10-03）
+
+- **結果**: 開発者の指摘「消すと二度と現れないのは厳しい」により、決定 #5 の挙動を改めた。［小さく表示する］を押すと、大きいバナーは灰色の小さな 1 行に畳まれ、設定画面の版の横も灰色で残る（知らせ＝`updateAvailable` は消えない）。畳む印は従来どおりサーバの告知ファイルに持つ（版ごと ・LAN 全員共通 ・もっと新しい版で大きいバナーへ戻る）。名前は `/dismiss` → `/collapse`、`dismissedVersion` → `collapsedVersion`、`no_update_to_dismiss` → `no_update_to_collapse`（リリース前のため互換なし）。再レビュー（2 往復目・上限到達）は高 2 ・中 1 ・低 3 で全件採用。段 (ii) は Go（debug ・通常）・Vitest（3328）・E2E（459 passed）とも EXIT=0。
+- **報告**: 完了報告 `docs/progress/M49-02-completion-report.md` §11 ／ レビュー `docs/progress/m49-02-review.md` 末尾（2 往復目）／ 設計伝達レポート `docs/handover/design-reports/20261002-m49-02-design-exceptions.md` §3-1
+- **★横断課題**: **`M49-overview` §3 の決定 #5 と指示書 §4.2（「記録した版のあいだは設定画面の横もバナーも出さない」）は、開発者の決定で失効した。** `CHANGE-261` の反映では「畳む」で書く（設計伝達 §3-1）。開発者の手動確認（設計伝達 §4-1）の「知らせない」は「小さく表示する」と読み替える。
+- **手動確認**: 2026-10-04 開発者が実施 ・問題なし（完了報告 §12 ・設計伝達 §4-1）。
+### M45-03: コンボの保存と検証（updated_at ・出所の引き継ぎ ・重複キーの 1 か所化 ・重複からのリンク ・コメントの是正）（2026-10-02）
+
+- **結果**: 表記のキャッシュの書き込みで `updated_at` を進めない（combo ・setup）。PUT でも materialize の出所を引き継ぐ（`baseline_version` ・`created_at` は振り直しのまま＝開発者の決定）。重複キーの述語を `duplicateKeyTerms` の 1 か所にし、`DuplicateCheckFields` と全数一致のテストで結ぶ（新旧の比較テストで判定の結果は不変）。重複の応答に `details.existingComboId`（VAL-C02・400）・`details.existingSetupId`（VAL-S04・409）を足し、画面の重複の警告から既存のコンボ ・セットプレイへリンクする。VAL-RANGE を正とし（§9.4-2 (b)）、書き出しの上限は変えずコメントだけ直す（§9.4-3 (a)）。破壊確認 5 本。段 (ii) は Go（debug ・通常）・Vitest（3323）・E2E（458 passed）とも EXIT=0。マイグレ消費 0 ・CHANGE 自採番なし ・スキーマの変更なし。
+- **報告**: 完了報告 `docs/progress/M45-03-completion-report.md` ／ レビュー `docs/progress/m45-03-review.md`（高 4 ・中 3 ・低 3、採用 7 ・不採用 3＝中-1 ・低-2 ・低-3、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261002-m45-03-design-exceptions.md`
+- **★横断課題**: **API の応答が 2 経路で変わった**（重複の details。`DES-002` §4.3 規則 3 の「2 段入れ子を設定する経路は無い」が失効）。**`DES-002` §6.4 ・`DES-003` :529 の「非 tx 版は `updated_at` を進める」が失効した**。どちらも `CHANGE-262` の原稿（設計伝達レポート §1 ・§6）。PUT で他の利用者のタグが旧行に残る観測を新規の followup 候補 `combo-put-drops-other-users-tags` として §4-1 に置いた。
+### M45-04: 定数の二重持ち（位置の帯 ・修飾のラベル ・zip の名前 ・VAL-C02 ・dash_forward ・列挙の個数 ・queryKey）（2026-10-04）
+
+- **結果**: 7 行すべてを直した（値は不変）。§9.4-1 は (a) 突き合わせ。位置の帯と VAL-C02 は Go のテストが TS の定数ファイルを読む。flag は `web/src/constants/modifier-flag.ts` へ移設（`labels.ts` は再 export）。zip の名前は `service/comboio` の `ComboCSVName`/`SetupCSVName` に一本化。`dash_forward` は 3 ファイルとも定数参照になり、`check-enum-sync.sh` の散在は 29 → 28 件（ベースライン 28、下げていない）。個数のテストは列挙から数える。queryKey の規約は定数で渡す形も見る。破壊確認は 5 本。段 (ii) は Go（debug・通常）・Vitest（3349）・E2E（461 passed）とも EXIT=0。マイグレ消費 0・CHANGE 自採番なし。
+- **報告**: 完了報告 `docs/progress/M45-04-completion-report.md` ／ レビュー `docs/progress/m45-04-review.md`（高 1・中 2・低 3、全件採用（低-1 は一部）、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261004-m45-04-design-exceptions.md`
+- **★横断課題**: **DES-004 §2.3 の :259・:321 が本サブの移設で新たに古くなった**（:261 は M37-06 から古い）。原稿は設計伝達 §1-1・§6。**push**：当初の `claude/m45-02-work` は拒否された（M45-02 の作業ブランチと同名）。開発者が名前を訂正し、`claude/m45-04-work` へ push 済み（設計伝達 §4-1）。
+
+### M45-02: テスト基盤 ・CI（`-count=1` ・本番の配信を通る E2E ・型検査 ・debug タグ ・ポート ・flaky）（2026-10-04）
+
+- **結果**: Go のテストを `Makefile`（`test-go` ・`test-go-debug`）・Stop フック（`make test-go` 経由。§9.4-5 (a)＝この環境で 35 秒）・CI のすべてで `-count=1` にし、外れたら赤になる `scripts/check-go-test-count1.sh` を足した。E2E は `-tags=debug,embed_web` のサーバ（+2000）を起こし、本番の配信を通る spec を 1 本足した（§9.4-1 (b)）。ビルドの中身は `Makefile` の `e2e-build`、呼ぶのはバックエンドの webServer のまま（CHANGE-135 §5-1 を保つ）。`failOnFlakyTests: true`（`retries: 1` は残す。§9.4-2）。CI に `tsc` 2 本（`web/src` ・E2E spec）と `go test (debug tag)` の job（§9.4-4）。**ポートが残る根＝Playwright の突然死**（SIGKILL で webServer が 3 本残る）を実測し、`exec` ＋ `setpriv --pdeathsig` で 0 本に。**m31-02 の flaky の根＝popover の開くアニメの途中で座標を測っていた**を診断で捉え、`Animation.finished` を待つ形に（直す前 2/200 ・1/120 → 直した後 0/300 ・0/800）。破壊確認 8 本。段 (ii) は Go（debug ・通常。cached 0）・Vitest（3336）・E2E（463 passed＝基準 461 ＋ 2 ・flaky 0）とも EXIT=0。マイグレ 0 本 ・新規依存 0 件 ・CHANGE の自採番なし。shellcheck は提案だけ（§9.4-3）。
+- **報告**: 完了報告 `docs/progress/M45-02-completion-report.md` ／ レビュー `docs/progress/m45-02-review.md`（高 5 ・中 4 ・低 6、採用 14 ・不採用 1＝低-6、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261004-m45-02-design-exceptions.md`
+- **★横断課題**: **`make e2e` は flaky が 1 件でも非 0 で終わるようになった**（nightly の e2e job も flaky の夜は赤になる）。**`SUPP-001` の E2E の記述 6 か所（`go run` ・`pnpm build && vite preview` ・「本番の配信経路が一度も検査されていない」・`retries: 0` の理由）と `DES-002` §11.3 の PR 検査の内容が失効した**（設計伝達 §1 ・§6）。CI の新しい段は未実走で、PR の CI ・nightly で確かめてもらう（設計伝達 §4-1。`setpriv` が `ubuntu-latest` に在るか等）。**Stop フックのタイムアウト 300 秒は、遅い開発機で `-count=1` の Go ＋ Vitest を収めきれない恐れがある**（設計伝達 §4-2・開発者の判断）。`AGENTS.md` §11 と Stop フックを変えたので `/sync_codex_config` が要る。
+
+### M45-02 追補: 開発者の devContainer での確認と、`tmp/` を走査していたテストの是正（2026-10-07）
+
+- **結果**: devContainer で `setpriv` が在ること ・`make e2e` のポートの確認（オフセット −1 の `47389 5272 48389 49389`）・IPv6 の `::1` の検出を確かめた。Stop フックの所要は Go 28 秒 ・web 27 秒でタイムアウト（300 秒）は変えない。`-count=1` で表に出た既存の不具合＝`internal/aliasnorm` の import 境界のテストが `.gitignore` 済みの `tmp/`（公開スナップショットのソースの写し）まで走査していた件を、走査から `tmp` を除いて直した（開発者の承認。テストのファイルだけ）。段 (ii) の Go は debug ・通常とも EXIT=0。
+- **報告**: 完了報告 `docs/progress/M45-02-completion-report.md` §12 ／ 設計伝達レポート `docs/handover/design-reports/20261004-m45-02-design-exceptions.md` §4-1 ・§4-2 ・§4-2a ・§4-4
+- **★横断課題**: **devContainer では `m44-05` の「幅 800」が毎回落ちる**（M45-02 の変更ではない。devContainer に日本語のフォントが無い）。M45-02 から `make e2e` は 1 件でも赤なので、devContainer で全数を緑にするには、フォントの追加か spec の手当てが要る（設計伝達 §4-4 `m44-05-nav-overflow-depends-on-environment`）。
+
+### 改善レーン: 外出先からスマホで実機確認する方法の PoC（2026-10-04）
+
+- **結果**: 付録 A §8 の 10 問に今の実装で答えた（API は同じオリジンの相対パス ・SSE ／ WebSocket なし ・書き込みの門は `CrossOrigin` で、トンネル越しの同じオリジンの書き込みは通る見込み＝study §1-4 の見立てと逆 ・Cookie は HTTPS でも働く見込み）。A（Quick Tunnel）は `cloudflared` の取得の 1 手目でセッションの自動の許可判定が拒否。**開発者の指示で案 C（GitHub Codespaces）へ切り替え、`.devcontainer/mobile-preview/`（軽い設定 ＋ `preview` コマンド）を足し、開発者のスマホで画面を開いてコンボの登録までできた**（書き込みは Origin の検査で止まらない＝実測）。
+- **報告**: `docs/process/20261001-mobile-preview-poc-report.md`
+- **★横断課題**: `password_enabled = true` でも未設定の間は門が無く、初回設定の口は認証の外 ⇒ **パスワードを設定してからトンネルを開く**手順が必須（実測）。§J 行の原稿 `mobile-preview-poc-tunnel-permission` は C への切り替えで解消（報告 §11）。`.devcontainer/mobile-preview/` を main へ入れるかは設計卓の受理の後。
+### 20261001-improvement-lane-m45-bundle-2: 改善レーン M45 束 2 — playbook ・digest ・テンプレート ・運用の文書 ・code-facts（2026-10-04）
+
+- 結果: 台帳 19 行 ＋ `D-1104`（playbook の改訂 P-1〜P-7）＋ `D-1095`（digest の再蒸留）を処理（閉じる候補 11 ・部分 7 ・そのまま 1）。playbook 索引 3.1.1 → 3.2.0（§4.78 新設）。code-facts を再生成（26% → 0%）。digest を `E-646`〜`E-734` で再蒸留（本文 57 ・一覧 19 ・記録 13）。**プロセス見直しの手番と重さの観測の案を `docs/process/20261004-process-review-cadence.md` に置いた**（初回の試し＝製造サブのプロセスの行は 550〜770 行でほぼ一定）。
+- 報告: [20261001-improvement-lane-m45-bundle-2-completion-report.md](20261001-improvement-lane-m45-bundle-2-completion-report.md)。ブランチ `claude/ecstatic-goodall-sf6r95`（起点 `295fbfe`）。
+- 横断課題: 開発者に確かめる 4 件（法務の判断日 ・許可ライセンスの区分 ・2 年の基準の 5 件 ・見直しの案の 3 問）。playbook §4.60 の「製造は取り込み系も deny」が `D-929` で失効している（候補）。docs-map は 6% 古い（設計卓が再生成）。
+
+### 20261011-improvement-lane-m45-bundle-3: 改善レーン M45 束 3 — E2E ・CI の運用 ・テンプレート ・規約の小さな残り（2026-10-11）
+
+- 結果: 台帳 10 行を処理（閉じる候補 9 ・部分 1）。`m44-05` のナビのはみ出す幅をその場で測る形へ（日本語のフォントが無い環境を `FONTCONFIG_FILE` で模して旧 spec の赤を再現、新しい形は緑）。`pr-checks.yml` に docs だけの PR で重い 3 job を `if:` で飛ばす `changes` job（`workflow_dispatch` は既存）。`make e2e` ・`e2e-only` は playwright を直接呼ぶ（pnpm 経由は中断でも終了コード 0 だった）。`playwright.config.ts` を `typecheck:e2e` の対象へ。テンプレート 1.10.0 ・製造 CLI の例に `-count=1`。playbook 3.2.0 → 3.3.0（§4.8.4 新設 ・§4.60 補正）。`AGENTS.md` §9 に見直しの 1 段落。README ・配布 README に「LAN の前にパスワード」。`/sync_codex_config` は差分 0。
+- 報告: [20261011-improvement-lane-m45-bundle-3-completion-report.md](20261011-improvement-lane-m45-bundle-3-completion-report.md)。ブランチ `claude/friendly-dirac-su19y5`（起点 `90765f7`）。
+- 横断課題: 開発者の devContainer でも `make e2e` 全数が緑（463 passed ・flaky 0。報告 §11）＝`m44-05` の赤は解消。PR #347 の CI は全緑（5 本。重い 3 job が実際に走った ・変更ファイルの API が通った＝報告 §2.1）。docs だけの PR で 3 job が skipped になることの実走はマージ後の docs だけの PR で 1 回見る（開発者の見立ては「大丈夫そう」）。★コンフリクトがある間は `pull_request` のワークフローが起動せず Checks タブが空になる。失効した記述（`web/CLAUDE.md` §3 ・`DEVELOPMENT.md` の `paths` の節 ・「取り込み系も deny」4 か所）と Codex の PostToolUse の相対パスの疑いは報告 §4 の候補。
+### M45-05: 依存の更新（既知の脆弱性の残り ・版の固定の撤去条件 ・上流が止まった 5 件）（2026-10-11）
+
+- **結果**: 提案の表 8 行を開発者が承認し、4 行を実施（`vitest` 3.2.7 → 4.1.11 ・`source-map-js` 1.2.2 ・`nwsapi` の固定を撤去 ・固定の台帳を実物に）、4 行は容認。`pnpm audit` 9 件 → 4 件（critical 0）。段 (ii) は基準値と同数で緑（Go ok 71 ・Vitest 3349 ・E2E 463）。SQLite 本体 3.53.4（WAL-reset の範囲外）。消費マイグレ・CHANGE なし。新規依存なし（`@babel/runtime` 7.29.10 の副作用は開発者が事後承認）。
+- **報告**: 完了報告 `docs/progress/M45-05-completion-report.md` ／ レビュー `docs/progress/m45-05-review.md`（高 3 ・中 2 ・低 5、採用 10 ・不採用 0）
+- **★横断課題**: (1) **Vitest 4 の `vi.restoreAllMocks()` は `vi.fn()` の履歴を消さない**。`test.clearMocks: true` で履歴は戻したが、テストの中で差し替えた実装が次のテストへ持ち越される差は残る（全数の確認は未）。(2) `nwsapi` の旧の撤去条件は来ない条件だった（jsdom 27 以降は nwsapi に依存しない）。待ちの条件は「来るか」まで確かめて書く。(3) Go の脆弱性 DB にはクラウドのセッションから届かない（`vuln.go.dev` ・`osv.dev` とも 403）。`lumberjack` ・`pkg/browser` は未確認のまま。(4) 台帳に無い下限引き上げ型の override 4 件の扱いは設計卓の判断待ち（設計伝達レポート §4）。
+- **追補（2026-10-11・設計卓の返答）**: override 4 件は案 B＝ws ・form-data ・@babel/core を台帳 #3〜#5 へ、当たっていなかった esbuild を撤去して #6（解除済み）。`web/CLAUDE.md` §4（Vitest 4 のモック）を新設。`@babel/runtime` 7.29.10 は設計卓が受理。CHANGE 不要。段 (ii) は撤去の後も基準値と同数で緑。詳細は完了報告 §13。
+- **追補 2（2026-10-11・開発者の環境の govulncheck）**: 標準ライブラリの脆弱性 10 件（修正版 go1.26.9）と x/net v0.58.0 の 6 件（修正版 v0.60.0）がコードから呼ばれていた。開発者の承認で行 9（`toolchain` go1.26.9）・行 10（x/net v0.60.0、連れて x/text 0.42 ほか）を実施。段 (ii) は基準値と同数で緑。**★横断課題**: `DES-001` の Go の版（1.26.8）が失効した（CHANGE の要否は設計卓）。`app-build-supplychain-check.sh` の `tail -25` が govulncheck の ID を切る（M53 の材料）。行 9 ・10 の後の govulncheck の再確認は開発者の環境で未実施。
+- **追補 3（2026-10-11）**: 行 9 ・10 の後の govulncheck は開発者の環境で EXIT=0 ・「affected by 0 vulnerabilities」（呼ばれていない 1 件は恒久の GO-2026-5932 の見込み）。⇒ 追補 2 の「再確認は未実施」は解消。**★横断課題**: devContainer のファイアウォールの定期 refresh が動いていない見込み（`/tmp/init-firewall-refresh.log` が無く、Google の IP の入れ替わりで `proxy.golang.org` に届かなかった。設計伝達レポート §4-6）。
+### M52-RESEARCH-01: 長い関数 ・巨大ファイルの分割の前の棚卸し（2026-10-11）
+
+- 結果: 基準 `90765f7`。Go の prod で複雑度 30 超 または 100 行超の関数 17 本（第 8 回 16 本＋`wireServices`。`runOnce` 32/454 → 31/381）・800 行超の Go ファイル 7 本・TS の Complexity 60 超 または Lines 600 超 13 本（顔ぶれは第 8 回と同じ）。第 8 回は `79ef198` を復元して数え直した。関数単位のカバレッジは 16 本が 57.5〜93.0%、`cmd/seedgen.run` だけ 0.0%。
+- 報告: [M52-RESEARCH-01-report.md](M52-RESEARCH-01-report.md)。コード・テスト・スクリプト・`docs/design/`・`followup-backlog.md` の変更なし。
+- 横断課題: seedgen の golden のテストは比較先だけが凍結で、入力は現役の `character_data/*.csv` を読む（10/13 の追従で CSV を変えると golden が赤になりうる）。shallow クローンのため直近 30 日の変更は 2026-09-26 より前が確認不能。runbook D-7 の誤検出（`aliascollision/table_gen.go`）は今も出る。`M52-overview` §2 #4 の目安は「かつ／または」が未定（9 本／12 本）。
+
+### M52-01: コード内の設計書の識別子の参照を検査する（分割の安全網）（2026-10-12）
+
+- **結果**: `scripts/check-code-doc-refs.sh` を新設（ベースライン固定型。DOC ・SEC ・CHANGE ・VAL ・SUB ・SUBDOC を判定、D- ・E- ・SM- は数だけ）。今の「指す先が無い参照」は `CHANGE-008`（欠番）の 2 件だけ。ALLOW 6 識別子 ・18 件。破壊確認で赤 → 戻して緑。段 (iii) の常設の検査は緑（報告 §11.3）。アプリのコードの差分 0。マイグレ ・CHANGE 番号の消費なし。
+- **報告**: 完了報告 `docs/progress/M52-01-completion-report.md` ／ レビュー `docs/progress/m52-01-review.md`（高 1 ・中 3 ・低 4、全て採用 ・不採用 0）
+- **★横断課題**: 本検査は参照の消失（コメントごと運ばなかった）と実在する別 ID への取り違えを拾わない（レビュー H-1）。分割の波では表の「指す先あり」の件数を移す前後で見比べるのが当面の床。移す前後の参照の集合を比べる仕組みの要否は設計卓へ（設計伝達レポート §4）。
+### M52-02: 分割の前の安全網（`comboio` の取込 ・`UpdateWithKeyChange` ・`decodeRow` のテストを厚くする）（2026-10-12）
+
+- **結果**: テストだけを 25 本足した（prod の差分 0 ・マイグレ ・CHANGE ・新規依存なし）。通っていなかった分岐すべてに処遇（§9.4 は全て (a)）＝不達 8 ・不要 2 ・残りは足した。`UpdateWithKeyChange` 57.5 → 95.6% ・`decodeRow` 88.6 → 100% ・`import.go` の 13 関数は不達の分岐だけを残す。書き出しのバイトの golden を `csvcore/testdata/` に置いた。破壊確認 9 本。段 (ii) は Go 1909（基準値 1884 ＋ 25）・Vitest 3349 ・E2E 463 で緑。
+- **報告**: 完了報告 `docs/progress/M52-02-completion-report.md` ／ レビュー `docs/progress/m52-02-review.md`（高 3 ・中 1 ・低 4、採用 7 ・不採用 1〔低-4〕・「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261012-m52-02-design-exceptions.md`
+- **★横断課題**: (1) 怪しい振る舞い 2 件を今のまま固定した＝PUT のキー変更でコミット後の読み直しに失敗すると入力由来の combo を成功で返す ／ 取込の確定は setup CSV の拒否より前にコンボを書く（設計伝達レポート §4-1 ・§4-2）。(2) **「失敗したら Rollback される」を別の接続の読み取りだけで確かめると、Rollback の消失を検出しない**（WAL。レビュー 高-1）。`db.Stats().InUse == 0` を合わせて見る形にした。他の関数の安全網も同じ 2 段が要る。(3) 往復テストは書き出しのバイトの変化を検出しない（CRLF 化でも緑）。分割の「出力が同じ」は golden で判定する。
+
+### M53-01: CI の検査（govulncheck ・pnpm audit ・betterleaks）と gosec の 1 回の計測（2026-10-12）
+
+- **結果**:
+  - 除外の一覧 `scripts/vuln-exclusions.tsv`（正本。ID だけで当てる。初期 5 行）を作った。
+  - `app-build-supplychain-check.sh` を JSON で判定する形にした。govulncheck を v1.8.0 に固定し、CI のモードでは検査を実行できないとき ERROR になる。`--self-test` は 9 本。
+  - `security-vuln.yml`（依存を変える PR ・手動 ・`tacpendium` だけの週 1）と `release.yml` のゲートを足した。
+  - `secret-scan.yml`（betterleaks v1.8.1 ・パス ＋ 規則の抑制で 0 件）を足した。
+  - gosec は 70 件で、偽陽性 56 ・要判断 14（データディレクトリの 0755 ／ 0644）・本物 0。推しは常設しない。
+  - アプリ ・依存 ・マイグレ ・CHANGE の変更は無い。
+- **報告**: 完了報告 `docs/progress/M53-01-completion-report.md` ／ レビュー `docs/progress/m53-01-review.md`（高 4 ・中 6 ・低 8。「高」の不採用 0。高-1 は引継ぎ）
+- **★横断課題**:
+  - (1) **betterleaks の SHA-256 が未設定である。**
+    - `secret-scan.yml` の `BETTERLEAKS_SHA256` が空のため、マージ前に入れないと、両リポジトリのすべての PR で job が赤になる。
+    - 値は初回の run のログをそのまま写さず、別の経路で照合してから入れる（完了報告 §8 H-1）。
+  - (2) **この環境は vuln.go.dev ・github.com ・docs.github.com に届かなかった。**
+    - govulncheck の実測（H-2）と、Dependabot が標準ライブラリの勧告を出すかの出典（H-3。決まらないので週 1 を置いた）は未確認である。
+  - (3) `check-doc-refs.sh` に拡張子 `tsv` を足した（偽の赤の是正）。
+  - (4) `check-code-doc-refs.sh` の赤（`VAL-X1` 等）は本サブ由来ではない。
+- **追補（2026-10-12・引継ぎ H-1〜H-3）**: H-1 は解消した（betterleaks の SHA-256 を 3 経路の一致で固定し、PR の run で緑）。H-2 は解消した（手元の v1.1.4 と、CI の固定の版 v1.8.0 の両方で SAFE。JSON の解釈も実物で確認した）。H-3 は解消した（文書には記述が無いが、開発者の観察した実績で「出さない」と決まった。週 1 を残す）。新たに pnpm audit の空の出力が CI でも SAFE になる穴を見つけ、開発者の指示で直した（自己検査 10 本）。PR の初回の run で、betterleaks の Job Summary が 0 件のレポート（`null`）で落ちたため直した。報告＝完了報告 §11
+### M52-03: Go の波 1——`service/combo` の 3 関数を分ける（`UpdateWithKeyChange` ・`Materialize` ・`UpdateMetadata`）（2026-10-12）
+
+- **結果**: 3 関数を関数ごとの新ファイル（`update_metadata.go` ・`update_with_key_change.go` ・`materialize.go`）へ移して手順を非公開の 13 関数へ切り出した。複雑度 ／ 行数＝36/195 → 13/99 ・39/240 → 11/69 ・33/239 → 15/131、`service.go` 2,116 → 1,291 行。振る舞い ・公開の API（`go doc` 差 0）・識別子の多重集合（段 0 で足した `check-code-doc-refs.sh --dump` の差 0）は前後で同じ。段 1 でテスト 10 本（サブテスト込み 24）＝`UpdateMetadata` 76.5 → 96.5% ・`Materialize` 84.1 → 96.6%。段 (ii) は Go 1919 ／ 2456（基準値 1909 ／ 2432 ＋ 10 ／ 24）・Vitest 3349 ・E2E 463 で緑。マイグレ ・CHANGE ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M52-03-completion-report.md` ／ レビュー `docs/progress/m52-03-review.md`（高 3 ・中 1 ・低 3、採用 5 ・不採用 2〔低-1 ・低-2〕・「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261012-m52-03-design-exceptions.md`
+- **★横断課題**: (1) **`Materialize` は始動技の読み取りに失敗すると tx を Rollback しない**（`dmgErr` を defer の条件の `err` へ代入していない）。今のまま固定した（設計伝達レポート §4-1）。PATCH はコミット後の読み直しの失敗でエラーを返し、PUT と扱いが逆（同 §4-2）。(2) 基点で `check-code-doc-refs.sh` が赤だった＝`M52-01` と `M52-02` の並列マージの衝突。開発者の決定でテストの架空の値を ALLOW 済みの値へ書き換えた。(3) `SUPP-001` §7.2 の表 3 行が 3 関数を `combo/service.go` と書いたまま（同 §4-3）。(4) 移したコードを指す注記の走査は、素のファイル名と設計書の系統が無いと取りこぼす（レビュー 高-1。同 §4-5）。
+### M52-05: 波の後の是正 2——取込の確定で setup CSV のファイル拒否をコンボの作成より先に判定する（2026-10-13）
+
+- **結果**: `comboio.Commit` で setup CSV の解析 ・ファイル拒否の判定（`import.go:147-160`）をコンボの作成（171-180）より前へ移し、拒否なら何も書かずにエラーを返すようにした（文言は不変。行の親解決は従来どおり作成後）。固定のテストを反転し `TestImportBranches_SetupFileRejected_CommitWritesNothing`（エラー ＋ コンボ 0 ＋ setup 0）へ改名。直しを戻すと赤（`combos = 1, want 0`）。段 (ii) は Go debug ok 71 ・FAIL 0 ／ Vitest 3349 ／ E2E 463 で緑（基準値と一致）。設計書は確定の順を書いておらず CHANGE なし。マイグレ ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M52-05-completion-report.md` ／ レビュー `docs/progress/m52-05-review.md`（高 0 ・中 0 ・低 3、全採用、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261013-m52-05-design-exceptions.md`
+- **★横断課題**: (1) **セッションがクローン直後に `main` のまま始まり `claude/` ブランチが無かった**（`M52-04` と同型。checkout ・switch の deny と `pre-push-guard` の単一形が重なり自力で回復できない）。開発者の指示でローカル `main` にコミット → `git branch` でラベル → 単一形で push した。ローカル `main` は `origin/main` より進んでいる。`/ipf` の入口にブランチの確認が無い（設計伝達レポート §4-1）。(2) followup `import-commit-writes-combos-before-setup-csv-check` は閉じてよい。根拠欄の行番号 ・テスト名が旧のまま（同 §4-2）。(3) 行ごとの失敗はそれまでの行を残したまま続ける（直すかは設計卓。同 §1-4）。
+### M52-04: 波の後の是正 1——`service/combo` のエラーの経路（PUT の読み直し ・`Materialize` の Rollback）（2026-10-13）
+
+- **結果**: PUT（`UpdateWithKeyChange`）はコミットの後の読み直しの失敗を包まずにエラーとして返す（PATCH に揃えた＝§9.4 (a)。データは戻さない。ハンドラは今のままで 500、新行が消えていれば 404）。`Materialize` は始動技の読み取りの失敗を `err` へ入れて返し、defer の Rollback が走る。固定のテスト 2 本を反転・改名し、再送の今の振る舞い（本登録＝400 `VAL-C02` ／ 仮登録＝404）を固定するテストを 1 本足した。同じ型の走査＝`BeginTx` 25 箇所のうち漏れは `Materialize` の 1 件だけで、`service/combo` の外は 0 件。段 (ii) は Go 1920 ／ 2459（基準値 1919 ／ 2456 ＋ 1 ／ 3）・Vitest 3349 ・E2E 463 で緑。マイグレ ・CHANGE ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M52-04-completion-report.md` ／ レビュー `docs/progress/m52-04-review.md`（高 1 ・中 1 ・低 2、採用 4 ・不採用 0 ・「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261013-m52-04-design-exceptions.md`
+- **★横断課題**: (1) **POST（`Create`）は今も読み直しの失敗を握りつぶし、入力から組んだ combo を返す**（`service.go:457-465`。`setup/service.go:315` も同じ形）。書き込み 3 経路のうち POST だけ扱いが違う（設計伝達レポート §4-1）。(2) PUT の再送は 400 か 404 になる。直すかは設計卓の判断（同 §4-2）。(3) `setup` の 5 関数 ・6 行が「番兵を返す時点で `err` がたまたま非 nil」に頼って Rollback している（同 §4-3）。(4) **このセッションは claude/ ブランチの無い `main` で起動し、`checkout` ／ `switch` の deny と `pre-push-guard.sh` で、エージェント側に補う経路が無かった。** 開発者の指示で `git branch` ＋ 単一形の push で補った（同 §4-5）。
+### M52-06: Go の波 2——取込の `csvcore.decodeRow` を分ける（2026-10-14）
+
+- **結果**: `decodeRow` を複雑度 26 ／ 204 行 → 1 ／ 38 行へ分けた（切り出した 11 関数の最大は `decodeRecipe` の 10 ／ 37。`validate.go` の中だけ）。段 0 は §9.4-1 (a)＝常設の golden `TestDecodeRowGolden`（`csvcore/testdata/decode_row_golden*`。3 通りの設定 × 入力 2 本で `Result` 全体を凍結）＋ 一時の全数キャプチャ（120 呼び出し）。golden ・キャプチャ ・`go doc -all` ・`--dump` はどれも前後で差 0。段 (ii) は Go debug ok 71 ・FAIL 0 ／ Vitest 3349 ／ E2E 463 で緑（基準値と一致）。マイグレ ・CHANGE ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M52-06-completion-report.md` ／ レビュー `docs/progress/m52-06-review.md`（高 0 ・中 1 ・低 3、全採用、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261014-m52-06-design-exceptions.md`
+- **★横断課題**: (1) 課題の積む順の入れ替えは、既存のテストでは赤にならず、新しい golden だけが拾った。後の波（とくに `decodeSetupRow` ・`ParseSetupsCSV`）は同じ形の golden を先に置くとよい（設計伝達レポート §4-1）。(2) **このセッションも detached HEAD で起動し、claude/ ブランチが無かった**（`M52-04` ・`M52-05` と同型）。開発者の許可を得て `git branch` で名前を付けた。最初の push は名前が基点のままで、`git branch -f` の後に push し直した（同 §4-2）。
+
+### 20261012-process-review-1: プロセス見直し 1 回目——9 対象の棚卸し ・同じ型の計測点 ・教訓の材料 ・重さの観測 2 回目（2026-10-14）
+
+- **結果**: 候補と根拠だけを出した（消す ・移す ・規約の書き換え ・採番はしていない）。最優先の直しは `web/CLAUDE.md:109`（実態と逆）と `AGENTS.md:31-33`（フェーズ3 のまま）。重さの黄信号は (b) ・(c) が点灯、(a) は要観察。
+- **報告**: [20261012-process-review-1-completion-report.md](20261012-process-review-1-completion-report.md)。ブランチ `claude/process-review-1`（起点 `597f937`）。
+- **★横断課題**: 開発者に決めてほしいこと 10 件と設計卓への請求 7 件は完了報告 §6 ・§7。
+### 20261013-improvement-lane-branch-guard: 改善レーン——製造の入口でブランチを確かめる（2026-10-14）
+
+- **結果**: 製造 CLI 5 本（`implement_plan` ・`implement_plan_full` ・`incorporate_plan` ・`research_plan` ・`review_plan`）の冒頭に「入口: ブランチの確認」を足した（`git branch --show-current` が `main` ・空なら指示書を読む前に止めて開発者へ聞く。`_wt` 版 ・Codex の注記付き。`_wt` ・`ipf` ・`rsch` は基底を読むので本体は不変）。`remote-ops.md` §6.1.1（補い方 ・副作用 ・やってはいけない形）を新設し v1.7.0。Codex の派生物は同期不要（製造系コマンド本文の変更）。`session-start.sh` の警告は案だけ。
+- **報告**: [20261013-improvement-lane-branch-guard-completion-report.md](20261013-improvement-lane-branch-guard-completion-report.md)。ブランチ `claude/improvement-lane-branch-guard`（起点 `597f937`）。
+- **★横断課題**: このセッション自身も claude/ ブランチの無い detached HEAD で始まった（3 本目）。開発者の許可を得て補い方で進めた（ローカル `main` は不動）。`pre-push-guard.sh` ・`git-integrate-guard.sh` は `git` と対象の動詞の間に大域オプション（`-C` ・`-c` 等）が挟まる形と、`git` をパスで書いた形を検出しない（報告 §8 に実測）。直すと偽陽性が増えるため、開発者の判断で据え置いた（2026-10-15）。
+### M49-03: 更新通知に「目玉の一言」を出す（2026-10-14）
+
+- **結果**:
+  - サーバが、版を確かめる同じ 1 回の `releases/latest` の応答の `body` から、印の行 `<!-- highlight-ja|en: … -->` の一言を取り出す。通信は不変。
+  - 一言は検証してから使う（制御文字 ・双方向の書式制御を除き、60 文字を超えたら 59 ＋「…」）。
+  - API の GET ・check に `highlightJa` ・`highlightEn` を足した（`updateAvailable` のときだけ、書かれた言語だけ）。
+  - 画面はバナー ・畳んだ 1 行 ・設定の版の横に、React のテキストとして出す。言語は画面の言語、無ければもう一方の一言を出す。
+  - 告知ファイルの形は不変（一言はメモリに持つ）。
+  - §9.4 は開発者が (a) HTML のコメント ／ (a) ja と en ／ 60 文字を選んだ。
+  - 段 (ii) は緑で、件数は基準値 ＋ 足した本数と一致した。取り込み後に Go と E2E を回し直した。
+    - Go debug ok 71 ・FAIL 0
+    - Vitest 3357（基準 3349 ＋ 8）
+    - E2E 465（基準 463 ＋ 2）
+  - マイグレ ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M49-03-completion-report.md` ／ レビュー `docs/progress/m49-03-review.md`（高 0 ・中 2 ・低 5 ・質問 1。採用 6 ・不採用 1〔低-2〕。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261014-m49-03-design-exceptions.md`
+- **★横断課題**:
+  - (1) **CHANGE が要る**（`DES-002` §4.2 ・§10.1 ・§11.2 ／ `DES-005` §5.2 ・§5.4 ・§5.16）。原稿は設計伝達レポート §6。
+  - (2) **書き込みの道具が `‪` 等のエスケープを生の双方向制御文字へ戻し、ソースに見えない文字が入った**。テスト ・`gofmt` ・`go vet` は緑のままで、レビューが検出した（同 §4-2。検査の候補）。
+  - (3) セッションが detached HEAD で始まり、`claude/` ブランチが無かった（`M52-04` ・`M52-05` と同型。同 §4-1）。
+  - (4) 一言が画面に出るのは、本サブを載せたリリースより後の版の原稿からである（同 §4-3）。
+### M43-09: ジャストパリィのタブの変換を、ジャストパリィのパニッシュカウンターとして生成する（2026-10-14）
+
+- **結果**: materialize の要求に `guardType`（`block` ／ `just_parry`、省略は block＝従来どおり、不正は 400）を足した。ジャストパリィは `just_parry_punish_counter` で生成し、ダメージは計算せず生成元の値を写す（理由コード `just_parry_manual`。印は付けず説明文で伝える＝開発者の Plan の回答）。FR301 は生成する区分で探す。画面はいま表示しているタブの種別を送り、ジャストパリィだけ文言に種別を付ける。レビュー 高-1 を開発者の決定で取り込み、「PC 版を作成済み」をタブの区分ごとに判定するようにした（`ListMaterializedBaseComboIDs` に生成物の `hit_type`、対応は `model.PunishHitTypeForGuardType` の 1 か所）。段 (ii)（取り込み後）は Go ok 71 ・FAIL 0 ／ Vitest 3359 ／ E2E 465 で緑（基準値 463 ＋ 2）。マイグレ ・新規依存なし。CHANGE 要（原稿は設計伝達レポート §6）。
+- **報告**: 完了報告 `docs/progress/M43-09-completion-report.md` ／ レビュー `docs/progress/m43-09-review.md`（高 2 ・中 1 ・低 4、採用 6 ・一部採用 1 ・「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261014-m43-09-design-exceptions.md`
+- **★横断課題**: (1) **DES-005 §5.20 の畳み込みの判定が「相手技も区分も問わない」から「タブの区分ごと」へ変わった**（高-1。`punishfinder` の統合テスト 2 本と E2E `m18-03c` A を新しい挙動へ揃えた）。CHANGE で設計書へ反映が要る（設計伝達レポート §1-4 ・§6）。(2) ジャストパリィのダメージは「手入力」ではなく「写す」で確定した。followup の決定の記録（`D-1143`）と語が違う（同 §1-2）。(3) 変換すると基底は両タブの第3セクションから消える（着手前からの仕組み。レビュー 中-1＝開発者の判断「このままでよい」2026-10-15。同 §4-1）。(4) セッションが detached HEAD で始まった（`M52-04` ・`M52-05` に続き 3 回目。同 §4-4）。(5) 開発者の手動確認（§7.1-4）は実施済み（2026-10-15 ・すべて OK）。(6) **採用（`combo_punishes`）がガード種別を記録しないため、区分を判定できない反撃をもう一方のタブで変換できる**（開発者の指摘。防ぐにはスキーマの変更が要る。同 §4-7 に案 3 つと §J 行の原稿）。
+### M52-08: Go の波 4——提案の API のハンドラ `setplay.(*Handler).GetSuggestions` を分ける（2026-10-16）
+
+- **結果**: `GetSuggestions` の複雑度 31 ／ 130 行が **4 ／ 17 行**になった。`handler.go` の中で 7 関数へ切り出した（§9.4-1 (b)＝開発者の選択）。段 0 で出力全体の golden（53 行。状態 ・本文 ・サービスへ渡した引数 ・ログ）と未到達の分岐のテストを先にコミットした。カバレッジは 91.5% から 100% になった。次の 4 つは前後で差 0: golden ・`go doc -all` ・`--dump` ・文言。呼ぶ順の入れ替えは golden だけが拾った。段 (ii)（取り込み後）は緑で、基準値と一致した（Go ok 71 ・FAIL 0 ／ Vitest 3367 ／ E2E 467）。マイグレ ・新規依存 ・CHANGE なし。
+- **報告**: 完了報告 `docs/progress/M52-08-completion-report.md` ／ レビュー `docs/progress/m52-08-review.md`（高 1 ・中 1 ・低 4。採用 6 ・「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261016-m52-08-design-exceptions.md`
+- **★横断課題**: (1) golden が `SuggestParams` の全フィールドを凍結している。`service/setplay` でフィールドを動かすサブは、本 golden も直すことになる（並列の `M52-07` は振る舞いを変えない前提なので影響しない見込み。同 §4-1）。(2) 段 0 で固定した怪しい振る舞いが 2 件ある（空要素だけの `target_types` が空の集合になる ／ `ErrInvalidRemain` の文言の違い。直していない。同 §1-3）。(3) セッションが detached HEAD で始まった（同 §4-2）。(4) 開発者の手動 E2E は実施済み（2026-10-17 ・問題なし。`main` との見比べは既定の条件だけで一致。完了報告 §10.4）。
+### M43-10: 確定反撃の採用を、タブと一致するパニッシュカウンター版だけに限る（2026-10-16）
+
+- **結果**: v1.0.0（`combo_punishes` に `guard_type` 列）を Plan 段で保留し、v2.0.0（`D-1155`）で解き方を差し替えた。新しい採用はパニッシュカウンター版（`punish_counter` ／ `just_parry_punish_counter`）のコンボだけに限った。塞いだ経路は 4 つ:
+  - 採用の API: 判定と書き込みを 1 文にし、それ以外は 400 VAL-C17。無いコンボは 404
+  - 採用済みの区分を PC 版でない値へ変える PUT: 400 VAL-C18。PC 版どうしの変更は通す
+  - 探す画面: 採用のボタンはタブの PC 版の行だけ
+  - 「登録して採用」: コンボを作る前に止める
+  - 既存の通常版の採用は今のまま両タブに出る。
+  - E2E の準備に debug だけの `POST /api/debug/combo-punishes/legacy` を足した。
+  - 段 (ii)（取り込み後）は Go ok 71 ・FAIL 0 ／ Vitest 3388 ／ E2E 468 で緑。
+  - マイグレ ・スキーマ ・新規依存なし。CHANGE 要（原稿は設計伝達レポート §6）。
+- **報告**: 完了報告 `docs/progress/M43-10-completion-report.md` ／ レビュー `docs/progress/m43-10-review.md`（高 4 ・中 4 ・低 4。採用 10 ・不採用 3〔中-4 は開発者へ回す・低-1 ・低-2〕。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261016-m43-10-design-exceptions.md`
+- **★横断課題**:
+  - (1) **DI-PC（`drive_impact_punish_counter`）のコンボは確定反撃に採用 ・変換する手段が無くなった**（どちらのタブにも属さない）。開発者の決定（2026-10-17）＝設計卓の課題（区分に「インパクトジャストパリィ反撃」が無い。パニッシュカウンターのときだけインパクト用のヒット種別にしたい）。同 §4-1 に followup の原稿 `di-punish-counter-not-adoptable`。
+  - (2) VAL-C17 / C18 は仮の番号であり、`scripts/check-code-doc-refs.sh` の ALLOW 表に 2 行ある。DES-006 へ足す手番で外す（同 §4-2）。
+  - (3) 指示書 v2.0.0 は平文で受け取り、repo の指示書は v1.0.0 のまま（同 §4-3）。
+  - (4) 開発者の手動確認は 2026-10-17 に完了（4 は実データが無く自動テストで代替）。既存の通常版の採用は 0 件（完了報告 §7）。
+  - (5) セッションが detached HEAD で始まった（M43-09 に続き 4 回目）。
+  - (6) 手動確認で出た 2 件を設計卓へ（同 §4-9 ・§4-10）。要望は、探す画面でもう一方のタブの PC 版の行が何も押せないこと（`punish-search-other-tab-pc-row-inert`）。不具合は、マイリストで相手キャラが未選択なのに前回の相手の確定反撃が出ることがある（`punish-list-opp-shows-previous-character`。未調査）。
+
+### M52-07: Go の波 3——セットプレイの自動提案 `setplay.SuggestForCombo` を分ける（2026-10-16）
+
+- **結果**: `SuggestForCombo` を複雑度 33 ／ 159 行 → 8 ／ 44 行に分けた。置き場は §9.4-1 (a)（開発者の選択）で、新しいファイル `setplay/suggest_for_combo.go` に移した。切り出した 6 関数の最大は `suggestTargets` 12 ／ 43。`service.go` は 1,196 → 1,034 行。段 0 は出力全体の golden `TestSuggestForComboGolden`（45 通り。重複判定を呼んだ順まで凍結）と、未到達 11 ブロックを通すテストで、関数のカバレッジは 87.6% → 100%。golden ・`go doc -all` ・`--dump` は前後で差 0。段 (ii)（取り込みの後）は Go debug ok 71 ・FAIL 0 ／ Vitest 3367 ／ E2E 467 で緑（基準値と一致）。マイグレ ・CHANGE ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M52-07-completion-report.md` ／ レビュー `docs/progress/m52-07-review.md`（高 1 ・中 3 ・低 3、採用 5 ・不採用 2〔低-2 ・低-3〕、「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261016-m52-07-design-exceptions.md`
+- **★横断課題**: (1) **最初の golden（KA 40 以下）は `refineProposals` と `rank` の呼ぶ順の入れ替えを素通りした**。入れ替えの前後の出力を比べて差が出る KA 50 の 2 通りを探して足し、golden だけが赤になることを確かめた。後の波（`M52-08` ・`punishfinder`）も、golden を置いたら入れ替えを試すとよい（設計伝達レポート §4-1）。(2) 範囲の外でコメント ・ロケールの `_marker` を直した（§2.3 の扱いの確認は同 §1-3）。`handler_cancel_test.go` は `M52-08` と同じパッケージにあり、マージで衝突しうる。(3) followup の原稿 2 件（`setplay-service-go-144-stale-line-refs` ・`setplay-filler-only-limit-dup`。同 §4-2 ・§4-3）。
+### 20261016-improvement-lane-review-1-bundle: 改善レーン——プロセス見直し 1 回目の束（2026-10-16）
+
+- **結果**: 見直し 1 回目の候補 16 項目を処理した。`AGENTS.md` ・`web/CLAUDE.md` の失効（フェーズ名を書かずポインタへ ・`playwright.config.ts` の型検査 ・数は書かない ・段 3 は保留）／ 検査の掃除（md-emphasis 110→49 ・instruction-format の死んだ ALLOW 9 件 ・doc-refs の ALLOW 1 件）／ 既存検査 2 本の CI 結線（`check-release-extraneous.sh`→`release.yml` ・`check-go-test-count1.sh`→`pr-checks.yml` の `go vet + go build`）／ 新設 1 本 `check-change-number-sync.sh`（採番の写し 7 か所）／ `next_milestone_kit` を `old/` へ ／ 文書 4 本の置き場（M48-08 の別表の改名 ・release-notes 原稿を archive ・June の整理レポート 2 本を phase1/2）／ playbook 3.3.1 ・rules-work-map 1.2.0 ・rules-machine-checks 1.5.0 ・remote-ops v1.7.1（§6.1.1 は push の前に毎回 `git branch -f`）。settings とフック 5 本は原稿だけ（報告 §2）。
+- **報告**: [20261016-improvement-lane-review-1-bundle-completion-report.md](20261016-improvement-lane-review-1-bundle-completion-report.md)。ブランチ `claude/improvement-lane-review-1-bundle`（起点 `fb31d38`。detached HEAD で始まり、開発者の許可を得て名前だけ付けた）。
+- **★横断課題**: (1) 開発者の手番＝settings ・フックの原稿の適用 ・必須 check に `go test (debug tag)` ・`/sync_codex_config --check`（報告 §3）。(2) M48-08 の別表の旧パスを `followup-backlog.md` ・DES-004 ・`M43-05` の指示書が引いている（設計卓へ原稿＝報告 §4）。(3) `pre-push-guard.sh` は `git -C … push` 等の大域オプション付きを通す（実測。`remote-ops.md` §6 に既知の穴として注記）。
+### 20261016-local-devcontainer-firewall-and-font: ローカル devContainer——firewall の refresh の調査 ・日本語フォントの追加（2026-10-17）
+
+- **結果**: (b) 60 秒ごとの refresh は**動いていない**（プロセス無し ・refresh のログもロックファイルも無い。`/tmp` は再起動を跨いで残るのに 5 回の起動で一度も `flock` まで届いていない）。`proxy.golang.org` の IPv4 は初期化時から変わっていたが、新しい IP が偶然 `sum.golang.org` の IP として ipset に入っていたため今は届く。原因はホストの Dev Containers ログと再現実験で「pty が閉じるときの SIGHUP が `nohup` より先に子を殺す」に絞った（`setsid` でも負ける ・先頭の `trap '' HUP` で生き残る）。直し方は案 A〜D を出しただけ（推奨 A ＋ D）。`.devcontainer/` は Dockerfile 以外変えていない ・許可先は広げていない。(c) `.devcontainer/Dockerfile` の既存の `apt-get install` に `fonts-noto-cjk` を 1 行足した（約 90 MB 増の見込み・未実測）。イメージの作り直しは開発者。
+- **報告**: [20261016-local-devcontainer-firewall-and-font-completion-report.md](20261016-local-devcontainer-firewall-and-font-completion-report.md)。ブランチ `claude/local-firewall-and-front`（起点 `fb31d388`）。
+- **★横断課題**: memory ・運用の前提「60 秒 refresh で IP ローテから自動回復する」が、少なくともこのコンテナでは成り立っていない。**調査中（04:11 UTC）に `sum.golang.org` が許可外の IP へ回り、実際につながらなくなった**（当面の回避はコンテナの再起動。報告 §2-2 ・§2-3 ・§5）。直すかは開発者。
+### M53-02: 通信の入口の防御——Host の許可リスト ・基本のセキュリティヘッダ ・サーバのタイムアウト（2026-10-16）
+
+- **結果**: 入口に Host の許可リストを足した（`HostAllowlist`）。既定は `localhost` ・`127.0.0.1` ・`::1` で、lan のときは起動時の全私設 IPv4 も許可する（`D-1129`。開発者の決定）。名前は `[server] allowed_hosts`（完全一致 ・先頭のワイルドカード）で足す。許可外は全経路で 403 `host_not_allowed` になる。全応答に `nosniff` ・`X-Frame-Options: DENY` ・強制の CSP `frame-ancestors 'none'` ・CSP Report-Only を付けた。`e.Server` に ReadHeader 5 秒 ・Read ／ Write 10 分 ・Idle 2 分を入れた（最長の実測は取込 1000 行の 2.53 秒）。§9.4 は開発者が (a) ／ (a) ／ (c) を選んだ。段 (ii)（取り込み後）は Go debug ok 71 ・FAIL 0 ／ Vitest 3367 ／ E2E 470（基準 467 ＋ 3）で緑。マイグレ ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M53-02-completion-report.md` ／ レビュー `docs/progress/m53-02-review.md`（高 4 ・中 3 ・低 4。採用 10 ・一部採用 1〔低-2〕。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261016-m53-02-design-exceptions.md`
+- **★横断課題**: (1) **CHANGE が要る**（`DES-002` §4.4 の順序 ・「守れないもの」・L1000 の同一オリジンの前提 ・設定の節 ・§10）。原稿は設計伝達レポート §6。(2) **開発者の手動確認 (a)〜(d) が未了**。完了承認はその後になる（同 §4-1。レビュー 高-3 は開発者の手番として依頼した）。(3) mDNS 名 ・別名 ・ポート転送 ・VPN の IP で開いていた利用者は、今後 `allowed_hosts` が要る。リリースノートの原稿は同 §4-2。(4) 起動中に手で書いた config.toml の項目は、画面の設定の保存で消える（既存の構造。同 §4-5）。(5) セッションが detached HEAD で始まった（同 §4-4）。
+#### M53-02 追記（2026-10-17・手動確認の完了）
+
+- **開発者の手動確認 (a)〜(d) はすべて合格した**（逐語＝「a~d全て上手くいった。」）。(a) PC の `localhost` ／ (b) LAN のスマホ ／ (c) 許可外の名前の拒否 ／ (d) Codespaces。上の横断課題 (2)「手動確認が未了」はこれで解消した。完了報告 §7 ・設計伝達レポート §4-1 を更新した。
+
+### 20261018-improvement-lane-actions-minutes: 改善レーン——GitHub Actions の分の削減（2026-10-18）
+
+- **結果**: PR checks ・Security - secrets の concurrency を PR 番号の group に、`cancel-in-progress` を PR のときだけ true に（`main` の push ・手動起動は止めない）。security-vuln は job の concurrency（固定の接頭辞）。docs だけの判定の job `changed files` を `go vet + go build` の最初の step へ畳んだ（毎 run −1 分。必須 check 4 つの表示名は不変・docs だけで重い 3 job が skipped の振る舞いは保った）。Nightly に `gate` を足し、前回と同じコミットで前回が success の夜は重い 2 job を skipped（schedule のときだけ。前回が failure なら回す）。artifact の保存 14 → 7 日。**開発者の決定で追加（同じ PR）＝非公開リポの Nightly は週 1（JST 日曜 03:00）・`main` への push の run は公開リポでだけ**（報告 §3A）。`check-*.sh` 全数 ・actionlint 緑。
+- **報告**: [20261018-improvement-lane-actions-minutes-completion-report.md](20261018-improvement-lane-actions-minutes-completion-report.md)。ブランチ `claude/nice-cerf-8zep5r`（起点 `935d07f`。セッションが `claude/` のブランチで始まったため名前は付け替えていない）。
+- **★横断課題**: (1) **PR の古い run の取り消しは直す前から効いていた**（`github.ref` が PR ごとに一意。報告 §1.4）。#1 の主な変化は `main` の run を止めなくしたこと。(2) この PR 自身の run での確認は枠の回復待ち（報告 §3）。(3) Nightly の頻度 ・`main` への push の run の要否 ・Codespaces の設定は開発者の判断（報告 §2.3 ・§2.5 ・§2.7）。
+
+### M43-12: ヒット種別にインパクトのジャストパリィ反撃を足し、確定反撃のタブでインパクト始動を扱う（2026-10-18）
+
+- **結果**: ヒット種別に 9 値目 `drive_impact_just_parry_punish_counter`（パニッシュカウンター(インパクト、ジャストパリィ反撃)）を末尾に足した。確定反撃のタブの区分を 2 値ずつにした（ガード＝`punish_counter` ・`drive_impact_punish_counter` ／ ジャストパリィ＝`just_parry_punish_counter` ・新しい値。対応は `model.punishTabs` 1 か所）。変換は始動技の `moves.category = drive_impact` ならインパクトの値を作り、ダメージは写す（`drive_impact_manual`）。採用の SQL の `IN` を値の数だけ組む形にした（旧は 2 値に決め打ち）。エディタは新しい値だけ行の幅いっぱい。§9.4 は開発者が (a) ／ (a) ／ (a)、インパクト始動の判定は始動技の category を選んだ。段 (ii) は完了報告 §5。マイグレ ・新規依存なし。
+- **報告**: 完了報告 `docs/progress/M43-12-completion-report.md` ／ レビュー `docs/progress/m43-12-review.md`（高 6 ・中 3 ・低 3。採用 11 ・不採用 1〔低-1〕。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261018-m43-12-design-exceptions.md`
+- **★横断課題**: (1) **CHANGE が要る**（`SUPP-001` §3.2 ・`DES-002` ・`DES-005` ・`DES-006`）。原稿は設計伝達レポート §6。(2) **§2 が 1 件**＝確定反撃サーチの始動技ノードに `category` を足した（同 §2-1）。(3) **開発者の手動確認と既存の DI-PC の件数が未了**（同 §4-4）。(4) 手動レーンの「登録して採用」はインパクトの値にならない（同 §4-1。ハード列）。(5) 既存の `drive_impact_punish_counter` の採用は第 3 セクションからガードのタブへ移る（意図した変化）。(6) エディタの数字キーは編集時に上限 10 ちょうど（次に値を足すと越える）。
+#### M43-12 追記（2026-10-18・手動確認の完了 ・(b) の実装）
+
+- **開発者の手動確認**: 8 項目のうち 1,2,4,5,6,7,8 は問題なし。3（空の hit_type の既存行を編集で開いたときの「(未指定)」）は確かめられなかった（自動テストで代替）。既存の `drive_impact_punish_counter` は combos 0 件 ・採用 0 件。上の横断課題 (3) はこれで解消した。
+- **(b) の実装**: 開発者が手動レーンの「登録して採用」の扱いに (b) を選んだ（上の横断課題 (4)）。確定反撃サーチからの新規登録は、レシピの先頭の技がドライブインパクトならタブのインパクトの値、それ以外は通常の値へヒット種別を合わせる（ロックのまま）。追補のレビューは高 0 ・中 2 ・低 3、全採用。段 (ii) は Go debug ok 71 ・Vitest 3412 ・E2E 477 で緑（完了報告 §9.0）。
+- **★横断課題（追加）**: 手動確認 7 で、確定反撃サーチの新規登録が**選んでいた始動技でレシピをロックしない**欠陥が見つかった（インパクトとは無関係。前方ステップ ・前方ジャンプからは 2 ステップ分の登録が要る）。設計伝達レポート §4-8（スラッグ案 `punish-search-registration-starter-not-locked`）。
+- **追補 (b) の手動確認**（2026-10-18）: 手動レーン（両タブ）・下げる方向 ・空へ戻す ・確定反撃サーチを通らない登録の A〜E すべて問題なし（完了報告 §7.1）。
+### M43-08: SF6 の 10/13 の更新への追従——新キャラ アルジュンの投入（2026-10-18）
+
+- **結果**: アルジュンを `000015_data_seed_arjun` の 1 本で入れた（**消費マイグレ 000015**。固定の一覧へ載せ済み）。入れた行は characters 1 ／ moves 94 ／ preset_aliases 258 ／ move_commands 51 ／ move_derivations 13 組。生成器の出力と手書きの表（`internal/seedgen/generate_m4308.go`）を、生成器テストが 1 本へ束ねた（`000014` の型）。既存の行の変更 0 ・down の忠実性 ・グラウンドトゥルースは `migrate_m4308_test.go` が固定する。§9.4 は開発者が「既存の記録を引く」「生成器のまま」を選び、custom_states は 1 状態＋選択肢、固定は本サブで行った。段 (ii)（取り込み後）は Go debug ・Vitest ・E2E の全数で緑（完了報告 §11）。
+- **報告**: 完了報告 `docs/progress/M43-08-completion-report.md` ／ レビュー `docs/progress/m43-08-review.md`（高 4 ・中 5 ・低 7。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261018-m43-08-design-exceptions.md`
+- **★横断課題**: (1) **開発者の手動確認 2 項目が未了**（コンボ登録 ・確定反撃の走査）。あわせて `seed_imported` も開発者の手番。(2) **custom_states の code ・英名 ・選択肢の英語 ・並びは推測**であり、開発者の確認待ち（変えるならマージ前に (26)-5 の手順で 000015 を出し直す）。(3) 指示書 §2.1 の「固定は次のサブの手番」は規約 (26)-4 と食い違う（設計伝達レポート §2-1）。(4) 次のマイグレは `000016`。
+#### M43-08 追記（2026-10-18・開発者の確認）
+
+- **手動確認 2 項目は合格**（逐語＝「手動確認も問題なし。」）。**custom_states の推測の文言は承認**（逐語＝「custom_states の文言は推測のままでOK。」）。⇒ 上の横断課題 (1) ・(2) は解消した。000015 は出し直していない。
+- **`seed-progress.md` の `seed_imported`（arjun）は、開発者の依頼で製造が代行して「済」にした**（逐語＝「seed-progress.md の seed_imported を「済」は代行してもらえますか？」）。完了報告 §8 ・§12、設計伝達レポート §4-1 を更新した。
+### M43-11: コンボ登録画面の技の一覧——入れ替え ・ドラッグでの並べ替え ・補足のボタン（2026-10-18）
+
+- **結果**: 各行に ⠿ つまみ（ドラッグで並べ替え）と「入れ替え」（次に入れた技でその行を置き換える。補足は消える）を足し、「編集」ボタンを「📝 補足」にした。コンボとセットプレイが同じ `StepRow` ・`useStepListEditing` を通る（§9.4 は (c) ／ (b) ／ (a)）。入れ替えを始めた面が物理入力の受け手になる。保存の形 ・API ・マイグレは変更なし。段 (ii)（取り込み後）は Go debug ok 71 ・FAIL 0 ／ Vitest 3415（基準 3388 ＋ 27）／ E2E 477（基準 471 ＋ 6）で緑。
+- **依存の追加と選定理由**（`rules-dependency-policy.md` の記録先）: `@dnd-kit/core` ^6.3.1 ・`@dnd-kit/sortable` ^10.0.0（MIT。開発者の承認＝`D-1163`）。マウス ・タッチ ・キーボードと読み上げを 1 つの部品で扱え、React 18 に peer で乗り、並べ替えの一覧の戦略（`verticalListSortingStrategy`）と浮かせた行（`DragOverlay`）を持つため。推移依存は `@dnd-kit/utilities` ・`@dnd-kit/accessibility`（MIT）・`tslib`（0BSD・既存）。`@dnd-kit/modifiers` は不要、後継の `@dnd-kit/react` は 0.x のため採らない。バンドルは gzip で +20.07 kB（自前のコードを含む）。
+- **報告**: 完了報告 `docs/progress/M43-11-completion-report.md` ／ レビュー `docs/progress/m43-11-review.md`（高 4 ・中 5 ・低 6。採用 10。「高」の不採用 0＝高-4 の手動確認は開発者へ依頼）／ 設計伝達レポート `docs/handover/design-reports/20261018-m43-11-design-exceptions.md`
+- **★横断課題**: (1) **CHANGE が要る**（`DES-005` §5.7 項目 7 ・§5.9 ・§6.4.3 ・§6.7 ・§6.8。原稿は設計伝達レポート §6）。(2) **開発者の手動確認（8 項目）が未了**（同 §4-1）。(3) 新しい test-id は `step-list-*` に置いた——`m30-04` が `recipe-step-` の接頭辞で数えているため。(4) 推移依存 `@dnd-kit/utilities`（2023-11）に 2 年の基準を当てるかは未決（同 §4-4）。(5) `M43-12` もエディタを触る（指示書の並列性の行）。`RecipeBuilder` ・`SetupRecipeEditor` ・`VirtualController` が当たりうる。
+#### M43-11 追記（2026-10-18・ボタン名の変更）
+
+- **開発者の要望で、行の「入れ替え」ボタンを「技変更」へ改めた**（逐語＝「入れ替えボタンですが、やはり編集とか技変更にラベルを変えてもらえますか？」→「技変更」を選んだ）。アイコンは `Pencil`。振る舞い ・test-id（`step-list-replace` 等）・内部名は不変。段 (ii) は Go debug ok 71 ・FAIL 0 ／ Vitest 3416 ／ E2E 477 で緑。完了報告 §10 ・設計伝達レポート §1-1 ・§3-1 ・§4-2（リリースノートの原稿）を更新した。
+#### M43-11 追記（2026-10-18・手動確認の完了）
+
+- **開発者の手動確認（8 項目）はすべて合格した**（逐語＝「手動確認は全部OKでした」）。PC のマウス ・スマホのタッチ ・技変更 ・取り消し ・補足のボタン ・セットプレイ 2 面 ・キーボードでの並べ替え ・`prefers-reduced-motion`。上の横断課題 (2)「手動確認が未了」はこれで解消した。完了報告 §7 ・設計伝達レポート §4-1 を更新した。
+### M43-13: 確定反撃サーチからの新規登録で始動技（とレーンの移動）をレシピの先頭に固定する（2026-10-18）
+
+- **結果**: 成立ツリーの「このコンボを新規登録する」が、始動技とレーンをエディタへ渡すようにした。エディタは先頭へ固定の手を入れてロックする。
+  - 固定の手＝ground は [始動技]、dash は [`dash_forward`, 始動技]、jump は [`jump_forward` か `jump_neutral`（垂直ジャンプの攻撃のとき）, 始動技]。
+  - 固定の手は消せない ・動かせない ・技変更できない。補足は付けられる。守りはフックの門 ・画面の門 ・`ComboEditor` の最終防壁の 3 層。
+  - 保存する始動技は、[移動, 始動技, …] の形なら 2 手目にした。規則は `anchoredStarterMoveId` 1 本で、新規 ・編集で共通。ツリーの照合（`starter_move_id`）はそのまま当たる。
+  - VAL-C03 は、この形のときだけ表示から落とす。
+  - §9.4 は開発者が (a) ／ (a) を選んだ。追加の決定は、編集でも始動技を保つこと ・VAL-C03 はフロントで扱うこと。
+  - Go は定数 `MoveCodeJumpNeutral` 1 つだけ。マイグレ ・API の形 ・新規依存はなし。
+  - 段 (ii)（取り込み後の `f15cbd2`）は、Go debug（FAIL 0 ・ok 71）・Vitest（3,488。基準 3,440 ＋ 48）・E2E（485）の全数で緑。
+- **報告**: 完了報告 `docs/progress/M43-13-completion-report.md` ／ レビュー `docs/progress/m43-13-review.md`（高 6 ・中 7 ・低 5。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261018-m43-13-design-exceptions.md`
+- **★横断課題**:
+  - (1) **CHANGE が要る**（`DES-005` §5.20）。あわせて、§5.20 の M43-12 as-built と `CHANGE-273` §e の「先頭の技＝保存される始動技」を書き換える。原稿は設計伝達レポート §6。
+  - (2) **開発者の手動確認（6 項目）が未了**（完了報告 §6）。
+  - (3) ツリーの照合はレーンを区別しない。dash で登録したコンボは、同じ始動技の ground の下にも出る（今と同じ挙動）。
+  - (4) CSV の取込（`comboio/import.go:382`）は始動技を 1 手目から決め直す。⇒ [移動, 始動技] のコンボは、書き出して取り込むとツリーから消える。
+  - (5) コピーで始動技を保つかは未決（開発者へ確認。完了報告 §7）。
+#### M43-13 追記（2026-10-18・開発者の確認）
+
+- **開発者の手動確認（6 項目）は合格した**（逐語＝「動作問題なし」）。⇒ 上の横断課題 (2) は解消した。
+- **コピーで始動技を保つか**：逐語＝「そのままで良い」。⇒ 上の横断課題 (5) は解消した（今のまま）。
+- **Go の定数 `MoveCodeJumpNeutral`**（設計伝達レポート §2-1）：逐語＝「良い。設計伝達レポートに入っていれば問題視しない」。
+- 開発者の質問（新規登録で自動で採用されないのは元から？）には、`DES-005` §5.20 の登録導線の契約（`CHANGE-090`）どおりの元からの仕様だと答えた（完了報告 §9）。
+- **開発者の要望**：成立ツリーからの新規登録も自動で採用したい（逐語＝「自動採用にしたい」）。`DES-005` §5.20 の契約の変更になるので、設計伝達レポート §4-7（スラッグ案 `punish-tree-registration-auto-adopt`）で設計卓へ回した。M43-13 では実装しない。
+
+### M43-14: 新規登録の後の戻り先 ・CSV の取込の始動技（2026-10-18）
+
+- **結果**：段 (ii) は全数緑（Go 71 ok ／ Vitest 3511 ／ E2E 487。取り込み後）。マイグレの消費は 0 本。スキーマ ・API の形 ・§5.20 の自動採用の契約は不変。成立ツリーから新規登録して保存 ・キャンセルで戻ると、出発したノード（レーンまで一致）が開く。保存では、保存した行にフォーカスと「今登録しました」の札（× で消せる）が付く。キャンセルでは「このコンボを新規登録する」にフォーカスが付く。CSV に任意列 `starter_move_code` を足し、取込で始動技を保つ。
+- **報告**：完了報告 `docs/progress/M43-14-completion-report.md` ／ レビュー `docs/progress/m43-14-review.md`（高 2 ／ 中 3 ／ 低 3。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261018-m43-14-design-exceptions.md`
+- **★横断課題**：
+  - (1) **CHANGE が要る**（`DES-005` §5.20 の戻り先 ・`DES-002` §7.6 の「`starter_move_id` は出力しない」の書き換え）。原稿は設計伝達レポート §6。
+  - (2) **§2-1 の裁定が要る**：取込は列が指す技をレシピのどの位置でも受ける（`CHANGE-274` c の [移動, anchor] より広い）。
+  - (3) **開発者の手動確認（3 項目）が未了**（完了報告 §6）。
+  - (4) `punish-tree-registration-auto-adopt`：自動採用はしていない（契約どおり）。閉じるかは設計卓 ・開発者の判断（設計伝達レポート §4-2）。
+#### M43-14 追記（2026-10-19・開発者の確認）
+
+- **開発者の手動確認（3 項目）は合格した**（逐語＝「Aの手動確認問題なし。」）。⇒ 上の横断課題 (3) は解消した。
+- **`punish-tree-registration-auto-adopt`**：逐語＝「(a) 今回の形で十分なので閉じる」。⇒ 上の横断課題 (4) は解消した（閉じてよい）。
+- **取込は始動技の位置を問わない（横断課題 (2)）**：逐語＝「設計卓判断で良い」。違いが出る形（手で書き換えた CSV ・M43-13 より前の「始動技 ≠ 1 手目」のコンボ）を設計伝達レポート §2-1 に足した。裁定は設計卓。
+- **ブラウザの戻るで展開が戻らない（レビュー 低-3）**：逐語＝「問題ない」。followup にしない。

@@ -17,9 +17,21 @@
 # ★★抽出が空振りしたら**黙って短い本文を出さず exit 2 で止まる。**
 #   ⇒ 見出しが変わったとき、検証手順の無いリリースページが出るのが最悪である。
 #
+# ★★【M43-06・CHANGE-258】本文の先頭に「変更点」を置ける。
+#   ⇒ 変更点の原稿は開発者が書き、`docs/release-notes/<タグ>.md` に置く(タグの前に)。
+#   ⇒ **渡さなければ、本文は M43-06 以前と 1 バイトも違わない。**
+#   ★古い原稿が次のリリースへ紛れ込まないのは、ファイル名がタグと一致するときだけ使うからである
+#     (`v0.3.0` は `v0.2.0.md` を拾わない)。★プレリリース(`v0.3.0-rc.1`)は専用の原稿が
+#     無ければ本番の `v0.3.0.md` を使う ⇒ rc の実走で本番の本文を確かめられる。
+#   ★渡されたファイルが無い・読めない(exit 2)／空白だけ(exit 1)なら**止まる。黙って空の節を出さない。**
+#
 # 使い方:
-#   bash scripts/generate-release-notes.sh <タグ>      # 本文を標準出力へ
-#   bash scripts/generate-release-notes.sh --self-test # 陽性対照・陰性対照
+#   bash scripts/generate-release-notes.sh <タグ>                      # 本文を標準出力へ
+#   bash scripts/generate-release-notes.sh --changes <ファイル> <タグ>  # 変更点を先頭に置く
+#   bash scripts/generate-release-notes.sh --resolve-changes <タグ> [<置き場>]
+#                                    # そのタグの変更点のファイルを探し、在ればパスを 1 行出す
+#                                    # (無ければ何も出さず 0。置き場の既定は docs/release-notes)
+#   bash scripts/generate-release-notes.sh --self-test                 # 陽性対照・陰性対照
 #
 #   リポジトリ名は環境変数 GITHUB_REPOSITORY(CI が自動で入れる)を使う。
 #   手元で試すときは origin の URL から引く。
@@ -45,6 +57,11 @@ SRC="docs/usermanual/dist-readme.txt"
 
 # ★抽出の起点となる見出し。**正本の見出しと 1 文字でも違えば exit 2 で落ちる。**
 SHA_SECTION_HEAD='■ ダウンロードしたファイルの破損確認(SHA-256)'
+
+# ★変更点の原稿の置き場(M43-06・開発者承認＝Plan の承認・AGENTS.md §10.Y)。
+#   ★公開リポジトリでしか release.yml は走らないため、公開スナップショットに入る場所である
+#     必要がある(scripts/public-snapshot-manifest.txt の `ALLOW docs/**`)。
+CHANGES_DIR_DEFAULT="docs/release-notes"
 
 # ---------------------------------------------------------------------------
 # extract_section <正本> <見出し> — 見出しの行から次の `■` の直前までを出す
@@ -196,6 +213,76 @@ MD
 }
 
 # ---------------------------------------------------------------------------
+# check_changes <ファイル> — 変更点のファイルが使えるかを見る
+#   0=使える / 1=空白しか無い / 2=無い・通常ファイルでない・読めない
+#   ★黙って空の節を出さないため、呼び出し側は非 0 で止まる。
+# ---------------------------------------------------------------------------
+check_changes() {
+  local f="$1"
+  [ -e "$f" ] || { echo "ERROR: 変更点のファイルがありません: $f" >&2; return 2; }
+  [ -f "$f" ] || { echo "ERROR: 変更点のファイルが通常のファイルではありません: $f" >&2; return 2; }
+  [ -r "$f" ] || { echo "ERROR: 変更点のファイルを読めません: $f" >&2; return 2; }
+  grep -q '[^[:space:]]' "$f" || {
+    echo "ERROR: 変更点のファイルが空です(空白しかありません): $f" >&2
+    echo "       ★空の節を出さないため止めます。変更点が無いなら --changes を渡さないこと。" >&2
+    return 1
+  }
+  return 0
+}
+
+# ---------------------------------------------------------------------------
+# generate_with_changes <ファイル> <タグ> — 変更点 ＋ 区切り ＋ 従来の本文
+#   ★従来の本文は generate() をそのまま使う(1 バイトも変えない)。
+#   ★本文の生成が失敗したら、変更点だけの半端な本文を出さない
+#     ⇒ いったん一時ファイルへ出してから、成功したときだけまとめて出す。
+# ---------------------------------------------------------------------------
+generate_with_changes() {
+  local f="$1" tag="$2" tmp rc
+  check_changes "$f" || return $?
+  tmp="$(mktemp)" || { echo "ERROR: mktemp に失敗しました" >&2; return 2; }
+  generate "$tag" > "$tmp"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then rm -f "$tmp"; return "$rc"; fi
+  cat -- "$f"
+  # ★原稿の末尾に改行が無くても区切りが本文に貼り付かないようにする
+  [ -z "$(tail -c 1 -- "$f")" ] || printf '\n'
+  printf '\n---\n\n'
+  cat -- "$tmp"
+  rm -f "$tmp"
+  return 0
+}
+
+# ---------------------------------------------------------------------------
+# resolve_changes <タグ> [<置き場>] — そのタグの変更点のファイルを探す
+#   在ればパスを 1 行出して 0 ／ 無ければ何も出さずに 0 ／ タグが空なら 2。
+#   規則: (1) <置き場>/<タグ>.md
+#         (2) タグがプレリリース(vX.Y.Z-…)で (1) が無ければ <置き場>/vX.Y.Z.md
+#   ★ファイル名がタグと一致しないものは拾わない ⇒ 前回の原稿は紛れ込まない。
+# ---------------------------------------------------------------------------
+resolve_changes() {
+  local tag="${1:-}" dir="${2:-$CHANGES_DIR_DEFAULT}" base
+  [ -n "$tag" ] || { echo "ERROR: --resolve-changes にはタグが要ります" >&2; return 2; }
+  # ★パスとして使えない名前(`/`・`..`・先頭 `.`)は**何も拾わずに 0** を返す(M43-06 レビュー 中-1)。
+  #   ⇒ 置き場の外のファイルは決して拾わない。一方、`claude/foo` のような `/` 入りのブランチから
+  #     workflow_dispatch の dry-run を走らせても、段 6 を赤にしない(従来どおりの本文になる)。
+  case "$tag" in
+    */*|*..*|.*) echo "注: パスとして使えない名前のため変更点の原稿は探しません: $tag" >&2; return 0 ;;
+  esac
+  if [ -f "$dir/$tag.md" ]; then
+    printf '%s\n' "$dir/$tag.md"
+    return 0
+  fi
+  if [[ "$tag" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+)-.+$ ]]; then
+    base="${BASH_REMATCH[1]}"
+    if [ -f "$dir/$base.md" ]; then
+      printf '%s\n' "$dir/$base.md"
+      return 0
+    fi
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------------------
 self_test() {
   local failures=0 wd rc out
   wd="$(mktemp -d)" || { echo "ERROR: mktemp -d に失敗しました" >&2; return 2; }
@@ -265,9 +352,140 @@ self_test() {
     failures=$((failures + 1))
   fi
 
+  # ===== 以下 M43-06(変更点の入口) =========================================
+  # --- 陰性対照 E: 変更点付きの本文 ＝ 変更点 ＋ 区切り ＋ 変更点なしの本文(byte 一致)
+  #   ★「変更点なしの本文は従来と同じ」「変更点は先頭に在る」「後ろは 1 バイトも変わらない」
+  #     を 1 本の cmp で見る。
+  printf '## 変更点(SELFTEST)\n\n- 一行目\n' > "$wd/changes.md"
+  generate "v0.0.0-selftest" > "$wd/plain.md" 2>/dev/null
+  { cat "$wd/changes.md"; printf '\n---\n\n'; cat "$wd/plain.md"; } > "$wd/expect.md"
+  generate_with_changes "$wd/changes.md" "v0.0.0-selftest" > "$wd/actual.md" 2>/dev/null
+  rc=$?
+  if [ "$rc" -eq 0 ] && cmp -s "$wd/expect.md" "$wd/actual.md"; then
+    printf 'OK  self-test: 陰性対照 E = 変更点が先頭に置かれ、後ろは変更点なしの本文と byte 一致\n'
+  else
+    printf 'NG  self-test: 陰性対照 E = 変更点付きの本文が期待と違う (rc=%s)\n' "$rc"
+    failures=$((failures + 1))
+  fi
+
+  # --- 陰性対照 F: 末尾に改行の無い原稿でも区切りが本文に貼り付かないこと -----
+  printf '## 変更点(SELFTEST)' > "$wd/nonl.md"
+  { printf '## 変更点(SELFTEST)\n\n---\n\n'; cat "$wd/plain.md"; } > "$wd/expect-nonl.md"
+  generate_with_changes "$wd/nonl.md" "v0.0.0-selftest" > "$wd/actual-nonl.md" 2>/dev/null
+  if cmp -s "$wd/expect-nonl.md" "$wd/actual-nonl.md"; then
+    printf 'OK  self-test: 陰性対照 F = 末尾に改行の無い原稿でも区切りが独立した行になる\n'
+  else
+    printf 'NG  self-test: 陰性対照 F = 末尾に改行の無い原稿で区切りが崩れた\n'
+    failures=$((failures + 1))
+  fi
+
+  # --- 陽性対照 3〜5: 渡されたファイルが使えなければ止まる(黙って空の節を出さない)
+  local out3
+  out3="$(generate_with_changes "$wd/no-such-changes.md" "v0.0.0-selftest" 2>/dev/null)"
+  rc=$?
+  if [ "$rc" -eq 2 ] && [ -z "$out3" ]; then
+    printf 'OK  self-test: 陽性対照 = 変更点のファイルが無ければ止まり、何も出さない (rc=2)\n'
+  else
+    printf 'NG  self-test: 陽性対照 = 変更点のファイルが無いのに rc=%s / 出力 %s バイト\n' "$rc" "${#out3}"
+    failures=$((failures + 1))
+  fi
+  printf ' \n\t\n\n' > "$wd/blank.md"
+  out3="$(generate_with_changes "$wd/blank.md" "v0.0.0-selftest" 2>/dev/null)"
+  rc=$?
+  if [ "$rc" -eq 1 ] && [ -z "$out3" ]; then
+    printf 'OK  self-test: 陽性対照 = 空白だけの変更点なら止まり、何も出さない (rc=1)\n'
+  else
+    printf 'NG  self-test: 陽性対照 = 空白だけの変更点なのに rc=%s / 出力 %s バイト\n' "$rc" "${#out3}"
+    failures=$((failures + 1))
+  fi
+  mkdir -p "$wd/adir"
+  out3="$(generate_with_changes "$wd/adir" "v0.0.0-selftest" 2>/dev/null)"
+  rc=$?
+  if [ "$rc" -eq 2 ] && [ -z "$out3" ]; then
+    printf 'OK  self-test: 陽性対照 = ディレクトリを渡されたら止まる (rc=2)\n'
+  else
+    printf 'NG  self-test: 陽性対照 = ディレクトリを渡されたのに rc=%s\n' "$rc"
+    failures=$((failures + 1))
+  fi
+
+  # --- 置き場の探索(resolve_changes)-----------------------------------------
+  local rn="$wd/release-notes" got
+  mkdir -p "$rn"
+  printf 'x\n' > "$rn/v0.2.0.md"
+  printf 'x\n' > "$rn/v0.3.0.md"
+  printf 'x\n' > "$rn/v0.4.0-rc.2.md"
+  printf 'x\n' > "$rn/v0.4.0.md"
+  # 陰性対照 G: 完全一致を拾う
+  got="$(resolve_changes "v0.3.0" "$rn")"
+  if [ "$got" = "$rn/v0.3.0.md" ]; then
+    printf 'OK  self-test: 陰性対照 G = タグと同名の原稿を拾った\n'
+  else
+    printf 'NG  self-test: 陰性対照 G = 同名の原稿を拾わなかった (%s)\n' "$got"; failures=$((failures + 1))
+  fi
+  # 陰性対照 H: rc は専用が無ければ本番の原稿を使う
+  got="$(resolve_changes "v0.3.0-rc.1" "$rn")"
+  if [ "$got" = "$rn/v0.3.0.md" ]; then
+    printf 'OK  self-test: 陰性対照 H = rc は本番の原稿を使った\n'
+  else
+    printf 'NG  self-test: 陰性対照 H = rc で本番の原稿を拾わなかった (%s)\n' "$got"; failures=$((failures + 1))
+  fi
+  # 陰性対照 I: rc 専用の原稿が在ればそちらが勝つ
+  got="$(resolve_changes "v0.4.0-rc.2" "$rn")"
+  if [ "$got" = "$rn/v0.4.0-rc.2.md" ]; then
+    printf 'OK  self-test: 陰性対照 I = rc 専用の原稿が本番の原稿より優先された\n'
+  else
+    printf 'NG  self-test: 陰性対照 I = rc 専用の原稿を優先しなかった (%s)\n' "$got"; failures=$((failures + 1))
+  fi
+  # ★陽性対照 6: 古い原稿しか無ければ何も拾わない(本サブの最重要ゲート)
+  got="$(resolve_changes "v0.5.0" "$rn")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && [ -z "$got" ]; then
+    printf 'OK  self-test: 陽性対照 = 古い原稿(v0.2.0〜v0.4.0)しか無いとき v0.5.0 は何も拾わない\n'
+  else
+    printf 'NG  self-test: 陽性対照 = v0.5.0 が別の版の原稿を拾った (%s)\n' "$got"; failures=$((failures + 1))
+  fi
+  # 陽性対照 7: パスを含む名前は置き場の外を拾わない(★拾われうるファイルを実際に置いて確かめる)
+  #   ★かつ rc=0(`/` 入りのブランチの dry-run を赤にしない＝M43-06 レビュー 中-1)
+  printf 'x\n' > "$wd/v0.3.0.md"
+  mkdir -p "$wd/claude"; printf 'x\n' > "$wd/claude/foo.md"
+  local got2
+  got="$(resolve_changes "../v0.3.0" "$rn" 2>/dev/null)"; rc=$?
+  got2="$(resolve_changes "claude/foo" "$wd" 2>/dev/null)"
+  if [ "$rc" -eq 0 ] && [ -z "$got" ] && [ -z "$got2" ]; then
+    printf 'OK  self-test: 陽性対照 = パスを含む名前は置き場の外を拾わず、rc=0 で何も出さない\n'
+  else
+    printf 'NG  self-test: 陽性対照 = パスを含む名前で rc=%s / 拾った「%s」「%s」\n' "$rc" "$got" "$got2"; failures=$((failures + 1))
+  fi
+
+  # --- 低-2: main() の引数解釈を子プロセスで通す(CLI と CI の契約) -----------
+  #   陰性対照 J: `--changes <ファイル> <タグ>` の出力が関数の出力と byte 一致
+  bash "$ROOT/scripts/generate-release-notes.sh" --changes "$wd/changes.md" "v0.0.0-selftest" > "$wd/cli.md" 2>/dev/null
+  rc=$?
+  if [ "$rc" -eq 0 ] && cmp -s "$wd/expect.md" "$wd/cli.md"; then
+    printf 'OK  self-test: 陰性対照 J = CLI の --changes が関数と同じ本文を出した\n'
+  else
+    printf 'NG  self-test: 陰性対照 J = CLI の --changes の本文が違う (rc=%s)\n' "$rc"; failures=$((failures + 1))
+  fi
+  #   陰性対照 K: `--resolve-changes <タグ> <置き場>` の振り分けとパスの 1 行
+  got="$(bash "$ROOT/scripts/generate-release-notes.sh" --resolve-changes "v0.3.0-rc.1" "$rn" 2>/dev/null)"
+  rc=$?
+  if [ "$rc" -eq 0 ] && [ "$got" = "$rn/v0.3.0.md" ]; then
+    printf 'OK  self-test: 陰性対照 K = CLI の --resolve-changes がパスを 1 行出した\n'
+  else
+    printf 'NG  self-test: 陰性対照 K = CLI の --resolve-changes が期待と違う (rc=%s / %s)\n' "$rc" "$got"; failures=$((failures + 1))
+  fi
+  #   陽性対照 8: `--changes` の引数不足は exit 2
+  bash "$ROOT/scripts/generate-release-notes.sh" --changes >/dev/null 2>&1
+  rc=$?
+  if [ "$rc" -eq 2 ]; then
+    printf 'OK  self-test: 陽性対照 = CLI の --changes に引数が無ければ exit 2\n'
+  else
+    printf 'NG  self-test: 陽性対照 = CLI の --changes の引数不足で rc=%s\n' "$rc"; failures=$((failures + 1))
+  fi
+
   if [ "$failures" -eq 0 ]; then
     # ★文言 "自己検査: 合格" は check-artifact-integrity.sh が拾うマーカーである。変えないこと。
-    echo "自己検査: 合格(陽性は赤・陰性は緑。陰性 4 / 陽性 2)"
+    echo "自己検査: 合格(陽性は赤・陰性は緑。陰性 11 / 陽性 8)"
     return 0
   fi
   echo "自己検査: 不合格 — $failures 件の対照が期待と違いました"
@@ -278,7 +496,12 @@ self_test() {
 main() {
   case "${1:-}" in
     --self-test) self_test; exit $? ;;
-    -h|--help)   sed -n '1,32p' "$0"; exit 0 ;;
+    --resolve-changes) shift; resolve_changes "$@"; exit $? ;;
+    --changes)
+      [ "$#" -ge 2 ] || { echo "ERROR: --changes にはファイルが要ります" >&2; exit 2; }
+      generate_with_changes "$2" "${3:-}"
+      exit $? ;;
+    -h|--help)   sed -n '1,44p' "$0"; exit 0 ;;
   esac
   generate "${1:-}"
   exit $?

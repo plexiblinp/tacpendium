@@ -7,8 +7,23 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// Version はバイナリバージョン。M1 では固定文字列、ビルド時上書き対応は将来検討。
-const Version = "0.1.0"
+// DefaultVersion は版を渡さないビルド(go run / go test / APP_VERSION を指定しない make)が
+// 名乗る版(M49-01・開発者決定)。
+//
+// ★空にしないこと —— cmd/tacpendium/instance.go の二重起動の判定は「version が空でない」を
+// 条件にしている。SemVer として読める値にしてあるのは、更新通知(M49-02)が比べる元になるため
+// であり、どのリリースより古いので開発中のビルドで通知が出ても害が無い。
+const DefaultVersion = "0.0.0-dev"
+
+// Version はバイナリの版。ビルド時に -ldflags "-X <本パッケージ>.Version=X.Y.Z" で上書きする。
+//
+// ★★版の正本はタグである(M49-01)。リリースの CI(.github/workflows/release.yml)がタグ vX.Y.Z
+// から X.Y.Z を作り、Makefile の APP_VERSION 経由でここへ埋め込み、作った配布物が名乗る版と
+// タグを照合する(scripts/check-release-version.sh)。⇒ 版を上げるために本ファイルを手で直さない。
+// web/package.json も版を持たない(欄を外した)。
+//
+// ★-X は string の var にしか効かないため const にしない。
+var Version = DefaultVersion
 
 // Response はヘルスチェック応答。
 type Response struct {

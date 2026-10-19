@@ -142,22 +142,22 @@ describe("SetupRecipeEditor", () => {
     expect(onChange).toHaveBeenCalled();
   });
 
-  it("ステップが1件以上あるとき「編集ボタンについて」+ info-mark が描画される", () => {
+  it("ステップが1件以上あるとき「補足ボタンについて」+ info-mark が描画される", () => {
     const steps: SetupStepInput[] = [{ moveId: 1 }];
     render(
       <SetupRecipeEditor characterId={1} steps={steps} onChange={vi.fn()} />,
       { wrapper: createWrapper() },
     );
-    expect(screen.getByText("編集ボタンについて")).toBeDefined();
+    expect(screen.getByText("補足ボタンについて")).toBeDefined();
     expect(screen.getByTestId("info-mark-setup-recipe-modifier")).toBeDefined();
   });
 
-  it("ステップが0件のときは「編集ボタンについて」+ info-mark を表示しない", () => {
+  it("ステップが0件のときは「補足ボタンについて」+ info-mark を表示しない", () => {
     render(
       <SetupRecipeEditor characterId={1} steps={[]} onChange={vi.fn()} />,
       { wrapper: createWrapper() },
     );
-    expect(screen.queryByText("編集ボタンについて")).toBeNull();
+    expect(screen.queryByText("補足ボタンについて")).toBeNull();
     expect(screen.queryByTestId("info-mark-setup-recipe-modifier")).toBeNull();
   });
 
@@ -440,5 +440,83 @@ describe("SetupRecipeEditor — M44-04 追補: ステップ一覧のプリセッ
       { wrapper: seededWrapper(1) },
     );
     expect(screen.queryAllByTestId("recipe-step-preset-alias")).toHaveLength(0);
+  });
+});
+
+// ★★M43-11(§9.4-3 = (a)): セットプレイのレシピにもコンボと同じ技変更・補足のボタン。
+describe("SetupRecipeEditor — 技変更・補足のボタン(M43-11)", () => {
+  // ★親が onChange の値で steps を差し替える形(SetupEditorPage の setSteps と同じ)。
+  function Harness({
+    initial,
+    spy,
+  }: {
+    initial: SetupStepInput[];
+    spy: (next: SetupStepInput[]) => void;
+  }) {
+    const [steps, setSteps] = React.useState(initial);
+    return (
+      <SetupRecipeEditor
+        characterId={1}
+        steps={steps}
+        onChange={(next) => {
+          spy(next);
+          setSteps(next);
+        }}
+      />
+    );
+  }
+
+  it("★★技変更中に仮想コントローラで入れると、選んだ行が置き換わり末尾に足されない", () => {
+    const spy = vi.fn();
+    render(
+      <Harness
+        initial={[{ moveId: 1, modifiers: { flags: ["just"] } }, { moveId: 2 }]}
+        spy={spy}
+      />,
+      { wrapper: createWrapper() },
+    );
+    fireEvent.click(screen.getAllByTestId("step-list-replace")[0]);
+    expect(screen.getByTestId("step-list-replace-banner").textContent).toContain("1 番目");
+    fireEvent.click(screen.getByText("VC追加"));
+    // ★補足(just)は持ち越さない(§9.4-2 = (b))。保存の形(_order)は従来どおり振り直す。
+    expect(spy).toHaveBeenLastCalledWith([
+      { moveId: 99, modifiers: undefined, _order: 1 },
+      { moveId: 2, _order: 2 },
+    ]);
+    expect(screen.queryByTestId("step-list-replace-banner")).toBeNull();
+    expect(screen.getAllByTestId("step-list-row")).toHaveLength(2);
+  });
+
+  it("［やめる］で取り消すと、次の入力は末尾へ足される", () => {
+    const spy = vi.fn();
+    render(<Harness initial={[{ moveId: 1 }]} spy={spy} />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("step-list-replace"));
+    fireEvent.click(screen.getByTestId("step-list-replace-cancel"));
+    fireEvent.click(screen.getByText("VC追加"));
+    expect(spy).toHaveBeenLastCalledWith([
+      { moveId: 1, _order: 1 },
+      { moveId: 99, modifiers: undefined, _order: 2 },
+    ]);
+  });
+
+  it("↑ で入れ替えると _order を振り直す(ドラッグと同じ処理)", () => {
+    const spy = vi.fn();
+    render(<Harness initial={[{ moveId: 1 }, { moveId: 2 }]} spy={spy} />, {
+      wrapper: createWrapper(),
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "上へ" })[1]);
+    expect(spy).toHaveBeenLastCalledWith([
+      { moveId: 2, _order: 1 },
+      { moveId: 1, _order: 2 },
+    ]);
+  });
+
+  // ★本ファイルは ModifiersEditor をモックしているため、ダイアログが開くことは
+  //   RecipeBuilder.test.tsx と E2E(m43-11)で見る。ここは文言だけを見る。
+  it("補足のボタンは「補足」と読める(技の訂正に見せない)", () => {
+    render(<Harness initial={[{ moveId: 1 }]} spy={vi.fn()} />, { wrapper: createWrapper() });
+    const button = screen.getByTestId("step-list-modifiers");
+    expect(button.textContent).toBe("補足");
+    expect(button.getAttribute("aria-label")).toBe("補足を編集");
   });
 });

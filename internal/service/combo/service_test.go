@@ -53,7 +53,7 @@ func newSvcWithSetups(t *testing.T) (*sql.DB, combosvc.Service) {
 	setupValidDeps := setupsvc.ValidationDeps{
 		CharacterRepo: &combosvc.CharacterAdapter{DB: db},
 		MoveRepo:      &combosvc.MoveAdapter{DB: db},
-		// ★★M24-13 §4.6: 本番配線(cmd/tacpendium/main.go)と同じくアダプタを挟む。
+		// ★★M24-13 §4.6: 本番配線(cmd/tacpendium/wiring.go。M45-01 で main.go から移設)と同じくアダプタを挟む。
 		//   sRepo を直に渡すと txScopedValidDeps が tx を束ねられず、VAL-S04 の判定が
 		//   *sql.DB 直読みへ落ちる ⇒ 競合を塞いだことをテストが観測できなくなる。
 		SetupRepo: &setupsvc.SetupDuplicateAdapter{Repo: sRepo},

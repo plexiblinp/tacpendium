@@ -45,7 +45,8 @@ func TestExportResultTruncatedBoundary(t *testing.T) {
 }
 
 func TestExportResultReimportBlocked(t *testing.T) {
-	// ★★書出には行数・バイト数の上限が無いのに取込は上限で弾く、という非対称。
+	// ★★書出にはセットプレイの行数 ・バイト数の上限が無いのに取込は上限で弾く、という非対称
+	//   (コンボの行数には書出にも上限が在る。CHANGE-211)。
 	//   ⇒ 自分が出したファイルを自分の取込が拒否しうる。その観測。
 	cases := []struct {
 		name        string

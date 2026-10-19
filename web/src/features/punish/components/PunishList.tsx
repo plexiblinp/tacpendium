@@ -5,8 +5,11 @@ import { toast } from "sonner";
 
 import { HIT_TYPE_LABEL_KEYS } from "@/constants/combo-list";
 import {
+  materializeButtonLabel,
+  materializeButtonTitle,
   materializeDamageDescription,
   materializeExistingDescription,
+  materializeReplaceButtonLabel,
   materializeResultToastBehavior,
   MATERIALIZED_BADGE_LABEL,
   PUNISH_COUNTER_HIT_TYPES,
@@ -128,9 +131,11 @@ export function PunishList({ list }: { list: PunishListData }) {
 
   // materialize(パニッシュカウンター版の生成)。FR301 既存一致時は生成されず既存へ導く
   // (エラー扱いにしない)。加算しなかった理由は文言で伝える(silent に 0 加算しない)。
+  // ★M43-09: いま表示しているタブ(list.guardType)の種別で生成する。
+  //   ⇒ 区分を判定できない反撃は両タブに出るため、押したタブで生成物の区分が決まる。
   const doMaterialize = (comboId: number, opponentMoveId: number) => {
     materialize.mutate(
-      { baseComboId: comboId, opponentMoveId },
+      { baseComboId: comboId, opponentMoveId, guardType: list.guardType },
       {
         onSuccess: (data) => {
           if (data.alreadyExisted) {
@@ -251,9 +256,10 @@ export function PunishList({ list }: { list: PunishListData }) {
                     type="button"
                     onClick={() => doMaterialize(combo.comboId, node.moveId)}
                     disabled={materialize.isPending}
+                    title={materializeButtonTitle(list.guardType)}
                     className="rounded border border-purple-300 px-2 py-0.5 text-xs text-purple-700 hover:bg-purple-50 disabled:opacity-50"
                   >
-                    パニッシュカウンター版を作る
+                    {materializeButtonLabel(list.guardType)}
                   </button>
                   <input
                     type="text"
@@ -310,9 +316,10 @@ export function PunishList({ list }: { list: PunishListData }) {
                   type="button"
                   onClick={() => doMaterialize(combo.comboId, node.moveId)}
                   disabled={materialize.isPending}
+                  title={materializeButtonTitle(list.guardType)}
                   className="rounded border border-purple-300 px-2 py-0.5 text-xs text-purple-700 hover:bg-purple-50 disabled:opacity-50"
                 >
-                  PC 版に置き換える
+                  {materializeReplaceButtonLabel(list.guardType)}
                 </button>
               )}
             {/* 探す画面の「確定反撃に採用済み(解除)」と同じ結果。同じ DELETE を使う。
@@ -465,9 +472,9 @@ export function PunishList({ list }: { list: PunishListData }) {
 
               {/* ★★② 再利用可能なコンボ＝パニッシュカウンター系だが現タブの区分ではないもの。
                   逐語＝「②はそのまま登録」。⇒ 変換導線は出さない(既に PC である)。
-                  ★★drive_impact_punish_counter がここへ来る。
-                    **どのタブへ置くかは本サブの射程ではない**——別サブの担当である
-                    (CHANGE-151 §6-1 / followup punish-list-di-punish-counter-tab-placement)。 */}
+                  ★★M43-12: drive_impact_punish_counter はガードのタブへ移り、PC 系の 4 値はすべて
+                    どちらかのタブに入る(サーバの振り分け＝punishlist)。⇒ 本枠はサーバが返す限り
+                    空になる。サーバと画面の版ずれで PC 系が第 3 セクションに来たときの受け皿として残す。 */}
               {split.reusable.length > 0 && (
                 <div className="mt-3" data-testid="punish-unclassified-reusable">
                   <h3 className="text-xs font-semibold text-amber-900">

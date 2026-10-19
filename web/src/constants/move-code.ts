@@ -31,7 +31,20 @@ export const MOVE_CODE_JUMP_FORWARD = "jump_forward";
  * 前ステップ(移動 system 技。全キャラに 1 行ずつ在る)。
  *
  * ★M47-05: BE の提案の絞り込み「接近を含む提案だけ」の接近の手の 1 つ(判定は BE 側
- *   internal/service/setplay の isApproachMove。画面は切り替えを送るだけで、本定数を参照しない)。
+ *   internal/service/setplay の isApproachMove。画面は切り替えを送るだけ)。
  *   BE internal/model/move.go の MoveCodeDashForward と 1:1 で同期するために置く。
+ * ★M45-04: 共通技の並び(features/combo/moveSurfacing.ts の COMMON_MOVE_CODES)・
+ *   論理ボタン → move_code の写像(VirtualController/useControllerInput.ts)・
+ *   論理ボタンの union(VirtualController/controllerTypes.ts)が本定数を参照する
+ *   (それまでは生の文字列が 3 ファイルに散っていた＝check-enum-sync.sh の散在)。
  */
 export const MOVE_CODE_DASH_FORWARD = "dash_forward";
+
+/**
+ * 垂直ジャンプ(移動 system 技。全キャラに 1 行ずつ在る)。
+ *
+ * ★M43-13: 確定反撃サーチの jump レーンから新規登録するとき、垂直ジャンプの攻撃
+ *   (code が neutral_jumping_ で始まる始動技)の前へ固定で置く移動(開発者の決定＝指示書 §9.4-2 (a))。
+ *   参照は features/combo/lockedLead.ts。BE internal/model/move.go の MoveCodeJumpNeutral と 1:1。
+ */
+export const MOVE_CODE_JUMP_NEUTRAL = "jump_neutral";

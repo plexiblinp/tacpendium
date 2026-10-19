@@ -154,8 +154,9 @@ export default function ComboListFilters({
   //
   // ★既存フックをそのまま使う(新しい取得経路を作らない)。キャラが決まっていれば
   //   必ず発火する——一覧のキャラは useResolvedCharacterId が 1 体へ解決するためである。
-  // ★技を絞り込まない(system カテゴリも出す)。starter_move_id はレシピ先頭から
-  //   自動決定される値であり、既存データに何が入っているかを製造が決め打ちできない。
+  // ★技を絞り込まない(system カテゴリも出す)。starter_move_id はレシピから
+  //   自動決定される値であり(既定は最初の技。M43-13 から [移動, 始動技, …] の形なら 2 手目)、
+  //   既存データに何が入っているかを製造が決め打ちできない。
   //   出さないと「登録済みなのに絞れない技」が生まれる。
   // ★0 は「全て」。single モードの onChange は null を返せないため、これが解除手段になる。
   const movesQuery = useMovesByCharacter(characterId);

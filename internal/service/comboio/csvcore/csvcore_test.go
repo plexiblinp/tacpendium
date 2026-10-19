@@ -170,6 +170,7 @@ func TestHitTypeM2701RoundTrip(t *testing.T) {
 		"drive_impact_wall_splat_block",
 		"drive_impact_punish_counter",
 		"stun",
+		"drive_impact_just_parry_punish_counter", // M43-12
 	} {
 		in := []Combo{draftMinimal(Combo{
 			LocalID:       "c1",
@@ -267,14 +268,15 @@ func TestOpponentSizeRoundTrip(t *testing.T) {
 	}
 }
 
-// TestHitTypeUnknownRejected は既知 8 値が通り、未知値が EnumStrict で ERROR になることを検証する
+// TestHitTypeUnknownRejected は既知 9 値が通り、未知値が EnumStrict で ERROR になることを検証する
 // (既存値の挙動不変・新値受理・未知値棄却)。
-// ★M27-01 で 4 値 → 8 値。値を足したらここへも足すこと。
+// ★M27-01 で 4 値 → 8 値、M43-12 で 9 値。値を足したらここへも足すこと。
 func TestHitTypeUnknownRejected(t *testing.T) {
 	for _, ht := range []string{
 		"normal", "counter", "punish_counter", "just_parry_punish_counter",
 		"drive_impact_wall_splat_hit", "drive_impact_wall_splat_block",
 		"drive_impact_punish_counter", "stun",
+		"drive_impact_just_parry_punish_counter",
 	} {
 		csvText, err := ExportCSV([]Combo{draftMinimal(Combo{LocalID: "c", CharacterCode: "ryu", HitType: ht})})
 		if err != nil {

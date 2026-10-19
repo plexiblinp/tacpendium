@@ -100,9 +100,12 @@ async function openEditorWithOneStep(page: import("@playwright/test").Page) {
   await expect(stepItems(page)).toHaveCount(1);
 }
 
-/** 先頭ステップの「編集」から修飾情報の編集ダイアログを開き、内側のボタンへフォーカスを移す。 */
+/**
+ * 先頭ステップの「補足」から修飾情報の編集ダイアログを開き、内側のボタンへフォーカスを移す。
+ * ★M43-11 でボタンの名前が「編集」から「補足」(aria-label「補足を編集」)へ変わった。test-id で掴む。
+ */
 async function openModifiersDialog(page: import("@playwright/test").Page) {
-  await stepItems(page).first().getByRole("button", { name: "編集" }).click();
+  await stepItems(page).first().getByTestId("step-list-modifiers").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   // ★メモ欄ではなくボタンへフォーカスする（編集可能ガードを先に効かせない）。

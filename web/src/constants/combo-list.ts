@@ -68,7 +68,7 @@ export type Position = (typeof POSITION_VALUES)[number];
 // ★★新しい値は必ず末尾へ足すこと。
 //   本配列は punish.ts が **位置インデックス**で引いていた(M27-01 で名前参照へ是正済み)。
 //   途中へ挿入すると確定反撃の写像が型検査もテストも通ったまま静かにずれる。
-// バックエンド側の正典は internal/model/combo.go の HitType* 定数(8 値)。
+// バックエンド側の正典は internal/model/combo.go の HitType* 定数(9 値。M43-12 で 8 → 9)。
 export const HIT_TYPE_VALUES = [
   "normal",
   "counter",
@@ -77,12 +77,13 @@ export const HIT_TYPE_VALUES = [
   // 以下 M27-01 追加(開発者確定 2026-09-02)。
   "drive_impact_wall_splat_hit",
   "drive_impact_wall_splat_block",
-  // ★「名前だけパニッシュカウンター」である(開発者確定 2026-09-02)。
-  //   生成の対象外にはした(PUNISH_COUNTER_HIT_TYPES に在る)が、タブ分けには
-  //   入れていない。始動技がインパクトのときだけ使う制約と確定反撃ロジック本体は別サブ。
+  // ★M43-12 でガードのタブの区分になった(インパクト始動の確定反撃)。対応は punish.ts の
+  //   PUNISH_HIT_TYPES_BY_GUARD。生成の対象外(PUNISH_COUNTER_HIT_TYPES に在る)。
   "drive_impact_punish_counter",
   // ★DI に限らない一般の区分である(開発者確定 2026-09-02)。識別子に drive_impact を付けない。
   "stun",
+  // 以下 M43-12 追加。ジャストパリィのタブの区分(インパクト始動の確定反撃)。
+  "drive_impact_just_parry_punish_counter",
 ] as const;
 export type HitType = (typeof HIT_TYPE_VALUES)[number];
 
@@ -117,7 +118,7 @@ export const OPPONENT_STANCE_ANY: OpponentStance = "any";
 
 // ★★M38-01(射程 5): 新規登録の「ヒット種別」の既定値。
 // ★着手前の既定は空文字(= 保存時 NULL)であり、`withUnspecifiedFirst` が足した
-//   値域外の「不問」が選ばれた状態で開いていた。⇒ 値域(8 値)の先頭へ寄せた。
+//   値域外の「不問」が選ばれた状態で開いていた。⇒ 値域の先頭へ寄せた。
 // ★★既定を変えると、以後の新規登録の**保存値が変わる**(NULL → "normal")。
 //   これは表示だけの変更ではない —— `hit_type` は重複判定キーの 1 つであり
 //   (SUPP-001 §2.2)、一覧フィルタの等値比較でも別の値になる。
@@ -264,6 +265,8 @@ export const HIT_TYPE_LABEL_KEYS: LabelKeyMap = {
   drive_impact_wall_splat_block: "situation.hitType.drive_impact_wall_splat_block",
   drive_impact_punish_counter: "situation.hitType.drive_impact_punish_counter",
   stun: "situation.hitType.stun",
+  drive_impact_just_parry_punish_counter:
+    "situation.hitType.drive_impact_just_parry_punish_counter",
 };
 
 // ★★M27-03(P4M-021): ヒット種別フィルタの短縮表記。
@@ -272,8 +275,8 @@ export const HIT_TYPE_LABEL_KEYS: LabelKeyMap = {
 // 中身を変えずに短くできないか？」／「イメージとしては固定のサイズ＋短縮表記を表示。
 // プルダウンメニュー内ではフルの長さを表示。」
 //
-// ★★値の集合は変えていない。変えたのは見せ方だけである(M27-01 が定めた 8 値)。
-// ★8 値すべてに 1 対 1 で当てる。HIT_TYPE_VALUES へ値を足したら本表にも足すこと
+// ★★値の集合は変えていない。変えたのは見せ方だけである(M27-01 が定めた 8 値。M43-12 で 9 値)。
+// ★全値に 1 対 1 で当てる。HIT_TYPE_VALUES へ値を足したら本表にも足すこと
 //   (label-keys.test.ts の値域↔キー 1 対 1 検査が落とす)。
 // ★語は案A(英略記中心・2026-09-05 開発者確定)。
 export const HIT_TYPE_SHORT_LABEL_KEYS: LabelKeyMap = {
@@ -288,6 +291,8 @@ export const HIT_TYPE_SHORT_LABEL_KEYS: LabelKeyMap = {
   drive_impact_punish_counter:
     "situation.hitTypeShort.drive_impact_punish_counter",
   stun: "situation.hitTypeShort.stun",
+  drive_impact_just_parry_punish_counter:
+    "situation.hitTypeShort.drive_impact_just_parry_punish_counter",
 };
 
 export const OPPONENT_SIZE_LABEL_KEYS: LabelKeyMap = {

@@ -37,8 +37,8 @@ var nonMoveTypeText = map[string]string{
 // M37-02(B04)が消したフォールバックが戻る。⇒ 選択肢から外すことと、表示語を消すことは別である。
 //
 // ★値の集合の正本は DES-004 §2.3 であり、フロント側の写しは
-// web/src/features/combo/labels.ts の MODIFIER_FLAGS_COMMON /
-// MODIFIER_OD_VARIANT_FLAGS / MODIFIER_FLAGS_RETIRED。
+// web/src/constants/modifier-flag.ts の MODIFIER_FLAGS_COMMON /
+// MODIFIER_OD_VARIANT_FLAGS / MODIFIER_FLAGS_RETIRED(M45-04 で features/combo/labels.ts から移した)。
 // ⇒ flag を増やすときは 3 か所すべてを同時に直すこと。
 //
 // ★★★【M37-06 で状況が変わった】本表 ⇄ フロントの一致は
@@ -46,10 +46,10 @@ var nonMoveTypeText = map[string]string{
 // (両向き＝コードの集合と表示語の両方を突き合わせる)。
 // ⇒ 旧記述「機械検査は無い」は失効した。★ただし DES-004 §2.3(3 か所目)は
 // 依然として検査の外であり、そこだけは人が読む以外に経路が無い。
-// ★check-enum-sync.sh が flags を見ていないことは今も事実である —— フロント側の
-// 定義が web/src/constants/ ではなく features/combo/labels.ts に在るためであり、
-// 上記の同期テストはその穴を「照合」で塞いだだけで、定数の置き場は動かしていない
-// (followup `modifier-flag-labels-triplicated-without-check`)。
+// ★check-enum-sync.sh は flags を見ない —— 同検査は internal/model の列挙定数を起点にするが、
+// flag は model の定数ではなく本 map に在るため。⇒ 本表 ⇄ フロントの一致は上記の同期テストが担う
+// (フロント側の定数の置き場は M45-04 で web/src/constants/ へ移した。
+// followup `modifier-flag-labels-triplicated-without-check`)。
 var flagText = map[string]string{
 	// --- タイミング系 ---
 	"delay": "{ディレイ}",

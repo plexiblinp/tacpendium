@@ -52,6 +52,6 @@ test.describe("M15-02 選択モードボタン改称スモーク", () => {
   }
 });
 
-// 注: ⑤ modifier の info-mark(レシピの「編集ボタンについて」+ ダイアログ内タイトル横)は
+// 注: ⑤ modifier の info-mark(レシピの「補足ボタンについて」〔M43-11 で「編集ボタンについて」から改名〕+ ダイアログ内タイトル横)は
 //     Vitest で担保する(RecipeBuilder.test / ModifiersEditor.test)。
 //     レシピにステップを組む手順は move セレクタに test-id が無く E2E では脆いため採らない。

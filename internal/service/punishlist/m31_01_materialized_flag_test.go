@@ -3,6 +3,7 @@ package punishlist
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -21,7 +22,7 @@ type errRepo struct {
 	*fakeRepo
 }
 
-func (e *errRepo) ListMaterializedBaseComboIDs(context.Context, int64) (map[int64]bool, error) {
+func (e *errRepo) ListMaterializedBaseComboIDs(context.Context, int64, []string) (map[int64]bool, error) {
 	return nil, errors.New("boom")
 }
 
@@ -78,5 +79,27 @@ func TestM3101_List_SurvivesMaterializedLookupFailure(t *testing.T) {
 	// ★フラグは false へ倒れる(nil マップの参照)。⇒ 全件が ① に出る＝着手前と同じ。
 	if out.UnclassifiedNodes[0].Combos[0].HasMaterializedVersion {
 		t.Errorf("取得失敗時にフラグが立っている")
+	}
+}
+
+// ★M43-09: 「作成済み」の集合は、そのタブの区分の PC 版だけで引く(レビュー 高-1)。
+// ⇒ ガード版しか無い基底は、ジャストパリィのタブでは ① に残り、変換ボタンが出る。
+// ★M43-12: タブの区分は 2 値(通常始動 ／ インパクト始動)になった。
+func TestM4309_List_MaterializedLookupUsesTabHitType(t *testing.T) {
+	for _, tc := range []struct {
+		guard string
+		want  []string
+	}{
+		{model.PunishGuardTypeBlock, []string{model.HitTypePunishCounter, model.HitTypeDriveImpactPunishCounter}},
+		{model.PunishGuardTypeJustParry, []string{model.HitTypeJustParryPunishCounter, model.HitTypeDriveImpactJustParryPunishCounter}},
+	} {
+		repo := &fakeRepo{}
+		svc := New(repo, func() int64 { return 1 })
+		if _, err := svc.List(context.Background(), ListParams{SelfCharacterID: 1, GuardType: tc.guard}); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(repo.materializedHitTypes, tc.want) {
+			t.Errorf("guard=%s: hit_type = %v, want %v", tc.guard, repo.materializedHitTypes, tc.want)
+		}
 	}
 }

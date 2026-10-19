@@ -1,0 +1,868 @@
+[
+  {
+    "name": "combo_id_empty",
+    "request": "/api/combos//setplay-suggestions",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_combo_id\",\"message\":\"コンボ ID が不正です\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "combo_id_not_int",
+    "request": "/api/combos/abc/setplay-suggestions",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_combo_id\",\"message\":\"コンボ ID が不正です\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "combo_id_zero",
+    "request": "/api/combos/0/setplay-suggestions",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_combo_id\",\"message\":\"コンボ ID が不正です\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "combo_id_negative",
+    "request": "/api/combos/-1/setplay-suggestions",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_combo_id\",\"message\":\"コンボ ID が不正です\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "combo_id_bad_and_query_bad",
+    "request": "/api/combos/x/setplay-suggestions?n_min=x\u0026sort=bogus",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_combo_id\",\"message\":\"コンボ ID が不正です\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_nmin_sort_mode_limit",
+    "request": "/api/combos/5/setplay-suggestions?n_min=x\u0026sort=bogus\u0026mode=bogus\u0026limit=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"n_min は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_sort_zero_damage",
+    "request": "/api/combos/5/setplay-suggestions?sort=bogus\u0026include_zero_damage=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"sort は n または target\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_zero_damage_approach",
+    "request": "/api/combos/5/setplay-suggestions?include_zero_damage=x\u0026approach_only=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"include_zero_damage は真偽値\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_approach_block_chain",
+    "request": "/api/combos/5/setplay-suggestions?approach_only=x\u0026block_safe_only=x\u0026chain_cancel_only=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"approach_only は真偽値\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_chain_target_move",
+    "request": "/api/combos/5/setplay-suggestions?chain_cancel_only=x\u0026target_move_id=0",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"chain_cancel_only は真偽値\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_target_move_mode",
+    "request": "/api/combos/5/setplay-suggestions?target_move_id=x\u0026mode=bogus",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"target_move_id は正の整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_filler_no_remain_limit",
+    "request": "/api/combos/5/setplay-suggestions?mode=filler\u0026limit=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"remain は 0 以上の整数(mode=filler のとき必須)\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_mode_nmax",
+    "request": "/api/combos/5/setplay-suggestions?mode=bogus\u0026n_max=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"mode は meaty / gap / filler のいずれか\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_nmax_limit",
+    "request": "/api/combos/5/setplay-suggestions?n_max=x\u0026limit=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"n_max は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_gmin_gmax",
+    "request": "/api/combos/5/setplay-suggestions?g_max=x\u0026g_min=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"g_min は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "overlap_target_types_then_zero_damage",
+    "request": "/api/combos/5/setplay-suggestions?target_types=throw\u0026include_zero_damage=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"include_zero_damage は真偽値\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "nmin_not_int",
+    "request": "/api/combos/5/setplay-suggestions?n_min=1.5",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"n_min は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "sort_steps",
+    "request": "/api/combos/5/setplay-suggestions?sort=steps",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"sort は n または target\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "zero_damage_not_bool",
+    "request": "/api/combos/5/setplay-suggestions?include_zero_damage=yes",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"include_zero_damage は真偽値\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "block_safe_not_bool",
+    "request": "/api/combos/5/setplay-suggestions?block_safe_only=maybe",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"block_safe_only は真偽値\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "target_move_not_int",
+    "request": "/api/combos/5/setplay-suggestions?target_move_id=abc",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"target_move_id は正の整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "target_move_zero",
+    "request": "/api/combos/5/setplay-suggestions?target_move_id=0",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"target_move_id は正の整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "target_move_negative",
+    "request": "/api/combos/5/setplay-suggestions?target_move_id=-3",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"target_move_id は正の整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "mode_unknown",
+    "request": "/api/combos/5/setplay-suggestions?mode=MEATY",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"mode は meaty / gap / filler のいずれか\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "filler_remain_missing",
+    "request": "/api/combos/5/setplay-suggestions?mode=filler",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"remain は 0 以上の整数(mode=filler のとき必須)\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "filler_remain_empty",
+    "request": "/api/combos/5/setplay-suggestions?mode=filler\u0026remain=",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"remain は 0 以上の整数(mode=filler のとき必須)\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "filler_remain_not_int",
+    "request": "/api/combos/5/setplay-suggestions?mode=filler\u0026remain=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"remain は 0 以上の整数(mode=filler のとき必須)\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "filler_remain_negative",
+    "request": "/api/combos/5/setplay-suggestions?mode=filler\u0026remain=-1",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"remain は 0 以上の整数(mode=filler のとき必須)\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "nmax_not_int",
+    "request": "/api/combos/5/setplay-suggestions?n_max=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"n_max は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "gmin_not_int",
+    "request": "/api/combos/5/setplay-suggestions?g_min=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"g_min は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "gmax_not_int",
+    "request": "/api/combos/5/setplay-suggestions?g_max=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"g_max は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "limit_not_int",
+    "request": "/api/combos/5/setplay-suggestions?limit=x",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"limit は整数\"}}\n",
+    "serviceCalled": false,
+    "logs": []
+  },
+  {
+    "name": "defaults_only",
+    "request": "/api/combos/9/setplay-suggestions",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "nil_proposals",
+    "request": "/api/combos/9/setplay-suggestions",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "meaty_all_params",
+    "request": "/api/combos/9/setplay-suggestions?n_min=-2\u0026n_max=5\u0026sort=target\u0026target_types=normal,%20throw,,\u0026include_zero_damage=1\u0026approach_only=true\u0026block_safe_only=T\u0026chain_cancel_only=false\u0026target_move_id=42\u0026mode=meaty\u0026g_min=2\u0026g_max=9\u0026limit=50",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": -2,
+      "NMax": 5,
+      "TargetTypes": [
+        "normal",
+        "throw"
+      ],
+      "IncludeZeroDamage": true,
+      "Sort": "target",
+      "TargetMoveID": 42,
+      "Mode": "meaty",
+      "GMin": 2,
+      "GMax": 9,
+      "Limit": 50,
+      "Remain": 0,
+      "ApproachOnly": true,
+      "BlockSafeOnly": true,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "sort_n_explicit",
+    "request": "/api/combos/9/setplay-suggestions?sort=n",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "target_types_only_separators",
+    "request": "/api/combos/9/setplay-suggestions?target_types=,%20,",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "gap_params",
+    "request": "/api/combos/9/setplay-suggestions?mode=gap\u0026g_min=0\u0026g_max=99\u0026limit=0",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "gap",
+      "GMin": 0,
+      "GMax": 99,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "filler_remain_zero",
+    "request": "/api/combos/9/setplay-suggestions?mode=filler\u0026remain=0",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "filler",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "filler_remain_and_limits",
+    "request": "/api/combos/9/setplay-suggestions?mode=filler\u0026remain=4\u0026n_max=3\u0026limit=7",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 3,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "filler",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 7,
+      "Remain": 4,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "meaty_remain_ignored",
+    "request": "/api/combos/9/setplay-suggestions?mode=meaty\u0026remain=-1",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "gap_remain_ignored",
+    "request": "/api/combos/9/setplay-suggestions?mode=gap\u0026remain=x",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0}\n",
+    "serviceCalled": true,
+    "comboId": 9,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "gap",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "rich_body",
+    "request": "/api/combos/5/setplay-suggestions?mode=gap",
+    "status": 200,
+    "body": "{\"items\":[{\"steps\":[{\"moveId\":7,\"code\":\"p\",\"role\":\"parent\",\"counted\":false},{\"moveId\":10,\"code\":\"f\",\"role\":\"filler\",\"counted\":true},{\"moveId\":11,\"code\":\"t\",\"role\":\"target\",\"counted\":true}],\"s\":38,\"n\":4,\"landing\":41,\"targetActive\":4,\"alreadyAdopted\":true,\"mode\":\"meaty\",\"g\":0,\"remain\":0},{\"steps\":[{\"moveId\":12,\"code\":\"g\",\"role\":\"target\",\"counted\":true}],\"s\":30,\"n\":-3,\"landing\":41,\"targetActive\":2,\"alreadyAdopted\":false,\"mode\":\"gap\",\"g\":5,\"remain\":0},{\"steps\":[{\"moveId\":13,\"code\":\"w\",\"role\":\"filler\",\"counted\":true}],\"s\":0,\"n\":0,\"landing\":41,\"targetActive\":0,\"alreadyAdopted\":false,\"mode\":\"filler\",\"g\":0,\"remain\":4}],\"truncated\":true,\"totalFound\":99}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "gap",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "negative_ka_reason",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0,\"reason\":\"knockdown_advantage_negative\"}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "remain_not_below_reason",
+    "request": "/api/combos/5/setplay-suggestions?mode=filler\u0026remain=40",
+    "status": 200,
+    "body": "{\"items\":[],\"truncated\":false,\"totalFound\":0,\"reason\":\"remain_not_below_knockdown\"}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "filler",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 40,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "err_combo_not_found",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 404,
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"コンボが見つかりません\"}}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "err_invalid_remain",
+    "request": "/api/combos/5/setplay-suggestions?mode=filler\u0026remain=1",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"invalid_query_parameter\",\"message\":\"remain は 0 以上の整数\"}}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "filler",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 1,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "err_knockdown_not_set",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 400,
+    "body": "{\"error\":{\"code\":\"knockdown_advantage_required\",\"message\":\"有利フレーム未入力のため提案できません\"}}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "err_wrapped_not_found",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 404,
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"コンボが見つかりません\"}}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "err_canceled_request_canceled",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 499,
+    "body": "",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": []
+  },
+  {
+    "name": "err_canceled_request_alive",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 500,
+    "body": "{\"error\":{\"code\":\"internal_error\",\"message\":\"提案取得中にサーバーエラーが発生しました\"}}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": [
+      "level=ERROR msg=\"get setplay suggestions\" err=\"suggest: context canceled\""
+    ]
+  },
+  {
+    "name": "err_other_request_canceled",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 500,
+    "body": "{\"error\":{\"code\":\"internal_error\",\"message\":\"提案取得中にサーバーエラーが発生しました\"}}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": [
+      "level=ERROR msg=\"get setplay suggestions\" err=\"disk I/O error\""
+    ]
+  },
+  {
+    "name": "err_other",
+    "request": "/api/combos/5/setplay-suggestions",
+    "status": 500,
+    "body": "{\"error\":{\"code\":\"internal_error\",\"message\":\"提案取得中にサーバーエラーが発生しました\"}}\n",
+    "serviceCalled": true,
+    "comboId": 5,
+    "params": {
+      "NMin": 0,
+      "NMax": 0,
+      "TargetTypes": [
+        "normal",
+        "unique",
+        "special_projectile"
+      ],
+      "IncludeZeroDamage": false,
+      "Sort": "n",
+      "TargetMoveID": null,
+      "Mode": "meaty",
+      "GMin": 0,
+      "GMax": 0,
+      "Limit": 0,
+      "Remain": 0,
+      "ApproachOnly": false,
+      "BlockSafeOnly": false,
+      "ChainCancelOnly": false
+    },
+    "logs": [
+      "level=ERROR msg=\"get setplay suggestions\" err=\"list move candidates: disk I/O error\""
+    ]
+  }
+]

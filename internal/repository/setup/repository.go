@@ -120,6 +120,7 @@ type Repository interface {
 	GetRecipeCache(ctx context.Context, setupID int64) (*string, error)
 
 	// UpdateRecipeCache は recipe_cache を更新する(非 tx)。
+	// updated_at も version も進めない(M45-03。combos 側と同じ)。
 	UpdateRecipeCache(ctx context.Context, setupID int64, cacheJSON string) error
 
 	// UpdateRecipeCacheTx は recipe_cache を tx 内で更新する。
@@ -658,9 +659,11 @@ func (r *repository) GetRecipeCache(ctx context.Context, setupID int64) (*string
 	return &cache.String, nil
 }
 
+// UpdateRecipeCache は recipe_cache だけを書く(M45-03)。
+// ★combos 側(repository/combo.UpdateRecipeCache)と対であり、片方だけ updated_at を戻さないこと。
 func (r *repository) UpdateRecipeCache(ctx context.Context, setupID int64, cacheJSON string) error {
 	_, err := r.db.ExecContext(ctx,
-		`UPDATE setups SET recipe_cache = ?, updated_at = datetime('now') WHERE id = ?`,
+		`UPDATE setups SET recipe_cache = ? WHERE id = ?`,
 		cacheJSON, setupID)
 	if err != nil {
 		return fmt.Errorf("update recipe cache: %w", err)

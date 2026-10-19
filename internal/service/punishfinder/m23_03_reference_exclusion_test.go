@@ -151,10 +151,12 @@ func TestM2303_Scan_MaterializedFlagUnchangedByBasePredicate(t *testing.T) {
 	f := newM2303Fixture(t)
 
 	// 生存する materialize 生成物を作る(基底 = f.comboID)。
+	// ★M43-09: 「作成済み」は走査するタブ(fixture は just_parry)の区分の PC 版だけで数える
+	//   ようになった。⇒ 生成物の区分をタブに揃える。本テストの主題(基底の述語)は不変。
 	if _, err := f.db.Exec(
 		`INSERT INTO combos(character_id, starter_move_id, hit_type, materialized_from_combo_id)
 		 VALUES(?,?,?,?)`,
-		f.selfID, f.starterID, model.HitTypePunishCounter, f.comboID,
+		f.selfID, f.starterID, model.HitTypeJustParryPunishCounter, f.comboID,
 	); err != nil {
 		t.Fatalf("insert materialized child: %v", err)
 	}

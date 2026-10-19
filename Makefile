@@ -1,10 +1,11 @@
-.PHONY: run-server run-server-debug run-web build build-debug build-windows build-darwin build-linux build-all check-windows test test-go test-go-debug test-web test-web-related e2e e2e-only tidy ensure-web-deps release-archives
+.PHONY: run-server run-server-debug run-web build build-debug build-windows build-darwin build-linux build-all check-windows test test-go test-go-debug test-web test-web-related e2e e2e-only e2e-build tidy ensure-web-deps release-archives
 
 # ensure-web-deps: 起動前提の 3 件目を吸収する(2026-08-19 改善レーン IMPROVE-01)。
 #
 #   web/node_modules —— **不在だと pnpm を呼ぶターゲットがすべて落ちる。**
 #     e2e は `cd web && pnpm e2e` が @playwright/test を解決できずに
-#     `ERR_MODULE_NOT_FOUND` で落ち、test-web は vitest が、build 系と run-web は
+#     `ERR_MODULE_NOT_FOUND` で落ち(★束 3 から e2e は node_modules/.bin/playwright を
+#     直接呼ぶ＝不在なら起動もしない。前提が要ることは変わらない)、test-web は vitest が、build 系と run-web は
 #     vite が同様に落ちる。⇒ 前提として付けた先は次の 8 つ:
 #       run-web / build / build-debug / build-windows / build-darwin / build-linux
 #       / test-web / e2e
@@ -38,7 +39,29 @@ run-web: ensure-web-deps
 # dev/test はタグなし(embed_web_stub.go)で web/dist 不要。
 build: ensure-web-deps
 	cd web && pnpm build
-	go build -tags=embed_web -o tacpendium ./cmd/tacpendium
+	go build -tags=embed_web -ldflags="$(VERSION_LDFLAGS)" -o tacpendium ./cmd/tacpendium
+
+# APP_VERSION / VERSION_LDFLAGS: アプリの版をビルド時に埋め込む(M49-01)。
+#
+# ★★版の正本はタグである。リリースの CI(.github/workflows/release.yml)がタグ vX.Y.Z から
+#   X.Y.Z を作って `make build-all APP_VERSION=X.Y.Z` と渡し、作った配布物が名乗る版を
+#   scripts/check-release-version.sh でタグと照合する。⇒ 版を上げるために
+#   internal/api/health/handler.go を手で直さない。web/package.json も版を持たない。
+#
+# ★手元で版を付けて作るときは引数で渡す(M49-01 §9.4-3 の開発者決定。git describe は読まない
+#   ——開発リポの手元にはタグが無いことがある)。例) make build-linux APP_VERSION=0.3.0
+#
+# ★★APP_VERSION が空なら -X を付けない。⇒ 既定値(0.0.0-dev)は Go 側の
+#   health.DefaultVersion の 1 か所だけに在る。ここへ既定値を写すと 2 か所目になる(E-76)。
+#   ★空のまま -X を付けると Version が "" になり、二重起動の判定が壊れる。
+#
+# ★★配布物を作るレシピ(build-all の前提に並ぶもの)は必ず -ldflags= の中で
+#   $(VERSION_LDFLAGS) を渡すこと。cmd/tacpendium/version_ldflags_test.go が読んで確かめる。
+# ★★-ldflags は 1 つの go build に 1 回だけ書く。go build は後の -ldflags で前を丸ごと上書きする
+#   ⇒ -ldflags="$(WINDOWS_GUI_LDFLAGS)" -ldflags="$(VERSION_LDFLAGS)" と分けると配布 exe が
+#     黒窓に戻る(同テストが 2 回目を赤にする)。
+APP_VERSION ?=
+VERSION_LDFLAGS = $(if $(strip $(APP_VERSION)),-X github.com/plexiblinp/tacpendium/internal/api/health.Version=$(strip $(APP_VERSION)))
 
 # クロスビルド(DES-002 §11.1/§11.2)。Windows は公式対応、macOS/Linux は非公式
 # (本タスクではビルド成立確認まで)。いずれも embed 済み単一バイナリを出力する。
@@ -67,15 +90,15 @@ WINDOWS_GUI_LDFLAGS := -H=windowsgui
 
 build-windows: ensure-web-deps
 	cd web && pnpm build
-	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags=embed_web -ldflags="$(WINDOWS_GUI_LDFLAGS)" -o dist/tacpendium-windows-amd64.exe ./cmd/tacpendium
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags=embed_web -ldflags="$(WINDOWS_GUI_LDFLAGS) $(VERSION_LDFLAGS)" -o dist/tacpendium-windows-amd64.exe ./cmd/tacpendium
 
 build-darwin: ensure-web-deps
 	cd web && pnpm build
-	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -tags=embed_web -o dist/tacpendium-darwin-arm64 ./cmd/tacpendium
+	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -tags=embed_web -ldflags="$(VERSION_LDFLAGS)" -o dist/tacpendium-darwin-arm64 ./cmd/tacpendium
 
 build-linux: ensure-web-deps
 	cd web && pnpm build
-	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -tags=embed_web -o dist/tacpendium-linux-amd64 ./cmd/tacpendium
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -tags=embed_web -ldflags="$(VERSION_LDFLAGS)" -o dist/tacpendium-linux-amd64 ./cmd/tacpendium
 
 build-all: build-windows build-darwin build-linux
 
@@ -127,16 +150,20 @@ check-windows:
 
 test: test-go test-web
 
+# ★★-count=1 は外さないこと(M45-02)。外すと Go のテスト結果キャッシュが効き、
+#   「実行していないのに緑」になる(終了コードは両方 0。本環境の実測 2026-10-04:
+#   -count=1 で 35 秒 / キャッシュで 0.7 秒)。.claude/hooks/stop-test.sh もこのターゲットを呼ぶ。
+#   ★検査: bash scripts/check-go-test-count1.sh
 test-go:
-	go test ./...
+	go test -count=1 ./...
 
 test-web: ensure-web-deps
 	cd web && pnpm test -- --run
 
 # test-web-related: 触ったファイルに関係する Vitest だけを回す(M46-02・テストの段 (i) 作業中)。
 #
-#   vitest related は import を推移的にたどって関係するテストを選ぶ(Vitest 3.2.7 の標準機能。
-#   新規依存なし)。例: src/lib/browser-storage.ts → 54 ファイル・775 テスト・33.7 秒
+#   vitest related は import を推移的にたどって関係するテストを選ぶ(Vitest の標準機能。
+#   新規依存なし。導入時は 3.2.7、M45-05 で 4.1.11 へ上げた後も同じ形で動く)。例: src/lib/browser-storage.ts → 54 ファイル・775 テスト・33.7 秒
 #   (全数は 234 ファイル・95.7 秒。M46-RESEARCH-01 §4.0・§3.2・2026-09-23 計測)。
 #   ★サブ完了の段 (ii) では使わない——完了時は test-web(全数)を回す
 #     (docs/process/rules-work-map.md §2)。
@@ -165,10 +192,10 @@ run-server-debug:
 
 build-debug: ensure-web-deps
 	cd web && pnpm run build
-	go build -tags=debug -o tacpendium ./cmd/tacpendium
+	go build -tags=debug -ldflags="$(VERSION_LDFLAGS)" -o tacpendium ./cmd/tacpendium
 
 test-go-debug:
-	go test -tags=debug ./...
+	go test -count=1 -tags=debug ./...
 
 # e2e: 起動前提を 2 つ吸収する。
 #   (1) は本節の下に書いてある(2026-08-15 改善レーン 第 1 束)。
@@ -197,11 +224,14 @@ test-go-debug:
 #     明示的に渡すので両者がずれることはない。★読み先を専用 config へ移すと、
 #     scripts/wt-new.sh が作る worktree ごとのポート分離が壊れる。
 #
-# ★★フロントの配信は vite preview である(M24-09c 追補 段 3 / D-569)。
-#   web/playwright.config.ts の webServer[1] が `pnpm build && pnpm exec vite preview` を持つ。
-#   ⇒ **ビルドを本 Makefile 側へ移さないこと。** ここに置くと `cd web && pnpm e2e` を直接叩いた
-#     経路が古い web/dist を検査してしまい、しかも**緑で通るため気づけない**。
-#     どの経路から E2E スタックを起こしても必ず再ビルドされる形を保つ。
+# ★★E2E の前のビルドの段は、下の e2e-build ターゲットが持つ(M45-02)。
+#   **呼ぶのは web/playwright.config.ts の webServer(バックエンド)であり、本ターゲット e2e ではない。**
+#   ⇒ `cd web && pnpm e2e` を直接叩いた経路も必ず再ビルドされる(古い web/dist を検査する事故を
+#     塞ぐ形＝CHANGE-135 §5-1 を保ったまま、ビルドの中身を Makefile から見える所へ出した)。
+#   ★e2e の前提に e2e-build を足さないこと(二重にビルドする)。条件付きにもしないこと
+#     (dist の有無や更新時刻で分岐させない)。
+#   フロントの配信は vite preview である(M24-09c 追補 段 3 / D-569)。加えて、本番と同じ
+#   Go の embed 配信を通る spec を 1 本回す(M45-02 §9.4-1 (b)。ポートは E2E バックエンド + 2000)。
 #
 # (1) PW_EXECUTABLE_PATH —— クラウド実行環境では `playwright install` が
 #     cdn.playwright.dev の 403(host not permitted)で失敗するため、プリインストールの
@@ -239,9 +269,41 @@ ENSURE_PW_CHROMIUM = \
 		cd web && pnpm exec playwright install chromium; \
 	fi
 
+# ★★E2E の後に、スタックのポートが空いたかを必ず確かめる(M45-02 §1.2-7)。
+#   テストの終了コードは保つ(テストが赤ならそのまま赤。テストが緑でもポートが残れば赤)。
+#   使い方: レシピで `rc=0; <テストのコマンド> || rc=$$?; $(E2E_CHECK_PORTS_AND_EXIT)`。
+#   ★$(call) でコマンドを引数に渡さないこと —— P にカンマが入ると引数が割れる(レビュー低-3)。
+E2E_CHECK_PORTS_AND_EXIT = bash scripts/e2e-ports-free.sh || { [ $$rc -ne 0 ] || rc=1; }; exit $$rc
+
+# ★★Playwright は pnpm を挟まず node_modules/.bin から直接呼ぶ(改善レーン 束 3・
+#   followup `pnpm-e2e-interrupted-exits-zero`)。
+#   `pnpm e2e` をプロセスグループへの SIGINT で止めると「1 interrupted ・13 did not run」でも
+#   pnpm が終了コード 0 を返す(2026-10-11 実測。同じ条件で playwright を直接呼ぶと 130)。
+#   ⇒ 終了コードだけを見る経路が、途中で止まった全数を緑と読む。
+#   ★`playwright` を直接叩くなという D-599 は「Makefile を経由しない」経路の話であり、
+#     本変数は Makefile の中(PW_EXECUTABLE_PATH を export した後)でだけ使う。
+#   ★ログの `interrupted` を grep する案は採らない——出力を tee すると pipefail と色の扱いを
+#     持ち込み、原因(pnpm が終了コードを潰す)ではなく症状を見ることになるため。
+#   使い方: レシピで `cd web && $(E2E_PLAYWRIGHT) [引数]`(相対パスは web/ からの値)。
+E2E_PLAYWRIGHT = ./node_modules/.bin/playwright test
+
 e2e: ensure-web-deps
 	@$(ENSURE_PW_CHROMIUM)
-	cd web && pnpm e2e
+	rc=0; (cd web && $(E2E_PLAYWRIGHT)) || rc=$$?; $(E2E_CHECK_PORTS_AND_EXIT)
+
+# e2e-build: E2E スタックが起動の前に回すビルド(M45-02)。
+#   (1) フロント(web/dist)  (2) E2E のバックエンド(-tags=debug)
+#   (3) 本番と同じ embed 配信のバイナリ(-tags=debug,embed_web。(1) を埋め込むため (1) の後)
+#   ★web/playwright.config.ts の webServer が呼ぶ。手で呼ぶ必要は無い(上の注記)。
+#   ★出力先は web/e2e/.tmp/bin/(使い捨て。webServer が起動のたびに .tmp ごと作り直す)。
+#   ★go run をやめてバイナリを exec で起こすのは、サーバの親を Playwright のままにするため。
+#     Playwright が突然死んでも(SIGKILL 等)サーバが SIGTERM を受けて止まる(setpriv --pdeathsig。
+#     web/playwright.config.ts の PDEATHSIG_PREFIX。M45-02 §1.2-7)。
+E2E_BIN_DIR := web/e2e/.tmp/bin
+e2e-build: ensure-web-deps
+	cd web && pnpm build
+	go build -tags=debug -o $(E2E_BIN_DIR)/tacpendium-e2e ./cmd/tacpendium
+	go build -tags=debug,embed_web -o $(E2E_BIN_DIR)/tacpendium-e2e-embed ./cmd/tacpendium
 
 # e2e-only: E2E の絞り込み実行(M24-09d / D-599)。
 #
@@ -271,7 +333,7 @@ e2e-only: ensure-web-deps
 		exit 1; \
 	fi
 	@$(ENSURE_PW_CHROMIUM)
-	cd web && pnpm e2e $(P)
+	rc=0; (cd web && $(E2E_PLAYWRIGHT) $(P)) || rc=$$?; $(E2E_CHECK_PORTS_AND_EXIT)
 
 tidy:
 	go mod tidy

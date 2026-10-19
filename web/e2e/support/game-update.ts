@@ -13,7 +13,8 @@ import { expect, type APIRequestContext } from "@playwright/test";
 //
 // ★本ヘルパが叩くのは debug ビルドにしか存在しない経路である
 //   (internal/api/debug/game_version.go。本番バイナリには 1 バイトも出ない)。
-//   E2E バックエンドは playwright.config.ts が go run -tags=debug で起動する。
+//   E2E バックエンドは playwright.config.ts が -tags=debug のバイナリで起動する
+//   (make e2e-build が作り exec する。M45-02 で go run から変えた)。
 //
 // ★本ファイルは spec ではない(playwright の既定 testMatch は *.spec.ts / *.test.ts のみ)。
 

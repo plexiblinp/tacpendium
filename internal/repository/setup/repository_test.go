@@ -513,3 +513,67 @@ func TestRepository_FindCandidateSetups_ExcludesAlreadyLinked(t *testing.T) {
 func calcHash(steps []model.SetupStep) string {
 	return setupsvc.CalcSetupRecipeHash(steps)
 }
+
+// ===========================================================================
+// UpdateRecipeCache — updated_at を進めない(M45-03 §4.1)
+// ===========================================================================
+
+// M45-03 §4.1: setups の recipe_cache の非 tx 版は version も updated_at も進めないこと。
+// ★combos 側(repository/combo の同名テスト)と対である。対照として利用者の編集
+// (UpdateSetup)では updated_at が進むことも確かめる。
+func TestRepository_UpdateRecipeCache_DoesNotBumpVersionOrUpdatedAt(t *testing.T) {
+	db := dbtest.Setup(t)
+	repo := setuprepo.New(db)
+	ctx := context.Background()
+
+	comboID := createCombo(t, db)
+	setupID := insertSetup(t, db, repo, comboID, "standing_light_punch", "hadoken_light")
+
+	// datetime('now') は秒精度のため、行を過去へ寄せて差が出る余地を作る。
+	if _, err := db.Exec(`UPDATE setups SET updated_at = datetime('now', '-1 hour') WHERE id = ?`, setupID); err != nil {
+		t.Fatal(err)
+	}
+	var beforeVersion int
+	var beforeUpdatedAt string
+	if err := db.QueryRow(`SELECT version, updated_at FROM setups WHERE id = ?`, setupID).
+		Scan(&beforeVersion, &beforeUpdatedAt); err != nil {
+		t.Fatal(err)
+	}
+
+	const cache = `{"steps":[]}`
+	if err := repo.UpdateRecipeCache(ctx, setupID, cache); err != nil {
+		t.Fatalf("UpdateRecipeCache: %v", err)
+	}
+
+	var afterVersion int
+	var afterUpdatedAt string
+	var afterCache sql.NullString
+	if err := db.QueryRow(`SELECT version, updated_at, recipe_cache FROM setups WHERE id = ?`, setupID).
+		Scan(&afterVersion, &afterUpdatedAt, &afterCache); err != nil {
+		t.Fatal(err)
+	}
+	if !afterCache.Valid || afterCache.String != cache {
+		t.Fatalf("recipe_cache = %v, want %q (書き込みが効いていない)", afterCache, cache)
+	}
+	if afterVersion != beforeVersion {
+		t.Errorf("setups.version = %d, want %d (キャッシュは排他対象外)", afterVersion, beforeVersion)
+	}
+	if afterUpdatedAt != beforeUpdatedAt {
+		t.Errorf("setups.updated_at = %q, want %q (キャッシュの書き込みで更新日時を進めない＝M45-03)", afterUpdatedAt, beforeUpdatedAt)
+	}
+
+	// 対照(在る側): 利用者の編集では updated_at が進む。
+	name := "edited"
+	withTx(t, db, func(tx *sql.Tx) {
+		if _, err := repo.UpdateSetup(ctx, tx, setupID, beforeVersion, &name, nil, 2); err != nil {
+			t.Fatalf("UpdateSetup: %v", err)
+		}
+	})
+	var editedUpdatedAt string
+	if err := db.QueryRow(`SELECT updated_at FROM setups WHERE id = ?`, setupID).Scan(&editedUpdatedAt); err != nil {
+		t.Fatal(err)
+	}
+	if editedUpdatedAt == beforeUpdatedAt {
+		t.Errorf("対照が成立していない: 編集でも updated_at が進んでいない (%q)", editedUpdatedAt)
+	}
+}

@@ -1,12 +1,12 @@
 # web/ 固有の実装ルール（フロントエンド）
 
-> **位置づけ**: リポジトリ全体の規約は root の `CLAUDE.md`。本ファイルは **web 配下でしか使わない判断ルール**だけを持つ（root CLAUDE.md §4 TypeScript 規約・§10.X からの移設。2026-08-10）。
+> **位置づけ**: リポジトリ全体の規約の正本は root の `AGENTS.md`（2026-09-21 に root `CLAUDE.md` から反転。root `CLAUDE.md` は `@AGENTS.md` の取り込みだけを持つ）。本ファイルは **web 配下でしか使わない判断ルール**だけを持つ（当時の root CLAUDE.md §4 TypeScript 規約・§10.X からの移設。2026-08-10）。
 >
 > root に重複を残さないため、ここにある内容は root では**規則の 1〜2 行とポインタ**に縮めてある。**両方に同じ本文を書かないこと。**
 >
-> **Codex は本ファイルを自動読込しない**（`AGENTS.md` は root の `CLAUDE.md` を読む前提）。そのため §1 の台帳は `scripts/check-browser-storage-keys.sh` で機械検査し、prose を読ませることに依存しない設計にしている。
+> **Codex は本ファイルを自動読込しない**（Codex が読むのは root の `AGENTS.md` だけである）。そのため §1 の台帳は `scripts/check-browser-storage-keys.sh` で機械検査し、prose を読ませることに依存しない設計にしている。
 >
-> **本ファイルは web 配下のファイルを読んだときに読み込まれる**（Claude Code のサブディレクトリ CLAUDE.md は起動時ではなく on-demand ロード）。**`/compact` 後は再注入されない**ため、compact を挟んだら web ファイルを再度読むまで内容は context に無い。恒久的に効かせたい規則は root `CLAUDE.md` 側へ置くこと。
+> **本ファイルは web 配下のファイルを読んだときに読み込まれる**（Claude Code のサブディレクトリ CLAUDE.md は起動時ではなく on-demand ロード）。**`/compact` 後は再注入されない**ため、compact を挟んだら web ファイルを再度読むまで内容は context に無い。恒久的に効かせたい規則は root `AGENTS.md` 側へ置くこと。
 >
 > **列挙定数の同期規則はここには無い。** バックエンド（`internal/model/`）とフロント（`web/src/constants/`）の両側にまたがるため、`.claude/rules/enum-sync.md`（path-scoped rule）に置いてある。
 
@@ -14,7 +14,7 @@
 
 ## 1. ブラウザストレージ運用台帳
 
-root `CLAUDE.md` §10.X の禁止用途（機密情報・DB 永続化対象データに使わない）が前提。本節はその**許容範囲の台帳**である。
+root `AGENTS.md` §10.X の禁止用途（機密情報・DB 永続化対象データに使わない）が前提。本節はその**許容範囲の台帳**である。
 
 **本表に未記載の UI 状態を保持する必要が生じたら、CHANGE 通知書（または CHANGE addendum）経由で本表へ追記してから使う。実装を先行させた場合も、必ず addendum で通知して本表へ反映する（未記載のまま運用しない）。**
 
@@ -23,7 +23,7 @@ root `CLAUDE.md` §10.X の禁止用途（機密情報・DB 永続化対象デ�
 | # | キー名 | ストレージ | 用途 | 設計書根拠 | 実装 | 状態 |
 |---|--------|-----------|------|-----------|------|------|
 | 1 | `combo-list-columns-v1` | localStorage | コンボ一覧の表示列カスタマイズ（各列の表示/非表示） | DES-005 §5.4 | M3-03 | 実装済 |
-| 2 | ~~`virtual-controller-layout-v1`~~ | localStorage | 仮想コントローラの種類選択保持（レバーレス/アケコン/PS5パッド/キーボード） | DES-005 §6.4.1 | ~~M7~~ → フェーズ 3 以降 | 未実装 |
+| 2 | ~~`virtual-controller-layout-v1`~~ | localStorage | 仮想コントローラの種類選択保持（レバーレス/アケコン/PS5パッド/キーボード） | DES-005 §6.4.1 | ~~M7~~ → 未定（実装の予定なし） | 未実装 |
 | 3 | `onboarding-seen-v1` | localStorage | 初回オンボーディング既読フラグ（ホーム初回バナーの表示制御） | DES-005 §5.2 | M15-06（CHANGE-059） | 実装済 |
 | 4 | `intake-helper-user-rules-v1` | localStorage | 他から引っ越しの独自ルール自由入力（プロンプトへ結合するユーザー固有ルール） | DES-005 §5.19 | M17-05d（CHANGE-076） | 実装済 |
 | 5 | `setplay-notice-seen-v1` | localStorage | セットプレイ提案の制約告知 初回既読フラグ | DES-005 §5.6 項目12 | M19-01（CHANGE-085 addendum） | 実装済 |
@@ -38,7 +38,7 @@ root `CLAUDE.md` §10.X の禁止用途（機密情報・DB 永続化対象デ�
 
 **脚注**
 
-- **#2 の未実装**: フェーズ 3 以降に変更（2026-05-26 開発者方針、M7 のマイルストーン数削減のため）。実装コードに 0 ヒットであることを lint が検査する。
+- **#2 の未実装**: M7 から先送り（2026-05-26 開発者方針、M7 のマイルストーン数削減のため）。送り先の「フェーズ 3 以降」はフェーズ 3 が終わっても実装されず、今も予定は無い。実装コードに 0 ヒットであることを lint が検査する。
 - **★#2 と #8 は別物。混ぜないこと**: #2 は「仮想コントローラの**種類選択**（4 択の値 1 個）」、#8 は「**機体ごとの物理ボタン対応表**」であり、保持する情報が違う。M21-01 は #2 を流用せず #8 を新設した（#2 を実装コードへ書くと上記 lint の「未実装なのに出現」判定で赤になるため）。**#2 は「未実装」のまま残すのが正しい状態である。**
 - **★#2 は M21-05 でも使わなかった**（2026-08-14・M21-05 の as-built）。`CHANGE-106` §2.2-g は「レイアウト種別の保持は M21-04 / M21-05 側が実装する際に使う」と書いていたが、**M21-04 も M21-05 も種別選択を実装していない**。**⇒ この見込みは失効した。** M21-05 のキーボード経路は「レイアウトの種類を選ぶ」形を採らず、**利用者が全キーを登録する**形（#9）を採ったためである（**D-370**）——レイアウト名で分岐しないという `DES-005` §6.3 の注記とも一貫する。**#2 は引き続き「未実装」のまま残す。**
 - **★#8 と #9 は別物。件数を釣られて直さないこと**: #8 は 14 件、#9 は **17 件**である。**キーボードは前置きボタン 1 件を持たない代わりに、操作を直接登録する**ため差が出る（M21-05 §4.2-5）。**それぞれ別の理由で決まっており、一方を動かしても他方は動かない。**
@@ -102,8 +102,18 @@ root `CLAUDE.md` §10.X の禁止用途（機密情報・DB 永続化対象デ�
 
 ## 3. フロントの型検査が見ている範囲
 
-`web/tsconfig.json` の `include` は `["src", "vite.config.ts"]` である。**⇒ 型検査が見るのは `web/src/` 配下だけであり、`web/e2e/` の spec と `playwright.config.ts` はどの経路でも型検査されない**（`SUPP-001` §4.5 の「積み残し」がこれ）。**★E2E spec の型エラーはビルドでは出ず、Playwright が実行するまで分からない。**
+`web/tsconfig.json` の `include` は `["src", "vite.config.ts"]` である。**⇒ `pnpm build` ・`pnpm lint` が見るのは `web/src/` 配下だけである。**
+
+**★`web/e2e/` の spec は `pnpm typecheck:e2e`（= `tsc -p e2e --noEmit`。`web/e2e/tsconfig.json`）が見る**（`M45-02`。PR の CI〔`pr-checks.yml` の web-test job〕でも `pnpm lint` と並べて回る）。**それまでは spec はどの経路でも型検査されず**（`SUPP-001` §4.5 の「積み残し」）、着手時に 1 件の型誤りが眠っていた（`m27-02a` の `deleteTags` に id の配列を渡し、後片付けが黙って空振りしていた）。**★spec を足す・直したら `pnpm typecheck:e2e` を回すこと**（Playwright は型を見ずに変換するため、E2E が緑でも型は確かめていない）。
+
+**★`playwright.config.ts` も `pnpm typecheck:e2e` が型検査する**（`web/e2e/tsconfig.json` の `include` に `../playwright.config.ts` が入っている＝束 3・`47e19fa`。`web/tsconfig.json` の `include` には入っていない）。**⇒ 設定を直したら `pnpm typecheck:e2e` を回すこと。**
 
 **★型検査の守備範囲は `pnpm build` と `pnpm exec tsc --noEmit -p tsconfig.json` で同一である。** 前者は `tsc -b && vite build`、`lint` は `tsc --noEmit` であり、いずれも同じ `include` を読む。**`src/` 配下のテストファイルの型エラーは、どちらでも赤くなる**（M24-09d で実測。`tsconfig.tsbuildinfo` の有無と実行順を変えた 4 通りで確認した）。
 
 **★型検査の抜けを疑ったら、対象ファイルが `include` に入っているかを先に確かめること**——`cd web && pnpm exec tsc -p tsconfig.json --listFilesOnly` が、実際に読んでいるファイルを全数で出す。
+
+---
+
+## 4. Vitest のモック（4 系）
+
+**Vitest 4 の `vi.restoreAllMocks()` は `vi.spyOn` を元へ戻すだけで、`vi.fn()` の呼び出し履歴も差し替えた実装も戻さない**（3 系は両方戻していた。`M45-05`）。**履歴は `vite.config.ts` の `test.clearMocks: true` が各テストの前に消す**——設定で効くので、本節を読まなくても守られる。**★差し替えた実装**（`mockReturnValue` ・`mockImplementation` 等）**は次のテストへ持ち越されうる。⇒ テストの中で差し替えたら、そのテストで戻すこと。**

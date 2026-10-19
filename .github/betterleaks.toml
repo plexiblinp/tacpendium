@@ -1,0 +1,74 @@
+# betterleaks の設定(M53-01 §4.5)。.github/workflows/secret-scan.yml が `-c .github/betterleaks.toml` で読む。
+# 手元で同じ判定を見る: betterleaks dir . -c .github/betterleaks.toml --redact --no-banner
+#
+# ★方針(指示書 §4.5):
+#   - 既定の規則はすべて残す(useDefault)。**`generic-password` の規則ごと止めない。**
+#   - 抑制は「パス ＋ 規則」で 1 つずつ行う。**指紋(path:rule:行)は使わない**——
+#     dir の走査の指紋は行番号を含むため、上の行を 1 行足すだけで外れて赤になる(2026-10-12 実測)。
+#   - 抑制の 1 ブロックごとに理由を書く。足すときも同じ形で、理由のない行を足さない。
+#   - ★抑制しているのは `generic-password` だけである。同じファイルに別の規則の一致(GitHub の PAT 等)が
+#     入れば、それは赤になる(2026-10-12 の陽性対照で確かめた。★AWS のアクセスキーの形だけを置いた行は
+#     v1.8.1 の既定の規則で検出されなかった＝陽性対照には使えない)。
+#
+# 着手時の実測(2026-10-12 ・v1.8.1 ・追跡 3859 ファイル): 56 件 ・すべて generic-password ・16 ファイル。
+# M26-04(2026-09-11)の 53 件 ＋ その後に足された auth のテスト ・報告。
+
+[extend]
+useDefault = true
+
+# --- 1. 認証のテスト(Go)の固定値 -------------------------------------------------------------
+# テストのためのパスワードの固定値("s3cret" ・"wrong" ・"anything" の類)。実の資格情報ではない。
+# handler_test.go が 26 件で最多(M26-04 の内訳と同じ)。
+[[allowlists]]
+description = "Go の認証のテストの固定値(M53-01)"
+targetRules = ["generic-password"]
+paths = [
+  '''^internal/api/auth/handler_test\.go$''',
+  '''^internal/api/usersession/handler_test\.go$''',
+  '''^internal/api/middleware/middleware_test\.go$''',
+  '''^internal/api/middleware/auth_test\.go$''',
+  '''^internal/service/auth/service_test\.go$''',
+]
+
+# --- 2. 認証のテスト(フロント ・E2E)の固定値 -------------------------------------------------
+# Vitest と Playwright の spec がフォームへ入れるパスワードの固定値。実の資格情報ではない。
+[[allowlists]]
+description = "フロント ・E2E の認証のテストの固定値(M53-01)"
+targetRules = ["generic-password"]
+paths = [
+  '''^web/src/features/auth/PasswordForms\.test\.tsx$''',
+  '''^web/src/features/auth/LoginScreen\.test\.tsx$''',
+  '''^web/e2e/m22-01-auth-gate\.spec\.ts$''',
+  '''^web/e2e/m26-05-wizard-lan-consent\.spec\.ts$''',
+]
+
+# --- 3. i18n の文言 --------------------------------------------------------------------------
+# キー名が Password で終わる画面の文言(「パスワードを入力」等)。値は人が読む文であって秘密ではない。
+[[allowlists]]
+description = "i18n の文言(キー名が Password で終わる)(M53-01)"
+targetRules = ["generic-password"]
+paths = [
+  '''^web/src/locales/ja\.json$''',
+  '''^web/src/locales/en\.json$''',
+]
+
+# --- 4. URL のパスの定数 -----------------------------------------------------------------------
+# PathPassword = "/password" の類のルートの定数。秘密ではない。
+[[allowlists]]
+description = "API のルートの定数(M53-01)"
+targetRules = ["generic-password"]
+paths = [
+  '''^internal/api/auth/routes\.go$''',
+]
+
+# --- 5. 報告書の引用 ---------------------------------------------------------------------------
+# 完了報告 ・調査報告が上のテストの固定値や検出の結果を引用している。歴史記録であり書き換えない(D-274 (3))。
+[[allowlists]]
+description = "docs/progress の報告書の引用(M53-01)"
+targetRules = ["generic-password"]
+paths = [
+  '''^docs/progress/phase3/m22-01-completion-report\.md$''',
+  '''^docs/progress/phase3/m22-05-completion-report\.md$''',
+  '''^docs/progress/phase3/M22-RESEARCH-01-report\.md$''',
+  '''^docs/progress/phase4/M26-04-completion-report\.md$''',
+]

@@ -320,14 +320,22 @@ func (r *repository) ListAdoptedComboPunishes(ctx context.Context, selfCharacter
 	return items, nil
 }
 
-func (r *repository) ListMaterializedBaseComboIDs(ctx context.Context, selfCharacterID int64) (map[int64]bool, error) {
-	rows, err := r.db.QueryContext(ctx, listMaterializedBaseComboIDsSQL, selfCharacterID)
+func (r *repository) ListMaterializedBaseComboIDs(ctx context.Context, selfCharacterID int64, hitTypes []string) (map[int64]bool, error) {
+	set := make(map[int64]bool)
+	if len(hitTypes) == 0 {
+		return set, nil
+	}
+	args := []any{selfCharacterID}
+	for _, h := range hitTypes {
+		args = append(args, h)
+	}
+	query := fmt.Sprintf(listMaterializedBaseComboIDsSQL, inPlaceholders(len(hitTypes)))
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list materialized base combo ids: %w", err)
 	}
 	defer rows.Close()
 
-	set := make(map[int64]bool)
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {

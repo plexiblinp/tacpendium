@@ -261,7 +261,7 @@ emit_routes() {
     }
   ' web/src/router.tsx
   echo
-  echo '> 上表に無い path は **router.tsx に未定義**(例: `/presets` は Header にリンクがあるが未実装)。'
+  echo '> 上表に無い path は **router.tsx に未定義**である。'
   echo
 }
 
@@ -278,7 +278,7 @@ emit_go_routes() {
   for rf in internal/api/*/routes.go; do
     [ -e "$rf" ] || continue
     domain="$(basename "$(dirname "$rf")")"
-    sed -nE 's#.*[[:space:]]g\.(GET|POST|PUT|PATCH|DELETE)\("([^"]+)",[[:space:]]*h\.([A-Za-z0-9_]+)\).*#\1\t\2\t\3#p' "$rf" \
+    sed -nE 's#.*[[:space:]]g\.(GET|POST|PUT|PATCH|DELETE)\("([^"]+)",[[:space:]]*h\.([A-Za-z0-9_]+)[,)].*#\1\t\2\t\3#p' "$rf" \
       | awk -F'\t' -v d="$domain" '{ print "| " $1 " /api" $2 " | `" d ".Handler." $3 "` | " d " |" }'
   done
   # main.go 直登録(health 等)
@@ -295,7 +295,7 @@ emit_go_routes() {
     rf="${hdir}routes.go"
     [ -e "$rf" ] || continue
     domain="$(basename "$hdir")"
-    registered="$(sed -nE 's#.*h\.([A-Za-z0-9_]+)\).*#\1#p' "$rf" | sort -u)"
+    registered="$(sed -nE 's#.*h\.([A-Za-z0-9_]+)[,)].*#\1#p' "$rf" | sort -u)"
     defined="$(grep -hoE 'func \(h \*Handler\) [A-Za-z0-9_]+\(c echo\.Context\)' "$hdir"*.go 2>/dev/null \
       | sed -E 's/.*\) ([A-Za-z0-9_]+)\(.*/\1/' | sort -u || true)"
     while read -r m; do
@@ -744,6 +744,28 @@ need "§8 model 構造体"            "$sec8" '^- \*\*'
 need "§9 repository 構造体"        "$sec9" '^- \*\*'
 need "§10-1 マイグレーション一覧"  "$sec10" '^\| 000001 '
 need "§10-2 マイグレーション DDL"   "$sec10" 'CREATE TABLE `combos`'
+
+# ★件数の突合(2026-10-01・followup check-guard-cannot-see-partial-extraction)。
+#   need() は「1 件でも在れば緑」であり、部分的な取りこぼしを見られない。
+#   ⇒ 分母を **抽出器と独立に**(別の grep / ls で)取り、抽出した行数がそれを下回れば止める。
+#   ★分母を抽出器と同じ前提で作ると取りこぼしが原理的に見えない(IMPROVE-02 のクリーンルームレビュー ★7)。
+#   ★導入時に実際に 1 件見つかった: ミドルウェア引数付きの登録(`g.POST("/auth/login", h.Login, limit)`)
+#     を §4 の抽出が拾っておらず、/api/auth/* の 4 ルートが黙って落ちていた(同日に抽出を直した)。
+need_count() {  # ラベル, セクション内容, 行の ERE, 独立に取った分母
+  local got
+  got="$(printf '%s\n' "$2" | grep -cE "$3")"
+  if [ "$got" -lt "$4" ]; then
+    echo "❌ 部分的な取りこぼしの疑い: $1 の抽出 $got 件 < 源泉の独立計数 $4 件(手編集で取り繕わず原因を調査してください)" >&2
+    fail=1
+  fi
+}
+need_count "§3 ルート" "$sec3" '^\| `(/|\*)' \
+  "$(grep -cE 'path[=:][[:space:]]*["{]' web/src/router.tsx 2>/dev/null || echo 0)"
+need_count "§4 Go ルート↔ハンドラ" "$sec4" '^\| (GET|POST|PUT|PATCH|DELETE) ' \
+  "$(cat internal/api/*/routes.go cmd/tacpendium/main.go 2>/dev/null \
+       | grep -cE '^[[:space:]]*[a-z]+\.(GET|POST|PUT|PATCH|DELETE)\(')"
+need_count "§10-1 マイグレーション一覧" "$sec10" '^\| [0-9]{6} ' \
+  "$(find migrations -maxdepth 1 -name '*.up.sql' 2>/dev/null | wc -l)"
 if [ "$fail" -ne 0 ]; then
   echo "生成を中止しました($OUT は更新していません)。" >&2
   exit 1

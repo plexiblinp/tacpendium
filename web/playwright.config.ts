@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -62,6 +63,41 @@ const E2E_DB_PATH_FROM_REPO_ROOT = "web/e2e/.tmp/tacpendium-e2e.db";
 // ★依存は双方向だった —— E2E → dev(PUT /api/config が config.toml を再シリアライズする)も
 // 本ファイルの導入で消える。E2E の書き込み先は .tmp 側になる。
 const E2E_CONFIG_PATH_FROM_REPO_ROOT = "web/e2e/.tmp/tacpendium-e2e.toml";
+// ★★M49-02: 更新通知の問い合わせ先(偽の GitHub)。E2E は本物の GitHub へ通信しない。
+// バックエンド(debug ビルド)へ TACPENDIUM_UPDATE_CHECK_URL で渡す。ポートは E2E の
+// バックエンドのポートから決定的に導く(worktree ごとに独立)。
+const E2E_FAKE_GITHUB_PORT = E2E_BACKEND_PORT + 1000;
+const E2E_UPDATE_CHECK_URL = `http://127.0.0.1:${E2E_FAKE_GITHUB_PORT}/repos/plexiblinp/tacpendium/releases/latest`;
+
+// spec が偽の GitHub を操作するための URL(e2e/support/app-update.ts が読む)。
+// ★本ファイルは worker プロセスでも読み込まれるため、ここで置いた環境変数は spec から見える。
+process.env.E2E_FAKE_GITHUB_CONTROL_URL = `http://127.0.0.1:${E2E_FAKE_GITHUB_PORT}/__control`;
+
+// ★★M45-02 §1.2-7: E2E の後にポートが残る件の根。
+// Playwright は webServer を別のプロセスグループで起こし、自分の終了時に止める。
+// ⇒ Ctrl-C(SIGINT)・SIGTERM では止まる(実測で緑)が、**Playwright 自身が SIGKILL 等で
+//   突然死ぬと止める者が居ない**。webServer は init の子として残り、ポートを握り続ける
+//   (実測: 3 本とも残り、次の起動が「使用中」で落ちる)。
+// ⇒ 各サーバを「親(Playwright)が死んだら SIGTERM を受ける」形で起こす(Linux の
+//   PR_SET_PDEATHSIG。util-linux の setpriv)。**シェルを exec でサーバへ置き換える**ので、
+//   サーバの親は Playwright のままになる(go run や pnpm を挟むと親が中継のプロセスになり効かない)。
+// ★setpriv が無い環境(macOS 等)では前置きを付けない(従来どおり。突然死のときだけ残る)。
+const PDEATHSIG_PREFIX =
+  spawnSync("setpriv", ["--version"], { stdio: "ignore" }).status === 0
+    ? "setpriv --pdeathsig TERM -- "
+    : "";
+// webServer の command の最後の 1 段を、親の死で止まる形で exec する。
+const execTiedToRunner = (cmd: string) => `exec ${PDEATHSIG_PREFIX}${cmd}`;
+
+// ★★M45-02: 本番と同じ Go の embed 配信(-tags=debug,embed_web)のサーバ。
+// 他の spec は vite preview(:E2E_VITE_PORT)が配るため、Go の静的配信(internal/api/static)を
+// 通らない。⇒ 本番の配信を通る spec(e2e/m45-02-production-static-serving.spec.ts)を 1 本だけ
+// このサーバへ向ける(§9.4-1 (b) の開発者決定。全数の切り替えはしない)。
+// ★DB と設定は .tmp/embed/ に分ける(他の spec と状態を共有しない)。
+const E2E_EMBED_PORT = E2E_BACKEND_PORT + 2000;
+const E2E_EMBED_DIR_FROM_REPO_ROOT = "web/e2e/.tmp/embed";
+// spec が embed のサーバの URL を知るための環境変数(本ファイルは worker でも読まれる)。
+process.env.E2E_EMBED_BASE_URL = `http://localhost:${E2E_EMBED_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -97,7 +133,16 @@ export default defineConfig({
   //   (起動 5 秒 + テスト実行 243 秒 → 起動 5 秒 + テスト実行 377 秒)。
   //   「速いか」は 1 回の実行時間ではなく緑に到達するまでの総時間で見る(D-557)。
   workers: 1,
+  // ★★再試行は 1 回のまま残し、再試行で通ったテスト(flaky)は赤にする(M45-02 §9.4-2 の開発者決定)。
+  //   retries: 1 を残す理由 —— flaky(2 回目で通る)と恒常的な失敗(2 回とも落ちる)を区別するため。
+  //   0 にすると両者が同じ「失敗」になり、原因の見当が付けにくくなる。
+  //   failOnFlakyTests: true —— 再試行で通ったテストが 1 件でもあれば、全体を非 0 で終える
+  //   (list reporter は末尾に「N flaky」とその spec 名を出す)。⇒ 再試行は flaky を吸わない。
+  //   ★それまでは flaky でも exit 0 であり、受入の基準が「通った」と数えていた
+  //   (followup `e2e-retry-absorption-normalized-in-acceptance-criteria`)。DES-002 §11.3 の契約 4
+  //   「flaky > 0 は緑ではない」を、nightly の要約だけでなく終了コードで満たす。
   retries: 1,
+  failOnFlakyTests: true,
   reporter: "list",
   use: {
     headless: true,
@@ -120,7 +165,15 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // CWD が web/ になるため、リポジトリルートから go run する。
+      // ★★M49-02: 偽の GitHub(e2e/support/fake-github.mjs)。バックエンドより先に起こす
+      // (起動時の更新の確認がここへ来る。既定は 404 = 静かな失敗で、バナーは出ない)。
+      command: execTiedToRunner(`node e2e/support/fake-github.mjs ${E2E_FAKE_GITHUB_PORT}`),
+      port: E2E_FAKE_GITHUB_PORT,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      // CWD が web/ になるため、リポジトリルートへ移ってからビルドし、起動する。
       // 起動直前に前回の使い捨て DB を破棄(WAL サイドカー含む)。親ディレクトリは
       // バックエンドの db.Open が MkdirAll で作成する。
       // reuseExistingServer: false — 既存プロセスの誤再利用を防ぐ(専用ポートのため
@@ -131,24 +184,57 @@ export default defineConfig({
       //   ⇒ 素の E2E では「影響コンボが 1 件以上ある状態」を作れず、初回は必ず 0 件で
       //   あるため「画面を開いても何も出ない」。動かして確認したことが証拠にならない。
       //   ★代償 = E2E が本番ビルドではなく debug ビルドを検査する。差分は
-      //   internal/api/debug の 5 ルートの登録だけであり、本番コードの経路は同一である
+      //   (1) internal/api/debug のルートの登録と、(2) 更新通知の問い合わせ先を
+      //   TACPENDIUM_UPDATE_CHECK_URL で差し替える口(M49-02。cmd/tacpendium/
+      //   updatecheck_endpoint_debug.go)と、(3) 起動時のブラウザの自動起動を止める口
+      //   (M45-02。browser_launch_debug.go)の 3 つであり、それ以外の本番コードの経路は同一である
       //   (Makefile の test-go-debug が既に debug ビルドを回している)。
-      //   ★書き込み口を使うのは web/e2e/support/game-update.ts だけである。
+      //   ★debug の経路を使うのは web/e2e/support/game-update.ts と app-update.ts である。
       // ★専用 config は rm -rf の「後」に作る(先に作ると消される)。
       //   中身は config.toml.example のコピーである。同ファイルに [defaults] が無いため
       //   既定キャラは解決順の段 4(INITIAL_CHARACTER_ID = 1)へ落ちる。
       //   ★★ここに [defaults] を書き足さないこと —— 書いた時点で「誰かが変えると壊れる」が
       //     復活する。キャラが要る spec は自分で明示的に選ぶ(段 2)。
+      // ★★M45-02: 起動の前に `make e2e-build` を回す(フロント ・debug のバイナリ ・embed の
+      //   バイナリ。中身は Makefile の e2e-build)。webServer は配列の順に 1 本ずつ起動する
+      //   (Playwright 1.63 の TaskRunner が plugin の setup を順に await する。コードで確かめた)ため、後ろの embed ・vite preview は
+      //   ビルド済みの成果物を使う。★どの経路から起こしても必ず再ビルドされる(CHANGE-135 §5-1)。
+      // ★go run ではなくバイナリを exec で起こす —— サーバの親を Playwright のままにし、
+      //   Playwright が突然死んでもサーバが止まるようにするため(上の PDEATHSIG_PREFIX。M45-02 §1.2-7)。
       command:
-        "(cd .. && rm -rf web/e2e/.tmp && mkdir -p web/e2e/.tmp" +
+        "cd .. && rm -rf web/e2e/.tmp && mkdir -p web/e2e/.tmp" +
         ` && cp config.toml.example ${E2E_CONFIG_PATH_FROM_REPO_ROOT}` +
-        " && go run -tags=debug ./cmd/tacpendium)",
+        ` && make e2e-build && ${execTiedToRunner("web/e2e/.tmp/bin/tacpendium-e2e")}`,
       env: {
         TACPENDIUM_DB_PATH: E2E_DB_PATH_FROM_REPO_ROOT,
         TACPENDIUM_CONFIG_PATH: E2E_CONFIG_PATH_FROM_REPO_ROOT,
         TACPENDIUM_PORT: String(E2E_BACKEND_PORT),
+        // ★M49-02: 更新通知の問い合わせ先を偽の GitHub へ向ける(debug ビルドだけが読む)。
+        TACPENDIUM_UPDATE_CHECK_URL: E2E_UPDATE_CHECK_URL,
       },
       port: E2E_BACKEND_PORT,
+      reuseExistingServer: false,
+      // ★ビルド(make e2e-build)が同じコマンドに入るため、既定の 60 秒では足りない。
+      timeout: 300_000,
+    },
+    {
+      // ★★M45-02: 本番と同じ embed 配信のサーバ(上の E2E_EMBED_PORT の注記)。
+      //   バイナリはバックエンドの webServer が make e2e-build で作ってある。
+      // ★TACPENDIUM_NO_BROWSER=1 —— embed のビルドは起動時にブラウザを開く(NFR303/304)。
+      //   止める口は debug ビルドにだけ在る(cmd/tacpendium/browser_launch_debug.go)。
+      // ★更新の確認も偽の GitHub へ向ける(本物の GitHub へ通信しない。M49-02 と同じ)。
+      command:
+        `cd .. && mkdir -p ${E2E_EMBED_DIR_FROM_REPO_ROOT}` +
+        ` && cp config.toml.example ${E2E_EMBED_DIR_FROM_REPO_ROOT}/tacpendium-e2e.toml` +
+        ` && ${execTiedToRunner("web/e2e/.tmp/bin/tacpendium-e2e-embed")}`,
+      env: {
+        TACPENDIUM_DB_PATH: `${E2E_EMBED_DIR_FROM_REPO_ROOT}/tacpendium-e2e.db`,
+        TACPENDIUM_CONFIG_PATH: `${E2E_EMBED_DIR_FROM_REPO_ROOT}/tacpendium-e2e.toml`,
+        TACPENDIUM_PORT: String(E2E_EMBED_PORT),
+        TACPENDIUM_UPDATE_CHECK_URL: E2E_UPDATE_CHECK_URL,
+        TACPENDIUM_NO_BROWSER: "1",
+      },
+      port: E2E_EMBED_PORT,
       reuseExistingServer: false,
       timeout: 60_000,
     },
@@ -166,19 +252,20 @@ export default defineConfig({
       // ★別時点の値どうしを引き算しないこと —— 指示書の母数 307〜309 秒も、以前ここに
       //   書いていた 156〜159 秒も再現しなかった(完了報告 §18.2)。
       //
-      // ★★pnpm build を「ここ」に置いてあるのは意図である。Makefile 側へ出すと、
-      // pnpm e2e を直接叩いた経路が古い dist を検査する。★それは緑で通るため気づけない
-      // ——「古いフロントをテストする」事故が本方式の最大の代償である(CHANGE-135 §5-1)。
-      // ⇒ どの経路から E2E スタックを起こしても必ず再ビルドされる形にする。
-      // ★条件付きにしないこと(dist の有無や更新時刻で分岐させない)。
-      command: `pnpm build && pnpm exec vite preview --port ${E2E_VITE_PORT} --strictPort`,
+      // ★★ビルドはここではなくバックエンドの webServer の make e2e-build が行う(M45-02)。
+      // ★ビルドを webServer の外(make e2e の前など)へ出すと、pnpm e2e を直接叩いた経路が
+      // 古い dist を検査する。★それは緑で通るため気づけない ——「古いフロントをテストする」
+      // 事故が本方式の最大の代償である(CHANGE-135 §5-1)。⇒ どの経路から E2E スタックを
+      // 起こしても必ず再ビルドされる形を保つ。★条件付きにしないこと(dist の有無や更新時刻で分岐させない)。
+      // ★pnpm exec を挟まず node_modules/.bin/vite を exec する(親を Playwright のままにするため。
+      //   上の PDEATHSIG_PREFIX の注記。.bin/vite は最後に exec node … する shim である)。
+      command: execTiedToRunner(`./node_modules/.bin/vite preview --port ${E2E_VITE_PORT} --strictPort`),
       env: {
         VITE_API_PORT: String(E2E_BACKEND_PORT),
       },
       port: E2E_VITE_PORT,
       reuseExistingServer: false,
-      // ★ビルドが同じコマンドに入るため、既定の 60 秒では足りない。
-      timeout: 300_000,
+      timeout: 60_000,
     },
   ],
 });

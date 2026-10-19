@@ -82,7 +82,8 @@ const NUMERIC = {
   32: "236HP",
   33: "236P+P",
   50: "236236P (SA1)",
-  160: "LP>MP",
+  // ★M43-05 以降のターゲットコンボの形(合成の値。実データの ryu 上段二連撃は `5HP~5HK(TC)`)。
+  160: "5LP~5MP(TC)",
   172: "63214P",
   181: "236K",
   9: "6LP+LK",
@@ -155,7 +156,7 @@ describe("M44-04: 技ボタン＝技名 ＋ 既定のプリセットの小さい
     expectBoth("recipe-direct-drink_level_3_hermits_elbow", "[酔いLv3]仙掌", null);
 
     await user.click(screen.getByTestId("recipe-tab-target-combo"));
-    expectBoth("recipe-target-combo-high_double_strike", "上段二連撃", "LP>MP");
+    expectBoth("recipe-target-combo-high_double_strike", "上段二連撃", "5LP~5MP(TC)");
 
     await user.click(screen.getByTestId("recipe-tab-special"));
     expectBoth("recipe-special-family-hadoken", "波動拳", "236P");

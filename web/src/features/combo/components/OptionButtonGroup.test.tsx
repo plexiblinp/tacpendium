@@ -334,3 +334,46 @@ describe("M44-03 OptionButtonGroup の列の口(narrowColumns)", () => {
     expect(() => optionGroupLayout(7, 2)).not.toThrow();
   });
 });
+
+// ★M43-12: 格子の 1 行を丸ごと使わせる値(fullRowValues)。並び(数字キー)は変えない。
+describe("M43-12 OptionButtonGroup の fullRowValues", () => {
+  it("指定した値だけ行の幅いっぱいになり、数字キーの割当は並びのまま", () => {
+    const onChange = vi.fn();
+    render(
+      <OptionButtonGroup
+        mode="single"
+        ariaLabel="テスト"
+        testIdPrefix="t"
+        options={THREE}
+        columns={4}
+        narrowColumns={2}
+        fullRowValues={["c"]}
+        value="a"
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByTestId("t-c").className).toContain("col-span-full");
+    expect(screen.getByTestId("t-a").className).not.toContain("col-span-full");
+    expect(screen.getByTestId("t-b").className).not.toContain("col-span-full");
+    fireEvent.keyDown(screen.getByTestId("t"), { key: "3" });
+    expect(onChange).toHaveBeenCalledWith("c");
+  });
+
+  it("指定しなければ従来と同じ(どのボタンも行の幅いっぱいにならない)", () => {
+    render(
+      <OptionButtonGroup
+        mode="single"
+        ariaLabel="テスト"
+        testIdPrefix="t"
+        options={THREE}
+        columns={4}
+        narrowColumns={2}
+        value="a"
+        onChange={vi.fn()}
+      />,
+    );
+    for (const v of ["a", "b", "c"]) {
+      expect(screen.getByTestId(`t-${v}`).className).not.toContain("col-span-full");
+    }
+  });
+});

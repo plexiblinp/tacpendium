@@ -127,6 +127,25 @@
     "retireFailed": "移行前のデータ {{path}} は退避できませんでした。手元に残っていますので、そのままで問題ありません。",
     "dismiss": "閉じる"
   },
+  "appUpdate": {
+    "available": "新しい版 {{version}} があります",
+    "openReleasePage": "ダウンロードページを開く",
+    "open": "開く",
+    "checkNow": "今すぐ確かめる",
+    "checking": "確かめています…",
+    "collapse": "小さく表示する",
+    "compact": "新しい版 {{version}} があります",
+    "compactOpen": "ダウンロードページ",
+    "highlightLabel": "主な変更:",
+    "upToDate": "最新の版です（{{time}} に確かめました）",
+    "errorUnreachable": "確かめられませんでした。インターネットにつながっているかを確かめて、少し待ってからもう一度押してください。",
+    "errorRateLimited": "確かめる回数が多すぎるため、いまは確かめられません。1 時間ほど待ってからもう一度押してください。",
+    "errorBadResponse": "確かめられませんでした。少し待ってからもう一度押してください。新しい版は公式のダウンロードページでも確かめられます。",
+    "actionError": "うまくいきませんでした。少し待ってからもう一度押してください。",
+    "disabled": "更新の確認はオフになっています",
+    "bannerTitle": "新しい版 {{version}} が出ています",
+    "bannerBody": "公式のダウンロードページから入手できます。"
+  },
   "gameUpdate": {
     "bannerTitle": "ゲームの更新後に確認していないコンボがあります",
     "bannerBody": "{{count}} 件のコンボが、更新で変わった技を使っています(全キャラ合計)。中身を確かめて「問題なし」を記録できます。",
@@ -345,7 +364,8 @@
       "confirm": "移動する",
       "cancel": "やめる"
     },
-    "duplicateSetup": "同じ手順のセットプレイが、このコンボにすでに登録されています。手順を変えるか、すでにあるセットプレイをお使いください。"
+    "duplicateSetup": "同じ手順のセットプレイが、このコンボにすでに登録されています。手順を変えるか、すでにあるセットプレイをお使いください。",
+    "duplicateSetupLink": "既存のセットプレイを開く"
   },
   "comboEditor": {
     "titleNew": "コンボ新規登録",
@@ -375,6 +395,32 @@
       "knockdownAdvantage": "ダウン有利",
       "tags": "タグの数",
       "loadError": "既存コンボを取得できませんでした。違いはこの画面では確かめられません。"
+    },
+    "stepList": {
+      "dragHandle": "{{n}} 番目をドラッグで並べ替え",
+      "dragHandleTitle": "ドラッグで並べ替え（キーボードは Space で掴み、↑↓ で動かし、Space で離す）",
+      "moveUp": "上へ",
+      "moveDown": "下へ",
+      "replace": "技変更",
+      "replaceAria": "{{n}} 番目の技を変更",
+      "replaceTitle": "次に入れた技で、この行の技を置き換えます",
+      "lockedAria": "{{n}} 番目の手（固定）",
+      "lockedTitle": "確定反撃サーチで選んだ手なので、消す・動かす・技変更はできません",
+      "lockedNotice": "確定反撃サーチで選んだ始動技（と移動）は固定です。後ろに技を足してください。補足は付けられます。",
+      "modifiers": "補足",
+      "modifiersAria": "補足を編集",
+      "modifiersHelpHeading": "補足ボタンについて",
+      "modifiersHelpAria": "補足ボタン(ステップ補足設定)の説明",
+      "replacingBanner": "{{n}} 番目の技を変更中。次に入れた技に置き換わります",
+      "replacingCancel": "やめる",
+      "announce": {
+        "instructions": "Space で掴み、↑↓ で動かし、もう一度 Space で離します。Esc で取り消します。",
+        "start": "{{n}} 番目を掴みました",
+        "over": "{{n}} 番目を {{to}} 番目の位置へ",
+        "outside": "{{n}} 番目は一覧の外にあります",
+        "end": "{{n}} 番目を {{to}} 番目の位置へ動かしました",
+        "cancel": "{{n}} 番目の並べ替えを取り消しました"
+      }
     }
   },
   "myCombo": {
@@ -629,7 +675,7 @@
   "help": {
     "positionMass": "トレーニングモードで、自分が画面端にいる状態を 0、相手が画面端にいる状態を 160（100%）とします。",
     "modifier": "各ステップに付けられる補足設定です。フラグやメモなどを編集できます。",
-    "recipeModifier": "各ステップの「編集」ボタンから、そのステップの補足設定（フラグやメモなど）を編集できます。",
+    "recipeModifier": "各ステップの「補足」ボタンから、そのステップの補足設定（フラグやメモなど）を編集できます。",
     "opponentSize": "この区分で表現できない場合は、タグかメモを使ってください。",
     "driveDamage": "相手のドライブゲージの増減です。負が削り、正が回復。コンボ中に相手のゲージが回復する場合があるため正の値を許容しています（1 本未満の増減は小数で表します）。"
   },
@@ -976,7 +1022,7 @@
       "true": "真安全飛び"
     },
     "limitations": {
-      "_marker": "M19-LIMITATION-NOTICE: この制約文面を変更したら BE の target 列挙規則(fastest_unreachable・startup_basis・親参照)・filler 規則(target_combo かつ is_derived の除外／単独入力不可の除外)・合成 filler 単位・KA NULL/負 KA の扱い・gap モード・繋ぎだけモード(remain・remain≥KA の理由・安全飛びは通常の前ジャンプのみ＝M47-04)・結果の行の仕上げ(型 B の重複をまとめる・型 A の隣り合い・絞り込み＝M47-05 の refine.go)・打ち切り(internal/service/setplay/service.go)を同時に確認・更新すること。逆も同様。",
+      "_marker": "M19-LIMITATION-NOTICE: この制約文面を変更したら BE の target 列挙規則(fastest_unreachable・startup_basis・親参照)・filler 規則(target_combo かつ is_derived の除外／単独入力不可の除外)・合成 filler 単位・KA NULL/負 KA の扱い・gap モード・繋ぎだけモード(remain・remain≥KA の理由・安全飛びは通常の前ジャンプのみ＝M47-04)・結果の行の仕上げ(型 B の重複をまとめる・型 A の隣り合い・絞り込み＝M47-05 の refine.go)・打ち切り(internal/service/setplay/service.go ・suggest_for_combo.go)を同時に確認・更新すること。逆も同様。",
       "title": "提案の制約について",
       "info": "提案の制約を表示",
       "frameOnly": "提案はフレーム計算のみで導出しており、間合い・相手キャラの体格・ヒット時の状況は判定していません。必ず実機で確認してください。",
@@ -1040,7 +1086,8 @@
       "drive_impact_wall_splat_hit": "インパクト壁やられ(ヒット)",
       "drive_impact_wall_splat_block": "インパクト壁やられ(ガード)",
       "drive_impact_punish_counter": "パニッシュカウンター(インパクト)",
-      "stun": "スタン"
+      "stun": "スタン",
+      "drive_impact_just_parry_punish_counter": "パニッシュカウンター(インパクト、ジャストパリィ反撃)"
     },
     "hitTypeShort": {
       "normal": "通常",
@@ -1050,7 +1097,8 @@
       "drive_impact_wall_splat_hit": "DI壁(H)",
       "drive_impact_wall_splat_block": "DI壁(G)",
       "drive_impact_punish_counter": "PC(DI)",
-      "stun": "スタン"
+      "stun": "スタン",
+      "drive_impact_just_parry_punish_counter": "PC(DI・JP)"
     },
     "opponentStance": {
       "standing": "立ち",

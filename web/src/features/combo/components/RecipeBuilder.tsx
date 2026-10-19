@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { InfoMark } from "@/components/InfoMark";
@@ -9,6 +10,7 @@ import {
 } from "@/features/moves/types";
 
 import { useMoveAliasLookup } from "../hooks/useMoveAliasLookup";
+import { useStepListEditing } from "../hooks/useStepListEditing";
 import { isOdVariantApplicable } from "../inputResolution";
 import {
   MODIFIER_FLAGS_COMMON,
@@ -28,7 +30,9 @@ import { CollapsibleFieldset } from "./CollapsibleFieldset";
 import { ControllerInputOmissionToggle } from "./ControllerInputOmissionToggle";
 import { ModifierOdVariantFields } from "./ModifierOdVariantFields";
 import { ModifiersEditor } from "./ModifiersEditor";
-import { StepRow } from "./StepRow";
+import { SortableStepList, stepSortableId } from "./SortableStepList";
+import { StepReplaceBanner } from "./StepReplaceBanner";
+import { StepRow, StepRowOverlay } from "./StepRow";
 import type { StepInput } from "./VirtualController/useControllerInput";
 import { VirtualController } from "./VirtualController/VirtualController";
 import {
@@ -49,6 +53,11 @@ interface Props {
   onSave?: () => void;
   /** いま保存できる状態か。★画面の保存ボタンの `disabled` と同じ式を渡すこと。 */
   canSave?: boolean;
+  /**
+   * 先頭から何手を固定するか(M43-13。確定反撃サーチから新規登録したとき。既定 0＝固定しない)。
+   * ★固定の手は消せない ・技変更できない ・動かせない。足す手は常にその後ろへ入る。補足は付け外しできる。
+   */
+  lockedCount?: number;
 }
 
 const NOTES_MAX_LENGTH = 50;
@@ -62,6 +71,7 @@ export function RecipeBuilder({
   onChange,
   onSave,
   canSave,
+  lockedCount = 0,
 }: Props) {
   const { t } = useTranslation();
   // 全技プルダウンは既定折りたたみ(指摘16)。
@@ -73,6 +83,8 @@ export function RecipeBuilder({
   const [draftFlags, setDraftFlags] = useState<string[]>([]);
   const [draftNotes, setDraftNotes] = useState<string>("");
   const [editingStepIndex, setEditingStepIndex] = useState<number | null>(null);
+  // ★M43-11: 足す・技変更・並べ替え・削除は 1 本のフックを通す(セットプレイと同じ規則)。
+  const stepList = useStepListEditing<Step>({ steps, onChange, reorder, lockedCount });
   const notesOver = draftNotes.length > NOTES_MAX_LENGTH;
 
   useEffect(() => {
@@ -130,48 +142,52 @@ export function RecipeBuilder({
       nonMoveType != null
         ? { stepOrder: steps.length + 1, moveId: undefined, modifiers }
         : { stepOrder: steps.length + 1, moveId: Number(selectedValue), modifiers };
-    onChange(reorder([...steps, nextStep]));
+    // ★M43-11: 技変更中ならその行を置き換える(末尾へ足さない)。
+    stepList.add(nextStep);
     // 入力欄のうち重め(notes、flags)はクリア。技選択はそのまま残してリプライム。
     setDraftFlags([]);
     setDraftNotes("");
   };
 
+  // ★M43-11: ↑↓ もドラッグと同じ moveItem を通す。
   const handleMoveUp = (idx: number) => {
     if (idx === 0) return;
-    const next = [...steps];
-    [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-    onChange(reorder(next));
+    stepList.move(idx, idx - 1);
   };
 
   const handleMoveDown = (idx: number) => {
     if (idx === steps.length - 1) return;
-    const next = [...steps];
-    [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-    onChange(reorder(next));
+    stepList.move(idx, idx + 1);
   };
 
   const handleDelete = (idx: number) => {
-    const next = steps.filter((_, i) => i !== idx);
-    onChange(reorder(next));
+    stepList.remove(idx);
   };
 
   // VirtualController 経由のステップ追加(§4.5.1)
+  // ★物理コントローラ・キーボード・コマンド技の入力も onStepAdd でここへ来る。
+  //   ★M43-11: 技変更中ならその行を置き換える(分岐は stepList.add の 1 か所)。
   const handleVCStepAdd = (partial: StepInput) => {
     const nextStep: Step = { ...partial, stepOrder: steps.length + 1 };
-    onChange(reorder([...steps, nextStep]));
+    stepList.add(nextStep);
   };
 
   // VirtualController の削除ボタン: 最後のステップを削除(§4.2.2)
   const handleVCStepDelete = () => {
-    if (steps.length === 0) return;
-    onChange(reorder(steps.slice(0, -1)));
+    stepList.removeLast();
   };
 
   // 物理コントローラのショートカットから、直前に確定したステップの修飾情報を開く(M21-04 §4.2 の 4)。
   // ★既存の編集ダイアログの入口(editingStepIndex)をそのまま使う。修飾の選択肢は物理側に持たない。
   const handleVCOpenLastStepModifiers = () => {
     if (steps.length === 0) return;
-    setEditingStepIndex(steps.length - 1);
+    openModifiers(steps.length - 1);
+  };
+
+  // ★M43-11: 補足のダイアログを開くときは技変更中を取り消す(指示書 §4.2 の推し)。
+  const openModifiers = (idx: number) => {
+    stepList.cancelReplace();
+    setEditingStepIndex(idx);
   };
 
   // ModifiersEditor の保存(§4.6.3)
@@ -253,6 +269,11 @@ export function RecipeBuilder({
         内部で持つ形へ移した(セットプレイ入力面へも同時に届かせるため。指示書 §4.9)。
         M21-01 で足していた headerSlot 経由の受け渡しは撤去した。
       */}
+      {/* ★M43-11: 技変更中の目印は入力欄(仮想コントローラ)の真上に出す。 */}
+      <StepReplaceBanner
+        index={stepList.replacingIndex}
+        onCancel={stepList.cancelReplace}
+      />
       <VirtualController
         characterId={characterId}
         moves={moves}
@@ -263,6 +284,7 @@ export function RecipeBuilder({
         canSave={canSave}
         onOpenLastStepModifiers={handleVCOpenLastStepModifiers}
         stepCount={steps.length}
+        replacing={stepList.replacingIndex !== null}
       />
 
       {/* 全技から選ぶプルダウン(既定折りたたみ・網羅フォールバック、指摘16/17) */}
@@ -442,11 +464,12 @@ export function RecipeBuilder({
       ) : (
         <>
           <div className="flex items-center gap-1 px-1 text-xs text-gray-600">
-            <span>編集ボタンについて</span>
+            {/* ★M43-11: 「編集」ボタンを「補足」へ改めたため、見出しも揃えた。 */}
+            <span>{t("comboEditor.stepList.modifiersHelpHeading")}</span>
             <InfoMark
               topic="recipe-modifier"
               text={t("help.recipeModifier")}
-              ariaLabel="編集ボタン(ステップ補足設定)の説明"
+              ariaLabel={t("comboEditor.stepList.modifiersHelpAria")}
             />
           </div>
           {/*
@@ -455,22 +478,52 @@ export function RecipeBuilder({
             ステップ一覧と読取表示が区別できない。M21-04 までは読取表示がパッド接続時にしか
             出なかったため露見しなかったが、M21-05 でキーボード登録済みでも出るようになった。
           */}
-          <ol className="space-y-1" data-testid="recipe-step-list">
-            {steps.map((s, idx) => (
-            <StepRow
-              key={`${s.stepOrder}-${idx}`}
-              step={s}
-              index={idx}
-              total={steps.length}
-              movesById={movesById}
-              aliasLookup={aliasLookup}
-              onMoveUp={() => handleMoveUp(idx)}
-              onMoveDown={() => handleMoveDown(idx)}
-              onDelete={() => handleDelete(idx)}
-              onEdit={() => setEditingStepIndex(idx)}
-            />
-          ))}
-          </ol>
+          {lockedCount > 0 && (
+            <p
+              className="flex items-center gap-1 px-1 text-xs text-gray-600"
+              data-testid="recipe-locked-lead-notice"
+            >
+              <Lock aria-hidden="true" className="h-3.5 w-3.5" />
+              {t("comboEditor.stepList.lockedNotice")}
+            </p>
+          )}
+          <SortableStepList
+            count={steps.length}
+            onMove={stepList.move}
+            lockedCount={lockedCount}
+            onDragStart={stepList.cancelReplace}
+            renderOverlay={(idx) => (
+              <StepRowOverlay
+                step={steps[idx]}
+                index={idx}
+                total={steps.length}
+                movesById={movesById}
+                aliasLookup={aliasLookup}
+              />
+            )}
+          >
+            <ol className="space-y-1" data-testid="recipe-step-list">
+              {steps.map((s, idx) => (
+                <StepRow
+                  key={stepSortableId(idx)}
+                  sortableId={stepSortableId(idx)}
+                  step={s}
+                  index={idx}
+                  total={steps.length}
+                  movesById={movesById}
+                  aliasLookup={aliasLookup}
+                  replacing={stepList.replacingIndex === idx}
+                  locked={idx < lockedCount}
+                  moveUpBlocked={lockedCount > 0 && idx === lockedCount}
+                  onMoveUp={() => handleMoveUp(idx)}
+                  onMoveDown={() => handleMoveDown(idx)}
+                  onReplace={() => stepList.toggleReplace(idx)}
+                  onDelete={() => handleDelete(idx)}
+                  onEdit={() => openModifiers(idx)}
+                />
+              ))}
+            </ol>
+          </SortableStepList>
         </>
       )}
 

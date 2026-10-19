@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/repository/punish"
 	"github.com/plexiblinp/tacpendium/internal/testutil/dbtest"
 )
@@ -84,9 +85,10 @@ func TestM2303_ListMaterializedBaseComboIDs_ExcludesTrashedBase(t *testing.T) {
 	dbtest.Insert(t, db, "combos", dbtest.Cols{
 		"character_id":               ryu,
 		"materialized_from_combo_id": baseID,
+		"hit_type":                   model.HitTypePunishCounter, // ★M43-09: 区分で絞るようになった
 	})
 
-	got, err := repo.ListMaterializedBaseComboIDs(ctx, ryu)
+	got, err := repo.ListMaterializedBaseComboIDs(ctx, ryu, []string{model.HitTypePunishCounter})
 	if err != nil {
 		t.Fatalf("ListMaterializedBaseComboIDs(削除前): %v", err)
 	}
@@ -98,11 +100,85 @@ func TestM2303_ListMaterializedBaseComboIDs_ExcludesTrashedBase(t *testing.T) {
 	if _, err := db.Exec(`UPDATE combos SET deleted_at = datetime('now') WHERE id = ?`, baseID); err != nil {
 		t.Fatalf("soft delete base: %v", err)
 	}
-	got, err = repo.ListMaterializedBaseComboIDs(ctx, ryu)
+	got, err = repo.ListMaterializedBaseComboIDs(ctx, ryu, []string{model.HitTypePunishCounter})
 	if err != nil {
 		t.Fatalf("ListMaterializedBaseComboIDs(削除後): %v", err)
 	}
 	if got[baseID] {
 		t.Fatalf("ゴミ箱の基底が集合に残っている(base 側の述語が効いていない): got=%v", got)
+	}
+}
+
+// ★M43-09: 生成物の hit_type で絞る(レビュー 高-1)。ガード版しか無い基底はジャストパリィの
+// 区分では「作成済み」にならず、ジャストパリィ版しか無い基底はガードの区分で作成済みにならない。
+func TestM4309_ListMaterializedBaseComboIDs_FiltersByChildHitType(t *testing.T) {
+	db := dbtest.Setup(t)
+	db.SetMaxOpenConns(1)
+	repo := punish.New(db)
+	ctx := context.Background()
+
+	ryu := scanInt64(t, db, `SELECT id FROM characters WHERE code='ryu'`)
+	blockBase := dbtest.Insert(t, db, "combos", dbtest.Cols{"character_id": ryu})
+	jpBase := dbtest.Insert(t, db, "combos", dbtest.Cols{"character_id": ryu})
+	dbtest.Insert(t, db, "combos", dbtest.Cols{
+		"character_id": ryu, "materialized_from_combo_id": blockBase, "hit_type": model.HitTypePunishCounter,
+	})
+	dbtest.Insert(t, db, "combos", dbtest.Cols{
+		"character_id": ryu, "materialized_from_combo_id": jpBase, "hit_type": model.HitTypeJustParryPunishCounter,
+	})
+
+	block, err := repo.ListMaterializedBaseComboIDs(ctx, ryu, []string{model.HitTypePunishCounter})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jp, err := repo.ListMaterializedBaseComboIDs(ctx, ryu, []string{model.HitTypeJustParryPunishCounter})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !block[blockBase] || block[jpBase] {
+		t.Errorf("block の集合 = %v, want {%d} だけ", block, blockBase)
+	}
+	if !jp[jpBase] || jp[blockBase] {
+		t.Errorf("just_parry の集合 = %v, want {%d} だけ", jp, jpBase)
+	}
+}
+
+// ★M43-12: タブの区分は 2 値であり、IN で引く。インパクト始動の PC 版だけを持つ基底も、
+// 同じタブの「作成済み」に入る(もう一方のタブには入らない)。空の集合は空を返す。
+func TestM4312_ListMaterializedBaseComboIDs_TabHitTypeSet(t *testing.T) {
+	db := dbtest.Setup(t)
+	db.SetMaxOpenConns(1)
+	repo := punish.New(db)
+	ctx := context.Background()
+
+	ryu := scanInt64(t, db, `SELECT id FROM characters WHERE code='ryu'`)
+	pcBase := dbtest.Insert(t, db, "combos", dbtest.Cols{"character_id": ryu})
+	diBase := dbtest.Insert(t, db, "combos", dbtest.Cols{"character_id": ryu})
+	diJPBase := dbtest.Insert(t, db, "combos", dbtest.Cols{"character_id": ryu})
+	for base, ht := range map[int64]string{
+		pcBase:   model.HitTypePunishCounter,
+		diBase:   model.HitTypeDriveImpactPunishCounter,
+		diJPBase: model.HitTypeDriveImpactJustParryPunishCounter,
+	} {
+		dbtest.Insert(t, db, "combos", dbtest.Cols{"character_id": ryu, "materialized_from_combo_id": base, "hit_type": ht})
+	}
+
+	block, err := repo.ListMaterializedBaseComboIDs(ctx, ryu, model.PunishHitTypesForGuardType(model.PunishGuardTypeBlock))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !block[pcBase] || !block[diBase] || block[diJPBase] || len(block) != 2 {
+		t.Errorf("block の集合 = %v, want {%d, %d}", block, pcBase, diBase)
+	}
+	jp, err := repo.ListMaterializedBaseComboIDs(ctx, ryu, model.PunishHitTypesForGuardType(model.PunishGuardTypeJustParry))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !jp[diJPBase] || len(jp) != 1 {
+		t.Errorf("just_parry の集合 = %v, want {%d}", jp, diJPBase)
+	}
+	empty, err := repo.ListMaterializedBaseComboIDs(ctx, ryu, nil)
+	if err != nil || len(empty) != 0 {
+		t.Errorf("空の集合: got=%v err=%v, want 空", empty, err)
 	}
 }

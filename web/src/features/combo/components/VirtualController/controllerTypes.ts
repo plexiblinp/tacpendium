@@ -1,3 +1,5 @@
+import type { MOVE_CODE_DASH_FORWARD } from "@/constants/move-code";
+
 // DES-005 §6.2 論理ボタン一覧に対応する論理ボタン。
 //
 // 注(M21-01 の実査で是正): 旧コメントは「14種」としていたが、これは §6.2 の**表の行数**であって
@@ -34,7 +36,9 @@ export type LogicalButton =
   | "throw" // 弱P+弱K → throw_forward を解決(§4.2.2、後方互換)
   | "throw_forward" // 前投げ(指摘14)
   | "throw_back" // 後ろ投げ(指摘14)
-  | "dash_forward" // 前ステップ(指摘15、system 技として解決)
+  // ★論理ボタン名は move_code と同名(＝dash_forward)。M45-04 で生の文字列を定数の型へ寄せた
+  //   (check-enum-sync.sh の散在)。union の集合は変わらない。
+  | typeof MOVE_CODE_DASH_FORWARD // 前ステップ(指摘15、system 技として解決)
   | "dash_back" // 後ろステップ(指摘15、system 技として解決)
   | "parry_drive_rush" // 中P+中K中に6
   | "step_commit" // 現在の入力をステップ確定(M2 では未使用)

@@ -108,3 +108,24 @@ describe("isConflictDialogKind", () => {
     expect(isConflictDialogKind("other")).toBe(false);
   });
 });
+
+// M45-03 §4.4: duplicate_setup の details.existingSetupId を取り出す(無ければ null)。
+describe("classifySaveError ・existingSetupId", () => {
+  it("duplicate_setup の details.existingSetupId を返す", () => {
+    const r = classifySaveError(
+      apiError(409, { error: { code: "duplicate_setup", message: "m", details: { existingSetupId: 9 } } }),
+    );
+    expect(r.kind).toBe("duplicateSetup");
+    expect(r.existingSetupId).toBe(9);
+  });
+
+  it("details が無ければ null", () => {
+    const r = classifySaveError(apiError(409, errBody("duplicate_setup")));
+    expect(r.existingSetupId).toBeNull();
+  });
+
+  it("duplicate_setup 以外では null", () => {
+    const r = classifySaveError(apiError(409, errBody("version_conflict")));
+    expect(r.existingSetupId).toBeNull();
+  });
+});

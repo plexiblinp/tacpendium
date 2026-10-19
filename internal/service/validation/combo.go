@@ -22,10 +22,11 @@ const (
 	CodeC04DriveRange          = "VAL-C04"
 	// CodePositionMassRange は始動位置マス数・運び量の値域(0〜160)。
 	//
-	// ★★`VAL-Cxx` の番号を自採番していない(D-293 と同じ理由)。DES-006 へ番号付きの
-	//   検証コードが要るかは設計卓の手番であり、製造は docs/design/ を編集しない
-	//   (指示書 §2.2-3-b)。⇒ 記述的コードを使う。
-	//   ★先例＝csvcore の "VAL-ENUM" / "VAL-RANGE"(DES-006 に番号を持たない CSV 層のコード)。
+	// ★★`VAL-Cxx` の番号を持たない記述的コードである(M28-02a の as-built)。
+	//   DES-006 は同じ検証を VAL-C16 と書いていたが、M45-03 で開発者が「設計書を
+	//   VAL-RANGE へ揃える」を選んだ(画面・CSV 取込の結果に出る文字列を変えない)。
+	//   ⇒ 本値が正であり、VAL-C16 へ置き換えないこと(設計書は CHANGE-262 で設計卓が直す)。
+	//   ★csvcore も同じ文字列を返す(internal/service/comboio/csvcore/validate.go)。
 	CodePositionMassRange = "VAL-RANGE"
 	CodeC05SARange        = "VAL-C05"
 	// VAL-C06 / VAL-C07(ゲージ消費量バリデーション)は CHANGE-019 で廃止。ID は欠番とし繰り上げない。
@@ -41,7 +42,25 @@ const (
 	//
 	// ★C14 は既にゴミ箱の重複判定(DES-006 §2.1)が使っているため C15 から採った。
 	CodeC15RequiredField = "VAL-C15"
+	// VAL-C17: 確定反撃に採用できるのはどちらかのタブの区分に属するパニッシュカウンター版
+	// (model.AdoptablePunishHitTypes。M43-10 で 2 値、M43-12 でインパクト始動の 2 値を足して 4 値)だけ。
+	// ★推測: 番号は製造が仮に置いた(C16 は VAL-RANGE へ揃えた欠番)。DES-006 の正式番号は
+	// 設計卓が受理の手番で CHANGE により確定する(CodeC13 / C15 と同じ扱い)。
+	CodeC17PunishAdoptRequiresPC = "VAL-C17"
+	// VAL-C18: 確定反撃に採用済みのコンボの hit_type を、パニッシュカウンター版でない値へ
+	// 変える保存の拒否(M43-10)。採用を黙って外さない。★推測: 番号は仮(C17 と同じ)。
+	CodeC18AdoptedHitTypeChange = "VAL-C18"
 )
+
+// MessageC17PunishAdoptRequiresPC は VAL-C17 の文言(採用の API ・画面の両方へそのまま出る)。
+const MessageC17PunishAdoptRequiresPC = "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。パニッシュカウンター版を作ってから採用してください"
+
+// MessageC18AdoptedHitTypeChange は VAL-C18 の文言。
+const MessageC18AdoptedHitTypeChange = "確定反撃に採用されています。採用を外してから区分を変えてください"
+
+// DetailsKeyExistingComboID は VAL-C02(重複)の issue の details に載せる、既存のコンボの id のキー
+// (M45-03 §4.4)。★画面は web/src/features/combo/types.ts の WarningDetails.existingComboId で読む(名前を揃えること)。
+const DetailsKeyExistingComboID = "existingComboId"
 
 // Dependencies はバリデーション関数群が依存する外部リポジトリの集合。
 //
@@ -137,7 +156,7 @@ type DuplicateCandidate struct {
 //   - VAL-C15: ★★仮登録は完全スキップ(M27-02b / P4M-009)。仮登録は「未確定でも
 //     保存できる」入口として設計されているため(SUPP-001 §2.1)。
 //     ★★ただし本登録への昇格時には走る——昇格は PATCH の中で isDraft=false として
-//     本関数を呼ぶ経路であり(service/combo/service.go)、そこで必須が効く。
+//     本関数を呼ぶ経路であり(service/combo/update_metadata.go)、そこで必須が効く。
 //
 // newComboRecipeHash は呼び出し側が事前に CalcRecipeHash(steps) で計算した値。
 // VAL-C02 で候補との比較に使う(本登録時のみ)。
@@ -218,8 +237,11 @@ func validateC02Duplicate(
 	}
 	for _, c := range candidates {
 		if c.RecipeHash == newComboRecipeHash {
-			r.AddError(CodeC02Duplicate, "",
-				fmt.Sprintf("同一キャラ・同一レシピ・同一状況のコンボが既に存在します(id=%d)", c.ID))
+			// ★M45-03 §4.4: 既存のコンボの id を details にも載せる(画面の警告からリンクする)。
+			//   文言は変えない(id は文言にも残る＝従来の読み手を壊さない)。
+			r.AddErrorWithDetails(CodeC02Duplicate, "",
+				fmt.Sprintf("同一キャラ・同一レシピ・同一状況のコンボが既に存在します(id=%d)", c.ID),
+				map[string]any{DetailsKeyExistingComboID: c.ID})
 			return
 		}
 	}
@@ -256,9 +278,11 @@ func validateC03StarterMatchesStep1(r *ValidationResult, combo *model.Combo, ste
 //
 //	(validatePositionMassRange の godoc がそう書いている)。
 //
-// ★VAL コードは既存の CodePositionMassRange をそのまま使う。⇒ DES-006 の VAL-C16 と
+// ★VAL コードは既存の CodePositionMassRange("VAL-RANGE")をそのまま使う。
 //
-//	実装の VAL-RANGE の食い違いには手を付けていない(M37-01 §4.3・報告のみ)。
+//	DES-006 は同じ検証を VAL-C16 と書いていたが、M45-03 で開発者が「設計書を実装の
+//	VAL-RANGE へ揃える」を選んだ(画面 ・CSV 取込の結果に出る文字列を変えない)。
+//	⇒ コードは VAL-RANGE のままが正である(設計書の修正は CHANGE-262 で設計卓が反映する)。
 func ValidateMetadataRanges(r *ValidationResult, combo *model.Combo) {
 	validateC04DriveRange(r, combo, true)
 	validateC05SARange(r, combo, true)

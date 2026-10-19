@@ -78,8 +78,16 @@ WHERE c.character_id = ?
   AND c.deleted_at IS NULL`
 
 // listMaterializedBaseComboIDsSQL は、自キャラの基底コンボを参照する有効な materialize
-// 生成物があれば、その基底 id を返す。FR301 の重複キーに相手技が無いため
-// opponent_move_id は関与せず、仮登録の生成物も「作成済み」とみなすため is_draft では絞らない。
+// 生成物のうち、hit_type が指定の区分のものがあれば、その基底 id を返す。FR301 の重複キーに
+// 相手技が無いため opponent_move_id は関与せず、仮登録の生成物も「作成済み」とみなすため
+// is_draft では絞らない。
+//
+// ★M43-09: 生成物の hit_type で絞る(第 2 引数)。⇒ 「作成済み」はタブ(ガード /
+// ジャストパリィ)ごとに判定される。以前は区分を問わず、ガード版しか無い基底がジャストパリィの
+// タブでも作成済みになり、ジャストパリィ版を作る導線が出なかった(M43-09 レビュー 高-1)。
+// ★生成した後で利用者が hit_type を編集した生成物は、編集後の区分で数える(今の姿で判定する)。
+// ★M43-12: タブの区分は 2 値(通常始動 ／ インパクト始動)になったため IN で引く。プレースホルダは
+// 呼び元で値の数だけ組む(%s)。
 //
 // ★M23-03 §4.4: 基底(base)・生成物(child)の両側の論理削除済みを除外する。
 // 以前は child 側だけに述語があった。2026-08-22 時点では実挙動は変わらない——
@@ -92,6 +100,7 @@ SELECT DISTINCT child.materialized_from_combo_id
 FROM combos child
 JOIN combos base ON base.id = child.materialized_from_combo_id
 WHERE base.character_id = ?
+  AND child.hit_type IN (%s)
   AND base.deleted_at IS NULL
   AND child.deleted_at IS NULL`
 
@@ -112,6 +121,24 @@ INSERT INTO combo_punishes (combo_id, opponent_move_id, note)
 VALUES (?, ?, ?)
 ON CONFLICT (combo_id, opponent_move_id)
 DO UPDATE SET note = excluded.note, updated_at = datetime('now')`
+
+// addPunishIfHitTypeInSQL は、生存コンボの hit_type が許す値のときだけ採用を登録/更新する(M43-10)。
+// ★判定と書き込みを 1 文にする——別の文に分けると、その間に区分を変える PUT が割り込み、
+// 区分を判定できない採用が 1 行生まれうる(lan モード ・複数の利用者)。
+// ★INSERT … SELECT と ON CONFLICT を併せるときは、SELECT に WHERE が要る(SQLite の構文の曖昧さの回避)。
+// 許す値は model.AdoptablePunishHitTypes(M43-12 で 2 → 4 値)。★IN のプレースホルダは値の数だけ
+// 呼び元で組む(%s)——個数を SQL に固定すると、値を足したとき採用がすべて失敗する(M43-12 の実査)。
+const addPunishIfHitTypeInSQL = `
+INSERT INTO combo_punishes (combo_id, opponent_move_id, note)
+SELECT c.id, ?, ? FROM combos c
+WHERE c.id = ? AND c.deleted_at IS NULL AND c.hit_type IN (%s)
+ON CONFLICT (combo_id, opponent_move_id)
+DO UPDATE SET note = excluded.note, updated_at = datetime('now')`
+
+// getLiveComboHitTypeSQL は採用の判定(M43-10)のため、生存コンボの hit_type を引く。
+// 論理削除済みは行が無いものとして扱う(採用の一覧も論理削除済みを出さない＝M23-03)。
+const getLiveComboHitTypeSQL = `
+SELECT hit_type FROM combos WHERE id = ? AND deleted_at IS NULL`
 
 const removePunishSQL = `
 DELETE FROM combo_punishes WHERE combo_id = ? AND opponent_move_id = ?`

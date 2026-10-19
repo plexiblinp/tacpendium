@@ -40,7 +40,11 @@ func TestImportBoundary_NotReferencedFromDisplayPaths(t *testing.T) {
 		}
 		if d.IsDir() {
 			// 走査対象は Go のソースだけ(node_modules や web は見ない)。
-			if name := d.Name(); name == "node_modules" || name == ".git" || name == "web" {
+			// ★tmp も見ない(M45-02)。リポジトリ直下の tmp/ は .gitignore 済みの作業置き場で、
+			//   scripts/make-public-snapshot.sh がソースの丸ごとの写し(tmp/public-snapshot/ 等)を置く。
+			//   写しの中の import を「許されない場所からの参照」と数えて赤になっていた
+			//   (開発者の devContainer で実測。CI ・クラウドには写しが無いので出ない)。
+			if name := d.Name(); name == "node_modules" || name == ".git" || name == "web" || name == "tmp" {
 				return filepath.SkipDir
 			}
 			return nil

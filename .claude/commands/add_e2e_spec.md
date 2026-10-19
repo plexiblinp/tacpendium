@@ -5,7 +5,7 @@ allowed-tools: Read, Write, Edit, Bash
 ---
 
 > ⚠️ **このコマンドは初版です。次に利用する担当が改善しながら使うことを前提に設計されています。**
-> 生成された spec は必ず `make e2e` で実行・検証し、必要に応じて手修正してください。
+> 生成された spec は必ず `make e2e` で実行・検証し、`cd web && pnpm typecheck:e2e` で型を確かめ、必要に応じて手修正してください。
 
 あなたは Playwright E2E テストに精通したシニアエンジニアとして、既存のテストパターンに倣い新しいシナリオ spec を追加します。
 
@@ -103,6 +103,18 @@ Stage 2 で合意した対象コンポーネントを Edit:
 `docs/design/testid-convention.md` の「付与済み一覧」を Edit で更新:
 - 新規付与した data-testid をアルファベット順に追加
 - 付与不要だった場合はスキップ
+
+### 3-4. 型検査と実行
+
+```bash
+(cd web && pnpm typecheck:e2e) > /tmp/e2e-tc.txt 2>&1; echo "EXIT=$?"   # spec の型検査(tsc -p e2e --noEmit)
+make e2e-only P={filename} > /tmp/e2e-only.txt 2>&1; echo "EXIT=$?"   # 足した spec だけ実行
+```
+
+- **★Playwright は型を見ずに変換する。⇒ E2E が緑でも型は確かめていない**(`M45-02`。
+  `m27-02a` の後片付けが型の誤りで黙って空振りしていた)。PR の CI(`pr-checks.yml` の web test)でも回るが、
+  手元で先に回す。
+- **★`playwright` を直接叩かない**(`make e2e-only` を使う＝`D-599`。`docs/process/rules-commands-and-env.md`)。
 
 ---
 

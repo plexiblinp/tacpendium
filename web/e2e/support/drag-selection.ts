@@ -44,6 +44,29 @@ export async function popoverBox(input: Locator): Promise<Box | null> {
   });
 }
 
+/**
+ * popover の開くアニメ(zoom-in-95 ・slide-in-from-top-2。`components/ui/popover.tsx`)が
+ * 終わるのを待つ。**座標を測る前に必ず呼ぶこと。**
+ *
+ * ★★M45-02 で特定した flaky の根(followup `m31-02-tag-field-drag-e2e-flaky`)——
+ *   開いた直後に測ると、入力欄はアニメの途中にあり、**最終位置より約 7.5px 上・約 36px 狭い**
+ *   (実測: 測った y=400.5 h=38.2 → 最終 y=408 h=40)。その「中央」の高さでドラッグすると、
+ *   ポインタは最終位置の入力欄の**文字の行の上端ぎりぎり**を通る。1 行の <input> では、
+ *   ポインタが行より上へ出ると **native の挙動として**選択の終点が先頭(0)へ動く。
+ *   ⇒ アニメが終わる瞬間(ドラッグの途中)に上端の内外がサブピクセルで入れ替わり、
+ *     先頭で押す「右」「下」だけが (0,0) へ collapse して落ちる(末尾で押す「左」「上」は
+ *     (0,7) になり通る)。診断の実測: 選択は moves=3 で (0,7)、moves=7 で (0,0)。
+ * ★時間を延ばして吸うのではなく、**アニメの完了(`Animation.finished`)という状態を待つ**。
+ *   アプリの不具合ではない(利用者は動き終わった欄を狙う)。
+ */
+export async function waitForPopoverSettled(input: Locator): Promise<void> {
+  await input.evaluate(async (el) => {
+    const content = el.closest("[data-radix-popper-content-wrapper]")?.firstElementChild;
+    if (!content) throw new Error("popover の中身が見つからない(開いていない)");
+    await Promise.all(content.getAnimations().map((a) => a.finished));
+  });
+}
+
 // ★★押下位置と出口を対にすること。
 //   出口と同じ端で押し下げると、枠外へ出た時点で focus が anchor へ戻り、
 //   **native の挙動として正しく collapse する**。⇒ それを「消えた」と判定すると
@@ -102,6 +125,8 @@ export async function expectSelectionSurvivesDragOut(
   search: Locator,
   dir: (typeof DIRECTIONS)[number],
 ): Promise<void> {
+  // ★測る前にアニメの完了を待つ(上の waitForPopoverSettled の注記。M45-02)。
+  await waitForPopoverSettled(search);
   const b = (await search.boundingBox())!;
 
   const press = dir.press(b);

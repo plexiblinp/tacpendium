@@ -20,6 +20,7 @@ type fakeService struct {
 	tree       *punishfinder.Tree
 	scanErr    error
 	verdictErr error
+	punishErr  error // M43-10: AddPunish が返す誤り(採用の判定の拒否 ・コンボ不在)
 
 	lastScan    punishfinder.ScanParams
 	starterSet  bool
@@ -46,6 +47,9 @@ func (f *fakeService) SetStarterVerdict(_ context.Context, _, _, _ int64, _ stri
 }
 func (f *fakeService) DeleteStarterVerdict(context.Context, int64, int64, int64) error { return nil }
 func (f *fakeService) AddPunish(_ context.Context, _, _ int64, _ *string) error {
+	if f.punishErr != nil {
+		return f.punishErr
+	}
 	f.punishAdded = true
 	return nil
 }

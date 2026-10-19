@@ -16,6 +16,8 @@ import (
 	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/repository/combo"
 	"github.com/plexiblinp/tacpendium/internal/repository/punish"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
+	"github.com/plexiblinp/tacpendium/internal/service/validation"
 )
 
 // ErrInvalidGuardType は guard_type が許容値でない場合に返す(handler で 400)。
@@ -23,6 +25,19 @@ var ErrInvalidGuardType = errors.New("guard_type must be 'block' or 'just_parry'
 
 // ErrInvalidVerdict は verdict が許容値でない場合に返す(handler で 400)。
 var ErrInvalidVerdict = errors.New("verdict must be 'adopted' or 'unreachable'")
+
+// ErrComboNotFound は採用しようとしたコンボが無い(論理削除済みを含む)場合に返す(handler で 404)。
+var ErrComboNotFound = punish.ErrComboNotFound
+
+// AdoptRejectedError は採用の判定(M43-10)で拒否したことを表す(handler で 400 validation_failed)。
+// Result に VAL-C17 の issue が入る。
+type AdoptRejectedError struct {
+	Result validation.ValidationResult
+}
+
+func (e *AdoptRejectedError) Error() string {
+	return "punish adoption rejected: combo is not a punish counter version"
+}
 
 // ScanParams は走査の入力。
 type ScanParams struct {
@@ -51,24 +66,30 @@ type OpponentMoveNode struct {
 
 // StarterNode は始動技ノード(子)。判定根拠の異なるレーンは別ノードとして出す(silent に混ぜない)。
 type StarterNode struct {
-	MoveID  int64       `json:"moveId"`
-	Code    string      `json:"code"`
-	NameJa  *string     `json:"nameJa,omitempty"`
-	Lane    string      `json:"lane"` // ground|dash|jump
-	Startup *int        `json:"startup,omitempty"`
-	Slack   *int        `json:"slack,omitempty"`   // ダッシュ経由の残り猶予(地上/ジャンプは null)
-	Verdict *string     `json:"verdict,omitempty"` // adopted|unreachable|null(未検証)
-	Note    *string     `json:"note,omitempty"`
-	Combos  []ComboNode `json:"combos"`
+	MoveID int64   `json:"moveId"`
+	Code   string  `json:"code"`
+	NameJa *string `json:"nameJa,omitempty"`
+	Lane   string  `json:"lane"` // ground|dash|jump
+	// Category は始動技の moves.category(M43-12)。drive_impact なら、この始動技の下で作る PC 版は
+	// インパクトの値になる(materialize と同じ判定)。画面は「登録して採用」の事前入力と文言に使う。
+	Category string      `json:"category"`
+	Startup  *int        `json:"startup,omitempty"`
+	Slack    *int        `json:"slack,omitempty"`   // ダッシュ経由の残り猶予(地上/ジャンプは null)
+	Verdict  *string     `json:"verdict,omitempty"` // adopted|unreachable|null(未検証)
+	Note     *string     `json:"note,omitempty"`
+	Combos   []ComboNode `json:"combos"`
 }
 
 // ComboNode は孫コンボノード。
 type ComboNode struct {
-	ComboID                int64   `json:"comboId"`
-	Damage                 *int    `json:"damage,omitempty"`
-	StepCount              int     `json:"stepCount"`
-	HitType                *string `json:"hitType,omitempty"` // combos.hit_type。FE の変換ボタン表示条件(§4.8・punish_counter 系は非表示)。走査述語には非関与の出力投影のみ(M18-03b)
-	Adopted                bool    `json:"adopted"`           // combo_punishes に (combo, 相手技) が登録済みか
+	ComboID   int64 `json:"comboId"`
+	Damage    *int  `json:"damage,omitempty"`
+	StepCount int   `json:"stepCount"`
+	// HitType は combos.hit_type。走査述語には非関与の出力投影のみ(M18-03b)。FE が 2 つの条件に使う:
+	//   - 変換ボタンの表示条件(§4.8・punish_counter 系は非表示)
+	//   - ★M43-10: 採用のボタンの種類(タブの PC 版だけ「確定反撃に採用」。web/src/constants/punish.ts の punishAdoptButton)
+	HitType                *string `json:"hitType,omitempty"`
+	Adopted                bool    `json:"adopted"` // combo_punishes に (combo, 相手技) が登録済みか
 	HasMaterializedVersion bool    `json:"hasMaterializedVersion"`
 	// Recipe は既定プリセットのレシピ表示文字列(recipe_cache から抽出)。
 	// id だけではどのコンボか分からないため添える(2026-07-26 開発者フィードバック 7)。
@@ -137,6 +158,8 @@ type service struct {
 // defaultPresetID が nil の場合は「既定プリセットが未注入」として扱い、Recipe は
 // 空文字になる(preset.New と同じ nil 扱い)。本番配線では必ず渡すこと。
 func New(repo punish.Repository, combos ComboLister, defaultPresetID func() int64) Service {
+	// ★M45-01(§9.4-1): nil のまま本番で起動したら気付けるよう、生成時に警告する(動作は不変)。
+	depcheck.WarnIfNil("punishfinder", "defaultPresetID", defaultPresetID == nil)
 	return &service{repo: repo, combos: combos, defaultPresetID: defaultPresetID}
 }
 
@@ -317,7 +340,10 @@ func (s *service) Scan(ctx context.Context, p ScanParams) (*Tree, error) {
 		for _, k := range adopted {
 			adoptedSet[comboPunishKey{k.ComboID, k.OpponentMoveID}] = true
 		}
-		materializedBaseIDs, err := s.repo.ListMaterializedBaseComboIDs(ctx, p.SelfCharacterID)
+		// ★M43-09: このタブの区分の PC 版だけを「作成済み」に数える。⇒ ガード版しか無い基底でも、
+		//   ジャストパリィのタブでは変換ボタンが出る(逆も同じ)。guard は冒頭で許容値を確かめ済み。
+		// ★M43-12: タブの区分は 2 値(通常始動 ／ インパクト始動)。どちらの PC 版でも「作成済み」に数える。
+		materializedBaseIDs, err := s.repo.ListMaterializedBaseComboIDs(ctx, p.SelfCharacterID, model.PunishHitTypesForGuardType(p.GuardType))
 		if err != nil {
 			return nil, fmt.Errorf("list materialized base combos: %w", err)
 		}
@@ -442,13 +468,14 @@ func (s *service) buildStarters(selfMoves []punish.ScanMove, adv int, totals pun
 //	対象行は候補に出ず、対象外の行は Startup がそのまま渡る。埋めた行から順に正しくなる。
 func (s *service) starterNode(sm punish.ScanMove, lane string, slack *int, oppMoveID int64, verdictIdx map[verdictKey]punish.StarterVerdict, startup *int) StarterNode {
 	n := StarterNode{
-		MoveID:  sm.ID,
-		Code:    sm.Code,
-		NameJa:  sm.NameJa,
-		Lane:    lane,
-		Startup: startup,
-		Slack:   slack,
-		Combos:  []ComboNode{},
+		MoveID:   sm.ID,
+		Code:     sm.Code,
+		NameJa:   sm.NameJa,
+		Lane:     lane,
+		Category: sm.Category,
+		Startup:  startup,
+		Slack:    slack,
+		Combos:   []ComboNode{},
 	}
 	if v, ok := verdictIdx[verdictKey{oppMoveID, sm.ID}]; ok {
 		verdict := v.Verdict
@@ -502,8 +529,31 @@ func (s *service) DeleteStarterVerdict(ctx context.Context, selfCharacterID, opp
 	return s.repo.DeleteStarter(ctx, selfCharacterID, opponentMoveID, starterMoveID)
 }
 
+// AddPunish はコンボを確定反撃に採用する。
+//
+// ★M43-10: 採用できるのは hit_type がどちらかのタブのパニッシュカウンター版
+// (model.IsAdoptablePunishHitType。M43-12 でインパクト始動の 2 値を含む 4 値)のコンボだけ。
+// それ以外(ノーマル ・カウンターヒット ・未設定 等)は *AdoptRejectedError(VAL-C17)。
+// 区分を hit_type で判定できない採用は両タブに出て、どちらのタブでも変換できてしまうため
+// (D-1152 / D-1155)。探す画面の採用と「登録して採用」の両方がここを通る。
+// ★既存の通常版の採用の行には触れない(変える ・消す ・変換しない)。
+// ★判定と書き込みは 1 文である(repo.AddPunishIfHitTypeIn)。別の文に分けると、その間に区分を
+// 変える PUT が割り込みうる(lan モード ・複数の利用者)。書けなかったときだけ、理由
+// (コンボが無い ／ 区分が違う)を見分けるために hit_type を引き直す。
 func (s *service) AddPunish(ctx context.Context, comboID, opponentMoveID int64, note *string) error {
-	return s.repo.AddPunish(ctx, comboID, opponentMoveID, note)
+	written, err := s.repo.AddPunishIfHitTypeIn(ctx, comboID, opponentMoveID, note, model.AdoptablePunishHitTypes())
+	if err != nil {
+		return err
+	}
+	if written {
+		return nil
+	}
+	if _, err := s.repo.GetLiveComboHitType(ctx, comboID); err != nil {
+		return err
+	}
+	var result validation.ValidationResult
+	result.AddError(validation.CodeC17PunishAdoptRequiresPC, "hitType", validation.MessageC17PunishAdoptRequiresPC)
+	return &AdoptRejectedError{Result: result}
 }
 
 func (s *service) RemovePunish(ctx context.Context, comboID, opponentMoveID int64) error {

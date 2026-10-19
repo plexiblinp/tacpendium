@@ -55,9 +55,14 @@ const (
 	//   ★載せる理由は ColOkiVerified と同じである —— 載せないと **出力 → 取込で値が消える**。
 	//     しかも本列は重複判定キーであるため、消えると往復のたびに別コンボへ化ける。
 	ColStarterMeaty = "starter_meaty"
-	ColMemo         = "memo"
-	ColTags         = "tags"   // セル内 JSON: [{name,category,color}]
-	ColRecipe       = "recipe" // セル内 JSON: [{move_code,modifiers}]
+	// ColStarterMoveCode は保存されている始動技の技コード(M43-14・列末尾追加の任意列)。
+	//   ★載せる理由＝レシピが [移動, 始動技, …] のとき、始動技は 1 手目ではない(CHANGE-274)。
+	//     載せないと取込が 1 手目から決め直し、往復で始動技が移動へ化ける。
+	//   ★レシピの中の技でない値・空セル(旧 CSV)は、今までどおり 1 手目から決める。
+	ColStarterMoveCode = "starter_move_code"
+	ColMemo            = "memo"
+	ColTags            = "tags"   // セル内 JSON: [{name,category,color}]
+	ColRecipe          = "recipe" // セル内 JSON: [{move_code,modifiers}]
 	// 消費ゲージ列(M16-02)。列末尾追加・import では任意列(旧 CSV 後方互換、下記 requiredImportColumns 参照)。
 	ColSAGaugeConsumed    = "sa_gauge_consumed"    // 消費 SA(0〜6)。VAL 非連動(範囲検証なし)
 	ColDriveGaugeConsumed = "drive_gauge_consumed" // 消費 drive(0〜20・0.5 刻み)。VAL 非連動(範囲検証なし)
@@ -123,6 +128,8 @@ var CSVColumns = []string{
 	ColCarryDistanceMass,
 	// ★M37-07: 始動技の持続当ても列末尾に追加する(後方互換)。
 	ColStarterMeaty,
+	// ★M43-14: 保存されている始動技も列末尾に追加する(後方互換)。
+	ColStarterMoveCode,
 }
 
 // optionalImportColumns は import で「読むが必須ではない」列(M16-02)。
@@ -153,6 +160,8 @@ var optionalImportColumns = map[string]bool{
 	// ★M37-07: 旧 CSV(本列なし)の import を通す。欠損セル = false(通常始動)。
 	//   ★列は NOT NULL DEFAULT 0 であり、「不明」という状態を持たない。
 	ColStarterMeaty: true,
+	// ★M43-14: 旧 CSV(本列なし)の import を通す。欠損セル = レシピの 1 手目(従来の規則)。
+	ColStarterMoveCode: true,
 }
 
 // requiredImportColumns は buildHeaderIndex が存在を要求する必須列(= CSVColumns から

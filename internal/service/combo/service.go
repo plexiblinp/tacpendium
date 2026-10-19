@@ -12,6 +12,7 @@ import (
 	"github.com/plexiblinp/tacpendium/internal/model"
 	comborepo "github.com/plexiblinp/tacpendium/internal/repository/combo"
 	gamerepo "github.com/plexiblinp/tacpendium/internal/repository/game"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 	"github.com/plexiblinp/tacpendium/internal/service/notation"
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
 	"github.com/plexiblinp/tacpendium/internal/service/validation"
@@ -67,6 +68,10 @@ var ErrMissingSetupCarryOptions = errors.New("combo: missing setup carry options
 // ハンドラは 400 + 理由コードへ写像する(FE がボタンを出さないだけでは API 直叩きで
 // 二重計上が起こるため BE でも弾く)。
 var ErrMaterializeIneligibleHitType = errors.New("combo: materialize ineligible hit type")
+
+// ErrMaterializeInvalidGuardType は materialize のガード種別が block / just_parry / 空の
+// いずれでもないことを表す(M43-09)。ハンドラは 400 invalid_request で返す。
+var ErrMaterializeInvalidGuardType = errors.New("combo: materialize invalid guard type")
 
 // ===========================================================================
 // 入出力 DTO(サービス層)
@@ -177,15 +182,24 @@ type MaterializeInput struct {
 	// ——コンボは全員で共有する(FR013 前半・契約 F-1)。タグの紐づけを
 	// この利用者の分だけ入れ替えるために使う(M22-02 §4.5-14＝D-405)。
 	UserID int64
+	// GuardType はどちらのタブから変換したか(M43-09)。model.PunishGuardType* の値を取る。
+	// 空は block(ガード)と同じ扱い＝M43-09 より前の振る舞いを保つ。
+	// ★just_parry なら just_parry_punish_counter を生成し、ダメージは計算しない(D-1143)。
+	GuardType string
 }
 
-// materialize 時にダメージを加算できなかった理由コード(§4.3 の縁の扱い)。
+// materialize 時にダメージを加算しなかった理由コード。ガードの生成で加算できなかった縁の扱い
+// (§4.3)に加え、ジャストパリィ ・インパクト始動の生成で方針として計算しないこと(M43-09 / M43-12)を表す。
 // 内部値と表示ラベルを分離し(L-7)、FE 側で文言へ写像する。空文字は「加算した / counter で不変」。
 const (
 	MaterializeDamageBaseNull        = "base_damage_null"           // 基底コンボの damage が NULL
 	MaterializeDamageStarterNotSet   = "starter_move_not_set"       // 始動技が未設定
 	MaterializeDamageStarterDmgNull  = "starter_move_damage_null"   // 始動技の moves.damage が NULL
 	MaterializeDamageStarterUnscaled = "starter_move_not_pc_scaled" // SA / CA はパニッシュカウンター補正なし
+	// ジャストパリィの生成はダメージを計算せず、生成元の値をそのまま写す(M43-09・D-1143)。
+	MaterializeDamageJustParryManual = "just_parry_manual"
+	// インパクト始動(始動技が drive_impact)の生成もダメージを計算せず写す(M43-12。ガード ・ジャストパリィとも)。
+	MaterializeDamageDriveImpactManual = "drive_impact_manual"
 )
 
 // MaterializeResult は materialize の結果(M18-03b §4.4)。
@@ -261,10 +275,11 @@ type Service interface {
 	CheckDuplicate(ctx context.Context, input CheckDuplicateInput) (*CheckDuplicateResult, error)
 	// Materialize は基底コンボから確定反撃(パニッシュカウンター版)を別コンボとして生成し、
 	// 既存があれば生成せず既存 id を返す(その場合も既存をその相手技へ採用し基底の採用を外す＝M48-03 Q6)。
-	// 対象外の hit_type は ErrMaterializeIneligibleHitType。
+	// 対象外の hit_type は ErrMaterializeIneligibleHitType。不正なガード種別は
+	// ErrMaterializeInvalidGuardType(M43-09)。
 	//
 	// ★★M31-01: 戻り値に ValidationResult を足した。生成物は本登録になりうるため
-	//   VAL-C15(本登録の必須 4 欄)が掛かる。⇒ 検証エラーは err ではなく結果で返し、
+	//   VAL-C15(本登録の必須欄。★M38-01 以降は damage / knockdownAdvantage の 2 欄)が掛かる。⇒ 検証エラーは err ではなく結果で返し、
 	//   ハンドラが 400 validation_failed へ落とす(Create / UpdateWithKeyChange と同型)。
 	Materialize(ctx context.Context, input MaterializeInput) (*MaterializeResult, validation.ValidationResult, error)
 }
@@ -293,6 +308,12 @@ type service struct {
 // defaultPresetID が nil の場合は「既定プリセットが未注入」として扱い、defaultRecipe は
 // 空文字になる(preset.New と同じ nil 扱い)。本番配線では必ず渡すこと。
 func New(db *sql.DB, repo comborepo.Repository, validDeps validation.Dependencies, notationSvc notation.Service, setupSvc setupsvc.Service, defaultPresetID func() int64) Service {
+	// ★M45-01(§9.4-1): nil のまま本番で起動したら気付けるよう、生成時に警告する(動作は不変)。
+	depcheck.WarnIfNil("combo", "setupSvc", setupSvc == nil)
+	depcheck.WarnIfNil("combo", "defaultPresetID", defaultPresetID == nil)
+	depcheck.WarnIfNil("combo", "validDeps.CharacterRepo", validDeps.CharacterRepo == nil)
+	depcheck.WarnIfNil("combo", "validDeps.MoveRepo", validDeps.MoveRepo == nil)
+	depcheck.WarnIfNil("combo", "validDeps.ComboRepo", validDeps.ComboRepo == nil)
 	return &service{
 		db:              db,
 		repo:            repo,
@@ -577,510 +598,6 @@ func (s *service) extractDefaultRecipe(cache *string) string {
 		return ""
 	}
 	return model.ExtractDefaultRecipe(cache, s.defaultPresetID())
-}
-
-// ---------------------------------------------------------------------------
-// UpdateMetadata(PATCH /api/combos/:id)
-// ---------------------------------------------------------------------------
-
-// applyMetadataInput は current のコピーに input の Present なフィールドを適用した
-// 「更新後の状態」を返す(current は変更しない)。バリデーション専用で、永続化には
-// 使わない(永続化は repository.UpdateMetadata が SQL 側で同じ規則を適用する)。
-// 空の current を渡すと「input の新値のみを持つ検証用プローブ」になる。
-func applyMetadataInput(current *model.Combo, input UpdateMetadataInput) *model.Combo {
-	merged := *current
-	if input.IsDraft != nil {
-		merged.IsDraft = *input.IsDraft
-	}
-	if input.Damage.Present {
-		merged.Damage = input.Damage.Value
-	}
-	if input.DriveAvailableAtStart.Present {
-		merged.DriveAvailableAtStart = input.DriveAvailableAtStart.Value
-	}
-	if input.SAAvailableAtStart.Present {
-		merged.SAAvailableAtStart = input.SAAvailableAtStart.Value
-	}
-	if input.DriveDamage.Present {
-		merged.DriveDamage = input.DriveDamage.Value
-	}
-	if input.SAGaugeConsumed.Present {
-		merged.SAGaugeConsumed = input.SAGaugeConsumed.Value
-	}
-	if input.DriveGaugeConsumed.Present {
-		merged.DriveGaugeConsumed = input.DriveGaugeConsumed.Value
-	}
-	if input.KnockdownAdvantage.Present {
-		merged.KnockdownAdvantage = input.KnockdownAdvantage.Value
-	}
-	// ★M37-01: マス数 2 列。★検証(ValidateMetadataRanges)が新値を見るために要る。
-	//   ★position は merge しない —— 区分をまたぐマス変更はフロントが PUT へ振り分ける。
-	if input.StartPositionMass.Present {
-		merged.StartPositionMass = input.StartPositionMass.Value
-	}
-	if input.CarryDistanceMass.Present {
-		merged.CarryDistanceMass = input.CarryDistanceMass.Value
-	}
-	// ★M27-02b: NOT NULL の bool なので Value(*bool)の nil は「変更なし」ではなく
-	//   present の有無で判定する。present + nil は起きない(zod / DTO とも bool を送る)。
-	if input.OkiVerified.Present && input.OkiVerified.Value != nil {
-		merged.OkiVerified = *input.OkiVerified.Value
-	}
-	if input.Memo.Present {
-		merged.Memo = input.Memo.Value
-	}
-	if input.Situation.Present {
-		merged.Situation = input.Situation.Value
-	}
-	// メディア 3 列(M17-01): 緩検証(VAL 非連動)だが、検証プローブの網羅性維持のため
-	// memo と同様に merge しておく。
-	if input.Link.Present {
-		merged.Link = input.Link.Value
-	}
-	if input.VideoPath.Present {
-		merged.VideoPath = input.VideoPath.Value
-	}
-	if input.ImagePath.Present {
-		merged.ImagePath = input.ImagePath.Value
-	}
-	// 起き攻めオプション(M16-03): replace-set。nil=不変更 / 非 nil=全置換。
-	// VAL-C11 は置換後の状態(merged.OkiOptions)に対して検証する。
-	if input.OkiOptions != nil {
-		merged.OkiOptions = *input.OkiOptions
-	}
-	return &merged
-}
-
-func (s *service) UpdateMetadata(ctx context.Context, id int64, version int, input UpdateMetadataInput) (*model.Combo, validation.ValidationResult, error) {
-	result := validation.ValidationResult{}
-
-	// ★★トランザクションを先に開く(M24-11 / CHANGE-136。★レビュー指摘 高-1 で追加)————
-	// 本経路は VAL-C02 の 4 経路目である。仮登録→本登録の昇格(下記)は
-	// 「is_draft を 0 にする」＝重複判定の母集団へ行を持ち込む操作であり、
-	// POST / PUT / materialize と同型の check-then-act になる。
-	//
-	// ★同一識別キーの仮登録 2 件を同時に昇格させる、または昇格と POST を同時に走らせると、
-	// 双方が「重複なし」を見て双方が本登録になりうる。
-	//
-	// ★★CHANGE-136 §2.3 の適用面は「POST / PUT / materialize の 3 経路」と書かれているが、
-	// 実装の適用面は 4 経路である(設計卓は実装ソースを読めないため＝指示書 §1.1.4)。
-	// ⇒ as-built は 4 経路。設計卓へ申し送る。
-	//
-	// ★昇格しない PATCH(メタデータのみの更新)では VAL-C02 は走らない。それでも tx を先に
-	// 開くのは、経路ごとに開き方を選ぶと「次に足す経路が忘れる」ためである(§4.1.2 と同じ理由)。
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, result, busyOr(err, "begin tx")
-	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
-
-	// ★★本経路は「更新前の姿」を最大 4 か所で要る(昇格判定 / VAL-C15 / KA 変更 /
-	//   M37-05 のマス数補完)。FindByID は attachComboChildren 経由で steps / tags /
-	//   okiOptions / starterMoveCode まで読む重い呼び出しであり、そのたびに引くと
-	//   PATCH 1 回あたりの往復が積み上がる。⇒ 1 回だけ引いて使い回す。
-	//
-	// ★★各呼び出し元のエラーの扱いは変えていない —— 本ヘルパは素の FindByID と
-	//   同じ (値, エラー) を返すだけであり、握り潰し方の違い(KA 変更の分岐は
-	//   findErr == nil のときだけ進む)は呼び出し側にそのまま残してある。
-	// ★読むのは tx の外である(既存 3 か所と同じ)。版による楽観ロックが守る。
-	var loadedCurrent *model.Combo
-	currentBefore := func() (*model.Combo, error) {
-		if loadedCurrent != nil {
-			return loadedCurrent, nil
-		}
-		c, loadErr := s.repo.FindByID(ctx, id)
-		if loadErr != nil {
-			return nil, loadErr
-		}
-		loadedCurrent = c
-		return c, nil
-	}
-
-	// M2-02: is_draft を true→false に変更する場合（本登録昇格）、フルバリデーションを実行。
-	// 検証対象は「同一リクエストの新値を反映した後の状態」(applyMetadataInput)。DB 上の旧値に
-	// 対して検証すると、昇格と同時に渡された範囲外メタデータが素通りする。
-	promoting := false
-	if input.IsDraft != nil && !*input.IsDraft {
-		current, findErr := currentBefore()
-		if findErr != nil {
-			err = findErr
-			return nil, result, findErr
-		}
-		if current.IsDraft {
-			promoting = true
-			merged := applyMetadataInput(current, input)
-			hash := CalcRecipeHash(current.Steps)
-			// ★判定を同じトランザクションの内側で、その tx を使って読む。
-			result = validation.ValidateComboForCreate(ctx, merged, current.Steps, false, hash, s.txScopedDeps(tx))
-			if result.HasError() {
-				_ = tx.Rollback()
-				return nil, result, nil
-			}
-		}
-	}
-
-	// 軽量バリデーション(範囲チェックのみ。重複判定や recipe バリデーションは PUT で扱う)。
-	// 値ありのときのみ範囲チェック(present+null=NULL クリアは対象外)。範囲は Create 経路と
-	// 同一基準(VAL-C04/C05/C13 = ERROR で保存中止、VAL-C10 = WARNING)。
-	// 昇格時は上のフルバリデーションが merged に対して同じチェックを実施済みのためスキップ。
-	// 注: drive_available_at_start は M16-01 で INTEGER→REAL 化済み(0.5 刻み・旧マイグレ 000019)。
-	if !promoting {
-		validation.ValidateMetadataRanges(&result, applyMetadataInput(&model.Combo{}, input))
-		if result.HasError() {
-			_ = tx.Rollback()
-			return nil, result, nil
-		}
-
-		// ★★M27-02b(VAL-C15): 本登録の必須項目は PATCH でも守る。
-		//
-		// ★★ここを抜かすと、必須化を守るのがフロントの zod だけになる——
-		//   **編集画面の保存は識別キーが変わらない限り PATCH である**
-		//   (utils.hasKeyChanges)。⇒ PUT だけに掛けると主経路が素通りする。
-		//   `DES-006` §1.1 は「BE が主たる責任者・FE は第一防衛線」と定めている。
-		// ★★`UpdateMetadataInput` の 4 欄は Optional であり present+null は
-		//   NULL クリアとして通る。⇒ 掛けないと **必須にしたばかりの欄を空にできる**。
-		//
-		// ★見るのは「更新後の姿」である。入力だけを見ると、今回触っていない欄が
-		//   未入力に見えて誤って咎める。
-		// ★仮登録のままなら掛けない(SUPP-001 §2.1)。本登録へ変わる場合は上の
-		//   promoting 分岐がフルバリデーションを済ませているのでここへは来ない。
-		current, findErr := currentBefore()
-		if findErr != nil {
-			err = findErr
-			return nil, result, findErr
-		}
-		if !current.IsDraft {
-			validation.ValidateRequiredForPublished(&result, applyMetadataInput(current, input))
-			if result.HasError() {
-				_ = tx.Rollback()
-				return nil, result, nil
-			}
-		}
-	}
-
-	// M4-03: KA 変更(present。値更新・NULL クリアいずれも変更扱い)+ setupCarryOptions nil + 紐付き setup ≥ 1 → エラー
-	if input.KnockdownAdvantage.Present && input.SetupCarryOptions == nil {
-		current, findErr := currentBefore()
-		if findErr == nil && !intPtrEqual(current.KnockdownAdvantage, input.KnockdownAdvantage.Value) {
-			count, countErr := s.repo.CountComboSetupsByComboID(ctx, id)
-			if countErr != nil {
-				err = fmt.Errorf("count combo setups: %w", countErr)
-				return nil, result, err
-			}
-			if count > 0 {
-				err = ErrMissingSetupCarryOptions
-				return nil, result, err
-			}
-		}
-	}
-
-	// ★★★M37-05: 不変条件 start_position_mass IS NULL ⇔ position = 不問 を PATCH でも守る
-	//   (D-864)。★POST / PUT は着手前から normalizePositionAndMass で成り立っており、
-	//   穴は本経路 1 本だけであった(CHANGE-195 §2.3 の「持たせなかった分岐 1」)。
-	//
-	// ★★normalizePositionAndMass はここから呼ばない —— 同関数は導出(マス数 → position)も
-	//   行い、区分をまたぐマス数が届くと position が黙って変わるためである(指示書 §0.3 / §4.1)。
-	//   ⇒ 補完の半分だけを持つ fillStartPositionMassForPatch を使う。
-	//
-	// ★current を引くのは「キー不在(= Present == false)のときの更新後の値」が DB 側にしか
-	//   無いためである。★FindByID は行が無いとき ErrNotFound を返し、直後の
-	//   repo.UpdateMetadata が返す値と同一である ⇒ エラー面は変わらない。
-	currentForMass, findErr := currentBefore()
-	if findErr != nil {
-		err = findErr
-		return nil, result, err
-	}
-	fillStartPositionMassForPatch(currentForMass, &input)
-
-	if _, err = s.repo.UpdateMetadata(ctx, tx, id, version, input); err != nil {
-		return nil, result, err // ErrNotFound / ErrConflict は呼出側で判別
-	}
-
-	if input.TagIDs != nil {
-		if err = s.repo.ReplaceTagAssociations(ctx, tx, id, input.UserID, *input.TagIDs); err != nil {
-			if isInvalidTagIDErr(err) {
-				err = ErrInvalidTagID
-				return nil, result, err
-			}
-			return nil, result, fmt.Errorf("replace tag associations: %w", err)
-		}
-	}
-
-	// 起き攻めオプション(M16-03): replace-set。nil=不変更 / 非 nil(空含む)=全置換。
-	if input.OkiOptions != nil {
-		if err = s.repo.ReplaceOkiOptions(ctx, tx, id, *input.OkiOptions); err != nil {
-			return nil, result, fmt.Errorf("replace oki options: %w", err)
-		}
-	}
-
-	// M4-03: setupCarryOptions の処理
-	if input.SetupCarryOptions != nil {
-		switch input.SetupCarryOptions.Mode {
-		case "carry_all":
-			// combo_setups は変更しない
-		case "unlink_all":
-			if err = s.repo.DeleteComboSetupsByComboID(ctx, tx, id); err != nil {
-				return nil, result, fmt.Errorf("unlink all setups: %w", err)
-			}
-		case "individual":
-			if err = s.repo.DeleteComboSetupsByComboIDExcluding(ctx, tx, id, input.SetupCarryOptions.CarrySetupIDs); err != nil {
-				return nil, result, fmt.Errorf("unlink excluded setups: %w", err)
-			}
-		default:
-			err = ErrInvalidSetupCarryMode
-			return nil, result, err
-		}
-	}
-
-	if err = tx.Commit(); err != nil {
-		return nil, result, fmt.Errorf("commit: %w", err)
-	}
-
-	saved, err := s.repo.FindByID(ctx, id)
-	if err != nil {
-		return nil, result, err
-	}
-	filterTagsByUser(saved, input.UserID)
-	return saved, result, nil
-}
-
-// ---------------------------------------------------------------------------
-// UpdateWithKeyChange(PUT /api/combos/:id、レシピ等の重複判定キー変更)
-// ---------------------------------------------------------------------------
-
-// HANDOVER-001 §3.1: キー変更編集は「旧コンボ論理削除 → 新コンボ作成 →
-// combo_setups 引き継ぎ」をトランザクション内で実行。
-func (s *service) UpdateWithKeyChange(ctx context.Context, oldID int64, version int, input CreateInput) (*model.Combo, validation.ValidationResult, error) {
-	// ★マス数と区分を整合させてから進む(重複判定より前であること)。
-	normalizePositionAndMass(&input)
-	combo, steps := buildComboFromInput(input)
-	hash := CalcRecipeHash(steps)
-
-	// ★★トランザクションを先に開く(M24-11 / CHANGE-136)————————————————
-	// POST と同じ理由である。開始時点で write lock を取り、判定と登録の間に
-	// 割り込まれない 1 つの操作にする。
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, validation.ValidationResult{}, busyOr(err, "begin tx")
-	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
-
-	// バリデーション(重複判定では旧コンボを除外したいが、論理削除されると候補から
-	// 自然に消えるため、旧コンボを先に削除してから VAL を実行する作りでも良い。
-	// ここでは VAL 後に同一トランザクションで削除→挿入する素直な実装にする)。
-	//
-	// ★★判定は「旧行がまだ生きている」時点で行う。この順序は変えていない———————
-	// 下の論理削除より前に置くことが要である。後ろへ動かすと旧行が候補から消え、
-	// 「キーを変えない PUT は自分の旧行に当たる」という既存の挙動が黙って変わる。
-	// その挙動自体は本サブの射程外であり、変えない(指示書 M24-11 §1.3-3)。
-	result := validation.ValidateComboForCreate(ctx, combo, steps, input.IsDraft, hash, s.txScopedDeps(tx))
-	if result.HasError() {
-		// 旧コンボの id と一致する候補が VAL-C02 でヒットしている可能性を後で除外する余地あり。
-		// 実装簡素化のため、現状は呼出側に「oldID が候補にいる場合はクライアント側で承認」を委ねる。
-		// M1-03 の curl シナリオでは PUT は本質的にレシピ変更なので問題は起きにくい。
-		_ = tx.Rollback()
-		return nil, result, nil
-	}
-
-	// M4-03: KA 変更 + setupCarryOptions nil + 紐付き setup ≥ 1 → エラー
-	//
-	// ★バリデーションより後のままである(エラーの優先順位を変えない)。読むのは
-	// コミット済みの旧行であり、非 tx のままで判定は成立する。
-	if input.SetupCarryOptions == nil {
-		oldCombo, findErr := s.repo.FindByID(ctx, oldID)
-		if findErr == nil && !intPtrEqual(oldCombo.KnockdownAdvantage, input.KnockdownAdvantage) {
-			count, countErr := s.repo.CountComboSetupsByComboID(ctx, oldID)
-			if countErr != nil {
-				err = fmt.Errorf("count combo setups: %w", countErr)
-				return nil, result, err
-			}
-			if count > 0 {
-				err = ErrMissingSetupCarryOptions
-				return nil, result, err
-			}
-		}
-	}
-
-	// 1. 旧コンボの楽観的排他チェック(version 確認 + 論理削除を 1 文で)
-	res, execErr := tx.ExecContext(ctx,
-		`UPDATE combos SET deleted_at = datetime('now'), updated_at = datetime('now')
-		 WHERE id = ? AND version = ? AND deleted_at IS NULL`, oldID, version)
-	if execErr != nil {
-		err = fmt.Errorf("soft delete old: %w", execErr)
-		return nil, result, err
-	}
-	rows, raErr := res.RowsAffected()
-	if raErr != nil {
-		err = fmt.Errorf("rows affected: %w", raErr)
-		return nil, result, err
-	}
-	if rows == 0 {
-		// 存在しないか version 不一致
-		var active int
-		if scanErr := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM combos WHERE id = ? AND deleted_at IS NULL", oldID).Scan(&active); scanErr != nil {
-			err = fmt.Errorf("scan active: %w", scanErr)
-			return nil, result, err
-		}
-		if active == 0 {
-			err = ErrNotFound
-			return nil, result, err
-		}
-		err = ErrConflict
-		return nil, result, err
-	}
-
-	// 2. 新コンボ INSERT
-	combo.Version = 1
-	combo.StepCount = len(steps)
-
-	newID, insertErr := s.repo.InsertCombo(ctx, tx, combo)
-	if insertErr != nil {
-		err = fmt.Errorf("insert new combo: %w", insertErr)
-		return nil, result, err
-	}
-	combo.ID = newID
-
-	// 2-b. 旧行へ後継 id を書く(M23-01 §4.2)。
-	//    上の 1 の論理削除の時点では新行 id がまだ確定していないため、1 文にまとめず
-	//    id 確定後にここで書く。同一トランザクション内であることが要件であり(§4.2-5)、
-	//    新行の作成が失敗した場合は本書き込みも巻き戻る。
-	//    ★version は動かさない(旧行は論理削除済みで版を動かす経路が無い＝§4.2-3)。
-	//    ★updated_at も触らない。上の 1 が論理削除と同時に更新済みであり、本サブで
-	//      新しい規則を作らない(§4.2-4)。
-	//    ★PATCH /api/combos/:id(メタデータ編集)は行を積まないため書かない(§4.2-6)。
-	if _, supErr := tx.ExecContext(ctx,
-		`UPDATE combos SET superseded_by_combo_id = ? WHERE id = ?`, newID, oldID); supErr != nil {
-		err = fmt.Errorf("mark superseded: %w", supErr)
-		return nil, result, err
-	}
-
-	if stepErr := s.repo.InsertSteps(ctx, tx, newID, steps); stepErr != nil {
-		err = fmt.Errorf("insert steps: %w", stepErr)
-		return nil, result, err
-	}
-
-	// 3. combo_setups の付け替え(セットプレイ引き継ぎ、HANDOVER-001 §3.1 / M4-03 拡張)
-	if input.SetupCarryOptions != nil {
-		switch input.SetupCarryOptions.Mode {
-		case "carry_all":
-			if linkErr := s.repo.UpdateSetupReferences(ctx, tx, oldID, newID); linkErr != nil {
-				err = fmt.Errorf("update setup refs: %w", linkErr)
-				return nil, result, err
-			}
-		case "unlink_all":
-			// 生きたセットプレイの紐付けは転写しない。
-			if delErr := s.repo.DeleteComboSetupsByComboID(ctx, tx, oldID); delErr != nil {
-				err = fmt.Errorf("unlink all setups: %w", delErr)
-				return nil, result, err
-			}
-			// ★M23-08 §4.5: 上の解除は生きたセットプレイの紐付けだけを落とす。
-			//   残った「削除済みセットプレイの紐付け」を新コンボへ移す。移さないと、
-			//   利用者に見えなかった紐付けが論理削除済みの旧行に取り残され、
-			//   セットプレイを復元しても現役のコンボへ戻らない。
-			//   ★individual 分岐が既に採っている形と同じである。
-			if linkErr := s.repo.UpdateSetupReferences(ctx, tx, oldID, newID); linkErr != nil {
-				err = fmt.Errorf("update setup refs: %w", linkErr)
-				return nil, result, err
-			}
-		case "individual":
-			if delErr := s.repo.DeleteComboSetupsByComboIDExcluding(ctx, tx, oldID, input.SetupCarryOptions.CarrySetupIDs); delErr != nil {
-				err = fmt.Errorf("unlink excluded setups: %w", delErr)
-				return nil, result, err
-			}
-			if linkErr := s.repo.UpdateSetupReferences(ctx, tx, oldID, newID); linkErr != nil {
-				err = fmt.Errorf("update setup refs: %w", linkErr)
-				return nil, result, err
-			}
-		default:
-			err = ErrInvalidSetupCarryMode
-			return nil, result, err
-		}
-	} else {
-		if linkErr := s.repo.UpdateSetupReferences(ctx, tx, oldID, newID); linkErr != nil {
-			err = fmt.Errorf("update setup refs: %w", linkErr)
-			return nil, result, err
-		}
-	}
-
-	// 3-b. セットプレイ成立条件の検証結果の引き継ぎ(M19-03 §4.2)。
-	//    combo_setup_results の FK 親は combo_setups であり、上の 3 で親キー(combo_id)が
-	//    UPDATE されるため、FK=ON の接続では ON UPDATE CASCADE が既に子行を追従させている
-	//    (この呼び出しは 0 行更新の no-op になる)。
-	//    それでも明示的に呼ぶのは、M19-03 当時 infra/db.Open が PRAGMA foreign_keys=ON を
-	//    プール中の 1 接続にしか適用しておらず、FK=OFF の接続が混在する実測があったため。
-	//    FK=OFF の接続がここを処理すると CASCADE が発火せず、ユーザーが実機で検証した
-	//    成立条件が旧 combo_id 側に取り残されて画面から消える(データ消失)。
-	//    ★M23-10 で全接続が FK=ON になり接続ごとの差は無くなったが、この明示呼び出しは
-	//    二重の保険として残す(撤去は M23-10 の判断事項ではない)。
-	//    必ず UpdateSetupReferences の「後」に呼ぶこと(先に呼ぶと FK=ON 下で移動先の
-	//    (新 combo_id, setup_id) がまだ無く FK 違反になる)。
-	//    unlink_all / individual で解除された組の結果行は、解除時に
-	//    DeleteComboSetups* 側が落としているためここには残らない。
-	//    ★M23-08 §4.5: 「解除された組」は生きたセットプレイの分だけになった。削除済み
-	//      セットプレイの紐付けは解除されずに残るため、その結果行も本呼び出しが新
-	//      combo_id へ移す(移さないと旧 combo_id 側に取り残される)。
-	if resultErr := s.repo.MoveSetupResultReferences(ctx, tx, oldID, newID); resultErr != nil {
-		err = fmt.Errorf("move setup result references: %w", resultErr)
-		return nil, result, err
-	}
-
-	// 4. 確定反撃の採用引き継ぎ(M18-03b §4.6・裁定11)。
-	//    combo_setups が SetupCarryOptions で新コンボへ引き継がれるのと同型に、
-	//    combo_punishes / combo_punish_curations の combo_id を旧→新へ付け替える。
-	//    これを行わないと識別キー変更編集で採用が全画面から silent に消える(followup §I-(b))。
-	//    opponent_move_id・note は不変。同一トランザクションで実行し、片方だけ移る状態を作らない。
-	if punishErr := s.repo.MovePunishReferences(ctx, tx, oldID, newID); punishErr != nil {
-		err = fmt.Errorf("move punish references: %w", punishErr)
-		return nil, result, err
-	}
-
-	if cacheErr := s.notationSvc.DeleteComboCache(ctx, tx, oldID); cacheErr != nil {
-		err = fmt.Errorf("delete old cache: %w", cacheErr)
-		return nil, result, err
-	}
-	if cacheErr := s.notationSvc.RecomputeComboCache(ctx, tx, newID); cacheErr != nil {
-		err = fmt.Errorf("recompute cache: %w", cacheErr)
-		return nil, result, err
-	}
-
-	if len(input.TagIDs) > 0 {
-		if tagErr := s.repo.ReplaceTagAssociations(ctx, tx, newID, input.UserID, input.TagIDs); tagErr != nil {
-			if isInvalidTagIDErr(tagErr) {
-				err = ErrInvalidTagID
-				return nil, result, err
-			}
-			err = fmt.Errorf("replace tag associations: %w", tagErr)
-			return nil, result, err
-		}
-	}
-
-	if len(input.OkiOptions) > 0 {
-		if okiErr := s.repo.ReplaceOkiOptions(ctx, tx, newID, input.OkiOptions); okiErr != nil {
-			err = fmt.Errorf("replace oki options: %w", okiErr)
-			return nil, result, err
-		}
-	}
-
-	if err = tx.Commit(); err != nil {
-		return nil, result, fmt.Errorf("commit: %w", err)
-	}
-
-	saved, getErr := s.repo.FindByID(ctx, newID)
-	if getErr != nil {
-		slog.WarnContext(ctx, "key change: post-insert FindByID failed", slog.String("err", getErr.Error()))
-		combo.Steps = steps
-		return combo, result, nil
-	}
-	filterTagsByUser(saved, input.UserID)
-	return saved, result, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -1515,314 +1032,6 @@ func (s *service) CheckDuplicate(ctx context.Context, input CheckDuplicateInput)
 }
 
 // ---------------------------------------------------------------------------
-// Materialize(POST /api/combos/{id}/materialize、M18-03b §4.4)
-// ---------------------------------------------------------------------------
-
-// Materialize は基底コンボから確定反撃(パニッシュカウンター版)を別コンボとして生成する。
-//
-// 処理順(§4.4): 基底読込 → 対象判定(§4.1) → FR301(§4.5) → ダメージ計算(§4.3) →
-// combos INSERT → 子テーブル複製 → combo_punishes INSERT を単一トランザクションで行う。
-// FR301 で既存が見つかった場合は生成せず既存 id を返す(AlreadyExisted=true)。
-// ★M48-03 Q6: その経路でも、基底のその相手技への採用を外し、既存の PC 版をその相手技へ
-// 採用する(既に採用済みなら何もしない＝AdoptedExisting=false)。2 つは同じ短い Tx で行う。
-//
-// 規則は BE に一元化する(FE はダメージ計算や hit_type 決定を持たない・DES-002 §4.2)。
-// steps はサーバ内で基底の Steps をそのまま複製するため recipe_hash が構造的に基底と一致する。
-func (s *service) Materialize(ctx context.Context, input MaterializeInput) (*MaterializeResult, validation.ValidationResult, error) {
-	var vres validation.ValidationResult
-
-	// 1. 基底読込(steps / tags / oki を含む)。
-	base, err := s.repo.FindByID(ctx, input.BaseComboID)
-	if err != nil {
-		return nil, vres, err // ErrNotFound はハンドラで 404
-	}
-
-	// 2. 対象判定(§4.1)。NULL は normal と同じ扱い(取りこぼさない)。
-	//    punish_counter 系は対象外＝BE でも弾く(FE がボタンを出さないだけでは API 直叩きで二重計上)。
-	baseHit := ""
-	if base.HitType != nil {
-		baseHit = *base.HitType
-	}
-	switch baseHit {
-	case "", model.HitTypeNormal, model.HitTypeCounter:
-		// 対象
-	case model.HitTypePunishCounter, model.HitTypeJustParryPunishCounter,
-		// ★M27-01: 名前上すでにパニッシュカウンターであるため生成の対象外にする
-		//   (開発者確定 2026-09-02)。★足したのは対象外判定だけであり、タブ分けや
-		//   「始動技がインパクトのときだけ使う」制約は別サブの担当である。
-		model.HitTypeDriveImpactPunishCounter:
-		return nil, vres, ErrMaterializeIneligibleHitType
-	default:
-		// 未知値は取りこぼさず normal 相当で扱う(silent-drop 回避)。
-		// ★M27-01 で足した壁やられ 2 種と stun はここへ落ちる。PC ではないため
-		//   生成できてよい —— 対象外にするのは PC 系だけである。
-	}
-
-	// 3. FR301(§4.5): 同一キー + hit_type=punish_counter の既存を探す。
-	//    HTTP を往復せず、CheckDuplicate と同じく ComboDuplicateAdapter + CalcRecipeHash を直接再利用する。
-	pc := model.HitTypePunishCounter
-	dupKey := validation.DuplicateKey{
-		CharacterID:    base.CharacterID,
-		StarterMoveID:  base.StarterMoveID,
-		Position:       base.Position,
-		OpponentStance: base.OpponentStance,
-		HitType:        &pc,
-		OpponentSize:   base.OpponentSize,
-		// ★M37-07: 基底の値をそのまま引き継ぐ。生成物は基底と同じ始動であり、
-		//   本探索が差し替えるのは hit_type だけである(§4.5・CHANGE-089)。
-		StarterMeaty: base.StarterMeaty,
-	}
-	baseHash := CalcRecipeHash(base.Steps)
-
-	// ★★トランザクションを先に開く(M24-11 / CHANGE-136)————————————————
-	// この探索も check-then-act である——2 つの materialize が同じ基底に対して同時に
-	// 走ると、双方が「既存なし」を見て双方が生成しうる(CHANGE-089・DES-006 §2.3)。
-	// POST / PUT と同じ扱いにする。
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, vres, busyOr(err, "materialize begin tx")
-	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
-
-	candidates, err := s.txScopedDeps(tx).ComboRepo.FindActivePublishedDuplicates(ctx, dupKey)
-	if err != nil {
-		return nil, vres, fmt.Errorf("materialize find duplicates: %w", err)
-	}
-	for _, c := range candidates {
-		if c.RecipeHash == baseHash {
-			// 生成せず既存 id を返す(§4.5-3)。基底自身は hit_type が違うため衝突しない。
-			// ただし入力キューは処理する(§5.3-A/§1.1): 基底の採用を解除し第3セクションから外す。
-			// ★M48-03 Q6: あわせて既存の PC 版をその相手の技へ採用する(既に採用済みなら何もしない)。
-			//   ⇒ 着手前は基底の採用だけを外していたため、その相手の技の採用が黙って 1 件減っていた
-			//   (M48-01 報告 §3 の実測＝0 件になった)。
-			//
-			// ★★drainBasePunish を呼ぶ前に、必ず自分の tx を閉じること———————————
-			// 同関数は自前で書き込みトランザクションを開く。BEGIN IMMEDIATE 下では
-			// こちらが write lock を握ったままなので、内側で開くと自分自身のロックと
-			// 衝突して busy_timeout ぶん待たされたうえで SQLITE_BUSY になる
-			// (SUPP-001 §7.1.1-3 と同じ形)。ここまで 1 行も書いていないため
-			// ロールバックで閉じてよい。
-			if rbErr := tx.Rollback(); rbErr != nil {
-				return nil, vres, fmt.Errorf("materialize rollback before drain: %w", rbErr)
-			}
-			adopted, drainErr := s.drainBasePunish(ctx, input.BaseComboID, c.ID, input.OpponentMoveID, input.Note)
-			if drainErr != nil {
-				return nil, vres, drainErr
-			}
-			return &MaterializeResult{ComboID: c.ID, AlreadyExisted: true, AdoptedExisting: adopted}, vres, nil
-		}
-	}
-
-	// 4. ダメージ計算(§4.3)。counter は不変、normal/NULL は始動技ダメージ × 0.2 を加算。
-	//    縁の扱い(裁定2＝許して注記): 加算できなくても生成を止めず、理由を返す(silent 0 加算しない)。
-	newDamage := base.Damage
-	damageAdded := false
-	skipReason := ""
-	if baseHit != model.HitTypeCounter {
-		switch {
-		case base.Damage == nil:
-			skipReason = MaterializeDamageBaseNull // damage は NULL のまま
-		case base.StarterMoveID == nil:
-			skipReason = MaterializeDamageStarterNotSet // 基底の値のまま
-		default:
-			starterDamage, starterCategory, dmgErr := s.getMaterializeStarter(ctx, *base.StarterMoveID)
-			if dmgErr != nil {
-				return nil, vres, fmt.Errorf("materialize get starter: %w", dmgErr)
-			}
-			if starterCategory == model.MoveCategorySuperArt || starterCategory == model.MoveCategoryCriticalArt {
-				// Super Arts / Critical Arts はパニッシュカウンター補正が乗らない
-				// (開発者インゲーム確認 2026-07-27)。damage は基底の値を維持する。
-				skipReason = MaterializeDamageStarterUnscaled
-			} else if starterDamage == nil {
-				skipReason = MaterializeDamageStarterDmgNull // 基底の値のまま
-			} else {
-				// 始動技 damage × 0.2 を整数除算(/5)で加算する。丸め関数は持ち込まない(裁定1)。
-				// 実測確認済(開発者インゲーム実測 2026-07-27): moves.damage が 5 の倍数でない技は
-				// throw×3 / special(OD投げ)×1 / target_combo×6 の計 10 件のみで、いずれも
-				// materialize の始動技(starter_move_id)になり得ない。よって × 0.2 は常に整数になり、
-				// 丸め規則の適用面は存在しない(完了報告 §1・progress-log 参照)。
-				added := *starterDamage / 5
-				nd := *base.Damage + added
-				newDamage = &nd
-				damageAdded = true
-			}
-		}
-	}
-
-	// 5. 生成コンボの組立(コピー範囲・裁定9/10)。基底のスカラ列をコピーし、
-	//    hit_type / damage / materialized_from_combo_id / 出自無関係な列を上書き/初期化する。
-	gen := *base
-	gen.ID = 0
-	gen.Version = 1
-	gen.HitType = &pc
-	gen.Damage = newDamage
-	gen.MaterializedFromComboID = &base.ID
-	gen.RecipeCache = nil // RecomputeComboCache で再計算(基底と同一 steps のため同値)
-	gen.StepCount = len(base.Steps)
-	// ★★基準(FR702)は基底から引き継がない。⇒ nil にして INSERT の COALESCE に委ね、
-	//   「生成した時点の最新」を入れる(M28-02a §2.3-5)。
-	//   ★★`gen := *base` は構造体まるごとの複製である。⇒ combos に列が増えるたび、
-	//     その列は既定で「基底の値を引き継ぐ」側に倒れる。基準は引き継いではいけない
-	//     —— 基底が古い前提のまま登録されていた場合、生成物まで古い前提を名乗ってしまう。
-	//   ★先例は `materialize-bypasses-required-fields`(followup)である。
-	//     本経路は ValidateComboForCreate を通らないため、ここで明示しないと誰も直さない。
-	//   ★★M31-01 追記: その先例そのものは下で塞いだ(VAL-C15 を通した)。
-	//     ⇒ 「ValidateComboForCreate を通らない」は今も真だが、**必須 4 欄については
-	//       もう穴ではない**。★ここで言う教訓は「列が増えるたび既定で基底を引き継ぐ側へ
-	//       倒れる」ことであり、そちらは今も生きている。
-	gen.BaselineVersion = nil
-	// ★AffectedByGameUpdate は導出値であり保存しない。複製された値は INSERT に現れない。
-	gen.AffectedByGameUpdate = false
-	// version / created_at / updated_at / deleted_at は新規行の初期値。knockdown_advantage・
-	// 状況系・ゲージ系・drive_damage・memo・メディア 3 列・is_draft は *base のコピーで引き継がれる。
-	// combo_setups は複製しない(別コンボへの紐づけは意味が変わる)。
-
-	// ★★M31-01(materialize-bypasses-required-fields): VAL-C15 を通す————————————
-	// 着手前、本経路は ValidateComboForCreate を一度も呼ばず、内部で重複判定だけを
-	// 行っていた。⇒ 必須 4 欄が空の【本登録】コンボが生成できた(段 1-1 の陽性対照で実測)。
-	// ★★M38-01(射程 3): 当時の 4 欄の列挙は失効した(damage / knockdown_advantage /
-	//   drive_gauge_consumed / sa_gauge_consumed)。⇒ 現在の 4 欄の正典は
-	//   validation.requiredPublishedFields であり、ここでは列挙しない(写しを増やさない)。
-	//
-	// ★★呼ぶのは PATCH 経路と同じ 1 本である(ValidateRequiredForPublished)。
-	//   条件を写した 2 本目を書かない——書くと片方だけが直って静かにずれる
-	//   (DES-006 §2.1 / CHANGE-141 の作法)。
-	// ★仮登録には掛からない。gen.IsDraft は基底からの複製であり、仮登録の基底から
-	//   生成した物は仮登録である ⇒ 同関数の isDraft=false 前提を満たさないため、
-	//   ここで明示的に分岐する(VAL-C15 は仮登録を完全スキップする・M27-02b)。
-	// ★位置は「tx の内側・INSERT の前」。VAL-C02 の判定と同じ場所へ揃えてある
-	//   (M24-11 / CHANGE-136)。判定と書き込みの間に隙を空けない。
-	// ★値域は見ない。空かどうかだけを見る(DES-006 §2.5 は不変)。
-	if !gen.IsDraft {
-		validation.ValidateRequiredForPublished(&vres, &gen)
-		if vres.HasError() {
-			// ここまで 1 行も書いていないためロールバックで閉じてよい。
-			// ★err へ代入しない——defer の二重ロールバックを避ける。
-			if rbErr := tx.Rollback(); rbErr != nil {
-				return nil, vres, fmt.Errorf("materialize rollback after validation: %w", rbErr)
-			}
-			return nil, vres, nil // ハンドラ側で 400 validation_failed
-		}
-	}
-
-	// ★tx は上(重複探索の直前)で開いている。判定と登録を同じトランザクションに
-	// 収めるためであり、ここで開き直さない。
-	var newID int64
-	newID, err = s.repo.InsertCombo(ctx, tx, &gen)
-	if err != nil {
-		return nil, vres, fmt.Errorf("materialize insert combo: %w", err)
-	}
-
-	if err = s.repo.InsertSteps(ctx, tx, newID, base.Steps); err != nil {
-		return nil, vres, fmt.Errorf("materialize insert steps: %w", err)
-	}
-
-	if len(base.OkiOptions) > 0 {
-		if err = s.repo.ReplaceOkiOptions(ctx, tx, newID, base.OkiOptions); err != nil {
-			return nil, vres, fmt.Errorf("materialize replace oki options: %w", err)
-		}
-	}
-
-	if err = s.notationSvc.RecomputeComboCache(ctx, tx, newID); err != nil {
-		return nil, vres, fmt.Errorf("materialize recompute cache: %w", err)
-	}
-
-	// ★複製するのは「自分のタグの紐づけ」だけである(M22-02 §4.5-13)。
-	// base は repo から無絞りで取っているため、絞らずに複製すると他人のタグ ID が
-	// 混ざり、それを自分の置換集合として書き込むことになる。
-	filterTagsByUser(base, input.UserID)
-	if len(base.Tags) > 0 {
-		tagIDs := make([]int64, len(base.Tags))
-		for i, t := range base.Tags {
-			tagIDs[i] = t.ID
-		}
-		if err = s.repo.ReplaceTagAssociations(ctx, tx, newID, input.UserID, tagIDs); err != nil {
-			return nil, vres, fmt.Errorf("materialize replace tags: %w", err)
-		}
-	}
-
-	// combo_punishes を同時作成(裁定7)。materialize は必ず「この相手技への反撃」から起動される。
-	if err = s.repo.InsertPunish(ctx, tx, newID, input.OpponentMoveID, input.Note); err != nil {
-		return nil, vres, fmt.Errorf("materialize insert punish: %w", err)
-	}
-
-	// 入力キューの処理(§5.3-A/§1.1・開発者裁定 2026-07-27): 基底コンボの採用(と同キー curation)を
-	// 解除し、マイリスト第3セクション(区分を判定できない反撃)から外す。基底コンボ自体は残る
-	// (独立フォーク)。探す画面の孫ツリーからの未採用変換では対象が無く no-op(冪等)。
-	if err = s.repo.RemovePunishLink(ctx, tx, input.BaseComboID, input.OpponentMoveID); err != nil {
-		return nil, vres, fmt.Errorf("materialize drain base punish: %w", err)
-	}
-
-	if err = tx.Commit(); err != nil {
-		return nil, vres, fmt.Errorf("materialize commit: %w", err)
-	}
-
-	return &MaterializeResult{
-		ComboID:          newID,
-		AlreadyExisted:   false,
-		DamageAdded:      damageAdded,
-		DamageSkipReason: skipReason,
-	}, vres, nil
-}
-
-// drainBasePunish は FR301 で既存が見つかった経路(生成しない)でも、基底の採用(と同キー
-// curation)を解除して入力キューから外す(§5.3-A/§1.1)。あわせて既存の PC 版をその相手の技へ
-// 採用する(M48-03 Q6。既に採用済みなら何もしない)。生成経路は同一 Tx 内で InsertPunish と
-// RemovePunishLink を直接呼ぶため本ヘルパは使わない。短い Tx で閉じる。
-// 戻り値は既存の PC 版を新しく採用したかどうか。
-// note は新しく採用するときだけ保存する(既に採用済みなら既存の note を残す)。
-func (s *service) drainBasePunish(ctx context.Context, baseComboID, existingComboID, opponentMoveID int64, note *string) (adopted bool, err error) {
-	// ★本関数は Materialize の「既存 id を返す」経路から、呼出元が自分の tx を閉じた直後に
-	// 呼ばれる(§4.3 の入れ子回避)。⇒ 同一リクエストの中で 2 回目の write lock 取得になるため、
-	// ここも混雑に当たりうる。★busyOr を通さないと、同じエンドポイントの応答が
-	// 503 と 500 の 2 通りに割れる(レビュー指摘 中-1)。
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return false, busyOr(err, "materialize drain begin tx")
-	}
-	defer func() {
-		if err != nil {
-			_ = tx.Rollback()
-		}
-	}()
-	// ★外すのと採用するのを同じ Tx に置く——片方だけ残ると、採用が減る(着手前の欠け)か
-	//   同じ相手の技に基底と PC 版が並ぶ。
-	if err = s.repo.RemovePunishLink(ctx, tx, baseComboID, opponentMoveID); err != nil {
-		return false, fmt.Errorf("materialize drain base punish: %w", err)
-	}
-	if adopted, err = s.repo.InsertPunishIfAbsent(ctx, tx, existingComboID, opponentMoveID, note); err != nil {
-		return false, fmt.Errorf("materialize adopt existing punish: %w", err)
-	}
-	if err = tx.Commit(); err != nil {
-		return false, fmt.Errorf("materialize drain commit: %w", err)
-	}
-	return adopted, nil
-}
-
-// getMaterializeStarter は materialize のダメージ分岐に必要な始動技の damage と category を返す。
-// moves は materialize では変更しない参照データのため tx 外の読み取りで十分。
-func (s *service) getMaterializeStarter(ctx context.Context, moveID int64) (*int, string, error) {
-	var damage sql.NullInt64
-	var category string
-	err := s.db.QueryRowContext(ctx, `SELECT damage, category FROM moves WHERE id = ?`, moveID).Scan(&damage, &category)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, "", ErrNotFound
-		}
-		return nil, "", fmt.Errorf("get materialize starter: %w", err)
-	}
-	if !damage.Valid {
-		return nil, category, nil
-	}
-	d := int(damage.Int64)
-	return &d, category, nil
-}
-
-// ---------------------------------------------------------------------------
 // 内部ヘルパ: CreateInput → model.Combo + steps
 // ---------------------------------------------------------------------------
 
@@ -1972,7 +1181,7 @@ func buildComboFromInput(input CreateInput) (*model.Combo, []model.ComboStep) {
 // ===========================================================================
 
 // 補助: バリデーション層が要求する 3 つのインタフェースを repository 経由で満たすアダプタ群を、
-// 本パッケージ外(main.go)で組立てやすいように補助型を提供する。
+// 本パッケージ外(cmd/tacpendium/wiring.go)で組立てやすいように補助型を提供する。
 
 // ComboDuplicateAdapter は repository.Repository を validation.ComboDuplicateChecker として
 // 機能させるアダプタ。FindActivePublishedDuplicates の中で recipe_hash の計算を行う。

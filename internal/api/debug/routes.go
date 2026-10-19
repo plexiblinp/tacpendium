@@ -16,6 +16,9 @@ func RegisterRoutes(g *echo.Group, h *Handler) {
 	g.POST("/debug/moves/:id/game-version", h.SetMoveGameVersion)
 	g.POST("/debug/combos/:id/baseline-version", h.SetComboBaselineVersion)
 	g.DELETE("/debug/notices/game-update", h.ClearGameUpdateNotice)
+	g.DELETE("/debug/notices/app-update", h.ClearAppUpdateNotice)
 	// M48-05: E2E が作った利用者の後始末と、「選んでいた利用者が消えた」状態の作成。
 	g.DELETE("/debug/users/:id", h.DeleteUser)
+	// M43-10: 「既存の通常版の採用」を E2E から作る口(採用の API はパニッシュカウンター版しか受けない)。
+	g.POST("/debug/combo-punishes/legacy", h.SeedLegacyPunish)
 }

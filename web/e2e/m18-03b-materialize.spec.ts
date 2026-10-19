@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { seedLegacyPunish } from "./support/legacy-punish";
 
 // M18-03b: materialize(確定反撃のパニッシュカウンター版を別コンボとして生成)の E2E。
-// A: 1 本動線(E-20 の完成) 探す→normal を採用→第3セクションに出る→変換→
+// A: 1 本動線(E-20 の完成) normal の既存の採用(★M43-10 以降は探す画面から作れないため debug の口で作る)
+//    →第3セクションに出る→変換→
 //    上の一覧(punish_counter タブ=guard block)に生成元バッジ付きで出る→第3セクションから消える。
 // B: FR301 同じ変換をもう一度→生成されず既存 id を返す(件数不変)。
 // C: 編集経路の引き継ぎ(§4.6) 採用済みコンボの識別キーを変更して編集→マイリストから消えない。
@@ -133,9 +135,8 @@ test.describe("M18-03b materialize", () => {
 
     const base = await createNormalCombo(request, ryu, starter.id, `e2e-mat-A-${Date.now()}`);
     // 採用 → normal なので guard=block タブには出ず、第3セクション(unclassified)に出る。
-    expect(
-      (await request.post("/api/combo-punishes", { data: { comboId: base, opponentMoveId: opp.id } })).status(),
-    ).toBe(204);
+    // ★M43-10: 採用の API は PC 版しか受けない。⇒ 既存の(区分を判定できない)採用は debug の口で作る。
+    await seedLegacyPunish(request, { comboId: base, opponentMoveId: opp.id });
 
     let list = await fetchList(request, ryu, "block");
     expect(idsIn(list.unclassifiedNodes), "採用直後は第3セクションに出る").toContain(base);
@@ -291,9 +292,7 @@ test.describe("M18-03b materialize", () => {
     let gen = 0;
     try {
       for (const opp of [oppA, oppB]) {
-        expect(
-          (await request.post("/api/combo-punishes", { data: { comboId: base, opponentMoveId: opp.id } })).status(),
-        ).toBe(204);
+        await seedLegacyPunish(request, { comboId: base, opponentMoveId: opp.id });
       }
       // A で変換 → PC 版が A に採用され、基底の A への採用だけが外れる(B には基底が残る＝③)。
       const matRes = await request.post(`/api/combos/${base}/materialize`, {

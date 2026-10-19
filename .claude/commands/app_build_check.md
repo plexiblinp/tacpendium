@@ -13,6 +13,12 @@ bash scripts/app-build-supplychain-check.sh
 判定が WAIT / CAUTION の場合は、出力に含まれる検出内容(深刻度の内訳・該当パッケージ)を
 要点として添え、「ビルド前に対応を推奨」か「確認の上で続行可」かを一言で示してください。
 
+**★SAFE の意味は「除外の一覧(`scripts/vuln-exclusions.tsv`)で容認した ID を除いて、既知の問題が無い」**
+です(`M53-01`)。出力の「4. 除外の一覧」節も要点に含めてください:
+- 「除外した: <ID>」——容認済みとして判定から外した勧告(黙って消していないことの記録)
+- **「一覧に在るが出ていない: <ID>」——直った ・依存が外れた可能性。一覧のその行の見直しを提案**
+  (一覧の編集は本コマンドの射程外。読み方は `docs/process/rules-dependency-policy.md`「容認している既知の勧告」)
+
 あわせて `docs/process/dependency-pin-ops.md` §2 の台帳を 1 通り読み、記載された版の固定がまだ要るかを
 確認して、その結果を 1 行添えてください(設計卓の裁定 `D-766`)。同書 §3.1 が本コマンドを
 **台帳を見に行く主たる契機**として定めています ——「既に依存を全部見ている手番であり、台帳を 1 枚めくる
@@ -26,6 +32,8 @@ bash scripts/app-build-supplychain-check.sh
 >   **ただし直接実行では上の台帳確認(`D-766`)が回りません。** 依存の版固定を見に行く契機はこの手番が
 >   主であるため(`dependency-pin-ops.md` §3.1)、直接実行で済ませた回は台帳を別途 1 度めくってください。
 > - Go の CVE 検査(govulncheck)を含めたい場合は `APP_CHECK_GO_VULN=1` 付きで実行(要 vuln.go.dev の FW 許可)。
+>   未インストールのときは固定の版(スクリプトの `GOVULNCHECK_VERSION`)を `go run` する(`@latest` は使わない)。
+> - 同じ判定を CI の `.github/workflows/security-vuln.yml` も使う(依存を変える PR ・手動 ・リリース前のゲート)。
 > - WAIT の閾値を変えたい場合は `APP_CHECK_FAIL_LEVEL=critical|high|moderate`(既定 high)。
 > - 本チェックは「既知 CVE + 整合性」の決定論的検査です。公開直後の速報的なサプライチェーン侵害まで
 >   調べたい場合は、devContainer 用の `/devcontainer_rebuild_check`(AI プロンプト版)と同じ発想の

@@ -14,7 +14,7 @@ import {
 // ★★★本サブの核は「落とすこと」ではなく「落としてはいけない行を見分けること」である。
 //   ⇒ (A) 群が落ちたことだけを主張しても足りない。(B) 群が残ったことも同じ強さで主張する。
 //
-// ★★★母集団は `character_data/*.csv`(31 キャラ 2743 行)である。実 DB の `moves` とは
+// ★★★母集団は `character_data/*.csv`(32 キャラ 2827 行。M43-08 で arjun 84 行が加わる前は 31 キャラ 2743 行)である。実 DB の `moves` とは
 //   一致しない —— **実測 3057 行 / 差 314 行**(2026-09-12・`schema_migrations` = 111 の
 //   使い捨て DB で数えた)。**★`moveSurfacing.roster.test.ts` 冒頭の「3026 行 / 差 283 行」は
 //   `M30-03` 時点の値であり、`000109`(drive_reversal × 31 キャラ)のぶん失効している。**
@@ -153,17 +153,18 @@ const EXPECTED_UNTOUCHED: ReadonlyArray<readonly [string, string, string]> = [
 ];
 
 describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV 全数)", () => {
-  it("★★陽性対照: 入力側に「先頭ブラケット直後の強度語」を持つ special 行が 135 行実在する", () => {
+  it("★★陽性対照: 入力側に「先頭ブラケット直後の強度語」を持つ special 行が 139 行実在する", () => {
     // ★★★「無い」だけを測ると、元から無かった行と区別できない(指示書 §4.2)。
     //   ⇒ 落とす前の入力に、その形が実在したことを先に固定する。
     // ★本主張は `deriveSpecialFamilies` の出力を見ていない —— CSV の生 `name_ja` だけを見る。
     const rows = CHARACTER_FILES.flatMap((file) => loadCharacter(file)).filter(
       (m) => m.category === "special" && HEAD_BRACKET_STRENGTH.test(m.nameJa ?? ""),
     );
-    expect(rows.length).toBe(135);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】135 → 139(＋アルジュンの【ホールド】弱/中/強/OD 神気の巨巌(弾) 4 行)。
+    expect(rows.length).toBe(139);
   });
 
-  it("★★装飾始まりの special 行は 157 行で、先頭は 【 と [ の 2 種だけである", () => {
+  it("★★装飾始まりの special 行は 161 行で、先頭は 【 と [ の 2 種だけである", () => {
     // ★★実装(LEADING_DECORATION)もこの spec の HEAD_BRACKET_STRENGTH も、装飾を
     //   「【…】 と […]」の 2 形だと決め打っている。⇒ 3 種目が seed へ入ったら、
     //   どちらも静かに取りこぼす(落とすべき行が落ちないまま緑になる)。
@@ -172,7 +173,8 @@ describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV �
     const leads = CHARACTER_FILES.flatMap((file) => loadCharacter(file))
       .filter((m) => m.category === "special" && DECORATION_START.test(m.nameJa ?? ""))
       .map((m) => (m.nameJa ?? "")[0]);
-    expect(leads).toHaveLength(157);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】157 → 161(＋同じ 4 行。先頭はいずれも 【)。
+    expect(leads).toHaveLength(161);
     expect([...new Set(leads)].sort()).toEqual(["[", "【"]);
   });
 
@@ -238,16 +240,17 @@ describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV �
     }
   });
 
-  it("★★ファミリー行の総数は 369 である", () => {
+  it("★★ファミリー行の総数は 380 である", () => {
     // ★★★【2026-09-12 更新・M30-07】372 → 369。**本サブの成果そのものである。**
     //   guile の【ジャスト】版 3 ファミリーが基底へ畳まれた。⇒ 372 − 3 = 369。
     //   ★減った 3 件は名指しできる——`perfect_timing_sonic_boom` /
     //     `perfect_timing_somersault_kick` / `perfect_timing_sonic_cross` である
     //     (EXPECTED_FOLDED_PERFECT が行き先を主張している)。
-    expect(allFamilies()).toHaveLength(369);
+    // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】369 → 380(＋arjun 11)。
+    expect(allFamilies()).toHaveLength(380);
   });
 
-  it("★★★ファミリー識別子を 369 件の digest で固定する", () => {
+  it("★★★ファミリー識別子を 380 件の digest で固定する", () => {
     // ★★識別子が変わると**保存済みのコンボが参照している先が変わりうる**(指示書 §4.3)。
     //   ⇒ 表示名の変更が識別子へ漏れていないことを、全数の digest で押さえる。
     // ★★★【2026-09-12 更新・M30-07】b54d1183… → 525b584c…。
@@ -256,18 +259,23 @@ describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV �
     //     guile/perfect_timing_sonic_boom / guile/perfect_timing_somersault_kick /
     //     guile/perfect_timing_sonic_cross
     //   ★他の 369 行の識別子は 1 文字も動いていない(基底側の識別子は改名の対象外)。
+    // ★★★【2026-10-18 更新・アルジュン】525b584c… → 988d3f7e…。**増えたのは arjun の 11 行だけ**:
+    //     arm_of_justice / breathing_ring / breathing_shockwave / cruel_shoulder / divine_pillar /
+    //     divine_pillar_projectile / follow_up / ghastly_interrogation / indomitable_defense /
+    //     justice_beyond / moral_breakdown
+    //   ★証明の形＝新しい 380 行から `arjun/` の 11 行を除くと、旧 digest 525b584c… とバイト一致する。
     //   ★並び順に依存しないよう昇順に整列してから取る(並びは `M30-04` の持ち物であり、
     //     本サブが主張すべき軸ではない)。
     const ids = allFamilies()
       .map((f) => `${f.character}/${f.family}`)
       .sort();
-    expect(new Set(ids).size).toBe(369);
+    expect(new Set(ids).size).toBe(380);
     expect(createHash("sha256").update(ids.join("\n")).digest("hex")).toBe(
-      "525b584c866af7cdcfa8c0f956d0d003168ee62efc72f806c87257c64532fdb5",
+      "988d3f7e18b3af224222ba5d2b435296acfe57026afdd441de395002f8c296e3",
     );
   });
 
-  it("★★★表示名 369 件の digest(意図しないラベル変化を必ず人の目に掛ける)", () => {
+  it("★★★表示名 380 件の digest(意図しないラベル変化を必ず人の目に掛ける)", () => {
     // ★★★「(A) 群が落ちた」だけを見る主張では、**落としすぎ**を検出できない。
     //   規則は装飾の直後 1〜2 文字しか見ておらず語の境界を見ないため、将来
     //   `[X]中段○○` のような名前が入ると `[X]段○○` へ削れる。⇒ (A) 群の主張は
@@ -275,7 +283,17 @@ describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV �
     // ★本主張は表示名そのものを全数で固定するため、意図しないラベル変化が必ず赤になる。
     //   ★キャラ追加・seed 修正でここが赤くなったときは、**差分を目で見てから**更新すること
     //   (自動で貼り替えると、この床は無いのと同じになる)。
-    // ★★★【2026-09-12・M30-07 更新】a7ee6db5… → 6835bedf…。
+    // ★★★【2026-10-18 更新・アルジュン】6835bedf… → efcb7c20…。**目で差分を見て、増えたのが
+    //   arjun の次の 11 行だけであることを確認してから貼り替えた:**
+    //     arjun/arm_of_justice = 大義の巨腕 ／ arjun/breathing_ring = 息吹の円筒 ／
+    //     arjun/breathing_shockwave = 息吹の震撼 ／ arjun/cruel_shoulder = 厳酷な岩肩 ／
+    //     arjun/divine_pillar = 神気の巨巌 ／ arjun/divine_pillar_projectile = 神気の巨巌(弾) ／
+    //     arjun/follow_up = 追撃 ／ arjun/ghastly_interrogation = 鬼気迫る尋問 ／
+    //     arjun/indomitable_defense = 不撓の警衛 ／ arjun/justice_beyond = 過剰な正義 ／
+    //     arjun/moral_breakdown = 倫理の崩壊
+    //   ★★証明の形＝新しい 380 行から `arjun/` の 11 行を除くと、旧 digest 6835bedf… とバイト一致する。
+    //     ⇒ 既存の 369 行は 1 文字も動いていない。
+    //   ★以下は前版の記述: 【2026-09-12・M30-07 更新】a7ee6db5… → 6835bedf…。
     //   **本サブは行そのものを減らす側である。⇒ 目で差分を見て、動いたのが次の 3 行の
     //     消滅だけであることを確認してから貼り替えた:**
     //     guile/perfect_timing_sonic_boom      = 【ジャスト】ソニックブーム
@@ -294,20 +312,21 @@ describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV �
     const labels = allFamilies()
       .map((f) => `${f.character}/${f.family} = ${f.nameJa ?? ""}`)
       .sort();
-    expect(labels).toHaveLength(369);
+    expect(labels).toHaveLength(380);
     expect(createHash("sha256").update(labels.join("\n")).digest("hex")).toBe(
-      "6835bedfb8a09d842b985b82b37170af740da686052d96834bee9a4b97724036",
+      "efcb7c20d905507bab61283e8fa60dd06cd40ba0aae2a5057f37e8cb04444ec6",
     );
   });
 
-  it("★`is_derived` の並び(M30-04)は保たれている(先頭群 194 / 末尾群 175)", () => {
+  it("★`is_derived` の並び(M30-04)は保たれている(先頭群 201 / 末尾群 179)", () => {
     // ★★【2026-09-12 更新・M30-07】末尾群 178 → 175。**先頭群 194 は動いていない。**
     //   畳まれた 3 ファミリーはいずれも isDerived=true であり、合流先の分類は
     //   1 件も変わらなかった(`sonic_boom` / `somersault_kick` は false のまま、
     //   `sonic_cross` は true のまま)。⇒ 減るのは末尾群だけである。
+    // ★【2026-10-18 更新・アルジュン】194 → 201 ／ 175 → 179(arjun 11 行＝先頭群 7 ・末尾群 4)。
     const families = allFamilies();
-    expect(families.filter((f) => !f.isDerived)).toHaveLength(194);
-    expect(families.filter((f) => f.isDerived)).toHaveLength(175);
+    expect(families.filter((f) => !f.isDerived)).toHaveLength(201);
+    expect(families.filter((f) => f.isDerived)).toHaveLength(179);
     // ★キャラごとに「先頭群がすべて末尾群より前」であることも見る(群の連結が壊れていないこと)。
     for (const file of CHARACTER_FILES) {
       const flags = deriveSpecialFamilies(loadCharacter(file)).map((f) => f.isDerived);

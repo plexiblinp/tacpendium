@@ -10,6 +10,7 @@ import (
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 	"github.com/plexiblinp/tacpendium/internal/service/notation"
 )
 
@@ -79,9 +80,10 @@ type service struct {
 	// defaultPresetID は config の [defaults] preset_id の現在値を返す。
 	//
 	// ★config パッケージへ直接依存させないための関数注入である。preset ドメインに
-	// 閉じる(指示書 §2.3)。呼出側(cmd/tacpendium)が main の握る *config.Config を
-	// 読むクロージャを渡す。config サービスの Update は同ポインタを書き換えるため、
-	// 実行中に設定が変わっても常に最新値が読める。
+	// 閉じる(指示書 §2.3)。呼出側(cmd/tacpendium/wiring.go)は config サービスの読み口
+	// (configsvc.Service.DefaultPresetID)を渡す。読み口は Update と同じ mutex の下で読むため、
+	// 実行中に設定が変わっても競合せずに最新値が読める(M45-01。着手前は main が握る
+	// *config.Config を mutex の外から読むクロージャであり、Update と競合していた)。
 	defaultPresetID func() int64
 }
 
@@ -93,6 +95,9 @@ type service struct {
 // notationSvc が nil の場合は recipe_cache の再計算を行わない(テスト用)。
 // 本番配線では必ず渡すこと——渡さないとエイリアス編集が表示へ反映されない(M20-05 §4.4)。
 func New(db *sql.DB, repo presetrepo.Repository, defaultPresetID func() int64, notationSvc notation.Service) Service {
+	// ★M45-01(§9.4-1): nil のまま本番で起動したら気付けるよう、生成時に警告する(動作は不変)。
+	depcheck.WarnIfNil("preset", "defaultPresetID", defaultPresetID == nil)
+	depcheck.WarnIfNil("preset", "notationSvc", notationSvc == nil)
 	return &service{db: db, repo: repo, defaultPresetID: defaultPresetID, notationSvc: notationSvc}
 }
 

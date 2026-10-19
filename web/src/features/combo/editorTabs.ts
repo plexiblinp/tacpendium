@@ -39,7 +39,8 @@ export const COMBO_EDITOR_TAB_LABEL_JA: Record<ComboEditorTab, string> = {
 };
 
 // レシピ側で直すフィールド。
-// ★starterMoveId はレシピ側である——始動技は入力欄ではなくレシピ先頭から自動で決まり、
+// ★starterMoveId はレシピ側である——始動技は入力欄ではなくレシピから自動で決まり
+//   (既定は最初の技。★M43-13 から [移動, 始動技, …] の形なら 2 手目＝lockedLead.ts)、
 //   直すにはレシピを触るしかない(基本情報では読み取り専用で表示しているだけ)。
 // 値はバックエンドの Add(Error|Warning) の field と FE zod の path で共通(どちらも camelCase)。
 const RECIPE_TAB_FIELDS: ReadonlySet<string> = new Set([

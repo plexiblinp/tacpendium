@@ -40,6 +40,11 @@ export interface ClassifiedSaveError {
   message: string | null;
   /** kind === "validation" のときのみ非 null。 */
   validations: ValidationResult | null;
+  /**
+   * kind === "duplicateSetup" のとき、既存のセットプレイの id(M45-03 §4.4)。
+   * 応答に載っていなければ null(画面はリンクを出さず、従来の文言だけを出す)。
+   */
+  existingSetupId: number | null;
 }
 
 /**
@@ -59,11 +64,12 @@ export function classifySaveError(err: unknown): ClassifiedSaveError {
       code: null,
       message: err instanceof Error ? err.message : null,
       validations: null,
+      existingSetupId: null,
     };
   }
 
   const code = err.body?.error?.code ?? null;
-  const base = { code, message: err.message, validations: null } as const;
+  const base = { code, message: err.message, validations: null, existingSetupId: null } as const;
 
   if (code === API_ERROR_CODE_VERSION_CONFLICT) {
     return { ...base, kind: "versionConflict" };
@@ -72,7 +78,11 @@ export function classifySaveError(err: unknown): ClassifiedSaveError {
     return { ...base, kind: "validation", validations: err.validations };
   }
   if (code === API_ERROR_CODE_DUPLICATE_SETUP) {
-    return { ...base, kind: "duplicateSetup" };
+    return {
+      ...base,
+      kind: "duplicateSetup",
+      existingSetupId: err.body?.error?.details?.existingSetupId ?? null,
+    };
   }
   if (code === API_ERROR_CODE_NOT_FOUND) {
     return { ...base, kind: "notFound" };

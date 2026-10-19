@@ -35,6 +35,53 @@ func TestDefault(t *testing.T) {
 	if cfg.Defaults.PresetID != 1 {
 		t.Errorf("Defaults.PresetID = %d, want 1", cfg.Defaults.PresetID)
 	}
+	// M49-02 決定 #6: 既定は「確かめる」。
+	if !cfg.UpdateCheck.Enabled {
+		t.Error("UpdateCheck.Enabled should default to true")
+	}
+}
+
+// TestLoad_UpdateCheck は [update_check] enabled の読み込みを固定する(M49-02)。
+//
+// ★項目を書いていない既存の config.toml は既定の true になる(在る条件と無い条件の両方)。
+// ★Save で書き戻しても項目が残る(設定画面の保存で消えない)。
+func TestLoad_UpdateCheck(t *testing.T) {
+	t.Setenv(EnvLogLevel, "")
+	t.Setenv(EnvDBPath, "")
+	cases := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{"項目なしの既存ファイル", "[server]\nmode = \"local\"\nport = 47318\n", true},
+		{"false", "[update_check]\nenabled = false\n", false},
+		{"true", "[update_check]\nenabled = true\n", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.toml")
+			if err := os.WriteFile(path, []byte(tc.body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := Load(path)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if cfg.UpdateCheck.Enabled != tc.want {
+				t.Fatalf("UpdateCheck.Enabled = %v, want %v", cfg.UpdateCheck.Enabled, tc.want)
+			}
+			if err := Save(path, cfg); err != nil {
+				t.Fatalf("Save: %v", err)
+			}
+			again, err := Load(path)
+			if err != nil {
+				t.Fatalf("Load again: %v", err)
+			}
+			if again.UpdateCheck.Enabled != tc.want {
+				t.Fatalf("Save の後 = %v, want %v", again.UpdateCheck.Enabled, tc.want)
+			}
+		})
+	}
 }
 
 func TestLoad_FileMissing_ReturnsDefault(t *testing.T) {

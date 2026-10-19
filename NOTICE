@@ -74,8 +74,9 @@ Tacpendium は個人が開発する非公式のツールであり、いかなる
     gopkg.in/natefinch/lumberjack.v2        MIT
     modernc.org/sqlite                      BSD-3-Clause
 
-  フロントエンドの直接依存 45 件
-    MIT 40 / Apache-2.0 3 / ISC 2
+  フロントエンドの直接依存 47 件
+    MIT 42 / Apache-2.0 3 / ISC 2
+    （M43-11・2026-10-18 に `@dnd-kit/core` ・`@dnd-kit/sortable`〔ともに MIT〕を足して 45 → 47）
 
 推移依存を含む全数は `go.mod` / `go.sum` および `web/package.json` /
 `web/pnpm-lock.yaml` が正本である。

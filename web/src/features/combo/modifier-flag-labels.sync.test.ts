@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { MODIFIER_FLAGS } from "./labels";
+import { MODIFIER_FLAGS } from "@/constants/modifier-flag";
 
 // ============================================================================
 // M37-06: flag の表示語が **Go とフロントで一致している**ことの機械検査。
@@ -24,6 +24,8 @@ import { MODIFIER_FLAGS } from "./labels";
 // ★★本テストは `followup` が言う「定数の移設」ではない。移設(features/combo →
 //   constants/)は波及が読めないため単独の手番が要るという判断は生きている。
 //   ⇒ ここでやるのは**照合だけ**であり、定義の置き場は 1 文字も動かしていない。
+//   ★【M45-04】その「定数の移設」は M45-04 で行った(features/combo/labels.ts →
+//     web/src/constants/modifier-flag.ts)。⇒ 本テストは移設先を直接読む。
 //
 // ★Go 側を正規表現で読む。ソースを読む検査は脆いが、代替が無い ——
 //   Go の `flagText` は非公開の map リテラルであり、実行時に取り出す経路が無い

@@ -45,14 +45,19 @@ const (
 //	  完全に同一である(下の TestRun_M3704_FirstHitStartupBackfilled (3) が名指ししている)。
 //	⇒ 埋める対象 106 と、実際に値が入っている 106 がこれで一致した。
 //	★埋める実務は動いていない —— 外れた 4 行はもともと埋める対象ではなかった。
+//
+// ★★【2026-10-18・M43-08(000015)で更新】126 -> 132 / 8 -> 14。
+//
+//	新キャラ arjun のターゲットコンボ 6 行は、すべて is_derived=false ・standalone である(CSV)。
+//	⇒ 非 derived へ 6 行入るだけで、埋める対象(derived ＋ standalone)の 106 は動かない。
 var m3704TargetSetCounts = []struct {
 	name  string
 	where string
 	want  int
 }{
-	{"target_combo", `m.category = 'target_combo'`, 126},
+	{"target_combo", `m.category = 'target_combo'`, 132},
 	{"うち is_derived", `m.category = 'target_combo' AND m.is_derived = 1`, 118},
-	{"うち非 derived", `m.category = 'target_combo' AND m.is_derived = 0`, 8},
+	{"うち非 derived", `m.category = 'target_combo' AND m.is_derived = 0`, 14},
 	{"derived ＋ standalone(＝埋める対象)",
 		`m.category = 'target_combo' AND m.is_derived = 1 AND m.startup_basis = 'standalone'`, 106},
 	{"上記のうち startup あり",

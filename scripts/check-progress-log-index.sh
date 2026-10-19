@@ -30,7 +30,7 @@
 #     「その ID で始まる見出しが 1 つ以上ある」を見ている。**
 #   - 見出しの階層(`##` か `###` か)は問わない。progress-log の実態が M14 期以降で
 #     揺れており(`## M19-03:` と `### M19-07 ` が混在)、揃えることを本検査の目的にしない。
-#   - 対象は `*completion-report*.md` のみ。日本語ファイル名の報告
+#   - 対象は `*completion-report*.md` と、サブの報告 `M<n>-<n>[a-z]-report.md`(下の注)。日本語ファイル名の報告
 #     (例 `M19-03-完了報告-一次受け.md`)は対象外。
 #   - レビュー報告(`*-review.md`)は対象にしない(索引行は完了時に書くため)。
 #
@@ -99,6 +99,14 @@ ALLOW=(
   "m17-03 :: M17 期の未転記。同上"
   "m18-02 :: M18 期の未転記。同上"
   "m19-phase2 :: M19-PHASE2(手入力フレーム)の未転記。同上"
+  # ★2026-10-01(改善レーン M45 束 1・followup report-class-subs-outside-index-check)に、
+  #   指示書が `-report.md` を出力に指定したクラスのサブも走査対象へ入れて見えた 5 件。
+  #   いずれも phase3 の完了済みで、2026-08-11 の機構化より前である。
+  "m16-01 :: M16 期の -report.md 形サブの未転記(2026-10-01 に走査を広げて判明)。機構化以前"
+  "m16-02 :: 同上"
+  "m16-03 :: 同上"
+  "m19-01 :: M19 期の -report.md 形サブの未転記(2026-10-01 に走査を広げて判明)。機構化以前"
+  "m19-02 :: 同上"
 )
 
 VIOLATIONS=0
@@ -112,7 +120,7 @@ ok()   { printf 'OK  %s\n' "$*"; }
 # ---------------------------------------------------------------------------
 extract_id() {
   basename "$1" \
-    | sed -E 's/-?completion-report.*\.md$//I' \
+    | sed -E 's/-?completion-report.*\.md$//I; s/-report\.md$//' \
     | tr 'A-Z' 'a-z'
 }
 
@@ -361,7 +369,14 @@ else
       note "索引行の形式は .claude/commands/implement_plan.md §「完了時」を参照"
       missing=$((missing + 1))
     fi
-  done < <(find docs/progress -name '*completion-report*.md' -type f 2>/dev/null | sort)
+  done < <(
+    # ★`-report.md` 形のサブ(指示書が出力を `M<n>-<n>-report.md` に指定したクラス)も見る
+    #   (2026-10-01・followup report-class-subs-outside-index-check。それまでは索引行が落ちても永久に緑だった)。
+    #   RESEARCH の報告(`M<n>-RESEARCH-<n>-report.md`)は形が違うため当たらない。
+    { find docs/progress -name '*completion-report*.md' -type f 2>/dev/null
+      find docs/progress -type f -regextype posix-extended \
+        -regex '.*/M[0-9]+-[0-9]+[a-z]?-report\.md' 2>/dev/null
+    } | sort -u)
 
   if [ "$checked" -eq 0 ]; then
     fail "完了報告が 1 件も見つからない(検査が空回りしている可能性)"

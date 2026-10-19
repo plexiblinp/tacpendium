@@ -203,10 +203,7 @@ description: Memo_Someday 整理担当。開発者が末尾に書き連ねた思
 
 ### Git 操作
 
-- commit / push / merge / rebase / reset / tag 等は原則 **開発者が行う**。Claude は編集提案・書き込みに留める。
-- ただしクラウド(web)セッションで開発者が明示指示した場合のみ、`claude/` 名前空間ブランチへの commit/push を
-  remote-ops §6 の例外に従って行ってよい(単一形 `git push origin claude/<branch>`・フラグ/複合コマンド不可)。
-  それ以外の宛先・履歴改変は行わない。
+- Git 操作の可否は **`AGENTS.md` §7 ・§10 に従う**(本コマンド固有の上乗せは無い。旧記述「commit も原則開発者」は同節と食い違っていた＝`D-1078` F2)
 
 ### データ破壊系コマンドの禁止
 

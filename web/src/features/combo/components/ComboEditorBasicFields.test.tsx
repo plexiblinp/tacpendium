@@ -140,7 +140,7 @@ describe("ComboEditorBasicFields ヒット種別固定", () => {
     ).toBe("true");
     // ★どのボタンも押せない。
     //   ★★M38-01(射程 5): 対象から "" (不問)を外した —— 選択肢から消えたためである。
-    //     ⇒ 代わりに**値域 8 値の全数**を数える。「全部 disabled」の主張は強くなっている。
+    //     ⇒ 代わりに**値域の全数**(HIT_TYPE_VALUES)を数える。「全部 disabled」の主張は強くなっている。
     for (const value of HIT_TYPE_VALUES) {
       const button = screen.getByTestId(
         `combo-editor-hit-type-${value}`,
@@ -410,7 +410,7 @@ describe("ComboEditorBasicFields 相手の状態(M24-04 SM-093)", () => {
 // ★★M24-12(③): 中立(空文字＝不問)が一番左・かつ既定である。
 //
 // ★★★【M38-01・射程 5】**ヒット種別を対象から外した** —— 同欄の値域
-//   (`SUPP-001` §3.2)は 8 値であり「不問」を含まない。⇒ 選択肢から消し、
+//   (`SUPP-001` §3.2)は「不問」を含まない。⇒ 選択肢から消し、
 //   既定を「通常」にした。ヒット種別の契約は直下の describe が見る。
 // ★残る 2 欄(始動位置 / 相手の大きさ)は本サブの射程外である
 //   (2026-09-17 開発者裁定＝「報告のみ。触らない」)。⇒ 契約は不変。
@@ -648,7 +648,7 @@ describe("M38-01 ヒット種別の選択肢と既定", () => {
     expect(group.textContent).not.toContain("不問");
   });
 
-  it("★★選択肢は値域の 8 値ちょうどである(値域を動かしていない)", () => {
+  it("★★選択肢は値域の値ちょうどである(値域を動かしていない。M43-12 で 9 値)", () => {
     renderFields([]);
     const group = screen.getByTestId("combo-editor-hit-type");
     expect(group.querySelectorAll('[role="radio"]')).toHaveLength(
@@ -681,6 +681,29 @@ describe("M38-01 ヒット種別の選択肢と既定", () => {
     //   選択肢が戻ったように見える。
     expect(last.textContent).toContain("(未指定)");
     expect(last.textContent).not.toContain("不問");
+  });
+
+  // ★M43-12(§9.4-2 (a)): 9 値目は長いラベルのため 1 行を丸ごと使い、他の 8 個の大きさを変えない。
+  //   ★格子の列は max-content で決まるため、普通のセルに置くとその列の全ボタンが伸びる。
+  it("★★M43-12: 新しい値は末尾(数字キー 9)にあり、行の幅いっぱいに置かれ、他は普通のセルのまま", () => {
+    renderFields([]);
+    const group = screen.getByTestId("combo-editor-hit-type");
+    const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+    const last = radios[radios.length - 1];
+    expect(last.getAttribute("data-testid")).toBe(
+      "combo-editor-hit-type-drive_impact_just_parry_punish_counter",
+    );
+    expect(last.textContent).toContain("9");
+    expect(last.textContent).toContain(
+      "パニッシュカウンター(インパクト、ジャストパリィ反撃)",
+    );
+    expect(last.className).toContain("col-span-full");
+    // ★寄与 0 ・描画では行の幅いっぱい(列の幅の計算に加わらない)。
+    expect(last.className).toContain("w-0");
+    expect(last.className).toContain("min-w-full");
+    for (const r of radios.slice(0, -1)) {
+      expect(r.className).not.toContain("col-span-full");
+    }
   });
 
   it("★値の入っている既存行では「(未指定)」を出さない", () => {

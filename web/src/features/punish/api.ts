@@ -69,8 +69,9 @@ export function usePunishList(
 // mutation はいずれも両画面に影響し得る(探す画面での採用 → マイリストに行が増える /
 // 隠したもの管理での pruning 解除 → 探す画面に技が戻る)。片側だけ無効化する組み合わせを
 // 作ると必ずどちらかが stale になるため、1 本のヘルパーで両キーを無効化する
-// (非公開関数のため外部影響なし。新しい流儀を増やさず既存ヘルパーを拡張する形を採る)。
-function useInvalidatePunish() {
+// (新しい流儀を増やさず既存ヘルパーを拡張する形を採る)。
+// ★M43-14: コンボのエディタも使う(成立ツリーから新規登録して戻る前に、保存したコンボを探す画面へ出すため)。
+export function useInvalidatePunish() {
   const qc = useQueryClient();
   return () => {
     void qc.invalidateQueries({ queryKey: queryKeys.punishFinder.all() });
@@ -128,18 +129,21 @@ export function useAddPruning() {
 //
 // 成功後は探す/使う両画面(useInvalidatePunish)に加え、コンボ一覧・詳細
 // (["combos"] / ["combo", 生成 id])も無効化する。materialize は新しいコンボを作るため。
+//
+// ★M43-09: guardType(どちらのタブから変換したか)を必須で取る。BE は省略をガード扱いにするため、
+//   ここを任意にすると呼び元がタブを渡し忘れたときに黙ってガードで生成される(着手前の不具合と同型)。
 export function useMaterialize() {
   const qc = useQueryClient();
   const invalidatePunish = useInvalidatePunish();
   return useMutation<
     MaterializeResponse,
     Error,
-    { baseComboId: number; opponentMoveId: number; note?: string | null }
+    { baseComboId: number; opponentMoveId: number; note?: string | null; guardType: string }
   >({
-    mutationFn: ({ baseComboId, opponentMoveId, note }) =>
+    mutationFn: ({ baseComboId, opponentMoveId, note, guardType }) =>
       fetchJSON<MaterializeResponse>(`/api/combos/${baseComboId}/materialize`, {
         method: "POST",
-        body: JSON.stringify({ opponentMoveId, note: note ?? undefined }),
+        body: JSON.stringify({ opponentMoveId, note: note ?? undefined, guardType }),
       }),
     onSuccess: (data) => {
       invalidatePunish();

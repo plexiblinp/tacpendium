@@ -253,7 +253,7 @@ func TestService_UpdateWithKeyChange_StillSucceeds(t *testing.T) {
 // 自分の旧行に衝突するという「既存の挙動」が変わっていないことを主張する。
 //
 // ★★これは欠陥の固定ではなく、射程外であることの固定である———————————
-// service.go の UpdateWithKeyChange が自らこの限界を注記しており、本サブは
+// update_with_key_change.go の UpdateWithKeyChange が自らこの限界を注記しており、本サブは
 // 判定の時刻だけを変えて挙動は変えないと定めている(指示書 M24-11 §1.3-3)。
 // ⇒ ここが緑から赤へ変わったら、それは本サブが射程を越えたということである。
 func TestService_UpdateWithKeyChange_SameKeyStillCollides(t *testing.T) {

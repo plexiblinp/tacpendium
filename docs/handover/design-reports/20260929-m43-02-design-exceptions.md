@@ -23,7 +23,7 @@
 ### §1-1 リリースノート「変更点」の置き場と足し方（as-built）
 
 - `scripts/generate-release-notes.sh` には「変更点」を受け取る入口が無い（引数はタグだけ。入力は `dist-readme.txt` と `release-targets.sh`）。`.github/workflows/release.yml` L385 ・L416〜421 は `--notes-file` にその出力だけを渡し、`--generate-notes` も使わない。
-- ⇒ 本サブはスクリプトを変えず、原稿を `docs/process/20260929-release-notes-draft.md` に置いた（`check-doc-inventory.sh` の既存の型「日付つきの運用調査・裁定」）。原稿は「変更点」だけで、署名 ・検証手順は写していない（正本は 1 つ＝`DES-002` §11 ／ E-76）。
+- ⇒ 本サブはスクリプトを変えず、原稿を `docs/process/archive/20260929-release-notes-draft.md` に置いた（`check-doc-inventory.sh` の既存の型「日付つきの運用調査・裁定」）。原稿は「変更点」だけで、署名 ・検証手順は写していない（正本は 1 つ＝`DES-002` §11 ／ E-76）。
 - ⇒ `DES-002` §11 に「リリースページの本文＝CI の生成物 ＋（公開の後に）開発者が先頭へ足す変更点」を書くかは設計卓の判断。入口をスクリプトへ足す案は §4-1。
 
 ## §2 契約・設計に反する独自判断
@@ -53,7 +53,7 @@
 ### §4-1 リリースの実走で開発者が行う手順のうち、本サブの成果物に関わるもの（指示書 §7.4）
 
 1. タグを打つ → CI（`release.yml`）がリリースを作る（本文は `generate-release-notes.sh` の生成物だけ）。
-2. **リリースページの本文の先頭へ、`docs/process/20260929-release-notes-draft.md` の「原稿」節（コードフェンスの中身）を足す**（GitHub の画面で編集、または CI の本文と連結したファイルを `gh release edit <tag> --notes-file` で渡す）。
+2. **リリースページの本文の先頭へ、`docs/process/archive/20260929-release-notes-draft.md` の「原稿」節（コードフェンスの中身）を足す**（GitHub の画面で編集、または CI の本文と連結したファイルを `gh release edit <tag> --notes-file` で渡す）。
 3. 公開リポへの同期（`public-release-runbook.md`）。README の「この版の主な改善」・注記 ・説明書 ・`README.txt` はこの同期で公開側に出る。
 4. README「最近の更新」の 0.2.0 の行は本サブで足した（日付 2026-09-29）。**公開日がずれたら日付を直す**（README 日英 ・リリースノートの原稿の 3 か所）。
 5. 配布物の検査（`check-release-archive.sh` ・`check-release-extraneous.sh` ・`check-manual-images.sh` ・`check-dist-readme.sh`）は `make release-archives` の後に回す（rules-work-map §1.2 のリリースの行）。

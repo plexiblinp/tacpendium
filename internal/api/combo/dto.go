@@ -407,15 +407,20 @@ type DuplicateInfoResponse struct {
 
 // MaterializeRequest は POST /api/combos/{id}/materialize の入力(M18-03b §4.4)。
 // {id}(パス)＝基底コンボ。opponentMoveId は必須(裁定7 により combo_punishes を同時作成)。
+// guardType はどちらのタブから変換したか(M43-09)。"block" / "just_parry"(model.PunishGuardType*)。
+// 省略時は block(M43-09 より前と同じ)。just_parry なら just_parry_punish_counter を生成し、
+// ダメージは計算しない(damageSkipReason=just_parry_manual)。それ以外の値は 400 invalid_request。
 type MaterializeRequest struct {
 	OpponentMoveID int64   `json:"opponentMoveId"`
 	Note           *string `json:"note,omitempty"`
+	GuardType      string  `json:"guardType,omitempty"`
 }
 
 // MaterializeResponse は materialize の出力(M18-03b §4.4)。
 // alreadyExisted=true のとき comboId は既存コンボの id(FE はリンクを出す)。
 // damageSkipReason は加算しなかった理由コード(空=加算した or counter で不変)。
-// NULL 系 3 種に加え、SA / CA の補正対象外を返す。FE が文言へ写像する(L-7)。
+// NULL 系 3 種に加え、SA / CA の補正対象外と、ジャストパリィの計算しない(M43-09)を返す。
+// FE が文言へ写像する(L-7)。
 type MaterializeResponse struct {
 	ComboID        int64 `json:"comboId"`
 	AlreadyExisted bool  `json:"alreadyExisted"`

@@ -15,6 +15,7 @@ import (
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 	"github.com/plexiblinp/tacpendium/internal/service/notation"
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
 )
@@ -31,6 +32,9 @@ type Handler struct {
 // 他のハンドラからは参照されないため、recipe エンドポイントを使わないテストでは nil 可。
 // setupSvc は GET /api/combos/:id のレスポンスに setups を埋め込む(M4-02 案 B1)。nil 可(テスト用)。
 func NewHandler(service combosvc.Service, notationSvc notation.Service, setupSvc setupsvc.Service) *Handler {
+	// ★M45-01(§9.4-1): nil のまま本番で起動したら気付けるよう、生成時に警告する(動作は不変)。
+	depcheck.WarnIfNil("combo handler", "notationSvc", notationSvc == nil)
+	depcheck.WarnIfNil("combo handler", "setupSvc", setupSvc == nil)
 	return &Handler{service: service, notationSvc: notationSvc, setupSvc: setupSvc}
 }
 

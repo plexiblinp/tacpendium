@@ -1,0 +1,6006 @@
+[
+  {
+    "input": "decode_row_golden_input.csv",
+    "options": "default",
+    "result": {
+      "Combos": [
+        {
+          "local_id": "full",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "unknown_char",
+          "character_code": "zzz",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "oki_empty",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c11_published",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": false,
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw": false,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": false,
+          "oki_shimmy_back_tech": false,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": true,
+          "oki_strike_meaty_neutral_tech": false,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": false,
+          "oki_strike_meaty_back_tech_dr": true,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c11_draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "oki_meaty_neutral_tech_throw": false,
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw": false,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": false,
+          "oki_shimmy_back_tech": false,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": true,
+          "oki_strike_meaty_neutral_tech": false,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": false,
+          "oki_strike_meaty_back_tech_dr": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c11_base_empty",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech_dr": true,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "enum_unknown",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "midscreen?",
+          "opponent_stance": "lying",
+          "hit_type": "graze",
+          "opponent_size": "huge",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "situation_null",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": null,
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "tags_empty_names",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": ""
+            },
+            {
+              "name": "ok"
+            },
+            {
+              "name": "",
+              "color": "#000000"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "tags_empty_array",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "recipe_steps",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "",
+              "modifiers": {}
+            },
+            {
+              "move_code": "9zz",
+              "modifiers": {}
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "flags": [
+                  "x"
+                ]
+              }
+            },
+            {
+              "move_code": "5lp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c15_draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        }
+      ],
+      "RowResults": [
+        {
+          "RowNumber": 1,
+          "Status": 0,
+          "Combo": {
+            "local_id": "full",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 2,
+          "Status": 0,
+          "Combo": {
+            "local_id": "draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 3,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            }
+          ]
+        },
+        {
+          "RowNumber": 4,
+          "Status": 0,
+          "Combo": {
+            "local_id": "unknown_char",
+            "character_code": "zzz",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 5,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"maybe\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 6,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "oki_meaty_neutral_tech_throw",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"yes?\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_shimmy_back_tech",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"2\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_verified",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"nope\" (want true/false/empty)"
+            },
+            {
+              "Column": "starter_meaty",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"x\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 7,
+          "Status": 0,
+          "Combo": {
+            "local_id": "oki_empty",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 8,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value 161 out of range [0, 160]"
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value -1 out of range [0, 160]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 9,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"abc\""
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"1.5\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 10,
+          "Status": 1,
+          "Combo": {
+            "local_id": "c11_published",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": false,
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw": false,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": false,
+            "oki_shimmy_back_tech": false,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": true,
+            "oki_strike_meaty_neutral_tech": false,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": false,
+            "oki_strike_meaty_back_tech_dr": true,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            }
+          ]
+        },
+        {
+          "RowNumber": 11,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c11_draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "oki_meaty_neutral_tech_throw": false,
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw": false,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": false,
+            "oki_shimmy_back_tech": false,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": true,
+            "oki_strike_meaty_neutral_tech": false,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": false,
+            "oki_strike_meaty_back_tech_dr": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 12,
+          "Status": 1,
+          "Combo": {
+            "local_id": "c11_base_empty",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech_dr": true,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            }
+          ]
+        },
+        {
+          "RowNumber": 13,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "damage",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"abc\""
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"1.5\""
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"--1\""
+            },
+            {
+              "Column": "sa_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"y\""
+            },
+            {
+              "Column": "drive_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"z\""
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 14,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 6.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value 4 out of range [0, 3]"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C10",
+              "Severity": 0,
+              "Message": "value 999 out of range [-600, 600]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 7 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 15,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value -0.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value -1 out of range [0, 3]"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C10",
+              "Severity": 0,
+              "Message": "value -999 out of range [-600, 600]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value -6.5 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 16,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 6.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value 4 out of range [0, 3]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 7 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 17,
+          "Status": 1,
+          "Combo": {
+            "local_id": "enum_unknown",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "midscreen?",
+            "opponent_stance": "lying",
+            "hit_type": "graze",
+            "opponent_size": "huge",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "position",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown position value \"midscreen?\""
+            },
+            {
+              "Column": "opponent_stance",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown opponent_stance value \"lying\""
+            },
+            {
+              "Column": "hit_type",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown hit_type value \"graze\""
+            },
+            {
+              "Column": "opponent_size",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown opponent_size value \"huge\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 18,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "situation",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "situation is not valid JSON"
+            }
+          ]
+        },
+        {
+          "RowNumber": 19,
+          "Status": 0,
+          "Combo": {
+            "local_id": "situation_null",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": null,
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 20,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "tags",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "tags JSON: unexpected end of JSON input"
+            }
+          ]
+        },
+        {
+          "RowNumber": 21,
+          "Status": 1,
+          "Combo": {
+            "local_id": "tags_empty_names",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": ""
+              },
+              {
+                "name": "ok"
+              },
+              {
+                "name": "",
+                "color": "#000000"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[0] name is empty"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[2] name is empty"
+            }
+          ]
+        },
+        {
+          "RowNumber": 22,
+          "Status": 0,
+          "Combo": {
+            "local_id": "tags_empty_array",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 23,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "recipe JSON: json: cannot unmarshal number into Go struct field Step.move_code of type string"
+            }
+          ]
+        },
+        {
+          "RowNumber": 24,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 25,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 26,
+          "Status": 1,
+          "Combo": {
+            "local_id": "recipe_steps",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "",
+                "modifiers": {}
+              },
+              {
+                "move_code": "9zz",
+                "modifiers": {}
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "flags": [
+                    "x"
+                  ]
+                }
+              },
+              {
+                "move_code": "5lp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[0]: empty move_code without modifiers.type"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[2]: empty move_code without modifiers.type"
+            }
+          ]
+        },
+        {
+          "RowNumber": 27,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 28,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c15_draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 29,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            },
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value 200 out of range [0, 160]"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 9 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 8 out of range [-6, 6]"
+            },
+            {
+              "Column": "sa_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"q\""
+            },
+            {
+              "Column": "position",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown position value \"nowhere\""
+            },
+            {
+              "Column": "hit_type",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown hit_type value \"graze\""
+            },
+            {
+              "Column": "situation",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "situation is not valid JSON"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[0] name is empty"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[0]: empty move_code without modifiers.type"
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 30,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            },
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"maybe\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"?\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 31,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"1x\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_verified",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"?\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 32,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "tags JSON: unexpected end of JSON input"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 33,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 34,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        }
+      ],
+      "Summary": {
+        "Total": 34,
+        "OK": 8,
+        "Warning": 5,
+        "Error": 21
+      },
+      "FileError": null,
+      "FileWarnings": null
+    }
+  },
+  {
+    "input": "decode_row_golden_input.csv",
+    "options": "lookup_enum_strict",
+    "result": {
+      "Combos": [
+        {
+          "local_id": "full",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "oki_empty",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c11_published",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": false,
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw": false,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": false,
+          "oki_shimmy_back_tech": false,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": true,
+          "oki_strike_meaty_neutral_tech": false,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": false,
+          "oki_strike_meaty_back_tech_dr": true,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c11_draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "oki_meaty_neutral_tech_throw": false,
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw": false,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": false,
+          "oki_shimmy_back_tech": false,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": true,
+          "oki_strike_meaty_neutral_tech": false,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": false,
+          "oki_strike_meaty_back_tech_dr": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c11_base_empty",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech_dr": true,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "situation_null",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": null,
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "tags_empty_names",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": ""
+            },
+            {
+              "name": "ok"
+            },
+            {
+              "name": "",
+              "color": "#000000"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "tags_empty_array",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ]
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            },
+            {
+              "move_code": "236hp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "recipe_steps",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": -1.5,
+          "sa_gauge_consumed": 2,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": false,
+          "oki_meaty_back_tech_throw": true,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": true,
+          "oki_shimmy_back_tech": true,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": false,
+          "oki_strike_meaty_neutral_tech": true,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": true,
+          "oki_strike_meaty_back_tech_dr": false,
+          "knockdown_advantage": 46,
+          "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+          "link": "https://example.com/?a=1\u0026b=2",
+          "video_path": "+videos/a.mp4",
+          "image_path": "images/a.png",
+          "oki_verified": true,
+          "start_position_mass": 80,
+          "carry_distance_mass": 160,
+          "starter_meaty": true,
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "",
+              "modifiers": {}
+            },
+            {
+              "move_code": "9zz",
+              "modifiers": {}
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "flags": [
+                  "x"
+                ]
+              }
+            },
+            {
+              "move_code": "5lp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c15_draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        }
+      ],
+      "RowResults": [
+        {
+          "RowNumber": 1,
+          "Status": 0,
+          "Combo": {
+            "local_id": "full",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 2,
+          "Status": 0,
+          "Combo": {
+            "local_id": "draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 3,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[0]: unknown move_code \"5lp\" for character \"\""
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[2]: unknown move_code \"236hp\" for character \"\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 4,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I06",
+              "Severity": 1,
+              "Message": "unknown character_code \"zzz\""
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[0]: unknown move_code \"5lp\" for character \"zzz\""
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[2]: unknown move_code \"236hp\" for character \"zzz\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 5,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"maybe\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 6,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "oki_meaty_neutral_tech_throw",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"yes?\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_shimmy_back_tech",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"2\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_verified",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"nope\" (want true/false/empty)"
+            },
+            {
+              "Column": "starter_meaty",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"x\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 7,
+          "Status": 0,
+          "Combo": {
+            "local_id": "oki_empty",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 8,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value 161 out of range [0, 160]"
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value -1 out of range [0, 160]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 9,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"abc\""
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"1.5\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 10,
+          "Status": 1,
+          "Combo": {
+            "local_id": "c11_published",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": false,
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw": false,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": false,
+            "oki_shimmy_back_tech": false,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": true,
+            "oki_strike_meaty_neutral_tech": false,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": false,
+            "oki_strike_meaty_back_tech_dr": true,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            }
+          ]
+        },
+        {
+          "RowNumber": 11,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c11_draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "oki_meaty_neutral_tech_throw": false,
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw": false,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": false,
+            "oki_shimmy_back_tech": false,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": true,
+            "oki_strike_meaty_neutral_tech": false,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": false,
+            "oki_strike_meaty_back_tech_dr": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 12,
+          "Status": 1,
+          "Combo": {
+            "local_id": "c11_base_empty",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech_dr": true,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            }
+          ]
+        },
+        {
+          "RowNumber": 13,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "damage",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"abc\""
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"1.5\""
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"--1\""
+            },
+            {
+              "Column": "sa_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"y\""
+            },
+            {
+              "Column": "drive_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"z\""
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 14,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 6.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value 4 out of range [0, 3]"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C10",
+              "Severity": 0,
+              "Message": "value 999 out of range [-600, 600]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 7 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 15,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value -0.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value -1 out of range [0, 3]"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C10",
+              "Severity": 0,
+              "Message": "value -999 out of range [-600, 600]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value -6.5 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 16,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 6.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value 4 out of range [0, 3]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 7 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 17,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "position",
+              "Code": "VAL-ENUM",
+              "Severity": 1,
+              "Message": "unknown position value \"midscreen?\""
+            },
+            {
+              "Column": "opponent_stance",
+              "Code": "VAL-ENUM",
+              "Severity": 1,
+              "Message": "unknown opponent_stance value \"lying\""
+            },
+            {
+              "Column": "hit_type",
+              "Code": "VAL-ENUM",
+              "Severity": 1,
+              "Message": "unknown hit_type value \"graze\""
+            },
+            {
+              "Column": "opponent_size",
+              "Code": "VAL-ENUM",
+              "Severity": 1,
+              "Message": "unknown opponent_size value \"huge\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 18,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "situation",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "situation is not valid JSON"
+            }
+          ]
+        },
+        {
+          "RowNumber": 19,
+          "Status": 0,
+          "Combo": {
+            "local_id": "situation_null",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": null,
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 20,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "tags",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "tags JSON: unexpected end of JSON input"
+            }
+          ]
+        },
+        {
+          "RowNumber": 21,
+          "Status": 1,
+          "Combo": {
+            "local_id": "tags_empty_names",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": ""
+              },
+              {
+                "name": "ok"
+              },
+              {
+                "name": "",
+                "color": "#000000"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[0] name is empty"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[2] name is empty"
+            }
+          ]
+        },
+        {
+          "RowNumber": 22,
+          "Status": 0,
+          "Combo": {
+            "local_id": "tags_empty_array",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ]
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              },
+              {
+                "move_code": "236hp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 23,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "recipe JSON: json: cannot unmarshal number into Go struct field Step.move_code of type string"
+            }
+          ]
+        },
+        {
+          "RowNumber": 24,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 25,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 26,
+          "Status": 1,
+          "Combo": {
+            "local_id": "recipe_steps",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": -1.5,
+            "sa_gauge_consumed": 2,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": false,
+            "oki_meaty_back_tech_throw": true,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": true,
+            "oki_shimmy_back_tech": true,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": false,
+            "oki_strike_meaty_neutral_tech": true,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": true,
+            "oki_strike_meaty_back_tech_dr": false,
+            "knockdown_advantage": 46,
+            "memo": "=SUM(A1) と長めのメモ。セル上限を小さくした設定でだけ上限を超える長さにしてある。",
+            "link": "https://example.com/?a=1\u0026b=2",
+            "video_path": "+videos/a.mp4",
+            "image_path": "images/a.png",
+            "oki_verified": true,
+            "start_position_mass": 80,
+            "carry_distance_mass": 160,
+            "starter_meaty": true,
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "",
+                "modifiers": {}
+              },
+              {
+                "move_code": "9zz",
+                "modifiers": {}
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "flags": [
+                    "x"
+                  ]
+                }
+              },
+              {
+                "move_code": "5lp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[0]: empty move_code without modifiers.type"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[1]: unknown move_code \"9zz\" for character \"ryu\""
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[2]: empty move_code without modifiers.type"
+            }
+          ]
+        },
+        {
+          "RowNumber": 27,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 28,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c15_draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 29,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            },
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value 200 out of range [0, 160]"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 9 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 8 out of range [-6, 6]"
+            },
+            {
+              "Column": "sa_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"q\""
+            },
+            {
+              "Column": "position",
+              "Code": "VAL-ENUM",
+              "Severity": 1,
+              "Message": "unknown position value \"nowhere\""
+            },
+            {
+              "Column": "hit_type",
+              "Code": "VAL-ENUM",
+              "Severity": 1,
+              "Message": "unknown hit_type value \"graze\""
+            },
+            {
+              "Column": "situation",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "situation is not valid JSON"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[0] name is empty"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[0]: empty move_code without modifiers.type"
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 30,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            },
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"maybe\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"?\" (want true/false/empty)"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[0]: unknown move_code \"5lp\" for character \"\""
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[2]: unknown move_code \"236hp\" for character \"\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 31,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I06",
+              "Severity": 1,
+              "Message": "unknown character_code \"zzz\""
+            },
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"1x\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_verified",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"?\" (want true/false/empty)"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[0]: unknown move_code \"5lp\" for character \"zzz\""
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I07",
+              "Severity": 0,
+              "Message": "step[2]: unknown move_code \"236hp\" for character \"zzz\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 32,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "character_code",
+              "Code": "VAL-I06",
+              "Severity": 1,
+              "Message": "unknown character_code \"zzz\""
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "tags JSON: unexpected end of JSON input"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 33,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 34,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        }
+      ],
+      "Summary": {
+        "Total": 34,
+        "OK": 7,
+        "Warning": 4,
+        "Error": 23
+      },
+      "FileError": null,
+      "FileWarnings": null
+    }
+  },
+  {
+    "input": "decode_row_golden_input.csv",
+    "options": "small_cell_limit",
+    "result": {
+      "Combos": [
+        {
+          "local_id": "draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c11_draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "oki_meaty_neutral_tech_throw": false,
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw": false,
+          "oki_meaty_back_tech_throw_dr": true,
+          "oki_shimmy_neutral_tech": false,
+          "oki_shimmy_back_tech": false,
+          "oki_shimmy_neutral_tech_dr": true,
+          "oki_shimmy_back_tech_dr": true,
+          "oki_strike_meaty_neutral_tech": false,
+          "oki_strike_meaty_neutral_tech_dr": true,
+          "oki_strike_meaty_back_tech": false,
+          "oki_strike_meaty_back_tech_dr": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c15_draft",
+          "character_code": "ken",
+          "is_draft": true,
+          "steps": [
+            {
+              "move_code": "5mp",
+              "modifiers": {}
+            }
+          ]
+        }
+      ],
+      "RowResults": [
+        {
+          "RowNumber": 1,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            }
+          ]
+        },
+        {
+          "RowNumber": 2,
+          "Status": 0,
+          "Combo": {
+            "local_id": "draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 3,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            }
+          ]
+        },
+        {
+          "RowNumber": 4,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            }
+          ]
+        },
+        {
+          "RowNumber": 5,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"maybe\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 6,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"yes?\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_shimmy_back_tech",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"2\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_verified",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"nope\" (want true/false/empty)"
+            },
+            {
+              "Column": "starter_meaty",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"x\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 7,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            }
+          ]
+        },
+        {
+          "RowNumber": 8,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value 161 out of range [0, 160]"
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value -1 out of range [0, 160]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 9,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"abc\""
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"1.5\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 10,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            }
+          ]
+        },
+        {
+          "RowNumber": 11,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c11_draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "oki_meaty_neutral_tech_throw": false,
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw": false,
+            "oki_meaty_back_tech_throw_dr": true,
+            "oki_shimmy_neutral_tech": false,
+            "oki_shimmy_back_tech": false,
+            "oki_shimmy_neutral_tech_dr": true,
+            "oki_shimmy_back_tech_dr": true,
+            "oki_strike_meaty_neutral_tech": false,
+            "oki_strike_meaty_neutral_tech_dr": true,
+            "oki_strike_meaty_back_tech": false,
+            "oki_strike_meaty_back_tech_dr": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 12,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            }
+          ]
+        },
+        {
+          "RowNumber": 13,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"abc\""
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"1.5\""
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"--1\""
+            },
+            {
+              "Column": "sa_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"y\""
+            },
+            {
+              "Column": "drive_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid number \"z\""
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 14,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 6.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value 4 out of range [0, 3]"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C10",
+              "Severity": 0,
+              "Message": "value 999 out of range [-600, 600]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 7 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 15,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value -0.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value -1 out of range [0, 3]"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C10",
+              "Severity": 0,
+              "Message": "value -999 out of range [-600, 600]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value -6.5 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 16,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 6.5 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-C05",
+              "Severity": 1,
+              "Message": "value 4 out of range [0, 3]"
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 7 out of range [-6, 6]"
+            }
+          ]
+        },
+        {
+          "RowNumber": 17,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "position",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown position value \"midscreen?\""
+            },
+            {
+              "Column": "opponent_stance",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown opponent_stance value \"lying\""
+            },
+            {
+              "Column": "hit_type",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown hit_type value \"graze\""
+            },
+            {
+              "Column": "opponent_size",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown opponent_size value \"huge\""
+            }
+          ]
+        },
+        {
+          "RowNumber": 18,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "situation",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "situation is not valid JSON"
+            }
+          ]
+        },
+        {
+          "RowNumber": 19,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            }
+          ]
+        },
+        {
+          "RowNumber": 20,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "tags JSON: unexpected end of JSON input"
+            }
+          ]
+        },
+        {
+          "RowNumber": 21,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[0] name is empty"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[2] name is empty"
+            }
+          ]
+        },
+        {
+          "RowNumber": 22,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            }
+          ]
+        },
+        {
+          "RowNumber": 23,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "recipe JSON: json: cannot unmarshal number into Go struct field Step.move_code of type string"
+            }
+          ]
+        },
+        {
+          "RowNumber": 24,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 25,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 26,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 148 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[0]: empty move_code without modifiers.type"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[2]: empty move_code without modifiers.type"
+            }
+          ]
+        },
+        {
+          "RowNumber": 27,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 28,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c15_draft",
+            "character_code": "ken",
+            "is_draft": true,
+            "steps": [
+              {
+                "move_code": "5mp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 29,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            },
+            {
+              "Column": "start_position_mass",
+              "Code": "VAL-RANGE",
+              "Severity": 1,
+              "Message": "value 200 out of range [0, 160]"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_neutral_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_meaty_back_tech_throw_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_meaty_back_tech_throw_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_shimmy_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_shimmy_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_neutral_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_neutral_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "oki_strike_meaty_back_tech_dr",
+              "Code": "VAL-C11",
+              "Severity": 0,
+              "Message": "DR flag \"oki_strike_meaty_back_tech_dr\" is true but its no-gauge counterpart is false"
+            },
+            {
+              "Column": "drive_available_at_start",
+              "Code": "VAL-C04",
+              "Severity": 1,
+              "Message": "value 9 out of range [0, 6]"
+            },
+            {
+              "Column": "sa_available_at_start",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "drive_damage",
+              "Code": "VAL-C13",
+              "Severity": 1,
+              "Message": "value 8 out of range [-6, 6]"
+            },
+            {
+              "Column": "sa_gauge_consumed",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"q\""
+            },
+            {
+              "Column": "position",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown position value \"nowhere\""
+            },
+            {
+              "Column": "hit_type",
+              "Code": "VAL-ENUM",
+              "Severity": 0,
+              "Message": "unknown hit_type value \"graze\""
+            },
+            {
+              "Column": "situation",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "situation is not valid JSON"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-T02",
+              "Severity": 0,
+              "Message": "tag[0] name is empty"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I05",
+              "Severity": 0,
+              "Message": "step[0]: empty move_code without modifiers.type"
+            },
+            {
+              "Column": "damage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "damage is required for published combos"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        },
+        {
+          "RowNumber": 30,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "character_code",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "character_code is required"
+            },
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"maybe\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_meaty_neutral_tech_throw",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"?\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 31,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 146 bytes exceeds limit 64"
+            },
+            {
+              "Column": "is_draft",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"1x\" (want true/false/empty)"
+            },
+            {
+              "Column": "oki_verified",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid bool \"?\" (want true/false/empty)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 32,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "memo",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 118 bytes exceeds limit 64"
+            },
+            {
+              "Column": "carry_distance_mass",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "invalid integer \"x\""
+            },
+            {
+              "Column": "tags",
+              "Code": "VAL-I05",
+              "Severity": 1,
+              "Message": "tags JSON: unexpected end of JSON input"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 33,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            }
+          ]
+        },
+        {
+          "RowNumber": 34,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "recipe",
+              "Code": "VAL-C09",
+              "Severity": 1,
+              "Message": "recipe is empty (0 steps)"
+            },
+            {
+              "Column": "knockdown_advantage",
+              "Code": "VAL-C15",
+              "Severity": 1,
+              "Message": "knockdown_advantage is required for published combos"
+            }
+          ]
+        }
+      ],
+      "Summary": {
+        "Total": 34,
+        "OK": 3,
+        "Warning": 0,
+        "Error": 31
+      },
+      "FileError": null,
+      "FileWarnings": null
+    }
+  },
+  {
+    "input": "export_golden_combos.csv",
+    "options": "default",
+    "result": {
+      "Combos": [
+        {
+          "local_id": "c1",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": 2.5,
+          "sa_gauge_consumed": 5,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw": false,
+          "oki_shimmy_back_tech": true,
+          "knockdown_advantage": 46,
+          "memo": "コーナー,\"確反\"\nテスト",
+          "link": "https://example.com/combo-guide?id=1\u0026lang=ja",
+          "video_path": "videos/ryu bnb #1.mp4",
+          "image_path": "images/ryu-bnb.png",
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ],
+                "notes": "目押し"
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            }
+          ]
+        },
+        {
+          "local_id": "c2",
+          "character_code": "manon",
+          "is_draft": true,
+          "damage": 0,
+          "drive_damage": -6,
+          "memo": "=cmd|' /C calc'!A1",
+          "steps": [
+            {
+              "move_code": "2mk",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c3",
+          "character_code": "ken",
+          "is_draft": false,
+          "damage": 0,
+          "sa_gauge_consumed": 0,
+          "drive_gauge_consumed": 0,
+          "knockdown_advantage": 0,
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {}
+            }
+          ]
+        }
+      ],
+      "RowResults": [
+        {
+          "RowNumber": 1,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c1",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": 2.5,
+            "sa_gauge_consumed": 5,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw": false,
+            "oki_shimmy_back_tech": true,
+            "knockdown_advantage": 46,
+            "memo": "コーナー,\"確反\"\nテスト",
+            "link": "https://example.com/combo-guide?id=1\u0026lang=ja",
+            "video_path": "videos/ryu bnb #1.mp4",
+            "image_path": "images/ryu-bnb.png",
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ],
+                  "notes": "目押し"
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 2,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c2",
+            "character_code": "manon",
+            "is_draft": true,
+            "damage": 0,
+            "drive_damage": -6,
+            "memo": "=cmd|' /C calc'!A1",
+            "steps": [
+              {
+                "move_code": "2mk",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 3,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c3",
+            "character_code": "ken",
+            "is_draft": false,
+            "damage": 0,
+            "sa_gauge_consumed": 0,
+            "drive_gauge_consumed": 0,
+            "knockdown_advantage": 0,
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        }
+      ],
+      "Summary": {
+        "Total": 3,
+        "OK": 3,
+        "Warning": 0,
+        "Error": 0
+      },
+      "FileError": null,
+      "FileWarnings": null
+    }
+  },
+  {
+    "input": "export_golden_combos.csv",
+    "options": "lookup_enum_strict",
+    "result": {
+      "Combos": [
+        {
+          "local_id": "c1",
+          "character_code": "ryu",
+          "is_draft": false,
+          "damage": 2400,
+          "drive_available_at_start": 2.5,
+          "sa_available_at_start": 3,
+          "drive_damage": 2.5,
+          "sa_gauge_consumed": 5,
+          "drive_gauge_consumed": 3.5,
+          "position": "corner_self",
+          "opponent_stance": "standing",
+          "hit_type": "punish_counter",
+          "opponent_size": "standard",
+          "situation": {
+            "custom_states": {
+              "burnout": true
+            }
+          },
+          "oki_meaty_neutral_tech_throw": true,
+          "oki_meaty_neutral_tech_throw_dr": true,
+          "oki_meaty_back_tech_throw": false,
+          "oki_shimmy_back_tech": true,
+          "knockdown_advantage": 46,
+          "memo": "コーナー,\"確反\"\nテスト",
+          "link": "https://example.com/combo-guide?id=1\u0026lang=ja",
+          "video_path": "videos/ryu bnb #1.mp4",
+          "image_path": "images/ryu-bnb.png",
+          "tags": [
+            {
+              "name": "主力",
+              "category": "playstyle",
+              "color": "#10B981"
+            },
+            {
+              "name": "難"
+            }
+          ],
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {
+                "flags": [
+                  "just"
+                ],
+                "notes": "目押し"
+              }
+            },
+            {
+              "move_code": "",
+              "modifiers": {
+                "type": "parry_drive_rush"
+              }
+            }
+          ]
+        },
+        {
+          "local_id": "c2",
+          "character_code": "manon",
+          "is_draft": true,
+          "damage": 0,
+          "drive_damage": -6,
+          "memo": "=cmd|' /C calc'!A1",
+          "steps": [
+            {
+              "move_code": "2mk",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c3",
+          "character_code": "ken",
+          "is_draft": false,
+          "damage": 0,
+          "sa_gauge_consumed": 0,
+          "drive_gauge_consumed": 0,
+          "knockdown_advantage": 0,
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {}
+            }
+          ]
+        }
+      ],
+      "RowResults": [
+        {
+          "RowNumber": 1,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c1",
+            "character_code": "ryu",
+            "is_draft": false,
+            "damage": 2400,
+            "drive_available_at_start": 2.5,
+            "sa_available_at_start": 3,
+            "drive_damage": 2.5,
+            "sa_gauge_consumed": 5,
+            "drive_gauge_consumed": 3.5,
+            "position": "corner_self",
+            "opponent_stance": "standing",
+            "hit_type": "punish_counter",
+            "opponent_size": "standard",
+            "situation": {
+              "custom_states": {
+                "burnout": true
+              }
+            },
+            "oki_meaty_neutral_tech_throw": true,
+            "oki_meaty_neutral_tech_throw_dr": true,
+            "oki_meaty_back_tech_throw": false,
+            "oki_shimmy_back_tech": true,
+            "knockdown_advantage": 46,
+            "memo": "コーナー,\"確反\"\nテスト",
+            "link": "https://example.com/combo-guide?id=1\u0026lang=ja",
+            "video_path": "videos/ryu bnb #1.mp4",
+            "image_path": "images/ryu-bnb.png",
+            "tags": [
+              {
+                "name": "主力",
+                "category": "playstyle",
+                "color": "#10B981"
+              },
+              {
+                "name": "難"
+              }
+            ],
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {
+                  "flags": [
+                    "just"
+                  ],
+                  "notes": "目押し"
+                }
+              },
+              {
+                "move_code": "",
+                "modifiers": {
+                  "type": "parry_drive_rush"
+                }
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 2,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c2",
+            "character_code": "manon",
+            "is_draft": true,
+            "damage": 0,
+            "drive_damage": -6,
+            "memo": "=cmd|' /C calc'!A1",
+            "steps": [
+              {
+                "move_code": "2mk",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 3,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c3",
+            "character_code": "ken",
+            "is_draft": false,
+            "damage": 0,
+            "sa_gauge_consumed": 0,
+            "drive_gauge_consumed": 0,
+            "knockdown_advantage": 0,
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        }
+      ],
+      "Summary": {
+        "Total": 3,
+        "OK": 3,
+        "Warning": 0,
+        "Error": 0
+      },
+      "FileError": null,
+      "FileWarnings": null
+    }
+  },
+  {
+    "input": "export_golden_combos.csv",
+    "options": "small_cell_limit",
+    "result": {
+      "Combos": [
+        {
+          "local_id": "c2",
+          "character_code": "manon",
+          "is_draft": true,
+          "damage": 0,
+          "drive_damage": -6,
+          "memo": "=cmd|' /C calc'!A1",
+          "steps": [
+            {
+              "move_code": "2mk",
+              "modifiers": {}
+            }
+          ]
+        },
+        {
+          "local_id": "c3",
+          "character_code": "ken",
+          "is_draft": false,
+          "damage": 0,
+          "sa_gauge_consumed": 0,
+          "drive_gauge_consumed": 0,
+          "knockdown_advantage": 0,
+          "steps": [
+            {
+              "move_code": "5lp",
+              "modifiers": {}
+            }
+          ]
+        }
+      ],
+      "RowResults": [
+        {
+          "RowNumber": 1,
+          "Status": 2,
+          "Combo": null,
+          "Issues": [
+            {
+              "Column": "tags",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 75 bytes exceeds limit 64"
+            },
+            {
+              "Column": "recipe",
+              "Code": "VAL-I01",
+              "Severity": 1,
+              "Message": "cell size 129 bytes exceeds limit 64"
+            }
+          ]
+        },
+        {
+          "RowNumber": 2,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c2",
+            "character_code": "manon",
+            "is_draft": true,
+            "damage": 0,
+            "drive_damage": -6,
+            "memo": "=cmd|' /C calc'!A1",
+            "steps": [
+              {
+                "move_code": "2mk",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        },
+        {
+          "RowNumber": 3,
+          "Status": 0,
+          "Combo": {
+            "local_id": "c3",
+            "character_code": "ken",
+            "is_draft": false,
+            "damage": 0,
+            "sa_gauge_consumed": 0,
+            "drive_gauge_consumed": 0,
+            "knockdown_advantage": 0,
+            "steps": [
+              {
+                "move_code": "5lp",
+                "modifiers": {}
+              }
+            ]
+          },
+          "Issues": null
+        }
+      ],
+      "Summary": {
+        "Total": 3,
+        "OK": 2,
+        "Warning": 0,
+        "Error": 1
+      },
+      "FileError": null,
+      "FileWarnings": null
+    }
+  }
+]

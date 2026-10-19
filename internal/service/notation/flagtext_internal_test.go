@@ -23,7 +23,7 @@ import (
 //     表示語 = 17 件 … 上記 ＋ 選択肢から外した 3 値(表示語だけ残す)
 
 // selectableFlagValues は編集 UI の選択肢に出る flag(**14 値**・指示書 §2.2)。
-// ★フロント側の写しは web/src/features/combo/labels.ts の
+// ★フロント側の写しは web/src/constants/modifier-flag.ts の(M45-04 で features/combo/labels.ts から移した)
 //
 //	MODIFIER_FLAGS_COMMON(11) + MODIFIER_OD_VARIANT_FLAGS(3)。
 var selectableFlagValues = []string{

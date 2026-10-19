@@ -16,6 +16,8 @@ export interface StarterNode {
   code: string;
   nameJa?: string;
   lane: string; // ground | dash | jump
+  // 始動技の moves.category(M43-12)。drive_impact ならこの始動技の下で作る PC 版はインパクトの値。
+  category?: string; // BE は常に返す(テストの fixture では省略してよい＝未設定はインパクトでない扱い)
   startup?: number;
   slack?: number; // ダッシュ経由の残り猶予(地上/ジャンプは未設定)
   verdict?: string; // adopted | unreachable | 未設定(未検証)
@@ -120,8 +122,8 @@ export interface PunishList {
   guardType: string;
   hitType: string;
   nodes: PunishListMoveNode[];
-  // unclassifiedNodes は hit_type が punish_counter / just_parry_punish_counter の
-  // いずれでもない(通常 / カウンター / 未設定)採用済み反撃。タブに依らず両タブ共通で出す。
+  // unclassifiedNodes は hit_type がどちらのタブの区分(PC 系 4 値＝@/constants/punish の
+  // PUNISH_COUNTER_HIT_TYPES)にも属さない(通常 / カウンター / 未設定 等)採用済み反撃。タブに依らず両タブ共通で出す。
   unclassifiedNodes: PunishListMoveNode[];
   hiddenPrunings: HiddenPruning[];
   hiddenCurations: HiddenCuration[];
@@ -153,6 +155,12 @@ export interface CurationRequest {
 export interface MaterializeRequest {
   opponentMoveId: number;
   note?: string | null;
+  // どちらのタブから変換したか(M43-09)。PUNISH_GUARD_TYPE_BLOCK / PUNISH_GUARD_TYPE_JUST_PARRY。
+  // 省略は block(BE が M43-09 より前の振る舞いを保つ)。just_parry なら just_parry_punish_counter を生成する。
+  // ★任意なのは API の契約(BE が省略を受ける)を写しているため。画面から送る useMaterialize は
+  //   必須で取る(渡し忘れが黙ってガードへ落ちないように)。型は他の guardType と同じく string
+  //   (PunishList / PunishTree の guardType も string であり、ここだけ絞ると呼び元で変換が要る)。
+  guardType?: string;
 }
 
 // MaterializeResponse は materialize の出力(M18-03b §4.4)。

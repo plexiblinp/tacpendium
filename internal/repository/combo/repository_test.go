@@ -575,81 +575,14 @@ func TestRepository_UpdateMetadata_EmptySetStillBumpsVersion(t *testing.T) {
 	})
 }
 
-// M22-03 §5.1-9 / §4.5: recipe_cache の更新では combos.version が上がらないこと。
+// M45-03 §4.1: recipe_cache の非 tx 版は version も updated_at も進めないこと。
 //
-// ★「直っていない」ことを固定するのが目的である。次の担当が「updated_at と version
-// がずれている = バグだ」と読んで直すのを防ぐ。
-//
-// as-built(CHANGE-114 §2-e が DES-003 へ明記する): recipe_cache の更新は
-// combos.updated_at を進めるが version は進めない。⇒ updated_at が進んでいても
-// 版が同じ状態が正常に起こりうる。⇒ updated_at で競合を判定してはならない。
-func TestRepository_UpdateRecipeCache_DoesNotBumpVersion(t *testing.T) {
-	db := dbtest.Setup(t)
-	repo := comborepo.New(db)
-	ctx := context.Background()
-
-	move1 := lookupMoveID(t, db, 1, "standing_light_punch")
-	var id int64
-	withTx(t, db, func(tx *sql.Tx) {
-		var err error
-		id, err = repo.InsertCombo(ctx, tx, &model.Combo{
-			CharacterID:   1,
-			StarterMoveID: ptrInt64(move1),
-			Version:       1,
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	var beforeVersion int
-	var beforeUpdatedAt string
-	if err := db.QueryRow(`SELECT version, updated_at FROM combos WHERE id = ?`, id).
-		Scan(&beforeVersion, &beforeUpdatedAt); err != nil {
-		t.Fatal(err)
-	}
-
-	// datetime('now') は秒精度のため、updated_at が進んだことを見るには
-	// 1 秒以上ずらす必要がある。ここでは行を過去へ寄せて差を作る。
-	if _, err := db.Exec(`UPDATE combos SET updated_at = datetime('now', '-1 hour') WHERE id = ?`, id); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.QueryRow(`SELECT updated_at FROM combos WHERE id = ?`, id).Scan(&beforeUpdatedAt); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.UpdateRecipeCache(ctx, id, `{"steps":[]}`); err != nil {
-		t.Fatalf("UpdateRecipeCache: %v", err)
-	}
-
-	var afterVersion int
-	var afterUpdatedAt string
-	if err := db.QueryRow(`SELECT version, updated_at FROM combos WHERE id = ?`, id).
-		Scan(&afterVersion, &afterUpdatedAt); err != nil {
-		t.Fatal(err)
-	}
-	if afterVersion != beforeVersion {
-		t.Errorf("combos.version = %d, want %d (キャッシュは排他対象外。上げてはならない)", afterVersion, beforeVersion)
-	}
-	if afterUpdatedAt == beforeUpdatedAt {
-		t.Errorf("combos.updated_at が進んでいない (%q)。非同期の as-built が崩れている", afterUpdatedAt)
-	}
-
-	// 版が据え置かれているため、キャッシュ更新の前に取得した版で今も更新できる。
-	// ★これが「updated_at が進んでいても版が同じ状態が正常に起こりうる」の実体である。
-	withTx(t, db, func(tx *sql.Tx) {
-		if _, err := repo.UpdateMetadata(ctx, tx, id, beforeVersion, comborepo.UpdateMetadataInput{}); err != nil {
-			t.Errorf("キャッシュ更新後も旧版で更新できるべき: %v", err)
-		}
-	})
-}
-
-// M22-03 §4.5 / §6: recipe_cache の tx 版は version も updated_at も進めないこと。
-//
-// ★非 tx 版(上のテスト)と挙動が違う。CHANGE-114 が DES-003 へ書く as-built は
-// この差まで含むため、設計書へ書いたあとで tx 版に updated_at が足されても
-// 誰も気づかない状態にしない。SQL を読めば分かることを、読まなくても分かる形にする。
-func TestRepository_UpdateRecipeCacheTx_DoesNotBumpVersionOrUpdatedAt(t *testing.T) {
+// ★M22-03 §5.1-9 では「updated_at は進むが version は進まない」を as-built として固定していた。
+// 呼び元は表記のキャッシュの読み出し(GET /api/combos/:id/recipe)であり、利用者が何も
+// 変えていないのに一覧の「更新日時順」で上がっていた(followup recipe-get-bumps-updated-at)。
+// ⇒ M45-03 で updated_at も進めないよう改め、本テストを反転させた。
+// ★version は従来どおり進まない。⇒ キャッシュ更新の前に取得した版で今も更新できる。
+func TestRepository_UpdateRecipeCache_DoesNotBumpVersionOrUpdatedAt(t *testing.T) {
 	db := dbtest.Setup(t)
 	repo := comborepo.New(db)
 	ctx := context.Background()
@@ -680,36 +613,101 @@ func TestRepository_UpdateRecipeCacheTx_DoesNotBumpVersionOrUpdatedAt(t *testing
 		t.Fatal(err)
 	}
 
+	const cache = `{"steps":[]}`
+	if err := repo.UpdateRecipeCache(ctx, id, cache); err != nil {
+		t.Fatalf("UpdateRecipeCache: %v", err)
+	}
+
+	var afterVersion int
+	var afterUpdatedAt string
+	var afterCache sql.NullString
+	if err := db.QueryRow(`SELECT version, updated_at, recipe_cache FROM combos WHERE id = ?`, id).
+		Scan(&afterVersion, &afterUpdatedAt, &afterCache); err != nil {
+		t.Fatal(err)
+	}
+	// ★書き込みそのものが効いていることを先に確かめる(空振りで緑にしない)。
+	if !afterCache.Valid || afterCache.String != cache {
+		t.Fatalf("recipe_cache = %v, want %q (書き込みが効いていない)", afterCache, cache)
+	}
+	if afterVersion != beforeVersion {
+		t.Errorf("combos.version = %d, want %d (キャッシュは排他対象外。上げてはならない)", afterVersion, beforeVersion)
+	}
+	if afterUpdatedAt != beforeUpdatedAt {
+		t.Errorf("combos.updated_at = %q, want %q (キャッシュの書き込みで更新日時を進めない＝M45-03)", afterUpdatedAt, beforeUpdatedAt)
+	}
+
+	// 版が据え置かれているため、キャッシュ更新の前に取得した版で今も更新できる。
+	// ★対照(在る側): 利用者の編集(UpdateMetadata)では updated_at が進む。
 	withTx(t, db, func(tx *sql.Tx) {
-		if err := repo.UpdateRecipeCacheTx(ctx, tx, id, `{"steps":[]}`); err != nil {
+		if _, err := repo.UpdateMetadata(ctx, tx, id, beforeVersion, comborepo.UpdateMetadataInput{}); err != nil {
+			t.Errorf("キャッシュ更新後も旧版で更新できるべき: %v", err)
+		}
+	})
+	var editedUpdatedAt string
+	if err := db.QueryRow(`SELECT updated_at FROM combos WHERE id = ?`, id).Scan(&editedUpdatedAt); err != nil {
+		t.Fatal(err)
+	}
+	if editedUpdatedAt == beforeUpdatedAt {
+		t.Errorf("対照が成立していない: 編集でも updated_at が進んでいない (%q)", editedUpdatedAt)
+	}
+}
+
+// M22-03 §4.5 / §6: recipe_cache の tx 版は version も updated_at も進めないこと。
+//
+// ★M45-03 以降は非 tx 版(上のテスト)と同じ扱いである。設計書へ書いたあとで
+// tx 版に updated_at が足されても誰も気づかない状態にしない。
+func TestRepository_UpdateRecipeCacheTx_DoesNotBumpVersionOrUpdatedAt(t *testing.T) {
+	db := dbtest.Setup(t)
+	repo := comborepo.New(db)
+	ctx := context.Background()
+
+	move1 := lookupMoveID(t, db, 1, "standing_light_punch")
+	var id int64
+	withTx(t, db, func(tx *sql.Tx) {
+		var err error
+		id, err = repo.InsertCombo(ctx, tx, &model.Combo{
+			CharacterID:   1,
+			StarterMoveID: ptrInt64(move1),
+			Version:       1,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	if _, err := db.Exec(`UPDATE combos SET updated_at = datetime('now', '-1 hour') WHERE id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	var beforeVersion int
+	var beforeUpdatedAt string
+	if err := db.QueryRow(`SELECT version, updated_at FROM combos WHERE id = ?`, id).
+		Scan(&beforeVersion, &beforeUpdatedAt); err != nil {
+		t.Fatal(err)
+	}
+
+	const cache = `{"steps":[]}`
+	withTx(t, db, func(tx *sql.Tx) {
+		if err := repo.UpdateRecipeCacheTx(ctx, tx, id, cache); err != nil {
 			t.Fatalf("UpdateRecipeCacheTx: %v", err)
 		}
 	})
 
 	var afterVersion int
 	var afterUpdatedAt string
-	if err := db.QueryRow(`SELECT version, updated_at FROM combos WHERE id = ?`, id).
-		Scan(&afterVersion, &afterUpdatedAt); err != nil {
+	var afterCache sql.NullString
+	if err := db.QueryRow(`SELECT version, updated_at, recipe_cache FROM combos WHERE id = ?`, id).
+		Scan(&afterVersion, &afterUpdatedAt, &afterCache); err != nil {
 		t.Fatal(err)
+	}
+	// ★対照: 書き込みそのものは効いている(空振りで緑にしない)。
+	if !afterCache.Valid || afterCache.String != cache {
+		t.Fatalf("recipe_cache = %v, want %q (書き込みが効いていない)", afterCache, cache)
 	}
 	if afterVersion != beforeVersion {
 		t.Errorf("combos.version = %d, want %d (キャッシュは排他対象外)", afterVersion, beforeVersion)
 	}
 	if afterUpdatedAt != beforeUpdatedAt {
 		t.Errorf("combos.updated_at = %q, want %q (tx 版は updated_at を進めない)", afterUpdatedAt, beforeUpdatedAt)
-	}
-
-	// ★対照実験: 同じ行に対して非 tx 版を呼ぶと updated_at は進む。
-	// これが無いと「そもそも書き込みが効いていない」形の空振りと区別できない。
-	if err := repo.UpdateRecipeCache(ctx, id, `{"steps":[]}`); err != nil {
-		t.Fatalf("UpdateRecipeCache: %v", err)
-	}
-	var controlUpdatedAt string
-	if err := db.QueryRow(`SELECT updated_at FROM combos WHERE id = ?`, id).Scan(&controlUpdatedAt); err != nil {
-		t.Fatal(err)
-	}
-	if controlUpdatedAt == beforeUpdatedAt {
-		t.Errorf("対照が成立していない: 非 tx 版でも updated_at が進んでいない (%q)", controlUpdatedAt)
 	}
 }
 
@@ -1958,7 +1956,7 @@ func TestRepository_OkiOptions_ReplaceAndFind(t *testing.T) {
 	}
 }
 
-// TestList_FilterByHitType_M2701 は hit_type 8 値すべてが **DB へ保存でき、
+// TestList_FilterByHitType_M2701 は hit_type の値域(M27-01 で 8 値・M43-12 で 9 値)すべてが **DB へ保存でき、
 // 一覧の絞り込みで拾える** ことを見る(指示書 §5 完了条件 6・§2.4-2)。
 //
 // ★★なぜ値域を回すのか —— 値を 1 つずつ書いたテストは、値が増えたときに
@@ -1985,6 +1983,7 @@ func TestList_FilterByHitType_M2701(t *testing.T) {
 		model.HitTypeDriveImpactWallSplatBlock,
 		model.HitTypeDriveImpactPunishCounter,
 		model.HitTypeStun,
+		model.HitTypeDriveImpactJustParryPunishCounter, // M43-12
 	}
 	// 相手サイズ 4 値も一緒に通す。★着手前は large1 / large2 を通す経路が 0 件だった。
 	sizes := []string{

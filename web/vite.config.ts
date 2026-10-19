@@ -1,4 +1,4 @@
-/// <reference types="vitest" />
+/// <reference types="vitest/config" />
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type HttpProxy } from "vite";
@@ -85,6 +85,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // M45-05: Vitest 4 の vi.restoreAllMocks() は vi.fn() の呼び出し履歴を消さなくなった
+    //   (3.x は消していた)。restoreAllMocks だけで後始末しているテストで、前のテストの
+    //   呼び出しが残って「呼ばれた」の検査が素通りしないよう、各テストの前に履歴を消す。
+    clearMocks: true,
     include: ["src/**/*.test.{ts,tsx}"],
     exclude: ["node_modules", "dist", "prototypes"],
   },

@@ -67,6 +67,8 @@ type Config struct {
 	Logging  LoggingConfig  `toml:"logging"`
 	Security SecurityConfig `toml:"security"`
 	Defaults DefaultsConfig `toml:"defaults"`
+	// UpdateCheck は更新通知(M49-02)の設定。
+	UpdateCheck UpdateCheckConfig `toml:"update_check"`
 }
 
 // ServerConfig はサーバ起動に関する設定。
@@ -75,6 +77,16 @@ type ServerConfig struct {
 	Mode string `toml:"mode"`
 	// Port はリッスンポート(default 47318)。
 	Port int `toml:"port"`
+	// AllowedHosts は Host の許可リストへ足す名前(M53-02 / DNS リバインディング対策)。
+	// 完全一致(mypc.local ・IP)と先頭のワイルドカード(*.app.github.dev)だけ書ける(ParseAllowedHost)。
+	//
+	// ★既定は空。既定の許可(localhost ・127.0.0.1 ・::1 ・lan のときの LAN の IP)は
+	// cmd/tacpendium の buildAllowedHosts が持ち、ここへは書かない(D-1129＝既定は狭く)。
+	// ★omitempty: Save は構造体の全再エンコードである。⇒ 書いていない利用者の config.toml へ
+	// 空の allowed_hosts を書き足さない。
+	// ★API(GET ・PUT /api/config)には載せない。起動時に読むだけ。⇒ service/config の浅いコピー
+	// (next := *s.cfg)は本スライスを共有するが、どちらも書き換えないので問題ない。
+	AllowedHosts []string `toml:"allowed_hosts,omitempty"`
 }
 
 // DatabaseConfig は SQLite ファイルパス等を保持する。
@@ -110,6 +122,16 @@ type DefaultsConfig struct {
 	PresetID    int64 `toml:"preset_id"`
 }
 
+// UpdateCheckConfig は更新通知(M49-02・決定 #5・#6)の設定を保持する。
+type UpdateCheckConfig struct {
+	// Enabled は新しい版を GitHub へ問い合わせるか。既定は true(確かめる)。
+	//
+	// ★false にすると起動時の確認も「今すぐ確かめる」も問い合わせない(0 回)。
+	// ★既定の true は Default() が入れる —— Load は Default() の上へ Decode するため、
+	// この項目を書いていない既存の config.toml でも true になる。
+	Enabled bool `toml:"enabled"`
+}
+
 // Default は組込デフォルト値の Config を返す。
 func Default() *Config {
 	return &Config{
@@ -133,6 +155,9 @@ func Default() *Config {
 		Defaults: DefaultsConfig{
 			CharacterID: 1,
 			PresetID:    1,
+		},
+		UpdateCheck: UpdateCheckConfig{
+			Enabled: true,
 		},
 	}
 }
@@ -356,6 +381,11 @@ func (c *Config) validate() error {
 	}
 	if c.Server.Port <= 0 || c.Server.Port > 65535 {
 		return fmt.Errorf("config: invalid server.port %d", c.Server.Port)
+	}
+	for _, h := range c.Server.AllowedHosts {
+		if _, _, err := ParseAllowedHost(h); err != nil {
+			return fmt.Errorf("config: invalid server.allowed_hosts entry %q: %w", h, err)
+		}
 	}
 	if c.Defaults.CharacterID < 1 {
 		return fmt.Errorf("config: invalid defaults.character_id %d (want >= 1)", c.Defaults.CharacterID)

@@ -844,3 +844,65 @@ describe("受け手 1 面への配送（モードでも同じ調停）", () => {
     expect(onSetupSteps).not.toHaveBeenCalled();
   });
 });
+
+// ===========================================================================
+// ★★M43-11: 技変更中は、コマンド技の入力 ・Gamepad の入力も選んだ行を置き換える
+// ===========================================================================
+
+describe("M43-11 技変更中の物理入力（コマンド技 ・Gamepad）", () => {
+  /** 弱P を 1 回。★対照実験の (a) と同じく、窓を閉じてから離す。 */
+  function keyboardLightPunch() {
+    keyDown(KEY.light_punch);
+    closeWindow();
+    keyUp(KEY.light_punch);
+  }
+
+  it("★★コマンド技の入力で確定した技が、末尾ではなく選んだ行を置き換える", () => {
+    seedBindings(fullBindings());
+    const { onSteps } = renderRecipe();
+    keyboardLightPunch();
+    keyboardLightPunch();
+    expect(latestSteps(onSteps)).toHaveLength(2);
+    const second = latestSteps(onSteps)[1];
+
+    fireEvent.click(screen.getAllByTestId("step-list-replace")[0]);
+    keyDown(KEY.command_mode);
+    keyUp(KEY.command_mode);
+    roll("236");
+    keyDown(KEY.light_punch);
+    keyUp(KEY.light_punch);
+
+    const steps = latestSteps(onSteps);
+    expect(steps).toHaveLength(2);
+    expect(steps[0].moveCode).toBe("hadoken_light");
+    expect(steps[1]).toEqual(second);
+    expect(screen.queryByTestId("step-list-replace-banner")).toBeNull();
+  });
+
+  it("★★Gamepad で確定した技が、末尾ではなく選んだ行を置き換える（対照: 技変更中でなければ足す）", () => {
+    seedBindings(fullBindings());
+    pollingStatus = "connected";
+    padProfile = PAD_PROFILE;
+    const { onSteps } = renderRecipe();
+    keyboardLightPunch();
+    keyboardLightPunch();
+    expect(latestSteps(onSteps)).toHaveLength(2);
+
+    // ★対照: 技変更中でなければ、パッドの弱P は末尾へ足される。
+    padSample([PAD_INDEX.light_punch]);
+    closeWindow();
+    padSample([]);
+    expect(latestSteps(onSteps)).toHaveLength(3);
+
+    fireEvent.click(screen.getAllByTestId("step-list-replace")[1]);
+    padSample([PAD_INDEX.down]);
+    padSample([PAD_INDEX.down, PAD_INDEX.light_punch]);
+    closeWindow();
+    padSample([]);
+
+    const steps = latestSteps(onSteps);
+    expect(steps).toHaveLength(3);
+    expect(steps[1].moveCode).toBe("crouching_light_punch");
+    expect(steps.map((s) => s.stepOrder)).toEqual([1, 2, 3]);
+  });
+});

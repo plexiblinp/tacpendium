@@ -14,6 +14,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 )
 
 // NetworkInfo は LAN 接続情報を表す。
@@ -84,6 +85,12 @@ type Service interface {
 	//  2. 読み出しを s.mu の保護下に閉じ込める。cfg を直接読む形にすると
 	//     Update の `*s.cfg = next` と競合する(followup preset-config-unsynchronized-read)。
 	Security() appconfig.SecurityConfig
+	// DefaultPresetID は [defaults] preset_id の現在値を s.mu の保護下で返す(M45-01)。
+	//
+	// ★既定プリセット ID を読む口はこれ 1 つである。cmd/tacpendium/wiring.go は本メソッドを
+	// そのまま各サービスへ注入する。cfg を直接読む形にすると Update の `*s.cfg = next`
+	// と競合する(followup preset-config-unsynchronized-read。`go test -race` で検出される)。
+	DefaultPresetID() int64
 	// SetPasswordHash は password_hash のみを更新し config.toml へ書き戻す(M22-01)。
 	//
 	// ★Update と同じ mutex・同じ書き戻し経路を通す。cfg を外から書くと
@@ -136,6 +143,11 @@ func NewService(
 	presetExists PresetExistsFunc,
 	onDefaultPresetChanged DefaultPresetChangedFunc,
 ) Service {
+	// ★M45-01(§9.4-1 = 警告して続行): nil は「テスト用」の扱いであり、本番配線で
+	// nil のまま起動すると実在検査・切替時の再計算が黙って無効になる。⇒ 生成時に 1 度だけ
+	// 警告する。本番配線に警告が出ないことは cmd/tacpendium の起動のスモークテストが固定する。
+	depcheck.WarnIfNil("config", "presetExists", presetExists == nil)
+	depcheck.WarnIfNil("config", "onDefaultPresetChanged", onDefaultPresetChanged == nil)
 	return &service{
 		cfg:                    cfg,
 		configPath:             configPath,
@@ -291,6 +303,13 @@ func (s *service) Security() appconfig.SecurityConfig {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.cfg.Security
+}
+
+// DefaultPresetID は [defaults] preset_id の現在値を s.mu の保護下で返す(M45-01)。
+func (s *service) DefaultPresetID() int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg.Defaults.PresetID
 }
 
 // SetPasswordHash は password_hash のみを更新し config.toml へ書き戻す(M22-01)。

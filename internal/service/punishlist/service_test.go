@@ -20,6 +20,9 @@ type fakeRepo struct {
 	prunings  []punish.PruningEntry
 	// ★M31-01(P4M-014): 「PC 版が既に作られている基底コンボ」の集合。
 	materializedBases map[int64]bool
+	// ★M43-09: ListMaterializedBaseComboIDs に渡された hit_type(タブの区分で絞っているかの観測)。
+	// ★M43-12: タブの区分は 2 値の集合。
+	materializedHitTypes []string
 
 	lastFilter  punish.PunishEntryFilter
 	addedNote   *string
@@ -33,7 +36,8 @@ func (f *fakeRepo) ListPunishEntries(_ context.Context, filter punish.PunishEntr
 	f.lastFilter = filter
 	return f.entries, nil
 }
-func (f *fakeRepo) ListMaterializedBaseComboIDs(context.Context, int64) (map[int64]bool, error) {
+func (f *fakeRepo) ListMaterializedBaseComboIDs(_ context.Context, _ int64, hitTypes []string) (map[int64]bool, error) {
+	f.materializedHitTypes = hitTypes
 	return f.materializedBases, nil
 }
 func (f *fakeRepo) ListCurations(context.Context, int64, *int64) ([]punish.CurationEntry, error) {

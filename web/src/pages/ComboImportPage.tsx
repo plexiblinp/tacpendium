@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VAL_C02_DUPLICATE_COMBO } from "@/constants/api-error";
 import {
   Table,
   TableBody,
@@ -375,8 +376,8 @@ export default function ComboImportPage() {
                           {r.duplicate && (
                             <IssueBadge
                               raw={
-                                r.warnings.find((w) => w.includes("VAL-C02")) ??
-                                `既存コンボ(ID ${r.duplicateComboId ?? "?"})と重複(VAL-C02)`
+                                r.warnings.find((w) => w.includes(VAL_C02_DUPLICATE_COMBO)) ??
+                                `既存コンボ(ID ${r.duplicateComboId ?? "?"})と重複(${VAL_C02_DUPLICATE_COMBO})`
                               }
                               row={r.rowNumber}
                               variant="secondary"
@@ -385,7 +386,7 @@ export default function ComboImportPage() {
                           )}
                           {/* 重複警告(VAL-C02)は上の専用バッジで表示済みのため一般 warnings からは除く */}
                           {r.warnings
-                            .filter((w) => !w.includes("VAL-C02"))
+                            .filter((w) => !w.includes(VAL_C02_DUPLICATE_COMBO))
                             .map((w, i) => (
                               <IssueBadge key={`w${i}`} raw={w} row={r.rowNumber} variant="secondary" />
                             ))}

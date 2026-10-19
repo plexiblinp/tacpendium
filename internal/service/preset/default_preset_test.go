@@ -58,14 +58,6 @@ func newDefaultPresetEnv(t *testing.T) *defaultPresetEnv {
 	env.comboID = insertWiringCombo(t, db, cRepo, nSvc, moveID)
 	env.cfg.Defaults.PresetID = env.officialID
 
-	// ★main.go と同じ形で注入する。固定値ではなくクロージャで現在値を読む。
-	defaultPresetID := func() int64 { return env.cfg.Defaults.PresetID }
-	env.comboSvc = combosvc.New(db, cRepo, validation.Dependencies{
-		CharacterRepo: &combosvc.CharacterAdapter{DB: db},
-		MoveRepo:      &combosvc.MoveAdapter{DB: db},
-		ComboRepo:     &combosvc.ComboDuplicateAdapter{Repo: cRepo},
-	}, nSvc, nil, defaultPresetID)
-
 	env.configSvc = configsvc.NewService(
 		env.cfg,
 		filepath.Join(t.TempDir(), "config.toml"),
@@ -81,6 +73,16 @@ func newDefaultPresetEnv(t *testing.T) *defaultPresetEnv {
 			return nSvc.RecomputePresetCache(env.ctx, presetID)
 		},
 	)
+	// ★本番の配線(cmd/tacpendium/wiring.go)と同じ形で注入する。固定値ではなく、config サービスの
+	// 読み口(Update と同じ mutex の下で読む＝M45-01)で現在値を読む。
+	// ★テストが env.cfg を直接書き換えるのは単一 goroutine の中だけである(読み口は同じ構造体を読む)。
+	defaultPresetID := env.configSvc.DefaultPresetID
+	env.comboSvc = combosvc.New(db, cRepo, validation.Dependencies{
+		CharacterRepo: &combosvc.CharacterAdapter{DB: db},
+		MoveRepo:      &combosvc.MoveAdapter{DB: db},
+		ComboRepo:     &combosvc.ComboDuplicateAdapter{Repo: cRepo},
+	}, nSvc, nil, defaultPresetID)
+
 	return env
 }
 

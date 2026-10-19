@@ -199,7 +199,7 @@ description: progress-log から指定マイルストーン分を抽出・要約
 
 > 既存 §1〜§3 を読んで「どの粒度で書くか」を必ず学習してから生成すること。
 > 設計書バージョンや CHANGE 番号は progress-log.md 内では暗黙であることが多いため、
-> 必要に応じて Step 5 の他資料(change-number-registry.md 等)も参照する。
+> **progress-log.md に CHANGE 番号 ・設計書バージョンが書かれていない行を要約するときは、Step 5 の他資料(change-number-registry.md 等)で必ず確かめる。**
 
 ---
 

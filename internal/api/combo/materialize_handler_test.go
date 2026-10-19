@@ -170,3 +170,68 @@ func TestHandler_Materialize_400_ValidationFailed(t *testing.T) {
 		t.Errorf("details.validations に VAL-C15 が載っていない: %s", rec.Body.String())
 	}
 }
+
+// ★M43-09: 要求の guardType をそのままサービスへ渡す(省略は空＝ガード扱いはサービスが決める)。
+func TestHandler_Materialize_PassesGuardType(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want string
+	}{
+		{"just_parry", `{"opponentMoveId":33,"guardType":"just_parry"}`, "just_parry"},
+		{"block", `{"opponentMoveId":33,"guardType":"block"}`, "block"},
+		{"omitted", `{"opponentMoveId":33}`, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var got *string
+			svc := &mockService{
+				materializeFn: func(_ context.Context, input combosvc.MaterializeInput) (*combosvc.MaterializeResult, validation.ValidationResult, error) {
+					g := input.GuardType
+					got = &g
+					return &combosvc.MaterializeResult{ComboID: 88}, validation.ValidationResult{}, nil
+				},
+			}
+			e := newTestServer(t, svc)
+
+			req := httptest.NewRequest(http.MethodPost, "/api/combos/7/materialize", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200; body=%s", rec.Code, rec.Body.String())
+			}
+			if got == nil || *got != tc.want {
+				t.Fatalf("GuardType passed = %v, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// ★M43-09: 不正なガード種別(サービスの ErrMaterializeInvalidGuardType)は 400 invalid_request。
+// ★値の検証はサービスが持つ(許す値の列挙をハンドラへ写さない)。⇒ ここは写像だけを固定する。
+func TestHandler_Materialize_400_InvalidGuardType(t *testing.T) {
+	svc := &mockService{
+		materializeFn: func(_ context.Context, input combosvc.MaterializeInput) (*combosvc.MaterializeResult, validation.ValidationResult, error) {
+			if input.GuardType != "parry" {
+				t.Errorf("GuardType = %q, want the raw value \"parry\"", input.GuardType)
+			}
+			return nil, validation.ValidationResult{}, combosvc.ErrMaterializeInvalidGuardType
+		},
+	}
+	e := newTestServer(t, svc)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/combos/7/materialize",
+		strings.NewReader(`{"opponentMoveId":33,"guardType":"parry"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400; body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"invalid_request"`) {
+		t.Errorf("error code invalid_request missing: %s", rec.Body.String())
+	}
+}

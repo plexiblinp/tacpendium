@@ -1,6 +1,5 @@
 {
   "name": "tacpendium-web",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.13.0",
@@ -10,9 +9,12 @@
     "preview": "vite preview",
     "test": "vitest",
     "lint": "tsc --noEmit",
+    "typecheck:e2e": "tsc -p e2e --noEmit",
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
     "@hookform/resolvers": "^5.9.1",
     "@radix-ui/react-accordion": "^1.2.20",
     "@radix-ui/react-alert-dialog": "^1.1.23",
@@ -59,15 +61,13 @@
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
     "vite": "^6.4.3",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.11"
   },
   "pnpm": {
     "overrides": {
       "ws@>=8.0.0 <8.21.0": ">=8.21.0",
       "form-data@>=4.0.0 <4.0.6": ">=4.0.6",
-      "esbuild@<0.25.0": ">=0.25.0",
-      "@babel/core@<7.29.6": "^7.29.6",
-      "nwsapi@>=2.2.26 <2.3.0": "2.2.25"
+      "@babel/core@<7.29.6": "^7.29.6"
     }
   }
 }

@@ -96,11 +96,13 @@ func TestBaseline_X_SANumberNotationsAfterThirdStage(t *testing.T) {
 	// ★「なし」が 0 になったのは、旧記述の「c_viper / dhalsim は SA / CA を 1 つも持たない」が
 	//   失効したためである。両者は 000014 以来の仮登録(移動 9 種のみ)だったが、第四波で
 	//   攻撃技が入り SA / CA も持つようになった。⇒ 8 通りすべてが当たるようになった。
+	// ★★M43-08(000015・arjun)で 31 → 32 キャラになり、母集合が 124 → 128 通りへ増えた。
+	//   ⇒ 確定 98 → 102 / 候補 26 → 26 / なし 0 → 0(arjun の SA1〜3 ・CA の 4 通りがすべて確定)。
 	// ★増えたこと自体は正である。減っていたら (b)解決しなくなった / (§9-3)多義を確定させた
 	//   のどちらかであり、そちらが重大である。
 	const (
-		wantProbes     = 124
-		wantConfirmed  = 98
+		wantProbes     = 128
+		wantConfirmed  = 102
 		wantCandidates = 26
 		wantNone       = 0
 	)
@@ -232,9 +234,10 @@ func TestBaseline_Y_ExistingNotationsAllResolve(t *testing.T) {
 				empty++
 				continue
 			}
-			// ★M48-08(CHANGE-256)以降、辞書そのものが多義の文字列を持つ(同じ文字列が別の技を
-			//   指す＝プリセットを跨いだ一致)。取込では候補として出るのが正しく、1 件に確定しては
-			//   ならない(開発者決定 D-1037「黙って決めない」)。⇒ 母集合から外して件数を固定する。
+			// ★辞書が多義の文字列(同じ文字列が別の技を指す＝プリセットを跨いだ一致)は、取込では候補として
+			//   出るのが正しく、1 件に確定してはならない(開発者決定 D-1037「黙って決めない」)。
+			//   ⇒ 母集合から外して件数を固定する。★M48-08 で 30 表記あったが、M43-05 で空中の技に `j.` が
+			//   付いて 0 になった(今は実データに無い。多義が再び生まれたときのための経路として残す)。
 			if len(byText[text]) > 1 {
 				ambiguous++
 				if codes := ix.Lookup(text); len(codes) < 2 {
@@ -257,15 +260,19 @@ func TestBaseline_Y_ExistingNotationsAllResolve(t *testing.T) {
 	t.Logf("母集合 Y: キャラ %d / 表記 %d / 1 件で確定 %d / 1 件でない %d / 正規化後に空 %d / 辞書が多義 %d",
 		len(chars), total, resolvedOne, notOne, empty, ambiguous)
 	if ambiguous != wantAmbiguousDictionaryTexts {
-		t.Errorf("辞書が多義の表記 = %d, want %d(M48-08 の実測)", ambiguous, wantAmbiguousDictionaryTexts)
+		t.Errorf("辞書が多義の表記 = %d, want %d(M43-05 の実測)", ambiguous, wantAmbiguousDictionaryTexts)
 	}
 	if total == 0 {
 		t.Fatal("表記を 1 つも引いていない(検査が空回りしている)")
 	}
 }
 
-// wantAmbiguousDictionaryTexts は辞書が多義の表記(引く回数の単位)の数(M48-08 の実測)。
-const wantAmbiguousDictionaryTexts = 30
+// wantAmbiguousDictionaryTexts は辞書が多義の表記(引く回数の単位)の数。
+//
+// ★★【2026-09-30・M43-05】30 -> 0。M48-08 の多義はすべて「プリセットを跨いで同じ文字列が別の技を指す」形
+// (例 zangief `2HP`＝numeric のしゃがみ強P ／ srk のフライングボディプレス)であり、空中の技に `j.` が
+// 付いたことで全部解けた。★0 になっても本検査は残す——多義が再び生まれたら、候補として出ることを見る経路である。
+const wantAmbiguousDictionaryTexts = 0
 
 // TestBaseline_Y_RelaxedCollisionBaseline は第 2 段の衝突組数を基準値として固定する。
 //
@@ -304,7 +311,11 @@ func TestBaseline_Y_RelaxedCollisionBaseline(t *testing.T) {
 	//   ストライクの追加入力と SA2 の追加入力)である。akuma `236236k` は既存の CA vs SA3 の組に
 	//   天魔豪斬空が加わっただけで組数は増えない。形は TestRealData_RelaxedStageCollisionsAreOnlyCAvsSA3
 	//   が持つ。★どれも第 1 段で当たる既存の表記の答えを変えない(TestBaseline_Y_ExistingNotationsAllResolve)。
-	const wantGroups = 47
+	// ★★【2026-09-30・M43-05】47 -> 32。辞書の多義 15 組が、空中の技の `j.` で全部解けた(残るのは CA vs SA3 の
+	//   31 組 ＋ dee_jay `hk` の 1 組)。akuma `236236k` からは天魔豪斬空が抜けた(`j.236236K (SA1)` になった)。
+	// ★★【2026-10-18・M43-08(000015)】32 -> 33。新キャラ arjun の CA vs SA3 の 1 組である(キャラ数の増加で
+	//   説明できる。形は TestRealData_RelaxedStageCollisionsAreOnlyCAvsSA3 が持つ)。
+	const wantGroups = 33
 	if groups != wantGroups {
 		t.Errorf("第 2 段の衝突組数 = %d, want %d"+
 			"(増えているなら、増やした行が既存の緩和キーと衝突している=指示書 §4.3-4)",

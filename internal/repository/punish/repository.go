@@ -9,7 +9,11 @@ package punish
 import (
 	"context"
 	"database/sql"
+	"errors"
 )
+
+// ErrComboNotFound は採用しようとしたコンボが無い(論理削除済みを含む)ことを表す(M43-10)。
+var ErrComboNotFound = errors.New("punish: combo not found")
 
 // ScanMove は走査で使う moves の投影(相手技・自技共通)。
 //
@@ -152,10 +156,13 @@ type Repository interface {
 	// ListAdoptedComboPunishes は自キャラの採用済み確定反撃(combo, 相手技)を返す。
 	// 論理削除済みコンボに紐づく組は含めない(M23-03 §4.3。ListPunishEntries と同じ扱い)。
 	ListAdoptedComboPunishes(ctx context.Context, selfCharacterID int64) ([]ComboPunishKey, error)
-	// ListMaterializedBaseComboIDs は有効な materialize 生成物を持つ基底コンボ id 集合を返す。
-	// 相手技と is_draft は判定に含めず、論理削除済みは基底・生成物の両側を除外する
-	// (M23-03 §4.4。以前は生成物だけを除外していた)。
-	ListMaterializedBaseComboIDs(ctx context.Context, selfCharacterID int64) (map[int64]bool, error)
+	// ListMaterializedBaseComboIDs は、hit_type が hitTypes のどれかである有効な materialize 生成物を持つ
+	// 基底コンボ id 集合を返す。相手技と is_draft は判定に含めず、論理削除済みは基底・生成物の
+	// 両側を除外する(M23-03 §4.4。以前は生成物だけを除外していた)。
+	// ★M43-09: 生成物の hit_type で絞る(以前は区分を問わなかった)。⇒ ガード版
+	//   (punish_counter)しか無い基底は、ジャストパリィのタブでは「作成済み」にならない。
+	// ★M43-12: タブの区分(model.PunishHitTypesForGuardType＝2 値)を渡す。空なら空集合。
+	ListMaterializedBaseComboIDs(ctx context.Context, selfCharacterID int64, hitTypes []string) (map[int64]bool, error)
 	// ListPunishEntries は自キャラの採用済み確定反撃を表示用投影で返す(M18-03a)。
 	// 論理削除済みコンボ(combos.deleted_at IS NOT NULL)は含めない。
 	ListPunishEntries(ctx context.Context, f PunishEntryFilter) ([]PunishEntry, error)
@@ -168,7 +175,14 @@ type Repository interface {
 	UpsertStarter(ctx context.Context, selfCharacterID, opponentMoveID, starterMoveID int64, verdict string, note *string) error
 	// DeleteStarter は始動技の検証結果を解除する。
 	DeleteStarter(ctx context.Context, selfCharacterID, opponentMoveID, starterMoveID int64) error
+	// AddPunishIfHitTypeIn は、生存コンボの hit_type が hitTypes(1 つ以上)のどれかのときだけ採用を
+	// 登録/更新し(UNIQUE 衝突時は note を更新)、書いたかを返す(M43-10。判定と書き込みが 1 文)。
+	AddPunishIfHitTypeIn(ctx context.Context, comboID, opponentMoveID int64, note *string, hitTypes []string) (bool, error)
+	// GetLiveComboHitType は生存コンボの hit_type を返す(M43-10＝採用を拒否した理由の判別に使う)。
+	// 行が無い・論理削除済みなら ErrComboNotFound。hit_type が NULL なら (nil, nil)。
+	GetLiveComboHitType(ctx context.Context, comboID int64) (*string, error)
 	// AddPunish はコンボ採用(keep)を登録する(UNIQUE 衝突時は note を更新)。
+	// ★hit_type を見ない。新しい採用を PC 版に限る判定はサービス層(punishfinder.AddPunish)が持つ(M43-10)。
 	AddPunish(ctx context.Context, comboID, opponentMoveID int64, note *string) error
 	// RemovePunish はコンボ採用を解除する。
 	//
