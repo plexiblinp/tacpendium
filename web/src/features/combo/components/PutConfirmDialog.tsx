@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,20 +18,21 @@ interface Props {
 }
 
 export function PutConfirmDialog({ open, onOpenChange, onConfirm }: Props) {
+  const { t } = useTranslation();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-yellow-700">
-            確認: コンボの再登録になります
+          <AlertDialogTitle className="text-warning">
+            {t("comboEditor.putConfirm.title")}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            この編集はコンボの再登録となります（古いコンボはゴミ箱へ移動）。続行しますか?
+            {t("comboEditor.putConfirm.description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>キャンセル</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>再登録する</AlertDialogAction>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{t("comboEditor.putConfirm.confirm")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

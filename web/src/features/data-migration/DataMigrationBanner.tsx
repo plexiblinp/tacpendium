@@ -34,9 +34,9 @@ export default function DataMigrationBanner() {
   const skipped = notice.status === "skipped";
   const alarming = failed || stranded;
   const tone = alarming
-    ? "bg-red-50 border-red-200"
-    : "bg-amber-50 border-amber-200";
-  const titleTone = alarming ? "text-red-800" : "text-amber-800";
+    ? "bg-destructive-subtle border-destructive-border"
+    : "bg-warning-subtle border-warning-border";
+  const titleTone = alarming ? "text-destructive-subtle-foreground" : "text-warning-subtle-foreground";
   const titleKey = failed
     ? "dataMigration.failedTitle"
     : stranded
@@ -51,21 +51,21 @@ export default function DataMigrationBanner() {
         type="button"
         onClick={() => ack.mutate()}
         aria-label={t("dataMigration.dismiss")}
-        className="absolute top-2 right-2 text-slate-400 hover:text-slate-600"
+        className="absolute top-2 right-2 text-muted-foreground hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>
       <h2 className={`text-sm font-bold pr-6 ${titleTone}`}>
         {t(titleKey)}
       </h2>
-      <p className="text-sm text-slate-700 mt-1 pr-6">{notice.message}</p>
+      <p className="text-sm text-foreground mt-1 pr-6">{notice.message}</p>
       {notice.retiredTo ? (
-        <p className="text-xs text-slate-600 mt-2 pr-6">
+        <p className="text-xs text-muted-foreground mt-2 pr-6">
           {t("dataMigration.retiredTo", { path: notice.retiredTo })}
         </p>
       ) : null}
       {notice.retireFailed ? (
-        <p className="text-xs text-slate-600 mt-2 pr-6">
+        <p className="text-xs text-muted-foreground mt-2 pr-6">
           {t("dataMigration.retireFailed", { path: notice.from ?? "" })}
         </p>
       ) : null}

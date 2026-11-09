@@ -2,8 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import "@/lib/i18n";
+
 import GamepadInputNotice, {
-  GAMEPAD_INPUT_NOTICE_POINTS,
+  GAMEPAD_INPUT_NOTICE_POINT_KEYS,
   GamepadNoticeOpenButton,
 } from "./GamepadInputNotice";
 import {
@@ -42,7 +44,7 @@ describe("M37-02 B10: 告知は初回のみ自動表示する", () => {
 
     const body = noticeBody();
     expect(body).not.toBeNull();
-    for (let i = 1; i <= GAMEPAD_INPUT_NOTICE_POINTS.length; i += 1) {
+    for (let i = 1; i <= GAMEPAD_INPUT_NOTICE_POINT_KEYS.length; i += 1) {
       expect(
         screen.getByTestId(`recipe-gamepad-notice-point-${i}`).textContent,
       ).toBeTruthy();

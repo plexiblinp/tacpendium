@@ -11,6 +11,8 @@
 // ★「1 ボタン ＝ 1 操作」の対応表ではない。物理側に登録するのは**前置き 1 件だけ**であり、
 //   後続は**既に登録済みの攻撃ボタン**を流用する（`D-358` の利得 1＝登録の増分が最小になる）。
 
+import type { Translate } from "@/lib/translate";
+
 import { logicalButtonLabel } from "./logicalButtons";
 import type { CalibrationButton, LogicalButton } from "./types";
 
@@ -92,13 +94,21 @@ export const SHORTCUT_ASSIGNMENTS: readonly ShortcutAssignment[] = [
   { button: "light_kick", action: "command_mode" },
 ] as const;
 
-/** 操作の表示名。★読取表示・案内文はここだけを引く（同じ語を 2 か所に置かない＝`E-76`）。 */
-export const ACTION_LABEL: Record<PhysicalInputActionKind, string> = {
-  delete: "削除",
-  save: "保存",
-  modifier: "修飾",
-  command_mode: "コマンド技入力",
+/**
+ * 操作の表示名の i18n キー。★読取表示・案内文はここだけを引く（同じ語を 2 か所に置かない＝`E-76`）。
+ * ★M51-02a: 訳文ではなくキーを持つ。訳文は画面で `t` を引く（{@link actionLabel}）。
+ */
+export const ACTION_LABEL_KEY: Record<PhysicalInputActionKind, string> = {
+  delete: "gamepad.action.delete",
+  save: "gamepad.action.save",
+  modifier: "gamepad.action.modifier",
+  command_mode: "gamepad.action.command_mode",
 };
+
+/** 操作の表示名（画面の `t` を渡す）。 */
+export function actionLabel(action: PhysicalInputActionKind, t: Translate): string {
+  return t(ACTION_LABEL_KEY[action]);
+}
 
 const FOLLOW_UP_TO_ACTION: Partial<Record<LogicalButton, PhysicalInputActionKind>> =
   Object.fromEntries(
@@ -113,10 +123,16 @@ export function actionForFollowUp(
 }
 
 /**
- * 前置き中の案内文（「続けて何を押せばよいか」）。
+ * 前置き中の案内文（「続けて何を押せばよいか」）。画面の `t` を渡す。
  *
  * ★ボタン名と操作名はそれぞれ既存の 1 表から引く。案内用の第 2 の表を作らない（`E-76`）。
+ * ★「ボタン=操作」の組み立てと区切りも locale が持つ（`gamepad.shortcutHint.*`）。
  */
-export const SHORTCUT_FOLLOW_UP_HINT: string = SHORTCUT_ASSIGNMENTS.map(
-  ({ button, action }) => `${logicalButtonLabel(button)}=${ACTION_LABEL[action]}`,
-).join(" / ");
+export function shortcutFollowUpHint(t: Translate): string {
+  return SHORTCUT_ASSIGNMENTS.map(({ button, action }) =>
+    t("gamepad.shortcutHint.item", {
+      button: logicalButtonLabel(button, t),
+      action: actionLabel(action, t),
+    }),
+  ).join(t("gamepad.shortcutHint.separator"));
+}

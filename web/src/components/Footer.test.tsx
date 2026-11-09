@@ -38,7 +38,8 @@ describe("Footer", () => {
     renderFooter();
 
     const newComboLink = screen.getByText("新規").closest("a");
-    expect(newComboLink?.className).toContain("bg-blue-600");
+    // M50-01: 色は意味の色(bg-info＝明るい配色では旧 bg-blue-600 と同じ値)。
+    expect(newComboLink?.className.split(/\s+/)).toContain("bg-info");
     expect(newComboLink?.className).toContain("rounded-full");
   });
 
@@ -46,7 +47,7 @@ describe("Footer", () => {
     renderFooter(["/combos"]);
 
     const combosLink = screen.getByText("コンボ").closest("a");
-    expect(combosLink?.className).toContain("text-blue-600");
+    expect(combosLink?.className.split(/\s+/)).toContain("text-info");
   });
 
   // ★M44-05(CHANGE-244 b): 下位ルートでも親のボタンが光る。登録画面では［コンボ］は光らない。
@@ -58,13 +59,13 @@ describe("Footer", () => {
   ])("%s では %s のボタンが光る", (path, to) => {
     renderFooter([path]);
     const link = screen.getAllByRole("link").find((a) => a.getAttribute("href") === to);
-    expect(link?.className).toContain("text-blue-600");
+    expect(link?.className.split(/\s+/)).toContain("text-info");
   });
 
   it("/combos/new では［コンボ］は光らない", () => {
     renderFooter(["/combos/new"]);
     const link = screen.getAllByRole("link").find((a) => a.getAttribute("href") === "/combos");
-    expect(link?.className).not.toContain("text-blue-600");
+    expect(link?.className.split(/\s+/)).not.toContain("text-info");
   });
 
   it("has sm:hidden class for mobile-only visibility", () => {

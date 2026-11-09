@@ -27,30 +27,30 @@ export default function PasswordForgotHelp() {
   const { t } = useTranslation();
 
   return (
-    <div className="text-sm text-gray-700 space-y-3" data-testid="auth-forgot-help">
+    <div className="text-sm text-foreground space-y-3" data-testid="auth-forgot-help">
       <p>{t("auth.forgot.intro")}</p>
       <p>{t("auth.forgot.step1")}</p>
 
       <div>
-        <code className="px-2 py-1 bg-gray-100 rounded font-mono">
+        <code className="px-2 py-1 bg-muted rounded font-mono">
           {t("auth.forgot.fileName")}
         </code>
       </div>
-      <p className="text-gray-500">{t("auth.forgot.fileLocation")}</p>
-      <p className="text-gray-500">{t("auth.forgot.fileLocationHint")}</p>
-      <p className="text-gray-500">{t("auth.forgot.fileOpenWith")}</p>
+      <p className="text-muted-foreground">{t("auth.forgot.fileLocation")}</p>
+      <p className="text-muted-foreground">{t("auth.forgot.fileLocationHint")}</p>
+      <p className="text-muted-foreground">{t("auth.forgot.fileOpenWith")}</p>
 
       {/* ★書き換えはアプリを止めてから。動かしたまま書き換えると、アプリ側の
           設定書き戻し(起動時に読んだ値が土台になる)で元へ戻ることがある。 */}
-      <p className="text-gray-500">{t("auth.forgot.quitFirst")}</p>
+      <p className="text-muted-foreground">{t("auth.forgot.quitFirst")}</p>
 
       <p>
         {t("auth.forgot.step2")}
-        <code className="mx-1 px-2 py-1 bg-gray-100 rounded font-mono">
+        <code className="mx-1 px-2 py-1 bg-muted rounded font-mono">
           password_enabled = true
         </code>
         {t("auth.forgot.step3")}
-        <code className="mx-1 px-2 py-1 bg-gray-100 rounded font-mono">
+        <code className="mx-1 px-2 py-1 bg-muted rounded font-mono">
           password_enabled = false
         </code>
         {t("auth.forgot.step4")}
@@ -62,7 +62,7 @@ export default function PasswordForgotHelp() {
           ⇒ 忘れた当のパスワードを聞かれて詰む。 */}
       <p>
         {t("auth.forgot.step5")}
-        <code className="mx-1 px-2 py-1 bg-gray-100 rounded font-mono">
+        <code className="mx-1 px-2 py-1 bg-muted rounded font-mono">
           password_hash = &quot;...&quot;
         </code>
         {t("auth.forgot.step6")}
@@ -70,9 +70,9 @@ export default function PasswordForgotHelp() {
 
       <p>{t("auth.forgot.step7")}</p>
 
-      <p className="text-gray-500">{t("auth.forgot.note")}</p>
+      <p className="text-muted-foreground">{t("auth.forgot.note")}</p>
       {/* ★詰みが原理的に起きないことを添える(D-396: 必須化していないため)。 */}
-      <p className="text-gray-500">{t("auth.forgot.lanNote")}</p>
+      <p className="text-muted-foreground">{t("auth.forgot.lanNote")}</p>
     </div>
   );
 }

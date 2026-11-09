@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { usePresetAliases } from "../api";
 
 /**
@@ -17,6 +19,7 @@ interface Props {
 }
 
 export default function PresetSamplePreview({ presetId, characterId }: Props) {
+  const { t } = useTranslation();
   const { data, isLoading, isError } = usePresetAliases(
     presetId,
     characterId,
@@ -24,14 +27,14 @@ export default function PresetSamplePreview({ presetId, characterId }: Props) {
   );
 
   if (isLoading) {
-    return <span className="text-xs text-slate-400">読み込み中...</span>;
+    return <span className="text-xs text-muted-foreground">{t("common.loading")}</span>;
   }
   if (isError || !data || data.length === 0) {
-    return <span className="text-xs text-slate-400">—</span>;
+    return <span className="text-xs text-muted-foreground">—</span>;
   }
 
   return (
-    <span className="text-xs text-slate-600" data-testid="preset-sample-preview">
+    <span className="text-xs text-muted-foreground" data-testid="preset-sample-preview">
       {data.map((a) => a.aliasText).join(" / ")}
     </span>
   );

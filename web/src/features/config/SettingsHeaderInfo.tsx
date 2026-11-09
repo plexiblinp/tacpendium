@@ -38,7 +38,7 @@ export default function SettingsHeaderInfo({ config }: Props) {
   const logFile = config.logging.resolvedFile || config.logging.file;
 
   return (
-    <div className="text-xs text-gray-500 space-y-0.5" data-testid="settings-info">
+    <div className="text-xs text-muted-foreground space-y-0.5" data-testid="settings-info">
       <p data-testid="settings-info-version">
         {t("settings.info.version")}: <span className="font-mono">{version || "..."}</span>
         <AppUpdateVersionNote />

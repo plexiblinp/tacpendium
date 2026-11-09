@@ -15,7 +15,16 @@
 #     ★踏むと「自分の変更が壊した」ように見え、切り分け時間の大半がそこへ消える——
 #     上の config.toml と PW_EXECUTABLE_PATH の 2 件とまったく同じ型であり、3 件目として同じ流儀で潰す。
 #
-#   ★**既存の node_modules は触らない。** 不在のときだけ install する(冪等)。
+#   ★**既存の node_modules は、lockfile と食い違うときだけ入れ直す**(冪等)。
+#     2026-10-21(改善レーン 束 4・followup `ensure-web-deps-stale-node-modules`)に足した:
+#     旧版は「不在のときだけ」であり、**pnpm-lock.yaml が変わった(依存を上げた PR を取り込んだ)後の
+#     古い node_modules をそのまま使い**、テストが古い依存で走っていた。
+#     ⇒ pnpm が入れた時点の lockfile の写し `web/node_modules/.pnpm/lock.yaml` を `web/pnpm-lock.yaml` と
+#       バイトで比べ、違えば(写しが無いときも) install する。
+#     ★写しの置き場は pnpm 9.13.0 と 10.28.0 の両方で `node_modules/.pnpm/lock.yaml`、中身は
+#       pnpm-lock.yaml とバイト一致(2026-10-21 実測・クラウド)。
+#     ★比べ方が外れて毎回 install が走っても、frozen-lockfile の install は「Lockfile is up to date」で
+#       数秒で終わる(遅くなるだけで壊れない向きに倒してある)。
 #   ★**--frozen-lockfile を使う。** pnpm-lock.yaml に差分を出さないため
 #     (改善レーンは依存を 1 バイトも動かさない = IMPROVE-01 §2.2-4)。
 #
@@ -25,6 +34,9 @@
 ensure-web-deps:
 	@if [ ! -d web/node_modules ]; then \
 		echo "web/node_modules がありません。pnpm install を実行します..."; \
+		cd web && pnpm install --frozen-lockfile; \
+	elif ! cmp -s web/node_modules/.pnpm/lock.yaml web/pnpm-lock.yaml; then \
+		echo "web/node_modules が web/pnpm-lock.yaml と食い違っています(node_modules/.pnpm/lock.yaml が違う・無い)。pnpm install を実行します..."; \
 		cd web && pnpm install --frozen-lockfile; \
 	fi
 
@@ -158,7 +170,7 @@ test-go:
 	go test -count=1 ./...
 
 test-web: ensure-web-deps
-	cd web && pnpm test -- --run
+	cd web && pnpm test --run
 
 # test-web-related: 触ったファイルに関係する Vitest だけを回す(M46-02・テストの段 (i) 作業中)。
 #
@@ -299,6 +311,9 @@ e2e: ensure-web-deps
 #   ★go run をやめてバイナリを exec で起こすのは、サーバの親を Playwright のままにするため。
 #     Playwright が突然死んでも(SIGKILL 等)サーバが SIGTERM を受けて止まる(setpriv --pdeathsig。
 #     web/playwright.config.ts の PDEATHSIG_PREFIX。M45-02 §1.2-7)。
+#   ★フロントはリリースと同じ `pnpm build`(印を付けない)。M50-01 は配色の切り替えのゲートを開く印
+#     VITE_THEME_SWITCH=1 をここにだけ付けていたが、M50-06 でゲートごと撤去した。⇒ E2E とリリースは同じフロントの
+#     ビルドである(web/src/lib/theme.test.ts が、Makefile に印が戻っていないことを見る)。
 E2E_BIN_DIR := web/e2e/.tmp/bin
 e2e-build: ensure-web-deps
 	cd web && pnpm build

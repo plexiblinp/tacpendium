@@ -73,7 +73,7 @@ export function PromoteToFinalButton({
         type="button"
         onClick={() => setShowConfirm(true)}
         disabled={patchMut.isPending}
-        className="rounded border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+        className="rounded border border-success-border bg-success-subtle px-4 py-2 text-sm font-medium text-success hover:bg-success/15 disabled:opacity-50"
       >
         {patchMut.isPending
           ? t("common.loading")
@@ -83,7 +83,7 @@ export function PromoteToFinalButton({
       <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-emerald-700">
+            <AlertDialogTitle className="text-success">
               {t("comboEditor.promoteToFinal")}
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -94,7 +94,7 @@ export function PromoteToFinalButton({
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirm}
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className="bg-success text-success-foreground hover:bg-success/90"
             >
               {t("common.confirm")}
             </AlertDialogAction>

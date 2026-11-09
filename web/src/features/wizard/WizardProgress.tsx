@@ -11,12 +11,12 @@ export default function WizardProgress({ currentStep, totalSteps }: WizardProgre
 
   return (
     <div className="mb-6">
-      <p className="text-sm text-gray-600 mb-2">
+      <p className="text-sm text-muted-foreground mb-2">
         {t("wizard.step", { current: currentStep, total: totalSteps })}
       </p>
-      <div className="w-full bg-gray-200 rounded-full h-2">
+      <div className="w-full bg-secondary rounded-full h-2">
         <div
-          className="bg-blue-600 h-2 rounded-full transition-all"
+          className="bg-info h-2 rounded-full transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>

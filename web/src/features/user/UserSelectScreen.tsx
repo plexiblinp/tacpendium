@@ -21,12 +21,12 @@ export default function UserSelectScreen({ users, onSelect }: Props) {
   const { t } = useTranslation();
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg shadow-md p-8 max-w-lg w-full">
+    <div className="min-h-screen bg-muted/40 flex items-center justify-center p-4">
+      <div className="bg-card text-card-foreground rounded-lg shadow-md p-8 max-w-lg w-full">
         <h1 className="text-lg font-semibold mb-2" data-testid="user-select-title">
           {t("user.select.title")}
         </h1>
-        <p className="text-sm text-gray-600 mb-6">{t("user.select.description")}</p>
+        <p className="text-sm text-muted-foreground mb-6">{t("user.select.description")}</p>
 
         <div className="grid grid-cols-2 gap-3" data-testid="user-select-grid">
           {users.map((user) => (
@@ -34,7 +34,7 @@ export default function UserSelectScreen({ users, onSelect }: Props) {
               key={user.id}
               type="button"
               onClick={() => onSelect(user.id)}
-              className="px-4 py-3 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 break-all"
+              className="px-4 py-3 border border-input rounded-lg text-sm hover:bg-muted/40 break-all"
               data-testid={`user-select-item-${user.id}`}
             >
               {user.name}

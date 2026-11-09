@@ -419,3 +419,83 @@ func TestRunResident_TrayFailureIsNotFatal(t *testing.T) {
 		t.Errorf("通知 = %v, want [%q]", titles, notifyTitleTrayFailed)
 	}
 }
+
+// drainingServer は止め始めるとすぐ Start を返し(echoServer と同じ)、Shutdown は release まで
+// 返らない(処理中の要求の終わりを待っている状態を真似る)。
+type drainingServer struct {
+	started  chan struct{}
+	stopping chan struct{}
+	stopOnce sync.Once
+	release  chan struct{}
+	finished chan struct{}
+}
+
+func newDrainingServer() *drainingServer {
+	return &drainingServer{started: make(chan struct{}), stopping: make(chan struct{}),
+		release: make(chan struct{}), finished: make(chan struct{})}
+}
+
+func (s *drainingServer) Start(string) error {
+	close(s.started)
+	<-s.stopping
+	return http.ErrServerClosed
+}
+
+func (s *drainingServer) Shutdown(ctx context.Context) error {
+	s.stopOnce.Do(func() { close(s.stopping) })
+	defer close(s.finished)
+	select {
+	case <-s.release:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// M52-10 §4.2: トレイの無い OS でも、quit(シグナル ・アプリ内リストアの再起動)の後は
+// srv.Shutdown が終わる(処理中の要求が終わる ／ shutdownTimeout が切れる)まで runResident が返らない。
+//
+// ★着手前は返っていた —— Start が止め始めの合図を見た時点で返り、<-done が抜けるため。
+// ⇒ main の defer が DB を閉じ、プロセスが終わり、処理中の要求が途中で切れた。
+// ★quit はシグナルの監視(watchShutdownSignals)と同じく、別の goroutine から呼ぶ。
+func TestRunResident_UnsupportedTrayWaitsForShutdownAfterQuit(t *testing.T) {
+	srv := newDrainingServer()
+	tray := newFakeTray(desktop.ErrUnsupported)
+
+	quitCh := make(chan func(), 1)
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- runResident(srv, "127.0.0.1:0", "http://localhost:47318/", tray, func(string, error) {
+			t.Error("トレイ非対応は失敗ではない。通知してはならない")
+		}, func(quit func()) desktop.TrayMenu {
+			quitCh <- quit
+			return desktop.TrayMenu{}
+		})
+	}()
+
+	<-srv.started
+	quit := <-quitCh
+	go quit()
+
+	<-srv.stopping
+	select {
+	case err := <-errCh:
+		t.Fatalf("Shutdown の終わりを待たずに返った(err=%v)。処理中の要求が途中で切れる", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	close(srv.release)
+	select {
+	case err := <-errCh:
+		if err != nil {
+			t.Fatalf("runResident: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Shutdown が終わった後も返らない")
+	}
+	select {
+	case <-srv.finished:
+	default:
+		t.Error("runResident が返った時点で Shutdown が終わっていない")
+	}
+}

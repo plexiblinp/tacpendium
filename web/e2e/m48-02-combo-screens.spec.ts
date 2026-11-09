@@ -161,7 +161,7 @@ test.describe("M48-02 #19 タブの移動の群", () => {
     await expect(selected()).toHaveText("レシピ");
     await expect.poll(focusIsInActivePanel).toBe(true);
 
-    // ★群にフォーカスがあるときは青い帯が出る(他の欄と同じ focus-within:bg-sky-100)。
+    // ★群にフォーカスがあるときは青い帯が出る(他の欄と同じ focus-within:bg-info-subtle)。
     await page.getByTestId("combo-editor-tab-nav-prev").focus();
     const bg = await page
       .getByTestId("combo-editor-tab-nav")

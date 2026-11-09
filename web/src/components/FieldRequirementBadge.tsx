@@ -1,7 +1,9 @@
+import { useTranslation } from "react-i18next";
+
 import {
   FIELD_OPTIONAL,
   FIELD_REQUIRED,
-  FIELD_REQUIREMENT_LABELS,
+  FIELD_REQUIREMENT_LABEL_KEYS,
   type FieldRequirement,
 } from "@/constants/field-requirement";
 import { cn } from "@/lib/utils";
@@ -18,8 +20,8 @@ interface FieldRequirementBadgeProps {
 //   呼び出し側で色を組み立てると、欄ごとに見た目が割れる
 //   (M24-03 レビュー 高-2 が起き攻めラベルで指摘したのと同じ型)。
 const TONE: Record<FieldRequirement, string> = {
-  [FIELD_REQUIRED]: "bg-rose-100 text-rose-700",
-  [FIELD_OPTIONAL]: "bg-gray-100 text-gray-600",
+  [FIELD_REQUIRED]: "bg-destructive-subtle text-destructive",
+  [FIELD_OPTIONAL]: "bg-muted text-muted-foreground",
 };
 
 /**
@@ -30,7 +32,7 @@ const TONE: Record<FieldRequirement, string> = {
  *
  * ★★`optional` は既定では描かない。任意は 13 欄あり、すべてに印を付けると
  *   任意バッジが並んで読めなくなるためである。⇒ 節の先頭に凡例
- *   (FIELD_REQUIREMENT_LEGEND)を 1 回だけ出し、「印の無い欄は任意」と規則で示す。
+ *   (FIELD_REQUIREMENT_LEGEND_KEY)を 1 回だけ出し、「印の無い欄は任意」と規則で示す。
  *   ★規則は 1 つのままであり、`optional` の描画が「凡例に委ねる」なのである。
  */
 export function FieldRequirementBadge({
@@ -38,6 +40,7 @@ export function FieldRequirementBadge({
   topic,
   className,
 }: FieldRequirementBadgeProps) {
+  const { t } = useTranslation();
   if (requirement === FIELD_OPTIONAL) return null;
   return (
     <span
@@ -48,7 +51,7 @@ export function FieldRequirementBadge({
         className,
       )}
     >
-      {FIELD_REQUIREMENT_LABELS[requirement]}
+      {t(FIELD_REQUIREMENT_LABEL_KEYS[requirement])}
     </span>
   );
 }

@@ -29,8 +29,8 @@ const (
 	// EnvPort は server.port の一時上書き(開発・テスト用途。E2E の専用ポート等。
 	// 並行レーンの開発サーバと config.toml のポートを取り合わないために使う)。
 	// 数値として解釈できない値は無視する。validate() の範囲チェックは通常どおり適用。
-	// EnvDBPath と同じ焼き付き制約あり。main.go の L-04 フォールバック永続化は
-	// 本上書きが有効な間はスキップされる(config.toml の port を汚さない)。
+	// EnvDBPath と同じ焼き付き制約あり。cmd/tacpendium/listen.go の L-04 フォールバック永続化は
+	// 本上書きが有効な間はスキップされる(config.toml の port を汚さない)。★「有効」の判定は PortFromEnv(M52-10)。
 	EnvPort = "TACPENDIUM_PORT"
 	// EnvConfigPath は設定ファイル自体の置き場所の一時上書き(開発・テスト用途。
 	// E2E の使い捨て config 等)。未設定なら従来どおりアプリ実行ディレクトリ直下の
@@ -365,11 +365,32 @@ func applyEnvOverrides(cfg *Config) {
 	if v, ok := os.LookupEnv(EnvDBPath); ok && strings.TrimSpace(v) != "" {
 		cfg.Database.Path = strings.TrimSpace(v)
 	}
-	if v, ok := os.LookupEnv(EnvPort); ok && strings.TrimSpace(v) != "" {
-		if port, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
-			cfg.Server.Port = port
-		}
+	if port, ok := PortFromEnv(); ok {
+		cfg.Server.Port = port
 	}
+}
+
+// PortFromEnv は EnvPort がポートを上書きしているときに、その値と true を返す。
+//
+// ★★「上書きしている」は、空でなく(前後の空白を除いて)、整数として読めるときだけである。
+// ⇒ 未設定 ・空 ・空白だけ ・数値でない値は、どれも上書きではない(設定ファイルのポートが使われる)。
+// ★Load(applyEnvOverrides)・起動時のフォールバック先の記録(cmd/tacpendium の listenForRound)・
+// 設定の保存(service/config)が同じ判定を使う(M52-10 §4.3。開発者決定 §9.4-1 (a)。着手前は起動時の
+// 記録だけが「設定されていれば上書き」と見なし、空の値で意味が食い違っていた)。
+func PortFromEnv() (int, bool) {
+	v, ok := os.LookupEnv(EnvPort)
+	if !ok {
+		return 0, false
+	}
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return 0, false
+	}
+	port, err := strconv.Atoi(v)
+	if err != nil {
+		return 0, false
+	}
+	return port, true
 }
 
 func (c *Config) validate() error {
@@ -393,11 +414,13 @@ func (c *Config) validate() error {
 	if c.Defaults.PresetID < 1 {
 		return fmt.Errorf("config: invalid defaults.preset_id %d (want >= 1)", c.Defaults.PresetID)
 	}
+	// ★起動時の MessageBox に出るため日英併記にする(M51-01)。★ValidateDataPath の戻り値
+	// そのものは PUT /api/config の message でもあるため変えない(サーバの文面は変えない)。
 	if msg := ValidateDataPath(c.Database.Path); msg != "" {
-		return fmt.Errorf("config: invalid database.path %q: %s", c.Database.Path, msg)
+		return fmt.Errorf("config: invalid database.path %q: %s", c.Database.Path, bilingualDataPathMessage(msg))
 	}
 	if msg := ValidateDataPath(c.Logging.File); msg != "" {
-		return fmt.Errorf("config: invalid logging.file %q: %s", c.Logging.File, msg)
+		return fmt.Errorf("config: invalid logging.file %q: %s", c.Logging.File, bilingualDataPathMessage(msg))
 	}
 	return nil
 }
@@ -431,22 +454,45 @@ func ValidateDataPath(path string) string {
 	clean := filepath.Clean(path)
 	for _, seg := range strings.Split(clean, string(os.PathSeparator)) {
 		if seg == ".." {
-			return `パスに ".." を含めることはできません(アプリ管轄外への書き込み防止)`
+			return msgDataPathParentRef
 		}
 	}
 	if filepath.IsAbs(clean) {
 		roots := appDataRoots()
 		if len(roots) == 0 {
-			return "アプリのデータディレクトリを解決できませんでした"
+			return msgDataPathRootUnresolved
 		}
 		for _, root := range roots {
 			if withinRoot(clean, root) {
 				return ""
 			}
 		}
-		return "絶対パスはアプリのデータディレクトリ、アプリ本体の在るフォルダ、または起動時のカレントディレクトリ配下のみ指定できます"
+		return msgDataPathOutsideRoots
 	}
 	return ""
+}
+
+// ValidateDataPath が返す文面。★PUT /api/config の message でもあるため、文面を変えないこと。
+const (
+	msgDataPathParentRef      = `パスに ".." を含めることはできません(アプリ管轄外への書き込み防止)`
+	msgDataPathRootUnresolved = "アプリのデータディレクトリを解決できませんでした"
+	msgDataPathOutsideRoots   = "絶対パスはアプリのデータディレクトリ、アプリ本体の在るフォルダ、または起動時のカレントディレクトリ配下のみ指定できます"
+)
+
+// dataPathMessageEN は ValidateDataPath の文面の英語(起動時の日英併記だけに使う・M51-01)。
+var dataPathMessageEN = map[string]string{
+	msgDataPathParentRef:      `The path cannot contain ".." (to prevent writing outside the app's folders)`,
+	msgDataPathRootUnresolved: "Could not resolve the app's data directory",
+	msgDataPathOutsideRoots:   "An absolute path must be under the app's data directory, the folder containing the app, or the current directory at startup",
+}
+
+// bilingualDataPathMessage は ValidateDataPath の文面を「日本語 / English」にする。
+// 英語の無い文面はそのまま返す(文面を消さない)。
+func bilingualDataPathMessage(msg string) string {
+	if en, ok := dataPathMessageEN[msg]; ok {
+		return msg + " / " + en
+	}
+	return msg
 }
 
 // appDataRoots は絶対パス検証で許可するルート(アプリ既定データディレクトリ + 旧既定

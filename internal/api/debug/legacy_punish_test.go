@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	debughandler "github.com/plexiblinp/tacpendium/internal/api/debug"
 	"github.com/plexiblinp/tacpendium/internal/testutil/dbtest"

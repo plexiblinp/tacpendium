@@ -1,0 +1,2509 @@
+{
+  "app": {
+    "title": "Tacpendium"
+  },
+  "health": {
+    "ok": "서버 연결 정상: 버전 {{version}}",
+    "error": "서버 연결 실패: {{message}}",
+    "loading": "연결 확인 중..."
+  },
+  "common": {
+    "loading": "불러오는 중...",
+    "error": "오류가 발생했습니다: {{message}}",
+    "back": "뒤로",
+    "cancel": "취소",
+    "delete": "삭제",
+    "edit": "편집",
+    "detail": "상세",
+    "new": "신규 등록",
+    "copy": "복사",
+    "confirm": "OK",
+    "yes": "예",
+    "no": "아니요",
+    "unknown": "알 수 없음",
+    "notImplementedYet": "아직 구현되지 않았습니다",
+    "characterSearchPlaceholder": "캐릭터 검색",
+    "characterNotFound": "캐릭터를 찾을 수 없습니다",
+    "showInfo": "설명 표시",
+    "hide": "숨기기",
+    "show": "표시",
+    "close": "닫기",
+    "save": "저장"
+  },
+  "auth": {
+    "show": "표시",
+    "hide": "숨기기",
+    "login": {
+      "title": "비밀번호를 입력하세요",
+      "description": "이 앱을 실행하는 사람이 정한 비밀번호입니다.",
+      "expiredTitle": "비밀번호를 다시 입력해야 합니다",
+      "expiredDescription": "앱이 다시 시작되었거나 비밀번호가 변경되면 이 화면이 표시됩니다.",
+      "passwordLabel": "비밀번호",
+      "submit": "입장",
+      "submitting": "확인 중...",
+      "failed": "비밀번호가 올바르지 않습니다.",
+      "forgotLink": "비밀번호를 모를 때"
+    },
+    "tooManyAttempts": {
+      "wait": "시도가 너무 많습니다. 잠시 후 다시 시도하세요(남은 시간: {{seconds}}초).",
+      "unknown": "시도가 너무 많습니다. 잠시 후 다시 시도하세요."
+    },
+    "forgot": {
+      "intro": "비밀번호는 앱 안에서 복구할 수 없습니다.",
+      "step1": "이 앱을 실행하는 컴퓨터에서 다음 파일을 여세요.",
+      "fileName": "config.toml",
+      "fileLocation": "앱을 시작할 때 사용하는 파일(Tacpendium 본체)과 같은 폴더에 있습니다.",
+      "fileLocationHint": "찾을 수 없으면 앱을 시작할 때 쓰는 아이콘을 마우스 오른쪽 버튼으로 클릭하고 “파일 위치 열기”를 선택하면 해당 폴더가 열립니다.",
+      "fileOpenWith": "메모장 같은 텍스트 편집기로 열 수 있습니다.",
+      "quitFirst": "수정하기 전에 먼저 앱을 종료하세요. 앱이 실행 중일 때 수정하면 앱이 저장하면서 원래대로 되돌릴 수 있습니다.",
+      "step2": "그 안에서",
+      "step3": "라고 적힌 줄을",
+      "step4": "(으)로 바꾸세요.",
+      "step5": "이어서 같은 파일 안에서",
+      "step6": "로 시작하는 줄을 삭제하세요. 이 줄이 남아 있으면 새 비밀번호를 정할 때 잊어버린 예전 비밀번호를 물어보게 됩니다.",
+      "step7": "파일을 저장하고 앱을 다시 시작하면 설정 화면에서 새 비밀번호를 정할 수 있습니다.",
+      "note": "이 앱을 실행하는 컴퓨터를 사용할 수 있는 사람만 이 작업을 할 수 있습니다.",
+      "lanNote": "비밀번호를 다시 끄더라도 다른 기기에서 사용하는 설정은 꺼지지 않습니다."
+    },
+    "setPassword": {
+      "title": "비밀번호 정하기",
+      "description": "다른 기기에서 이 앱을 열 때 이 비밀번호를 입력해야 합니다.",
+      "passwordLabel": "비밀번호",
+      "shownNote": "입력한 문자가 그대로 표시됩니다. 외출 중에 노트북을 사용하거나 방송 중이라면 “숨기기”를 누르세요.",
+      "hintOtherService": "다른 서비스에서 쓰는 비밀번호는 사용하지 마세요.",
+      "hintLater": "나중에 설정 화면에서 바꿀 수 있습니다. 지금은 정하지 않고 넘어갈 수도 있습니다.",
+      "errorCharset": "일본어나 전각 문자는 사용할 수 없습니다.",
+      "errorTooLong": "{{max}}자 이하로 입력하세요.",
+      "errorTooShort": "{{min}}자 이상으로 입력하세요.",
+      "rule": "반각 영문자, 숫자, 기호를 사용하세요.",
+      "submit": "정하기",
+      "later": "나중에",
+      "failed": "비밀번호를 저장하지 못했습니다.",
+      "done": "비밀번호를 정했습니다."
+    },
+    "changePassword": {
+      "currentLabel": "현재 비밀번호",
+      "newLabel": "새 비밀번호",
+      "warning": "변경하면 지금 이 앱을 사용 중인 모든 기기에서 비밀번호를 다시 입력해야 합니다. 이 화면도 포함됩니다.",
+      "submit": "변경",
+      "cancel": "취소",
+      "wrongCurrent": "현재 비밀번호가 올바르지 않습니다.",
+      "doneTitle": "비밀번호를 변경했습니다. 다시 입장하세요.",
+      "doneAction": "로그인 화면으로"
+    }
+  },
+  "user": {
+    "select": {
+      "title": "누가 앱을 사용하나요?",
+      "description": "태그와 프리셋은 이름별로 따로 저장됩니다. 나중에 전환할 수 있습니다."
+    },
+    "current": "현재 사용 중",
+    "reselect": "사용자 전환",
+    "headerAria": "현재 사용자: {{name}} (눌러서 전환)",
+    "add": {
+      "nameLabel": "이름",
+      "submit": "추가",
+      "cancel": "취소",
+      "duplicate": "같은 이름의 사용자가 이미 있습니다.",
+      "failed": "추가하지 못했습니다.",
+      "done": "추가했습니다."
+    },
+    "rename": {
+      "nameLabel": "이름",
+      "submit": "이름 변경",
+      "cancel": "취소",
+      "duplicate": "이미 사용 중인 이름입니다.",
+      "empty": "이름을 입력하세요.",
+      "failed": "이름을 변경하지 못했습니다.",
+      "done": "이름을 변경했습니다."
+    },
+    "otherOwner": {
+      "preset": "이 프리셋은 {{name}}님이 만들었습니다. 볼 수는 있지만 변경하거나 삭제할 수는 없습니다. 자유롭게 바꾸려면 나만의 프리셋을 만드세요.",
+      "presetShort": "다른 사람이 만듦"
+    }
+  },
+  "onboarding": {
+    "bannerTitle": "처음 오셨나요?",
+    "bannerBody": "\"새 콤보\"로 첫 콤보를 등록해 보세요. 위의 버튼으로 각 기능으로 이동할 수 있습니다.",
+    "dismiss": "닫기"
+  },
+  "dataMigration": {
+    "title": "데이터 저장 위치가 바뀌었습니다",
+    "failedTitle": "데이터 이전을 중단했습니다",
+    "skippedTitle": "이전 전의 데이터가 남아 있습니다",
+    "strandedTitle": "이전 데이터가 남겨져 있습니다",
+    "retiredTo": "이전 전의 데이터는 {{path}}에 그대로 남겨 두었습니다. 내용을 확인한 후 삭제하세요.",
+    "retireFailed": "이전 전의 데이터 {{path}}을(를) 옮기지 못했습니다. 그대로 남아 있으므로 문제없습니다.",
+    "dismiss": "닫기"
+  },
+  "appUpdate": {
+    "available": "새 버전 {{version}}을(를) 사용할 수 있습니다",
+    "openReleasePage": "다운로드 페이지 열기",
+    "open": "열기",
+    "checkNow": "지금 확인",
+    "checking": "확인 중...",
+    "collapse": "간략히 보기",
+    "compact": "새 버전 {{version}}을(를) 사용할 수 있습니다",
+    "compactOpen": "다운로드 페이지",
+    "highlightLabel": "주요 내용:",
+    "upToDate": "최신 버전입니다(확인 시각 {{time}})",
+    "errorUnreachable": "확인하지 못했습니다. 인터넷에 연결되어 있는지 확인하고 잠시 기다린 뒤 버튼을 다시 누르세요.",
+    "errorRateLimited": "확인 횟수가 너무 많아 지금은 확인할 수 없습니다. 약 1시간 기다린 뒤 버튼을 다시 누르세요.",
+    "errorBadResponse": "확인하지 못했습니다. 잠시 기다린 뒤 버튼을 다시 누르세요. 공식 다운로드 페이지에서도 새 버전을 확인할 수 있습니다.",
+    "actionError": "문제가 발생했습니다. 잠시 기다린 뒤 다시 시도하세요.",
+    "disabled": "업데이트 확인이 꺼져 있습니다",
+    "bannerTitle": "새 버전 {{version}}이(가) 나왔습니다",
+    "bannerBody": "공식 다운로드 페이지에서 받을 수 있습니다."
+  },
+  "gameUpdate": {
+    "bannerTitle": "게임 업데이트 후 확인하지 않은 콤보가 있습니다",
+    "bannerBody": "{{count}}개의 콤보가 업데이트로 변경된 기술을 사용하고 있습니다 (전 캐릭터 합계). 내용을 확인하고 \"문제없음\"으로 기록할 수 있습니다.",
+    "bannerAction": "영향받는 콤보 보기",
+    "bannerPostpone": "다음 업데이트까지 표시하지 않기",
+    "listButton": "업데이트 미확인 콤보 ({{count}}개, 전 캐릭터)",
+    "listButtonError": "업데이트 미확인 건수를 불러오지 못했습니다",
+    "listButtonLoading": "업데이트 미확인 콤보를 확인하는 중…",
+    "noticeError": "게임 업데이트 공지를 불러오지 못했습니다. 잠시 후 화면을 새로고침하세요.",
+    "noticeRetry": "다시 시도",
+    "pageTitle": "게임 업데이트의 영향을 받는 콤보",
+    "pageLead": "업데이트로 변경된 기술을 사용하는 콤보입니다 (전 캐릭터). 내용을 확인한 뒤 수정하거나 \"문제없음\"으로 기록하세요.",
+    "pageEmpty": "업데이트 미확인 콤보가 없습니다.",
+    "pageError": "영향받는 콤보를 불러오지 못했습니다. 잠시 후 화면을 새로고침하세요.",
+    "pageLoading": "불러오는 중…",
+    "columnAffectedMoves": "변경된 기술",
+    "columnBaselineVersion": "기준 버전",
+    "columnAcknowledge": "문제없음",
+    "acknowledge": "문제없음",
+    "acknowledgeHint": "이 콤보는 게임 업데이트 후에도 문제없음으로 기록합니다",
+    "acknowledged": "✓ 문제없음으로 표시했습니다",
+    "acknowledgeError": "\"문제없음\"으로 기록하지 못했습니다",
+    "baselineUnknown": "알 수 없음",
+    "detailLabel": "기준 버전",
+    "detailUnconfirmed": "업데이트 미확인",
+    "detailTrashNote": "휴지통에 있는 항목은 확인할 수 없습니다. 복원하면 확인할 수 있습니다.",
+    "currentVersion": "현재 버전: {{version}}",
+    "backToList": "콤보 목록으로 돌아가기",
+    "pageTruncated": "영향받는 콤보는 총 {{total}}개이지만 이 화면에는 {{shown}}개까지만 표시합니다. \"문제없음\"으로 기록하면 나머지가 표시됩니다."
+  },
+  "comboList": {
+    "title": "콤보 목록",
+    "characterRyu": "류",
+    "characterScope": {
+      "label": "대상 캐릭터",
+      "note": "목록 필터링과 신규 콤보 등록의 대상 캐릭터를 겸합니다"
+    },
+    "registeredCount": "등록된 콤보: {{count}}개",
+    "filter": {
+      "draft": "등록 상태",
+      "draftAll": "전체",
+      "draftOnly": "임시 등록만",
+      "officialOnly": "본등록만",
+      "sortBy": "정렬 기준",
+      "order": "순서",
+      "ascending": "오름차순",
+      "descending": "내림차순",
+      "position": "시동 위치",
+      "hitType": "히트 유형",
+      "hitTypeSearchPlaceholder": "히트 유형 검색",
+      "hitTypeNotFound": "해당하는 히트 유형이 없습니다",
+      "starterMove": "시동 기술",
+      "starterMoveSearchPlaceholder": "기술 검색",
+      "starterMoveNotFound": "해당하는 기술이 없습니다",
+      "opponentStance": "상대 상태",
+      "setupResult": "셋업 성립 조건",
+      "setupTechType": "셋업 낙법 유형",
+      "setupInCorner": "셋업 구석 여부",
+      "tagFilter": "태그",
+      "tagSearchPlaceholder": "태그 검색",
+      "tagNotFound": "태그를 찾을 수 없습니다",
+      "tagClearSelection": "선택 해제({{count}}개)",
+      "panelLegend": "필터 · 정렬",
+      "panelHide": "숨기기",
+      "panelShow": "표시",
+      "summaryNone": "필터 없음",
+      "sortAxis": "정렬 순서",
+      "tagSelectedValue": "{{count}}개",
+      "all": "전체",
+      "columnVisibility": "표시 열",
+      "rowFilter": "필터",
+      "setupGroup": "셋업",
+      "setupResultShort": "성립 조건",
+      "setupTechTypeShort": "낙법",
+      "setupInCornerShort": "구석",
+      "resetColumns": "기본값으로 되돌리기",
+      "columnsChangedFromDefault": "기본값에서 변경됨({{columns}})",
+      "starterMeaty": "지속 맞추기(시동 기술)",
+      "columnsSeparator": ", "
+    },
+    "sort": {
+      "default": "시동 상황순",
+      "updated_at": "갱신 일시",
+      "damage": "대미지",
+      "starter_move_id": "시동 기술별"
+    },
+    "column": {
+      "hitType": "히트 유형",
+      "position": "시동 위치",
+      "opponentStance": "상대 상태",
+      "damage": "대미지",
+      "recipe": "레시피",
+      "tags": "태그",
+      "draftState": "등록 상태",
+      "memo": "메모",
+      "setupCount": "셋업 수",
+      "actions": "작업"
+    },
+    "draftBadge": "임시 등록",
+    "officialBadge": "본등록",
+    "setupPlaceholder": "연결된 셋업이 없습니다",
+    "empty": "등록된 콤보가 없습니다. “신규”에서 추가하세요.",
+    "emptyCta": "콤보 등록하기",
+    "emptyFiltered": "현재 필터 조건에 맞는 콤보가 없습니다",
+    "clearFilters": "필터 해제",
+    "deleteConfirm": "이 콤보를 삭제하시겠습니까?(논리 삭제됩니다)",
+    "sortLabel": {
+      "updated_at": {
+        "asc": "오래된 순",
+        "desc": "최신순"
+      },
+      "damage": {
+        "asc": "낮은 순",
+        "desc": "높은 순"
+      },
+      "starter_move_id": {
+        "asc": "시동 기술 ID 오름차순",
+        "desc": "시동 기술 ID 내림차순"
+      }
+    },
+    "selectComboAria": "콤보 #{{id}} 선택"
+  },
+  "comboDetail": {
+    "title": "콤보 상세",
+    "idLabel": "콤보 ID",
+    "characterLabel": "캐릭터",
+    "situation": {
+      "heading": "상황",
+      "position": "시작 위치",
+      "opponentStance": "상대의 상태",
+      "hitType": "히트 종류",
+      "opponentSize": "상대의 크기",
+      "starterMeaty": "지속 맞히기 (시동기)"
+    },
+    "customStates": {
+      "heading": "캐릭터 고유 상태",
+      "on": "있음"
+    },
+    "metadata": {
+      "heading": "메타데이터",
+      "damage": "대미지",
+      "driveGauge": "콤보 시작 시 드라이브 게이지 잔량",
+      "saGauge": "콤보 시작 시 SA 게이지 잔량",
+      "knockdownAdvantage": "유리 프레임",
+      "driveDamage": "드라이브 대미지",
+      "saGaugeConsumed": "SA 게이지 소모",
+      "driveGaugeConsumed": "드라이브 게이지 소모",
+      "carryDistanceMass": "운반 거리",
+      "memo": "메모",
+      "noMemo": "(메모 없음)",
+      "media": "미디어",
+      "link": "링크",
+      "videoPath": "동영상 경로",
+      "imagePath": "이미지 경로",
+      "createdAt": "생성 일시",
+      "updatedAt": "수정 일시",
+      "tagsHeading": "태그"
+    },
+    "positionMassUnit": "칸",
+    "driveDamageDirection": {
+      "cut": "깎임",
+      "recover": "회복"
+    },
+    "oki": {
+      "heading": "기상 공방 정보",
+      "verifiedNone": "조사했지만 성립하는 기상 공방이 없습니다",
+      "notVerified": "기상 공방은 아직 조사하지 않았습니다"
+    },
+    "recipe": {
+      "heading": "레시피",
+      "presetLabel": "프리셋",
+      "loading": "레시피를 불러오는 중...",
+      "fallbackHint": "다른 프리셋은 별칭이 아직 등록되지 않아 대체 표시가 됩니다"
+    },
+    "setups": {
+      "heading": "연결된 셋플레이",
+      "placeholder": "연결된 셋플레이가 없습니다",
+      "candidatesHeading": "전용 가능한 셋플레이 후보 ({{count}}개)",
+      "candidatesEmpty": "후보가 없습니다",
+      "add": "셋플레이 추가"
+    },
+    "notFound": "지정한 콤보를 찾을 수 없습니다",
+    "deleteConfirm": "이 콤보를 삭제하시겠습니까? (논리 삭제됩니다)",
+    "deleteCombo": "콤보 삭제"
+  },
+  "conflict": {
+    "versionConflict": {
+      "titleCombo": "다른 사람이 이 콤보를 변경했습니다",
+      "titleSetup": "다른 사람이 이 셋업을 변경했습니다",
+      "bodyCombo": "이 콤보를 연 뒤에 다른 사람이 변경했습니다. 지금 저장하면 그 변경이 지워지므로 잠시 중단했습니다.",
+      "bodySetup": "이 셋업을 연 뒤에 다른 사람이 변경했습니다. 지금 저장하면 그 변경이 지워지므로 잠시 중단했습니다."
+    },
+    "notFound": {
+      "titleCombo": "이 콤보의 현재 상태를 찾을 수 없습니다",
+      "titleSetup": "이 셋업의 현재 상태를 찾을 수 없습니다",
+      "bodyCombo": "다른 사람이 이 콤보를 다시 만들었거나 삭제했을 수 있습니다. 저장할 곳이 없어져 잠시 중단했습니다.",
+      "bodySetup": "다른 사람이 이 셋업을 다시 만들었거나 삭제했을 수 있습니다. 저장할 곳이 없어져 잠시 중단했습니다."
+    },
+    "inputKept": "입력한 내용은 그대로 남아 있습니다.",
+    "viewTheirs": "상대 버전 보기",
+    "reload": "다시 불러오기",
+    "close": "닫기",
+    "saveAsNew": "새 콤보로 저장",
+    "goToList": "콤보 목록으로 이동",
+    "reloadConfirm": {
+      "title": "다시 불러올까요?",
+      "body": "상대 버전을 불러옵니다. 지금 입력 중인 내용은 사라집니다.",
+      "confirm": "다시 불러오기",
+      "cancel": "취소"
+    },
+    "saveAsNewConfirm": {
+      "title": "새 콤보로 저장할까요?",
+      "body": "입력한 내용이 새 콤보로 저장됩니다. 상대가 변경한 내용은 그대로 유지됩니다.",
+      "confirm": "새로 저장",
+      "cancel": "취소"
+    },
+    "goToListConfirm": {
+      "title": "콤보 목록으로 이동할까요?",
+      "body": "지금 입력 중인 내용은 사라집니다.",
+      "confirm": "목록으로 이동",
+      "cancel": "취소"
+    },
+    "duplicateSetup": "이 콤보에는 같은 스텝의 셋업이 이미 등록되어 있습니다. 스텝을 바꾸거나 기존 셋업을 사용하세요.",
+    "duplicateSetupLink": "기존 셋업 열기"
+  },
+  "comboEditor": {
+    "titleNew": "새 콤보",
+    "titleEdit": "콤보 편집",
+    "titleCopy": "새 콤보 (#{{id}}에서 복사)",
+    "loading": "불러오는 중...",
+    "loadError": "콤보를 불러오지 못했습니다: {{message}}",
+    "promoteToFinal": "정식 등록으로 승격",
+    "promoteConfirm": "이 콤보를 정식 등록으로 승격할까요? 정식 등록 검증이 실행됩니다.",
+    "promoteSuccess": "정식 등록으로 승격했습니다.",
+    "promoteError": "승격에 실패했습니다.",
+    "duplicateRealtimeLink": "기존 콤보 상세 보기",
+    "characterField": "이 콤보의 캐릭터",
+    "duplicateRealtimeHeading": "이 내용은 기존 콤보(#{{id}} \"{{name}}\")와 동일합니다. 무언가를 변경한 뒤 저장하세요.",
+    "duplicateNoMemo": "메모 없음",
+    "duplicateMatchedOn": "일치하는 판정 항목: 캐릭터: {{character}} / 시동기: {{starter}} / 시작 위치: {{position}} / 상대 상태: {{stance}} / 히트 종류: {{hitType}} / 상대 크기: {{size}} / 레시피",
+    "duplicateDiff": {
+      "heading": "판정에 쓰이지 않는 항목의 차이 (기존 → 현재 입력)",
+      "none": "그 밖의 항목에도 차이가 없습니다.",
+      "loading": "기존 콤보를 불러오는 중...",
+      "blank": "(비어 있음)",
+      "memo": "메모",
+      "damage": "대미지",
+      "driveDamage": "드라이브 대미지",
+      "saGaugeConsumed": "SA 게이지 소비",
+      "driveGaugeConsumed": "드라이브 게이지 소비",
+      "knockdownAdvantage": "다운 이득 프레임",
+      "tags": "태그 수",
+      "loadError": "기존 콤보를 불러오지 못해 여기에 차이를 표시할 수 없습니다."
+    },
+    "stepList": {
+      "dragHandle": "드래그하여 {{n}}번째 단계 순서 변경",
+      "dragHandleTitle": "드래그하여 순서 변경 (키보드: 스페이스로 집기, 방향키로 이동, 스페이스로 놓기)",
+      "moveUp": "위로 이동",
+      "moveDown": "아래로 이동",
+      "replace": "기술 변경",
+      "replaceAria": "{{n}}번째 단계의 기술 변경",
+      "replaceTitle": "다음에 입력하는 기술이 이 단계의 기술을 대체합니다",
+      "lockedAria": "{{n}}번째 단계 (잠김)",
+      "lockedTitle": "반격 검색에서 선택되어 삭제, 이동, 변경할 수 없습니다",
+      "lockedNotice": "반격 검색에서 선택한 시동기(및 이동)는 잠겨 있습니다. 그 뒤에 기술을 추가하세요. 메모는 추가할 수 있습니다.",
+      "modifiers": "보충",
+      "modifiersAria": "보충 편집",
+      "modifiersHelpHeading": "'보충' 버튼에 대하여",
+      "modifiersHelpAria": "'보충' 버튼에 대하여 (단계 보충 설정)",
+      "replacingBanner": "{{n}}번째 단계의 기술을 변경하는 중입니다. 다음에 입력하는 기술이 이를 대체합니다",
+      "replacingCancel": "취소",
+      "announce": {
+        "instructions": "스페이스를 눌러 집고, 방향키로 이동한 뒤, 다시 스페이스를 눌러 놓으세요. Esc를 누르면 취소됩니다.",
+        "start": "{{n}}번째 단계를 집었습니다",
+        "over": "{{n}}번째 단계가 {{to}}번 위치 위에 있습니다",
+        "outside": "{{n}}번째 단계가 목록 밖에 있습니다",
+        "end": "{{n}}번째 단계를 {{to}}번 위치로 옮겼습니다",
+        "cancel": "{{n}}번째 단계의 순서 변경을 취소했습니다"
+      }
+    },
+    "gaugeField": {
+      "withNote": "{{label}} ({{note}})",
+      "note": {
+        "startDrive": "0–6.0칸",
+        "startSa": "0–3칸",
+        "consumedSa": "0–6칸"
+      }
+    },
+    "tab": {
+      "basic": "기본 정보",
+      "customStates": "캐릭터 상태",
+      "recipe": "레시피",
+      "oki": "기상 공방",
+      "links": "링크 및 미디어"
+    },
+    "duplicateWarning": {
+      "title": "중복된 콤보",
+      "body": "이 입력과 동일한 콤보가 이미 등록되어 있습니다. 중복은 저장할 수 없습니다."
+    },
+    "tabNav": {
+      "prev": "이전",
+      "prevTo": "이전: {{tab}}",
+      "next": "다음",
+      "nextTo": "다음: {{tab}}",
+      "groupAria": "탭 간 이동"
+    },
+    "saveBlockedEmptyRecipe": "레시피 단계를 하나 이상 추가하세요 (초안에도 필요합니다).",
+    "inputTabsAria": "콤보 입력 섹션",
+    "saving": "저장 중...",
+    "toast": {
+      "invalidInput": "일부 입력이 올바르지 않습니다.",
+      "saved": "저장했습니다",
+      "savedWithWarning": "저장했습니다 (경고 있음).",
+      "saveFailed": "저장하지 못했습니다.",
+      "networkError": "네트워크 오류가 발생했습니다.",
+      "setupsCarried": "연결된 셋플레이 {{n}}개를 이어받았습니다. 필요에 따라 확인하세요.",
+      "punishRegisteredWithStarter": "\"{{opponent}}\"에 대한 반격으로 등록했습니다 (시동기: {{starter}})",
+      "punishRegistered": "\"{{opponent}}\"에 대한 반격으로 등록했습니다",
+      "punishComboSaved": "\"{{opponent}}\"용 콤보를 저장했습니다. 검색 화면에서 반격으로 채택할 수 있습니다",
+      "setupLinkFailed": "콤보는 생성되었지만 기존 셋플레이 연결에 실패했습니다. 상세 화면에서 다시 연결하세요.",
+      "punishCharacterMismatch": "콤보는 저장되었지만 캐릭터가 검색 조건과 달라 반격으로 등록되지 않았습니다.",
+      "punishLinkFailed": "콤보는 저장되었지만 반격으로 연결하지 못했습니다. 콤보 상세에서 확인하세요."
+    },
+    "navigateTarget": {
+      "next": "다음 화면",
+      "list": "목록",
+      "detail": "상세 화면",
+      "origin": "이전 화면"
+    },
+    "warningDialog": {
+      "title": "저장됨 — 경고가 있습니다",
+      "body": "경고를 확인한 뒤 {{target}}(으)로 이동할까요?",
+      "stay": "이 페이지에 머물기",
+      "proceed": "계속 ({{target}}(으)로 이동)"
+    },
+    "fieldLabel": {
+      "damage": "대미지",
+      "driveDamage": "드라이브 대미지",
+      "knockdownAdvantage": "이득 프레임",
+      "memo": "메모",
+      "link": "링크",
+      "videoPath": "동영상 경로",
+      "imagePath": "이미지 경로",
+      "characterId": "캐릭터",
+      "starterMoveId": "시동기",
+      "steps": "레시피",
+      "position": "시작 위치",
+      "startPositionMass": "시작 위치 (칸)",
+      "carryDistanceMass": "운반 거리",
+      "opponentStance": "상대 상태",
+      "hitType": "히트 종류",
+      "opponentSize": "상대 크기",
+      "setups": "셋플레이"
+    },
+    "section": {
+      "basic": "기본 정보",
+      "customStates": "캐릭터 상태",
+      "oki": "기상 공방",
+      "memo": "내 콤보, 태그 및 메모",
+      "links": "링크 및 미디어"
+    },
+    "startStateNote": "이 섹션의 값은 콤보 시작 시점의 상태를 나타냅니다.",
+    "field": {
+      "damage": "대미지",
+      "knockdownAdvantage": "이득 프레임",
+      "position": "시작 위치",
+      "opponentStance": "상대 상태",
+      "hitType": "히트 종류",
+      "opponentSize": "상대 크기",
+      "carryDistance": "운반 거리",
+      "driveDamage": "드라이브 대미지 (-6.0 ~ 6.0)",
+      "myCombo": "내 콤보",
+      "tags": "태그",
+      "memo": "메모",
+      "link": "링크",
+      "videoPath": "동영상 경로",
+      "imagePath": "이미지 경로"
+    },
+    "inputMode": {
+      "label": "입력 방식",
+      "band": "표준",
+      "percent": "퍼센트",
+      "mass": "칸 수"
+    },
+    "aria": {
+      "positionMode": "시작 위치 입력 방식",
+      "positionMassHelp": "트레이닝 모드의 칸 수에 대하여",
+      "position": "시작 위치",
+      "positionMass": "시작 위치 (트레이닝 모드 칸 수)",
+      "positionPercent": "시작 위치 (퍼센트)",
+      "opponentSizeHelp": "상대 크기에 대하여",
+      "carryMode": "운반 거리 입력 방식",
+      "carryMass": "운반 거리 (트레이닝 모드 칸 수)",
+      "carryPercent": "운반 거리 (퍼센트)",
+      "driveDamageHelp": "드라이브 대미지에 대하여",
+      "okiAttack": "기상 공방: {{attack}}"
+    },
+    "placeholder": {
+      "memo": "이 콤보에 대한 메모 (선택)",
+      "link": "공략 페이지 등의 URL (선택, http/https만 링크가 됩니다)",
+      "videoPath": "동영상 파일의 상대 경로 (선택, 표시 전용)",
+      "imagePath": "이미지 파일의 상대 경로 (선택, 표시 전용)"
+    },
+    "customStateField": {
+      "withRange": "{{label}} ({{min}}–{{max}})",
+      "delta": "{{label}}: {{value}}"
+    },
+    "okiField": {
+      "multiSelect": "복수 선택",
+      "unsetTitle": "'기상 공방 확인함'을 해제할까요?",
+      "unsetDescription": "일부 기상 공방 옵션이 선택되어 있습니다. 해제하면 기상 공방이 아직 확인되지 않은 것으로 표시되며 상세 화면에도 그렇게 표시됩니다. 선택한 옵션은 그대로 유지됩니다.",
+      "unsetConfirm": "미확인으로 표시"
+    },
+    "characterFieldEditFixed": "편집 모드에서는 변경할 수 없습니다",
+    "draftToggle": {
+      "head": "초안으로 저장",
+      "note": "중복 콤보 등을 허용",
+      "label": "{{head}} ({{note}})",
+      "noteWrapped": "({{note}})",
+      "legend": "초안 모드"
+    },
+    "massPercent": {
+      "ofMax": "/ {{max}}칸"
+    },
+    "characterChange": {
+      "title": "확인: 캐릭터를 변경하면 입력 내용이 삭제됩니다",
+      "description": "레시피, 시동기, 함께 묶인 셋플레이는 선택한 캐릭터의 기술로 이루어져 있어, 캐릭터를 변경하면 현재 입력을 유지할 수 없습니다. 변경할까요?",
+      "confirm": "변경하고 입력 삭제"
+    },
+    "putConfirm": {
+      "title": "확인: 콤보를 다시 등록합니다",
+      "description": "이번 편집으로 콤보가 다시 등록됩니다 (기존 콤보는 휴지통으로 이동). 계속할까요?",
+      "confirm": "다시 등록"
+    },
+    "knockdownCarry": {
+      "title": "셋플레이를 이어받을까요?",
+      "description": "knockdown_advantage가 변경되므로 연결된 셋플레이 {{n}}개가 더 이상 통하지 않을 수 있습니다. 이어받을까요?",
+      "carryAll": "모두 이어받기",
+      "unlinkAll": "모두 연결 해제",
+      "individual": "개별 선택",
+      "confirm": "저장 계속"
+    },
+    "setupSection": {
+      "legend": "이 콤보에 연결된 셋플레이",
+      "pendingLinked": "연결할 기존 셋플레이",
+      "unlink": "되돌리기",
+      "add": "+ 셋플레이 추가",
+      "linkExisting": "기존 셋플레이 연결"
+    },
+    "setupSelector": {
+      "title": "기존 셋플레이에서 연결",
+      "description": "연결할 기존 셋플레이를 선택하세요",
+      "empty": "이득 프레임이 같은 후보가 없습니다"
+    },
+    "setupRow": {
+      "title": "셋플레이 {{n}}",
+      "name": "이름",
+      "namePlaceholder": "셋플레이 이름",
+      "nameRequired": "셋플레이 이름은 필수입니다",
+      "description": "설명",
+      "descriptionPlaceholder": "설명 (선택)"
+    },
+    "recipeBuilder": {
+      "legend": "레시피",
+      "collapse": "한 줄",
+      "expand": "전체",
+      "pulldownClose": "▼ 전체 기술 목록 닫기",
+      "pulldownOpen": "▶ 전체 기술 목록에서 선택",
+      "pulldownHint": "버튼으로 입력할 수 없는 기술에 사용하세요",
+      "categoryFilter": "카테고리별 필터:",
+      "categoryAll": "전체",
+      "movesLoading": "기술을 불러오는 중...",
+      "modifiersHeading": "메모:",
+      "notesPlaceholder": "단계 메모 (선택)",
+      "notesOver": "{{n}}자 — 50자 초과",
+      "add": "추가"
+    },
+    "formError": {
+      "min": "{{min}} 이상의 값을 입력하세요",
+      "max": "{{max}} 이하의 값을 입력하세요",
+      "stepsRequired": "레시피 단계를 하나 이상 입력하세요",
+      "requiredPublished": "공개 콤보에는 필수입니다"
+    }
+  },
+  "myCombo": {
+    "comboCount": "{{count}}개",
+    "nav": "내 콤보",
+    "statusColumn": "상태",
+    "emptyStatus": "이 상태의 콤보가 없습니다",
+    "status": {
+      "in_use": "사용 중",
+      "practicing": "연습 중",
+      "reduced": "빈도 감소"
+    },
+    "statusRemove": "내 콤보에서 제외"
+  },
+  "compare": {
+    "title": "콤보 비교",
+    "addCombo": "콤보 추가",
+    "removeCombo": "비교에서 제외",
+    "empty": "비교할 콤보가 선택되지 않았습니다",
+    "maxReached": "최대 {{max}}개의 콤보를 비교할 수 있습니다",
+    "maxExceeded": "최대 {{max}}개의 콤보를 비교할 수 있습니다. 초과분은 제외했습니다",
+    "fetchError": "콤보 데이터를 가져오지 못했습니다",
+    "fetchErrorPartial": "가져오기 실패",
+    "alreadySelected": "선택됨",
+    "backToList": "콤보 목록으로 돌아가기",
+    "comboHeader": "콤보 #{{id}}",
+    "row": {
+      "starterSituation": "시동 상황",
+      "route": "루트",
+      "damage": "데미지",
+      "situation": "상황",
+      "customStates": "캐릭터 고유 상태",
+      "knockdownAdvantage": "이득 프레임",
+      "driveAvailableAtStart": "콤보 시작 시 드라이브 게이지 잔량",
+      "saAvailableAtStart": "콤보 시작 시 SA 게이지 잔량",
+      "saGaugeConsumed": "SA 게이지 소비",
+      "driveGaugeConsumed": "드라이브 게이지 소비",
+      "setups": "세트플레이",
+      "tags": "태그",
+      "memo": "메모",
+      "link": "링크",
+      "videoPath": "동영상 경로",
+      "imagePath": "이미지 경로"
+    },
+    "maxItems": "비교 상한에 도달했습니다(최대 {{max}}개)",
+    "openDetail": "상세 열기",
+    "addComboCharacterLabel": "캐릭터:"
+  },
+  "controller": {
+    "direction": {
+      "1": {
+        "label": "좌하",
+        "aria": "좌하"
+      },
+      "2": {
+        "label": "앉기",
+        "aria": "하"
+      },
+      "3": {
+        "label": "우하",
+        "aria": "우하"
+      },
+      "4": {
+        "label": "뒤",
+        "aria": "뒤"
+      },
+      "5": {
+        "label": "서기",
+        "aria": "중립"
+      },
+      "6": {
+        "label": "앞",
+        "aria": "앞"
+      },
+      "7": {
+        "label": "뒤점프",
+        "aria": "좌상"
+      },
+      "8": {
+        "label": "점프",
+        "aria": "상"
+      },
+      "9": {
+        "label": "앞점프",
+        "aria": "우상"
+      }
+    },
+    "stance": {
+      "2": {
+        "label": "앉기",
+        "aria": "앉은 자세"
+      },
+      "5": {
+        "label": "서기",
+        "aria": "선 자세"
+      },
+      "8": {
+        "label": "점프",
+        "aria": "점프 자세"
+      },
+      "groupAria": "자세"
+    },
+    "attack": {
+      "lp": {
+        "subLabel": "약P",
+        "aria": "약펀치"
+      },
+      "mp": {
+        "subLabel": "중P",
+        "aria": "중펀치"
+      },
+      "hp": {
+        "subLabel": "강P",
+        "aria": "강펀치"
+      },
+      "lk": {
+        "subLabel": "약K",
+        "aria": "약킥"
+      },
+      "mk": {
+        "subLabel": "중K",
+        "aria": "중킥"
+      },
+      "hk": {
+        "subLabel": "강K",
+        "aria": "강킥"
+      }
+    },
+    "rush": {
+      "toggleAria": "러시 파생 전환",
+      "label": "러시 파생",
+      "airborneNo": "공중에서는 사용 불가",
+      "groundNormalOnly": "지상 통상기만",
+      "specialToggleAria": "고유 기술 러시 파생 전환",
+      "specialHint": "ON이면 고유 기술의 러시 파생을 사용합니다"
+    },
+    "system": {
+      "heading": "공통 기술",
+      "impact": {
+        "label": "임팩트",
+        "aria": "Drive Impact"
+      },
+      "parry": {
+        "label": "패리",
+        "aria": "Drive Parry"
+      },
+      "throwForward": {
+        "label": "앞 던지기",
+        "aria": "앞 던지기"
+      },
+      "throwBack": {
+        "label": "뒤 던지기",
+        "aria": "뒤 던지기"
+      },
+      "dashForward": {
+        "label": "앞 대시",
+        "aria": "앞 대시"
+      },
+      "dashBack": {
+        "label": "뒤 대시",
+        "aria": "뒤 대시"
+      },
+      "rush": {
+        "label": "러시",
+        "aria": "러시"
+      },
+      "delete": {
+        "label": "삭제",
+        "aria": "단계 삭제"
+      }
+    },
+    "panel": {
+      "heading": "빠른 입력 (버튼)",
+      "tabNormal": "통상기",
+      "tabUnique": "고유",
+      "tabSpecial": "필살기",
+      "uniqueEmpty": "고유 기술 없음",
+      "saEmpty": "Super Art 없음",
+      "tabTargetCombo": "타깃 콤보",
+      "targetComboEmpty": "타깃 콤보 없음",
+      "tabCharacterState": "캐릭터 상태",
+      "characterStateEmpty": "캐릭터 상태와 연결된 기술 없음",
+      "omitSurfacedLabel": "이미 다른 탭에 있는 기술 숨기기",
+      "omitSurfacedCount": "({{count}})",
+      "tabCommon": "공통",
+      "commonEmpty": "공통 기술 없음",
+      "tabUnclassified": "미분류",
+      "unclassifiedEmpty": "미분류 기술 없음"
+    },
+    "special": {
+      "none": "강도 없는 버전",
+      "light": "L",
+      "medium": "M",
+      "heavy": "H",
+      "odLm": "OD (L+M)",
+      "odMh": "OD (M+H)",
+      "odLh": "OD (L+H)",
+      "odVariantsLegend": "OD 강도 조합",
+      "empty": "필살기 없음",
+      "variantPlain": "일반",
+      "variantHolding": "누르기 유지",
+      "variantMaxHolding": "최대 유지",
+      "variantPerfect": "저스트",
+      "strengthLabel": "강도",
+      "variantLabel": "변형",
+      "odLmShort": "L+M",
+      "odMhShort": "M+H",
+      "odLhShort": "L+H"
+    },
+    "direct": {
+      "rushLabel": "{{name}} (러시)",
+      "rushAria": "{{name}} 러시 파생"
+    },
+    "presetLabelAria": "{{official}} {{alias}}"
+  },
+  "selectMode": {
+    "enter": "비교/내보내기 대상 선택",
+    "exit": "선택 해제",
+    "countPlain": "{{current}}개 선택됨",
+    "compare": "비교"
+  },
+  "export": {
+    "buttonSelected": "선택한 {{count}}개 내보내기",
+    "buttonAll": "전체 {{count}}개 내보내기",
+    "maxReached": "최대 {{max}}개의 콤보까지 내보낼 수 있습니다",
+    "truncation": {
+      "body": "총 {{total}}개 중 {{included}}개까지만 내보낼 수 있습니다. 나머지 {{dropped}}개는 내보내기에 포함되지 않습니다.",
+      "proceed": "그대로 내보내기"
+    },
+    "dialog": {
+      "title": "내보내기",
+      "targetSelected": "선택한 콤보 {{count}}개를 내보냅니다",
+      "targetAll": "현재 필터 결과의 전체 콤보 {{count}}개를 내보냅니다",
+      "fileNameLabel": "파일 이름",
+      "fileNameHint": "자동으로 입력되며, 연속으로 내보내도 이름이 겹치지 않습니다. 바꾸고 싶으면 수정하세요(확장자는 형식별로 붙습니다).",
+      "formatLabel": "내보내기 형식",
+      "formatCsv": "CSV",
+      "formatPdf": "PDF",
+      "formatPng": "PNG",
+      "formatClipboard": "클립보드",
+      "clipboardExclusiveHint": "클립보드는 단독으로만 선택할 수 있습니다",
+      "itemsLabel": "내보낼 항목",
+      "run": "내보내기 실행",
+      "running": "내보내는 중…",
+      "cancel": "취소",
+      "noFormatSelected": "내보내기 형식을 하나 이상 선택하세요",
+      "pngLimitHint": "콤보가 많으면(약 22개 초과) PNG 생성에 실패할 수 있습니다. 많을 때는 PDF(자동 페이지 분할)를 권장합니다."
+    },
+    "toast": {
+      "empty": "내보낼 콤보가 없습니다.",
+      "success": "내보내기가 완료되었습니다({{formats}}).",
+      "partialFailure": "일부 형식의 내보내기에 실패했습니다({{formats}}).",
+      "allFailed": "내보내기에 실패했습니다.",
+      "imageWarnCount": "콤보가 {{count}}개로 많아 PNG 이미지가 너무 커져 실패할 수 있습니다. PDF(자동 페이지 분할)로 내보내기를 권장합니다.",
+      "truncated": "행 수 상한 때문에 콤보 {{dropped}}개가 내보내기에서 제외되었습니다(총 {{total}}개 중 {{included}}개 내보냄).",
+      "reimportBlocked": "이 내보내기는 가져오기 상한을 초과하여 다시 가져올 수 없습니다."
+    }
+  },
+  "help": {
+    "positionMass": "트레이닝 모드 바닥에서 0은 내가 자기 쪽 구석에 있는 위치이고, 160(100%)은 상대가 상대 쪽 구석에 있는 위치입니다.",
+    "modifier": "단계별 보충 설정입니다. 플래그, 메모 등을 편집할 수 있습니다.",
+    "recipeModifier": "각 단계의 '보충' 버튼에서 해당 단계의 보충 설정(플래그, 메모 등)을 편집할 수 있습니다.",
+    "opponentSize": "어느 것에도 맞지 않으면 태그나 메모란을 사용하세요.",
+    "driveDamage": "상대 드라이브 게이지의 변화량입니다. 음수는 감소, 양수는 회복을 뜻합니다. 콤보 중에 상대의 게이지가 회복될 수 있으므로 양수도 허용됩니다 (소수는 1칸 미만을 나타냅니다)."
+  },
+  "settings": {
+    "title": "설정",
+    "nav": "설정",
+    "basic": {
+      "heading": "기본 설정",
+      "language": "언어",
+      "languageJa": "日本語",
+      "languageEn": "English",
+      "languageZhHans": "简体中文",
+      "languageZhHant": "繁體中文",
+      "languageKo": "한국어",
+      "theme": "색상 테마",
+      "themeLight": "라이트",
+      "themeDark": "다크",
+      "themeSystem": "OS 설정에 맞춤",
+      "defaultCharacter": "기본 캐릭터",
+      "defaultPreset": "기본 프리셋",
+      "save": "저장",
+      "saved": "설정을 저장했습니다",
+      "restartRequired": "앱을 다시 시작해야 합니다"
+    },
+    "user": {
+      "heading": "사용자 관리",
+      "addUser": "사용자 추가",
+      "changePassword": "비밀번호 변경",
+      "passwordEnabled": "비밀번호 보호",
+      "passwordNotSet": "설정 안 됨",
+      "setPassword": "비밀번호 설정",
+      "passwordRecoveryHint": "비밀번호를 잊었을 때 해결 방법",
+      "logout": "로그아웃",
+      "logoutHeading": "이 기기에서 로그아웃",
+      "logoutNote": "다음에 열 때 비밀번호를 다시 입력해야 합니다.",
+      "rename": "이름 변경"
+    },
+    "network": {
+      "heading": "네트워크",
+      "mode": "연결 모드",
+      "modeLocal": "로컬",
+      "modeLan": "LAN",
+      "ipAddress": "IP 주소",
+      "port": "포트",
+      "lanUrl": "LAN URL",
+      "showQr": "QR 코드 표시",
+      "noLanIp": "LAN IP를 확인할 수 없습니다",
+      "shareMode": "LAN 공유 모드",
+      "enableConfirmTitle": "다른 기기에서 이 앱을 사용하도록 허용",
+      "enableConfirmAction": "켜기",
+      "enableConfirmBodyNoPassword": "켜면 같은 Wi-Fi에 있는 기기(휴대폰, 태블릿, 다른 컴퓨터)가 이 앱을 열 수 있습니다.\n\n앱을 연 사람은 누구나 콤보를 추가, 변경, 삭제할 수 있습니다.\n\n현재 비밀번호가 설정되어 있지 않습니다. 같은 Wi-Fi에 있는 누구나 열 수 있습니다.\n\n다른 네트워크의 기기(예: 모바일 데이터를 쓰는 휴대폰)는 열 수 없습니다.",
+      "enableConfirmBodyWithPassword": "같은 Wi-Fi에 있는 기기가 이 앱을 열 수 있으며, 설정한 비밀번호를 입력해야 합니다.\n\n다른 네트워크의 기기(예: 모바일 데이터를 쓰는 휴대폰)는 열 수 없습니다.",
+      "enableConfirmSetPassword": "비밀번호 설정(권장)",
+      "enableConfirmSkipPassword": "비밀번호 없이 켜기",
+      "enableConfirmCancel": "취소",
+      "consentTitle": "비밀번호 없이 켜기",
+      "consentBody": "같은 Wi-Fi에 있는 누구나 이 앱을 열고 콤보를 변경하거나 삭제할 수 있습니다.",
+      "consentCheck": "위 내용을 읽었습니다",
+      "consentAction": "켜기",
+      "consentBack": "뒤로",
+      "externalNote": "Wi-Fi 공유기(router) 설정을 바꿔 이 컴퓨터에 외부에서 접속할 수 있게 했다면 위 내용은 해당되지 않습니다. 짚이는 것이 없다면 그런 설정은 하지 않은 것입니다."
+    },
+    "data": {
+      "heading": "데이터 관리",
+      "dbPath": "데이터베이스 파일 경로",
+      "backup": "수동 백업",
+      "restore": "복원",
+      "cacheRebuild": "캐시 재생성",
+      "cacheRebuildHint": "현재 프리셋 정의로 캐시된 레시피 표시 문자열을 다시 만듭니다. 변경 후 라벨이 예전 그대로일 때 사용하세요.",
+      "cacheRebuilding": "재생성 중...",
+      "cacheRebuildDone": "레시피 캐시를 재생성했습니다(프리셋 {{presetCount}}개)",
+      "cacheRebuildError": "레시피 캐시 재생성에 실패했습니다",
+      "cacheRebuildPartial": "캐시 일부만 재생성했습니다({{presetCount}} / {{total}}). \"{{name}}\"에서 실패했습니다",
+      "cacheRebuildNoPresets": "재생성할 수 없음: 프리셋 목록을 아직 불러오지 못했습니다",
+      "backupHint": "현재 데이터를 데이터 옆의 \"snapshots\" 폴더에 백업으로 저장합니다. 오래된 수동 백업은 자동으로 정리됩니다.",
+      "backupSaving": "저장 중...",
+      "backupDone": "백업을 저장했습니다({{when}}). 위치: {{folder}}",
+      "backupUnchanged": "마지막 백업({{when}}) 이후 변경 사항이 없어 새 백업을 만들지 않았습니다. 위치: {{folder}}",
+      "backupFailed": "백업을 저장하지 못했습니다.",
+      "restoreHint": "저장된 백업에서 날짜를 선택해 그 시점으로 데이터를 되돌립니다. Tacpendium이 다시 시작됩니다.",
+      "cause": {
+        "disk_full": "디스크 여유 공간이 부족합니다. 아래 폴더가 있는 드라이브의 공간을 확보한 뒤 다시 시도하세요. 폴더: {{folder}}",
+        "permission": "Tacpendium이 데이터 폴더에 쓸 수 없습니다. 보안 소프트웨어(예: Windows \"제어된 폴더 액세스\")가 Tacpendium을 차단하고 있는지 확인하고 허용한 뒤 다시 시도하세요. PC를 다시 시작하면 해결될 수도 있습니다.",
+        "in_use": "다른 프로그램이 데이터 파일을 사용 중입니다. 바이러스 검사나 동기화 소프트웨어(예: OneDrive)가 끝날 때까지 기다린 뒤 다시 시도하세요.",
+        "other": "원인을 확인할 수 없습니다. 잠시 기다린 뒤 다시 시도하세요.",
+        "network": "Tacpendium에 연결할 수 없습니다. 잠시 기다린 뒤 다시 시도하세요."
+      },
+      "restoreDialog": {
+        "title": "백업에서 복원",
+        "intro": "되돌릴 백업을 선택하세요.",
+        "loading": "목록을 불러오는 중...",
+        "loadFailed": "백업 목록을 읽을 수 없습니다. 잠시 기다린 뒤 다시 여세요.",
+        "empty": "복원할 백업이 없습니다. 먼저 \"수동 백업\"으로 저장하세요.",
+        "kind": {
+          "auto": "자동(업데이트 전)",
+          "manual": "수동",
+          "preRestore": "복원 전 데이터",
+          "setAside": "시작 시 따로 옮겨 둔 데이터"
+        },
+        "version": "데이터 형식 v{{version}}",
+        "notRestorable": {
+          "newerVersion": "이 데이터는 더 새로운 버전의 Tacpendium에서 만든 것이라 현재 버전에서는 복원할 수 없습니다",
+          "noVersion": "이 데이터에는 버전 기록이 없어 복원할 수 없습니다"
+        },
+        "confirmHeading": "{{when}}의 백업을 복원할까요?",
+        "confirmLost": "{{when}} 이후에 추가하거나 변경한 내용은 사라집니다.",
+        "confirmKept": "현재 데이터는 삭제되지 않고 따로 보관됩니다. 되돌리려면 이 목록의 \"복원 전 데이터\"에서 선택하세요.",
+        "confirmRestart": "Tacpendium이 다시 시작됩니다. 몇 초 동안 화면을 사용할 수 없습니다.",
+        "confirmLan": "Tacpendium을 LAN에서 공유 중이라면 연결된 모든 사람에게 복원된 데이터가 적용됩니다. 비밀번호가 설정되어 있으면 다시 시작한 뒤 모두 다시 로그인해야 합니다.",
+        "next": "다음",
+        "back": "다시 선택",
+        "execute": "복원 후 다시 시작",
+        "cancel": "취소",
+        "close": "닫기",
+        "restarting": "다시 시작하는 중입니다. 잠시 기다려 주세요...",
+        "restartTimeout": "다시 시작하는 데 시간이 걸리고 있습니다. 잠시 기다린 뒤 페이지를 새로고침하세요.",
+        "reload": "페이지 새로고침",
+        "requestFailed": {
+          "notFound": "선택한 백업을 찾을 수 없습니다. 목록을 다시 여세요.",
+          "notRestorable": "이 백업은 복원할 수 없습니다. 다른 날짜를 선택하세요.",
+          "unreadable": "이 백업은 손상되었거나 읽을 수 없어 복원할 수 없습니다. 데이터는 변경되지 않았습니다. 다른 날짜를 선택하세요.",
+          "inProgress": "Tacpendium이 이미 복원을 위해 다시 시작하는 중입니다. 잠시 기다린 뒤 페이지를 새로고침하세요.",
+          "other": "복원을 시작하지 못했습니다. 잠시 기다린 뒤 다시 시도하세요."
+        }
+      },
+      "lastRestore": {
+        "succeeded": "{{when}}의 백업을 복원했습니다. 복원 전 데이터는 복원 목록의 \"복원 전 데이터\"에서 선택할 수 있습니다.",
+        "failedHead": "복원이 완료되지 않았습니다. 데이터는 복원 전 상태 그대로입니다.",
+        "failed": {
+          "notFound": "선택한 백업을 찾을 수 없습니다.",
+          "notRestorable": "선택한 백업은 복원할 수 없습니다.",
+          "unreadable": "선택한 백업을 읽을 수 없습니다. 다른 날짜를 선택하세요."
+        },
+        "rollbackFailed": "복원이 도중에 중단되었습니다. 데이터는 손실되지 않았습니다. 복원 전 데이터는 \"{{folder}}\"에 보관되어 있습니다."
+      }
+    },
+    "info": {
+      "version": "버전",
+      "logFile": "로그 파일"
+    },
+    "validationError": "검증 오류"
+  },
+  "wizard": {
+    "title": "초기 설정",
+    "step": "단계 {{current}} / {{total}}",
+    "next": "다음",
+    "prev": "이전",
+    "skip": "건너뛰기",
+    "step1": {
+      "title": "환영합니다",
+      "description": "Tacpendium을 설정합니다. 몇 가지 질문에 답하고 시작해 보세요."
+    },
+    "step2": {
+      "title": "언어",
+      "description": "표시 언어를 선택하세요."
+    },
+    "step3": {
+      "title": "기본 캐릭터",
+      "description": "콤보 목록에서 기본으로 표시할 캐릭터를 선택하세요.",
+      "skipHint": "나중에 설정에서 변경할 수 있습니다."
+    },
+    "step4": {
+      "title": "기본 프리셋",
+      "description": "레시피 표시에 사용할 기본 프리셋을 선택하세요.",
+      "skipHint": "나중에 설정에서 변경할 수 있습니다."
+    },
+    "step5": {
+      "title": "네트워크 설정",
+      "description": "같은 네트워크의 다른 기기에서 접속할 수 있게 하시겠습니까?",
+      "lanEnable": "LAN 모드 사용",
+      "lanDisable": "로컬 전용(이 PC에서만 사용)",
+      "lanHint": "LAN 모드에서는 같은 네트워크의 다른 기기(스마트폰 등)에서 접속할 수 있습니다.",
+      "lanWarningBody": "같은 Wi-Fi에 연결된 기기(스마트폰, 태블릿, 다른 컴퓨터)에서 이 앱을 열 수 있게 됩니다.\n\n연 사람은 콤보를 추가, 변경, 삭제할 수 있습니다.\n\n모바일 데이터를 쓰는 휴대폰 등 다른 회선의 기기에서는 열 수 없습니다."
+    },
+    "step6": {
+      "title": "LAN 접속 정보",
+      "description": "아래 URL 또는 QR 코드로 다른 기기에서 접속할 수 있습니다.",
+      "showQr": "QR 코드 표시"
+    },
+    "password": {
+      "consentTitle": "비밀번호 없이 진행합니다",
+      "consentAction": "동의하고 다음"
+    },
+    "step7": {
+      "title": "설정 완료",
+      "description": "초기 설정이 완료되었습니다. 콤보를 등록해 보세요!",
+      "finish": "시작하기"
+    }
+  },
+  "home": {
+    "subtitle": "SF6 콤보 매니저",
+    "combos": "콤보 목록",
+    "myCombos": "내 콤보",
+    "newCombo": "새 콤보",
+    "compare": "비교",
+    "presets": "프리셋 관리",
+    "settings": "설정",
+    "recentCombos": "최근 업데이트된 콤보",
+    "recentCombosEmpty": "최근 업데이트된 콤보가 없습니다",
+    "recentCombosError": "콤보를 불러오지 못했습니다"
+  },
+  "footer": {
+    "nav": "탐색",
+    "combos": "콤보",
+    "myCombos": "내 콤보",
+    "newCombo": "새로 만들기",
+    "settings": "설정"
+  },
+  "qrModal": {
+    "title": "QR 코드",
+    "description": "이 QR 코드를 스캔하여 앱에 접속하세요.",
+    "close": "닫기"
+  },
+  "comboImport": {
+    "val": {
+      "VAL-I01": "값이 최대 길이를 초과했습니다 ({{row}}행)",
+      "VAL-I03": "행 수가 한도를 초과했습니다",
+      "VAL-I04": "CSV 열 구성이 올바르지 않습니다",
+      "VAL-I05": "입력 값이 올바르지 않습니다 ({{row}}행)",
+      "VAL-I06": "알 수 없는 캐릭터 코드입니다 ({{row}}행)",
+      "VAL-I07": "알 수 없는 기술 코드입니다 ({{row}}행, 기술 없이 가져왔습니다)",
+      "VAL-ENUM": "{{col}}에 알 수 없는 값이 있습니다 ({{row}}행)",
+      "VAL-C04": "시작 Drive 게이지 값이 범위를 벗어났습니다 ({{row}}행)",
+      "VAL-C05": "시작 SA 게이지 값이 범위를 벗어났습니다 ({{row}}행)",
+      "VAL-C09": "레시피가 비어 있습니다. 최소 1단계가 필요합니다 ({{row}}행)",
+      "VAL-C10": "프레임 이득이 범위를 벗어났습니다 ({{row}}행)",
+      "VAL-C11": "기상 공방의 Drive Rush 설정이 일관되지 않습니다 ({{row}}행)",
+      "VAL-C13": "Drive 대미지가 범위를 벗어났습니다 ({{row}}행)",
+      "VAL-C15": "공개 콤보에는 {{col}}이(가) 필요합니다 ({{row}}행)",
+      "VAL-C19": "대미지가 범위를 벗어났습니다 ({{row}}행)",
+      "VAL-T02": "태그 이름이 비어 있습니다 ({{row}}행, 이 태그는 가져오지 않습니다)",
+      "VAL-S06": "Setup 이름이 비어 있습니다 ({{row}}행)"
+    },
+    "col": {
+      "character_code": "캐릭터",
+      "opponent_size": "상대 체형",
+      "position": "위치",
+      "opponent_stance": "상대 자세",
+      "hit_type": "히트 유형",
+      "move_code": "기술",
+      "parent_combo_local_id": "부모 콤보",
+      "recipe": "레시피",
+      "tags": "태그",
+      "situation": "상황",
+      "drive_available_at_start": "시작 Drive 게이지",
+      "sa_available_at_start": "시작 SA 게이지",
+      "drive_damage": "Drive 대미지",
+      "knockdown_advantage": "프레임 이득",
+      "damage": "대미지",
+      "drive_gauge_consumed": "소모한 Drive 게이지",
+      "sa_gauge_consumed": "소모한 SA 게이지",
+      "name": "이름"
+    }
+  },
+  "setplay": {
+    "heading": "세트플레이 자동 제안",
+    "description": "다운 이득 프레임에서 도출한 기상 공방 후보입니다. 간격은 게임에서 확인하세요.",
+    "noKnockdown": "제안 불가: 다운 이득 프레임이 설정되지 않았습니다",
+    "empty": "제안을 찾지 못했습니다",
+    "filteredEmpty": "필터에 맞는 제안이 없습니다. 필터를 끄면 더 표시될 수 있습니다.",
+    "loading": "제안 계산 중...",
+    "cancel": "중단",
+    "canceled": "중단했습니다. 조건을 바꾸거나 \"제안 생성\"을 다시 누르세요.",
+    "slowWarning": "다운 이득 프레임이 커서 시간이 걸릴 수 있습니다. 계산 중에는 \"중단\"으로 멈출 수 있습니다.",
+    "error": "제안을 불러오지 못했습니다",
+    "nRangeLabel": "기상 시 겹치는 지속 프레임",
+    "rangeSeparator": "~",
+    "nRangeUnit": "(지속 프레임)",
+    "nRangeHelp": "기술의 지속 프레임 중 몇 번째 프레임이 상대의 기상과 겹치는지. 1 = 지속의 첫 프레임이며, 클수록 더 뒤쪽 지속 프레임이 겹칩니다. 오른쪽 칸을 비우면 제한 없음.",
+    "nMaxPlaceholder": "제한 없음",
+    "projectileNote": "투사체 등은 지속이 길어 기상 시에는 이미 지나갔을 수 있습니다. 무효 후보를 줄이려면 오른쪽 칸(최대)을 조정하세요.",
+    "nMinLabel": "기상 시 겹치는 지속 프레임 최소",
+    "nMaxLabel": "기상 시 겹치는 지속 프레임 최대",
+    "nMaxBelowMinHint": "최대가 최소보다 작아 제안을 생성할 수 없습니다. 최대를 최소 이상으로 설정하세요",
+    "nMinInvalid": "최소는 1 이상의 정수를 입력하세요",
+    "nMaxInvalid": "최대는 비워 두거나(제한 없음) 정수를 입력하세요",
+    "sortLabel": "정렬",
+    "filterLegend": "필터",
+    "safeJumpApproachNote": "안전 점프는 앞점프로 접근하므로 \"접근을 포함한 제안만\"은 적용되지 않습니다.",
+    "filterApproach": "접근을 포함한 제안만",
+    "filterBlockSafe": "가드 시 0F 이상만",
+    "filterChainCancel": "연타 캔슬을 포함한 제안만",
+    "sortByN": "지속이 깊은 순",
+    "sortByTarget": "겹치는 기술 순",
+    "hitOnActive": "지속 {{n}}F째 히트",
+    "truncated": "후보가 너무 많아 일부만 계산했습니다. 조건을 좁혀 주세요",
+    "notSearched": "조건을 설정하고 \"제안 생성\"을 누르세요",
+    "generate": "제안 생성",
+    "targetTypeLegend": "맞히고 싶은 기술 종류",
+    "includeZeroDamage": "데미지 0인 기술도 포함",
+    "pickTargetToggle": "특정 기술에서 찾기",
+    "clearSelectedMove": "선택한 기술 해제",
+    "modeLabel": "모드",
+    "modeMeaty": "겹치기",
+    "modeGap": "더티 연계",
+    "gapRangeLabel": "헛침 타이밍",
+    "gapRangePrefix": "기상",
+    "gapRangeUnit": "프레임 전",
+    "gapRangeHelp": "기술 지속의 마지막 프레임이 기상 몇 프레임 전에 오는지.",
+    "gapRangeInvalid": "1~13의 정수를 입력하세요",
+    "gapMaxBelowMinHint": "최대가 최소보다 작아 제안을 생성할 수 없습니다. 최대를 최소 이상으로 설정하세요",
+    "gapMinLabel": "헛침 타이밍 최소",
+    "gapMaxLabel": "헛침 타이밍 최대",
+    "gapBeforeWakeup": "기상 {{g}}F 전에 헛침",
+    "negativeKnockdown": "다운 이득 프레임이 음수여서 세트플레이가 없습니다",
+    "countLabel": "전체 {{total}}건 중 {{shown}}건 표시",
+    "showMore": "더 보기",
+    "targetType": {
+      "normal": "통상기",
+      "unique": "특수기",
+      "special_projectile": "필살기(투사체)",
+      "special": "필살기",
+      "throw": "잡기",
+      "normal_rush": "통상기(러시)",
+      "unique_rush": "특수기(러시)"
+    },
+    "picker": {
+      "category": "구분",
+      "allCategories": "전체",
+      "placeholder": "기술 선택",
+      "clear": "해제"
+    },
+    "adopt": "채택",
+    "adopted": "채택됨",
+    "reject": "채택 안 함",
+    "adoptNameFormat": "{{move}} 지속 {{n}}F째 겹치기",
+    "adoptNameLabel": "세트플레이 이름",
+    "adoptSave": "저장",
+    "adoptCancel": "취소",
+    "adoptDuplicate": "이 레시피는 이미 이 콤보에 등록되어 있습니다",
+    "adoptError": "저장하지 못했습니다",
+    "modeFiller": "이득 조정",
+    "fillerRemainLabel": "조정 후 이득",
+    "fillerRemainUnit": "F",
+    "fillerRemainAria": "조정 후 이득 프레임",
+    "fillerRemainHelp": "맞히는 기술 없이 헛치는 연결만으로 이득 프레임을 지정한 값까지 줄이는 레시피를 제안합니다.",
+    "fillerRemainRequired": "0 이상의 정수를 입력하세요",
+    "fillerRemainNotBelowKnockdown": "조정 후 이득이 콤보의 다운 이득 프레임 이상이라 연결을 넣을 수 없습니다",
+    "remainAfterFiller": "남은 {{remain}}F",
+    "safeJumpLegend": "안전 점프",
+    "safeJumpButton": "{{kind}} (+{{value}})",
+    "safeJumpUnavailable": "이 캐릭터에는 안전 점프 값이 등록되어 있지 않아 안전 점프를 제안할 수 없습니다",
+    "safeJumpRowLabel": "{{kind}} (남은 {{remain}}F)",
+    "safeJumpAttackLabel": "점프에서 쓰는 기술",
+    "safeJumpJumpOnly": "공격 안 함(점프만)",
+    "safeJumpNoJumpForward": "앞점프 기술을 찾지 못해 저장할 수 없습니다",
+    "adoptNameFillerFormat": "{{move}} 남은 {{remain}}F",
+    "adoptNameSafeJumpFormat": "{{kind}} {{move}}",
+    "safeJumpKind": {
+      "f5": "5F 안전 점프",
+      "f6": "6F 안전 점프",
+      "true": "진 안전 점프"
+    },
+    "limitations": {
+      "_marker": "M19-LIMITATION-NOTICE: If you change this limitation copy, also review/update the BE target-enumeration rule (fastest_unreachable / startup_basis / parent refs), filler rule (exclude target_combo AND is_derived; exclude solo-unavailable moves), composite chain filler units, KA-NULL/negative-KA handling, gap mode, filler-only mode (remain, the remain>=KA reason, safe jumps limited to the normal forward jump; M47-04), result refinement (merging type-B duplicates, type-A adjacency, filters; refine.go in M47-05), and truncation (internal/service/setplay/service.go, suggest_for_combo.go), and vice versa.",
+      "title": "제안의 제약에 대해",
+      "info": "제안의 제약 보기",
+      "frameOnly": "제안은 프레임 계산만으로 도출되며 간격, 상대 캐릭터의 체격, 히트 시 상황은 판정하지 않습니다. 반드시 게임에서 확인하세요.",
+      "notExhaustive": "제안이 없다고 해서 성립하는 세트플레이가 없다는 뜻은 아닙니다.",
+      "outOfScope": "현재 제안 대상 외: 다운 이득 프레임이 없는 콤보 / 다운 이득 프레임이 음수인 콤보 / 지속(active)이 없는 기술 / 단독 최속 입력으로도 지상의 상대에게 닿지 않는 기술 / 종류 필터에서 꺼 둔 종류(필살기(비투사체), 잡기, 통상기(러시), 특수기(러시)) / 데미지 0인 기술(기본값). 앞 단의 히트·가드가 필요한 대상 콤보의 후속 타와 단독으로 낼 수 없는 파생 기술은 단독 연결에 쓰지 않습니다. 부모 기준으로 발생을 측정하는 파생 기술은 부모를 앞에 둔 형태로 제안합니다(앞에 둔 부모는 프레임에 포함하지 않음).",
+      "frameCaveatsTitle": "프레임 데이터 관련 주의(게임 내 프레임 미터로 표시되는 정보 기준)",
+      "multiHit": "판정이 여러 개인 기술(예: 류의 도끼 차기)은 중간에 판정이 없는 구간도 지속에 포함해 셉니다. 그래서 \"지속 N프레임째\" 히트가 실제로는 판정이 없는 구간에 해당할 수 있습니다.",
+      "lingeringProjectile": "화면에 한동안 남는 투사체(예: 파동권)는 경직을 지속 프레임으로 취급하므로, 투사체가 실제로 화면에서 사라지는 프레임은 나타내지 않습니다.",
+      "lingeringSetup": "화면에 한동안 남는 설치형 기술(예: 라시드의 아라비안 사이클론)은 경직을 지속 프레임으로 취급하므로, 설치 기술이 실제로 사라지는 프레임은 나타내지 않습니다.",
+      "stateFiller": "연결(filler)에 특정 상태를 전제로 하는 기술(예: 전인연기 중의 기술)이 섞일 수 있습니다.",
+      "weakChain": "약공격을 연속으로 헛치는 제안은 연타 캔슬(앞 약공격의 경직을 취소하고 다음을 내는 것)을 전제로 프레임을 계산합니다. 약공격끼리 나란히 두면 최속 입력에서는 반드시 연타 캔슬이 되므로, 연타 캔슬하지 않고 앞의 경직이 풀리길 기다리는 배열은 제안하지 않습니다.",
+      "negativeKnockdown": "다운 이득 프레임이 음수인 콤보는 제안을 낼 수 없습니다.",
+      "gapDependsOpponent": "\"더티 연계\" 제안은 상대가 행동한다고 가정하므로 성립 여부는 상대에게 달려 있습니다.",
+      "topOnly": "후보가 많을 때는 상위만 표시합니다(\"더 보기\"로 추가 가능).",
+      "safeJumpScope": "안전 점프는 일반 앞점프로 하는 것(5F 안전 점프, 6F 안전 점프, 진 안전 점프)만 다룹니다. 캐릭터 고유 특수기 등에 의한 점프(강화 점프, 하이 점프 등)의 안전 점프는 대상이 아닙니다.",
+      "close": "닫기"
+    },
+    "confirmedConditionsLegend": "확인한 조건(선택)",
+    "confirmedConditionsHint": "게임에서 성립을 확인한 조건만 체크하세요. 체크하지 않아도 채택할 수 있습니다. 불성립 기록은 등록 후 콤보 상세에서 할 수 있습니다."
+  },
+  "setupResult": {
+    "heading": "검증된 조건",
+    "editHeading": "검증된 조건 기록",
+    "axisLabel": "구석",
+    "editStart": "조건 편집",
+    "editDone": "편집 완료",
+    "noteAriaLabel": "이 셀의 메모",
+    "noteSave": "메모 저장",
+    "noteMark": "메모 있음",
+    "saveError": "검증된 조건을 저장하지 못했습니다",
+    "state": {
+      "ok": "통함",
+      "ng": "안 통함",
+      "unverified": "미검증"
+    },
+    "corner": {
+      "inCorner": "상대가 구석에 있음",
+      "midScreen": "화면 중앙"
+    },
+    "selectedCell": "선택됨: {{cell}}",
+    "selectCellLabel": "{{tech}} / {{corner}} 선택 (현재 {{state}})",
+    "stateGroupLabel": "선택한 셀의 상태",
+    "noteLabelSimple": "메모",
+    "noteUnsavedHint": "미검증 셀의 메모는 저장되지 않습니다. '통함' 또는 '안 통함'으로 설정해야 저장됩니다."
+  },
+  "situation": {
+    "position": {
+      "corner_self": "내 화면 끝",
+      "corner_self_near": "내 화면 끝 근처",
+      "mid_self": "내 쪽 중앙",
+      "mid_screen": "화면 중앙",
+      "mid_opponent": "상대 쪽 중앙",
+      "corner_opponent_near": "상대 화면 끝 근처",
+      "corner_opponent": "상대 화면 끝"
+    },
+    "hitType": {
+      "normal": "일반",
+      "counter": "카운터",
+      "punish_counter": "Punish Counter",
+      "just_parry_punish_counter": "Punish Counter (저스트 패리)",
+      "drive_impact_wall_splat_hit": "임팩트 벽 부딪힘 (히트)",
+      "drive_impact_wall_splat_block": "임팩트 벽 부딪힘 (가드)",
+      "drive_impact_punish_counter": "Punish Counter (임팩트)",
+      "stun": "스턴",
+      "drive_impact_just_parry_punish_counter": "Punish Counter (임팩트, 저스트 패리)"
+    },
+    "hitTypeShort": {
+      "normal": "일반",
+      "counter": "CH",
+      "punish_counter": "PC",
+      "just_parry_punish_counter": "PC(JP)",
+      "drive_impact_wall_splat_hit": "DI벽(H)",
+      "drive_impact_wall_splat_block": "DI벽(B)",
+      "drive_impact_punish_counter": "PC(DI)",
+      "stun": "스턴",
+      "drive_impact_just_parry_punish_counter": "PC(DI, JP)"
+    },
+    "opponentStance": {
+      "standing": "서기",
+      "crouching": "앉기",
+      "airborne": "공중",
+      "any": "무관"
+    },
+    "opponentSize": {
+      "standard": "표준",
+      "large": "대",
+      "large1": "대1 (Zangief 등)",
+      "large2": "대2 (Marisa 등)"
+    },
+    "starterMeaty": {
+      "yes": "예",
+      "no": "아니요"
+    },
+    "unspecified": "무관",
+    "legacyUnspecified": "(미지정)"
+  },
+  "fieldRequirement": {
+    "required": "필수",
+    "optional": "선택",
+    "legend": "이 섹션에서 표시가 없는 항목은 선택 사항입니다."
+  },
+  "oki": {
+    "verified": {
+      "label": "기상 공방 확인함",
+      "stateVerified": "확인함",
+      "stateUnverified": "미확인"
+    },
+    "attackType": {
+      "throw_meaty": "미티 잡기",
+      "shimmy": "시미",
+      "strike_meaty": "미티 타격"
+    },
+    "techType": {
+      "neutral_tech": "제자리 기상",
+      "back_tech": "뒤 기상"
+    },
+    "usesDr": "Drive Rush",
+    "noGauge": "게이지 없음",
+    "separator": " / "
+  },
+  "tag": {
+    "management": {
+      "title": "태그",
+      "create": "+ 새 태그",
+      "loading": "불러오는 중...",
+      "loadError": "태그 목록을 불러오지 못했습니다.",
+      "searchPlaceholder": "태그 이름으로 검색",
+      "count": "전체 {{total}}개 중 {{shown}}개",
+      "updated": "태그를 수정했습니다",
+      "created": "태그를 만들었습니다"
+    },
+    "table": {
+      "name": "이름",
+      "category": "분류",
+      "color": "색상",
+      "usageCount": "사용 수",
+      "none": "―",
+      "edit": "편집",
+      "delete": "삭제",
+      "editAria": "{{name}} 편집",
+      "deleteAria": "{{name}} 삭제",
+      "empty": "아직 태그가 없습니다. \"+ 새 태그\"에서 추가하세요.",
+      "emptyFiltered": "\"{{query}}\"와 일치하는 태그가 없습니다. 다른 검색어를 시도해 보세요.",
+      "clearSearch": "검색 지우기"
+    },
+    "form": {
+      "editTitle": "태그 편집",
+      "createTitle": "태그 만들기",
+      "description": "태그의 이름, 분류, 색상을 설정합니다",
+      "name": "태그 이름",
+      "category": "분류",
+      "categoryPlaceholder": "예: custom, difficulty",
+      "color": "색상",
+      "colorHexHint": "HEX 값을 직접 입력(팔레트에 없는 색상용)",
+      "cancel": "취소",
+      "saving": "저장 중...",
+      "save": "저장",
+      "create": "만들기",
+      "nameRequired": "태그 이름은 필수입니다",
+      "colorFormat": "색상은 #RRGGBB 형식이어야 합니다",
+      "duplicateName": "같은 이름의 태그가 이미 있습니다",
+      "genericError": "문제가 발생했습니다",
+      "unexpectedError": "예기치 않은 오류가 발생했습니다"
+    },
+    "delete": {
+      "titleInUse": "경고: 이 태그는 사용 중입니다",
+      "title": "태그 삭제",
+      "inUse": "태그 \"{{name}}\"은(는) 콤보 {{usageCount}}개에서 사용 중입니다.",
+      "inUseConsequence": "삭제하면 해당 콤보에서도 이 태그가 제거됩니다. 계속할까요?",
+      "confirm": "태그 \"{{name}}\"을(를) 삭제할까요?",
+      "cancel": "취소",
+      "deleting": "삭제 중...",
+      "delete": "삭제"
+    },
+    "selector": {
+      "placeholder": "태그를 선택하거나 새로 만들기",
+      "searchPlaceholder": "태그 검색 또는 새로 만들기",
+      "notFound": "태그를 찾을 수 없습니다",
+      "creating": "\"{{name}}\" 만드는 중...",
+      "createNew": "\"{{name}}\" 만들기"
+    },
+    "badge": {
+      "overflow": "숨겨진 태그 {{hiddenCount}}개: {{names}}",
+      "separator": ", "
+    },
+    "color": {
+      "red": "빨강",
+      "orange": "주황",
+      "yellow": "노랑",
+      "green": "초록",
+      "blue": "파랑",
+      "indigo": "남색",
+      "purple": "보라",
+      "pink": "분홍",
+      "brown": "갈색",
+      "gray": "회색"
+    }
+  },
+  "trash": {
+    "characterLabel": "캐릭터",
+    "characterNote": "선택한 캐릭터로 콤보와 셋업을 모두 필터링합니다.",
+    "setup": {
+      "heading": "셋업",
+      "empty": "휴지통에 셋업이 없습니다",
+      "loadError": "셋업을 불러오지 못했습니다",
+      "unnamed": "(이름 없음)",
+      "columnName": "이름",
+      "columnDeletedAt": "삭제 일시",
+      "columnActions": "작업",
+      "restore": "복원",
+      "permanentDelete": "영구 삭제",
+      "restoreError": "복원하지 못했습니다",
+      "permanentDeleteError": "영구 삭제하지 못했습니다",
+      "inUse": "이 셋업은 아직 사용 중인 콤보에 연결되어 있어 영구 삭제할 수 없습니다",
+      "notInTrash": "이 셋업은 휴지통에 없습니다",
+      "confirmTitle": "영구 삭제 확인",
+      "confirmBody": "이 셋업을 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?",
+      "confirmCancel": "취소",
+      "columnSelectAll": "모든 셋업 선택",
+      "columnSelect": "셋업 {{id}} 선택",
+      "unlinkHeading": "다음 콤보가 이 셋업을 사용 중입니다. 연결을 해제하면 영구 삭제할 수 있습니다",
+      "unlinkAction": "연결 해제",
+      "unlinkNote": "연결만 해제되며 콤보 자체는 삭제되지 않습니다",
+      "unlinkDoneRetryHint": "연결을 해제했습니다. 이 셋업을 삭제하려면 “영구 삭제”를 다시 누르세요",
+      "unlinkError": "연결을 해제하지 못했습니다"
+    },
+    "preSaveDuplicate": {
+      "title": "휴지통에 같은 항목이 있습니다",
+      "bodyCombo": "휴지통에 같은 내용의 콤보가 {{count}}개 있습니다. 복원할지 새로 만들지 선택하세요.",
+      "bodySetup": "이 콤보의 휴지통에 같은 레시피의 셋업이 {{count}}개 있습니다. 복원할지 새로 만들지 선택하세요.",
+      "selectPrompt": "복원할 항목을 선택하세요",
+      "restore": "휴지통에서 복원",
+      "restoreCaution": "복원하면 방금 입력한 내용은 저장되지 않습니다.",
+      "createNew": "새로 만들기",
+      "createNewCaution": "휴지통의 항목은 그대로 남습니다.",
+      "cancel": "돌아가서 계속 편집",
+      "restoreFailed": "복원하지 못했습니다. 입력한 내용은 그대로 남아 있습니다."
+    },
+    "warning": {
+      "linkedSetupsDeleted": "연결된 셋업 {{count}}개가 휴지통에 있습니다. 복원해도 콤보 상세 화면에는 표시되지 않습니다",
+      "allParentCombosDeleted": "연결된 부모 콤보 {{count}}개가 모두 휴지통에 있습니다. 복원해도 이 셋업은 어디에도 표시되지 않습니다",
+      "moveNotFound": "레시피에 이 캐릭터에게 없는 기술이 포함되어 있습니다",
+      "unknown": "확인이 필요한 부분이 있습니다({{code}})",
+      "restoredWithWarnings": "복원했습니다. {{warnings}}",
+      "bulkRestored": "{{count}}개를 복원했습니다",
+      "bulkRestoredWithWarnings": "{{count}}개를 복원했습니다. 그중 {{warned}}개는 주의가 필요합니다",
+      "duplicateInTrash": "휴지통에도 같은 내용의 콤보가 {{count}}개 있습니다. 중복인지 확인하세요",
+      "duplicateSetupInTrash": "이 콤보의 휴지통에도 같은 레시피의 셋업이 {{count}}개 있습니다. 중복인지 확인하세요",
+      "duplicateAliveCombo": "같은 내용의 콤보 {{count}}개가 이미 등록되어 있습니다. 복원하여 중복된 상태로 나란히 있습니다",
+      "duplicateAliveSetup": "이 콤보에는 같은 레시피의 셋업 {{count}}개가 이미 연결되어 있습니다. 복원하여 중복된 상태로 나란히 있습니다",
+      "savedWithWarnings": "저장했습니다. {{warnings}}",
+      "restored": "복원했습니다",
+      "warningSeparator": " / ",
+      "warningTerminator": ".",
+      "bulkDetailHeading": "주의가 필요한 {{count}}개",
+      "bulkDetailLine": "{{label}}: {{warnings}}",
+      "bulkDetailRefs": " (대상: {{refs}})",
+      "unnamedCombo": "콤보 {{id}}",
+      "unnamedSetup": "셋업 {{id}}",
+      "dismissResult": "닫기"
+    },
+    "combo": {
+      "columnSelectAll": "전체 선택",
+      "columnSelect": "콤보 {{id}} 선택",
+      "columnStarter": "시동 상황",
+      "columnDamage": "대미지",
+      "columnTags": "태그",
+      "columnDeletedAt": "삭제 일시",
+      "columnActions": "작업",
+      "empty": "휴지통이 비어 있습니다",
+      "loadError": "불러오지 못했습니다",
+      "restore": "복원",
+      "permanentDelete": "영구 삭제",
+      "restoreError": "복원하지 못했습니다: {{message}}",
+      "permanentDeleteError": "영구 삭제하지 못했습니다: {{message}}",
+      "confirmTitle": "영구 삭제 확인",
+      "confirmBodySingle": "이 콤보를 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?",
+      "confirmBodyBulk": "선택한 콤보 {{count}}개를 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?",
+      "confirmCancel": "취소",
+      "confirmAction": "영구 삭제"
+    },
+    "heading": "휴지통",
+    "loading": "불러오는 중...",
+    "bulk": {
+      "selectedCount": "{{count}}개 선택됨",
+      "restoreSelected": "선택 항목 복원",
+      "permanentDeleteSelected": "선택 항목 영구 삭제",
+      "processing": "처리 중...",
+      "failed": "{{count}}개 실패: {{labels}}",
+      "failedSeparator": " / ",
+      "failedHeading": "{{count}}개 실패",
+      "blockingCombos": "점유 중인 콤보: {{labels}}",
+      "reasonSeparator": ": "
+    },
+    "detail": {
+      "backToTrash": "휴지통으로 돌아가기",
+      "readOnlyNotice": "휴지통에 있는 콤보입니다. 편집할 수 없습니다. 편집하려면 먼저 복원하세요",
+      "loadError": "콤보를 불러오지 못했습니다",
+      "notInTrashNotice": "이 콤보는 휴지통에 없습니다.",
+      "openNormalDetail": "콤보 상세 열기"
+    }
+  },
+  "setup": {
+    "delete": {
+      "action": "setplay 삭제",
+      "confirmTitle": "setup을 휴지통으로 이동",
+      "confirmBody": "\"{{name}}\"을(를) 휴지통으로 옮깁니다. 연결된 {{count}}개 콤보 모두에서 사라집니다. 휴지통에서 복원할 수 있습니다",
+      "confirmCancel": "취소",
+      "confirmAction": "휴지통으로 이동",
+      "done": "setup을 휴지통으로 옮겼습니다",
+      "openTrash": "휴지통 열기",
+      "failed": "setup 삭제 실패: {{message}}",
+      "confirmBodyUnknownCount": "\"{{name}}\"을(를) 휴지통으로 옮깁니다. 연결된 모든 콤보에서 사라집니다. 휴지통에서 복원할 수 있습니다",
+      "unlinkAlsoLabel": "이 콤보와의 연결도 해제",
+      "unlinkAlsoWarning": "연결을 해제하면 복원해도 연결이 돌아오지 않습니다 (복원 후 수동으로 다시 연결할 수 있습니다)"
+    },
+    "unnamed": "Setup {{id}}",
+    "editor": {
+      "loading": "불러오는 중...",
+      "loadError": "setup을 불러오지 못했습니다.",
+      "editTitle": "setup 편집",
+      "createTitle": "새 setup",
+      "createFromCopyTitle": "새 setup (#{{id}}에서 복사)",
+      "copy": "복사",
+      "backCancel": "← 취소",
+      "cancel": "취소",
+      "saving": "저장 중...",
+      "save": "저장",
+      "saveFailed": "저장할 수 없습니다.",
+      "networkError": "네트워크 오류가 발생했습니다."
+    },
+    "candidate": {
+      "fallbackName": "Setup #{{id}}",
+      "stepCount": "{{stepCount}}단계",
+      "linkToThisCombo": "이 콤보에도 연결"
+    },
+    "item": {
+      "stepCount": "{{stepCount}}단계",
+      "recipeHeading": "레시피",
+      "unlink": "콤보와 연결 해제",
+      "unlinkConfirmTitle": "확인",
+      "unlinkConfirmBody": "이 setup과 콤보의 연결을 해제할까요?",
+      "unlinkConfirmCancel": "취소",
+      "unlinkConfirmAction": "연결 해제"
+    },
+    "basicInfo": {
+      "legend": "기본 정보",
+      "character": "캐릭터",
+      "characterUnselected": "선택 안 함",
+      "name": "이름",
+      "required": "필수",
+      "namePlaceholder": "setplay 이름",
+      "nameRequired": "setplay 이름은 필수입니다",
+      "description": "설명",
+      "optional": "(선택)",
+      "descriptionPlaceholder": "setplay 설명"
+    },
+    "recipeEditor": {
+      "legend": "레시피",
+      "pulldownClose": "▼ 전체 기술 목록 닫기",
+      "pulldownOpen": "▶ 모든 기술에서 선택",
+      "pulldownHint": "버튼으로 입력할 수 없는 기술은 여기에 있습니다",
+      "categoryFilter": "분류별 필터:",
+      "categoryAll": "전체",
+      "movesLoading": "기술을 불러오는 중...",
+      "addStep": "단계 추가",
+      "moveFallback": "기술 #{{id}}"
+    }
+  },
+  "comboCommon": {
+    "memoFirstLine": "메모 첫 줄",
+    "recipeView": {
+      "label": "요약 보기",
+      "hint": "켜면 레시피를 한 줄 요약으로, 끄면 한 단계씩 한 줄로 표시합니다. 이 설정은 목록, 내 콤보, 상세, 비교, 비교에 추가 대화상자, 게임 업데이트 영향 콤보 페이지에서 공통으로 쓰입니다"
+    },
+    "starterMoveFallback": "시작 기술 #{{id}}",
+    "starterMoveUnknown": "시작 기술 ?",
+    "characterFallback": "캐릭터 #{{id}}",
+    "recipeEmpty": "(레시피 없음)",
+    "recipeStepsEmpty": "아직 단계가 없습니다. 기술을 선택해 추가하세요.",
+    "moveFallback": "기술 #{{id}}"
+  },
+  "errors": {
+    "val": {
+      "VAL-C03": "시작 기술이 레시피 1단계의 기술과 일치하지 않습니다",
+      "VAL-C09": "레시피가 비어 있습니다. 최소 1단계가 필요합니다",
+      "VAL-C17": "Punish Counter 버전의 콤보만 확정 반격으로 채용할 수 있습니다. 먼저 Punish Counter 버전을 만드세요",
+      "VAL-C18": "이 콤보는 확정 반격으로 채용되어 있습니다. 분류를 바꾸기 전에 채용을 해제하세요",
+      "VAL-S02": "레시피에는 최소 1단계가 필요합니다",
+      "VAL-S04": "같은 레시피의 setplay가 이미 이 콤보에 연결되어 있습니다",
+      "VAL-S05": "부모 콤보 ID가 필요합니다 (setplay는 부모 콤보에 연결해서만 만들 수 있습니다)",
+      "VAL-S06": "setplay 이름은 필수입니다",
+      "VAL-C01": "캐릭터가 존재하지 않거나 확인할 수 없습니다",
+      "VAL-C02": "콤보 중복 여부를 확인할 수 없습니다",
+      "VAL-C04": "시작 Drive 게이지는 0~6 사이여야 합니다",
+      "VAL-C05": "시작 SA 게이지는 0~3 사이여야 합니다",
+      "VAL-C08": "기술이 존재하는지 확인할 수 없습니다",
+      "VAL-C10": "다운 후 유리 프레임은 현실적으로 -600~+600 사이입니다",
+      "VAL-C11": "기상 공방 선택지에 Drive Rush 버전은 있지만 게이지 없는 버전이 없습니다. 게이지 없는 버전도 추가하세요",
+      "VAL-C12": "Drive Rush 버전의 원래 기술을 찾을 수 없습니다",
+      "VAL-C13": "Drive 대미지는 -6~6 사이여야 합니다",
+      "VAL-C14": "휴지통에도 같은 콤보가 있습니다 (등록은 성공했습니다)",
+      "VAL-C15": "정식 등록에는 {{field}}이(가) 필요합니다",
+      "VAL-C19": "대미지는 0~99999 사이여야 합니다",
+      "VAL-RANGE": "{{field}}이(가) 범위를 벗어났습니다",
+      "VAL-S01": "캐릭터가 존재하지 않거나 지정되지 않았습니다",
+      "VAL-S03": "단계의 기술이 이 캐릭터에 존재하지 않습니다",
+      "VAL-S07": "이 콤보의 휴지통에도 같은 setplay가 있습니다 (등록은 성공했습니다)"
+    },
+    "api": {
+      "alias_move_not_found": "이 프리셋에 없는 기술의 별칭은 편집할 수 없습니다",
+      "alias_text_empty": "별칭은 비워 둘 수 없습니다",
+      "backup_failed": "백업을 저장할 수 없습니다",
+      "backup_list_failed": "백업 목록을 읽을 수 없습니다",
+      "backup_not_found": "지정한 백업을 찾을 수 없습니다",
+      "backup_not_restorable": "이 백업은 복원할 수 없습니다",
+      "backup_unreadable": "이 백업을 읽을 수 없어 복원할 수 없습니다",
+      "builtin_protected": "기본 제공 프리셋은 편집하거나 삭제할 수 없습니다. 복사하여 사용자 지정 프리셋을 만드세요",
+      "cross_origin_rejected": "다른 사이트의 페이지에서 오는 쓰기는 허용되지 않습니다",
+      "current_user_required": "작업할 사용자를 선택하세요",
+      "duplicate_setup": "같은 레시피의 setplay가 이미 이 콤보에 연결되어 있습니다",
+      "empty_combos": "가져올 콤보가 없습니다",
+      "empty_steps": "단계가 없는 콤보는 가져올 수 없습니다",
+      "forbidden": "다른 사용자가 만든 프리셋은 편집하거나 삭제할 수 없습니다",
+      "hit_type_not_materializable": "이 콤보는 이미 Punish Counter 버전이라 생성할 수 없습니다",
+      "host_not_allowed": "이 주소(이름)로 앱을 여는 것은 허용되지 않습니다. PC에서는 localhost 또는 127.0.0.1로 여세요. LAN 모드에서 휴대폰으로 접속할 때는 시작 시 표시되는 LAN IP로 여세요. 다른 이름으로 열어야 한다면 앱을 종료하고 config.toml의 [server] 아래 allowed_hosts에 해당 이름을 추가한 뒤 다시 시작하세요",
+      "invalid_base_preset": "복사할 기본 제공 프리셋을 지정하세요",
+      "invalid_character_code": "characterCode는 필수입니다",
+      "invalid_combo_id": "콤보 ID가 올바르지 않습니다",
+      "invalid_setup_carry_mode": "setplay 이월 모드가 올바르지 않습니다",
+      "invalid_setup_id": "setplay ID가 올바르지 않습니다",
+      "invalid_setup_result": "낙법 유형 또는 결과 값이 올바르지 않습니다",
+      "invalid_tag_id": "tagIds에 존재하지 않는 태그 ID가 포함되어 있습니다",
+      "knockdown_advantage_required": "프레임 이득이 입력되지 않아 제안할 수 없습니다",
+      "missing_setup_carry_options": "knockdown_advantage가 바뀔 때는 setplay 이월 옵션이 필요합니다",
+      "no_update_to_collapse": "알릴 새 버전이 없습니다",
+      "preset_in_use_by_config": "이 프리셋은 기본값으로 설정되어 있어 삭제할 수 없습니다. 먼저 설정에서 다른 프리셋을 선택하세요",
+      "preset_name_duplicate": "같은 이름의 프리셋이 이미 있습니다",
+      "preset_name_empty": "프리셋 이름은 필수입니다",
+      "restore_in_progress": "백업을 복원하기 위해 다시 시작하는 중입니다",
+      "restore_request_failed": "복원을 시작할 수 없습니다",
+      "rush_variant_exists": "이 기술의 Drive Rush 버전이 이미 있습니다",
+      "setup_in_use": "이 setplay는 사용 중인 콤보에 연결되어 있어 영구 삭제할 수 없습니다",
+      "setup_link_not_found": "콤보와 setplay의 연결을 찾을 수 없습니다",
+      "setup_not_in_trash": "영구 삭제하기 전에 setplay를 휴지통으로 옮기세요",
+      "tag_in_use": "이 태그는 사용 중입니다. 삭제하기 전에 확인하세요",
+      "tag_name_duplicate": "같은 이름의 태그가 이미 있습니다",
+      "tag_name_empty": "태그 이름은 필수입니다",
+      "unresolved_step": "레시피에 확정되지 않은 단계가 있습니다",
+      "update_check_disabled": "업데이트 확인이 꺼져 있습니다",
+      "user_name_duplicate": "같은 이름의 사용자가 이미 있습니다",
+      "user_name_empty": "사용자 이름을 입력하세요",
+      "user_not_found": "사용자를 찾을 수 없습니다",
+      "internal_error": "서버 오류가 발생했습니다",
+      "not_found": "요청한 항목을 찾을 수 없습니다",
+      "invalid_id": "ID가 올바르지 않습니다",
+      "invalid_request": "요청이 올바르지 않습니다",
+      "invalid_query": "쿼리가 올바르지 않습니다",
+      "invalid_query_parameter": "쿼리 매개변수가 올바르지 않습니다",
+      "invalid_query_param": "쿼리 매개변수가 올바르지 않습니다",
+      "invalid_character_id": "캐릭터 ID가 올바르지 않습니다",
+      "invalid_game_id": "게임 ID가 올바르지 않습니다",
+      "database_busy": "데이터베이스가 사용 중입니다. 잠시 후 다시 시도하세요",
+      "version_conflict": "이 항목이 다른 곳에서 업데이트되었습니다. 새로고침한 뒤 다시 시도하세요",
+      "validation_failed": "검증 오류가 있습니다",
+      "invalid_body": "요청 본문이 올바르지 않습니다",
+      "invalid_guard_type": "가드 유형이 올바르지 않습니다",
+      "invalid_verdict": "판정이 올바르지 않습니다",
+      "combo_not_in_trash": "콤보를 영구 삭제하려면 먼저 휴지통에 있어야 합니다."
+    },
+    "valDetail": {
+      "VAL-C02": {
+        "duplicate": "캐릭터, 레시피, 상황이 같은 콤보가 이미 있습니다 (id={{id}})"
+      },
+      "VAL-C04": {
+        "current": "시작 Drive 게이지는 0~6 사이여야 합니다 (현재: {{current}})"
+      },
+      "VAL-C05": {
+        "current": "시작 SA 게이지는 0~3 사이여야 합니다 (현재: {{current}})"
+      },
+      "VAL-C10": {
+        "current": "다운 후 유리 프레임은 현실적으로 -600~+600 사이입니다 (현재: {{current}})"
+      },
+      "VAL-C13": {
+        "current": "Drive 대미지는 -6~6 사이여야 합니다 (현재: {{current}})"
+      },
+      "VAL-C19": {
+        "current": "대미지는 0~99999 사이여야 합니다 (현재: {{current}})"
+      },
+      "VAL-RANGE": {
+        "current": "{{field}}은(는) 0~{{max}}칸 사이여야 합니다 (현재: {{current}})"
+      },
+      "VAL-C08": {
+        "notFound": "character_id={{characterId}}에 기술 id={{moveId}}이(가) 없습니다"
+      },
+      "VAL-C12": {
+        "originNotFound": "Drive Rush 기술 id={{moveId}}의 원래 기술 id={{originId}}이(가) character_id={{characterId}}에 없습니다",
+        "noOrigin": "Drive Rush 기술 id={{moveId}}의 원래 기술을 찾을 수 없습니다"
+      },
+      "VAL-C11": {
+        "missingNoGauge": "기상 공방 ({{attackType}} / {{techType}})에 Drive Rush 버전은 있지만 게이지 없는 버전이 없습니다. 게이지 없는 버전도 추가하세요"
+      },
+      "VAL-S03": {
+        "notFound": "{{step}}단계의 기술 (ID {{moveId}})이(가) 이 캐릭터에 없습니다"
+      },
+      "VAL-C14": {
+        "count": "휴지통에 같은 내용의 콤보가 {{n}}개 더 있습니다 (등록은 성공했습니다)"
+      },
+      "VAL-S07": {
+        "count": "이 콤보의 휴지통에 같은 레시피의 setplay가 {{n}}개 더 있습니다 (등록은 성공했습니다)"
+      }
+    },
+    "field": {
+      "damage": "대미지",
+      "knockdownAdvantage": "프레임 이득",
+      "startPositionMass": "시작 위치",
+      "carryDistanceMass": "운반 거리"
+    }
+  },
+  "modifier": {
+    "flag": {
+      "delay": "딜레이",
+      "link": "링크",
+      "first_hit_cancel": "1타째 캔슬",
+      "no_cancel": "노캔슬",
+      "late_cancel": "지연 캔슬",
+      "low_jump": "저공",
+      "juggle_high": "높게 히트",
+      "juggle_low": "낮게 히트",
+      "whiff": "헛침",
+      "meaty": "미티",
+      "cross_under": "뒤로 돌기",
+      "just": "저스트",
+      "neutral_jump": "수직 점프 중",
+      "forward_jump": "앞 점프 중",
+      "od_lm": "OD(L+M)",
+      "od_mh": "OD(M+H)",
+      "od_lh": "OD(L+H)"
+    },
+    "type": {
+      "parry_drive_rush": "생 Drive Rush",
+      "cancel_drive_rush": "Drive Rush 캔슬"
+    },
+    "nonMoveGroup": "기술 외(Drive Rush)",
+    "moveSelectPlaceholder": "기술 또는 Drive Rush 선택",
+    "unknownStep": "(알 수 없는 스텝)",
+    "editor": {
+      "title": "스텝 편집: {{step}}",
+      "helpAria": "modifier 설명",
+      "description": "스텝의 수식 정보를 편집합니다",
+      "flagsHeading": "보충(입력 요령 / 상황, 복수 선택 가능)",
+      "notesLabel": "메모",
+      "notesHint": "(50자 이내 권장)",
+      "notesOver": "{{n}}자 — 50자 초과"
+    }
+  },
+  "moveCategory": {
+    "normal": "통상기",
+    "unique": "고유기",
+    "target_combo": "타깃 콤보",
+    "throw": "잡기",
+    "special": "필살기",
+    "super_art": "SA",
+    "critical_art": "크리티컬 아트",
+    "system": "시스템",
+    "drive_impact": "Drive Impact",
+    "rush_variant": "Rush 버전"
+  },
+  "moveWarning": {
+    "total_null": "합계 미계산",
+    "extra_throw": "3번째 이후의 잡기"
+  },
+  "customState": {
+    "intLabel": "{{name}}: {{phrase}}",
+    "phrase": {
+      "stock": {
+        "startMin": "시작 시 필요한 최소 스톡",
+        "end": "종료 시 스톡",
+        "delta": "스톡 변화량"
+      },
+      "option": {
+        "startMin": "시작 시",
+        "end": "종료 시",
+        "delta": "변화"
+      }
+    }
+  },
+  "navigationGuard": {
+    "title": "저장하지 않은 변경 사항이 있습니다",
+    "description": "이 페이지를 떠나면 입력한 내용은 저장되지 않습니다. 어디에도 보관되지 않으므로 돌아와도 복원되지 않습니다.",
+    "stay": "이 페이지에 머무르기",
+    "leave": "저장하지 않고 나가기"
+  },
+  "moves": {
+    "loading": "불러오는 중…",
+    "editPage": {
+      "title": "기술 데이터 편집",
+      "description": "가져온 기술을 수동으로 수정합니다(total·프레임 데이터·속성·공중 판정·notes 주석 편집, rush 버전 생성).",
+      "characterPlaceholder": "캐릭터 선택",
+      "characterAriaLabel": "캐릭터 선택"
+    },
+    "editGrid": {
+      "column": {
+        "code": "코드",
+        "category": "분류",
+        "nameJa": "표시 이름",
+        "total": "전체",
+        "startup": "발생",
+        "active": "지속",
+        "onHit": "히트",
+        "onBlock": "가드",
+        "recovery": "경직",
+        "isAerial": "공중",
+        "actions": "작업"
+      },
+      "sortBy": "{{label}} 기준 정렬",
+      "clearSort": "정렬 해제",
+      "empty": "기술이 없습니다.",
+      "rush": "Rush 버전",
+      "rushTitle": {
+        "exists": "이 기술의 rush 버전은 이미 생성되어 있습니다",
+        "aerialDirty": "공중 설정 변경을 먼저 저장하세요",
+        "generate": "rush 버전 생성",
+        "ineligible": "지상의 통상기와 특수기만 rush 버전을 만들 수 있습니다"
+      },
+      "notesTool": "비고(주석)",
+      "notesOriginal": "비고(원문, 보기 전용):",
+      "toast": {
+        "noChanges": "변경 사항이 없습니다.",
+        "saved": "{{code}}을(를) 저장했습니다.",
+        "saveFailed": "저장 실패: {{message}}",
+        "rushGenerated": "rush 버전 {{code}}을(를) 생성했습니다.",
+        "rushExists": "이 기술의 rush 버전은 이미 있습니다.",
+        "rushFailed": "rush 버전 생성 실패: {{message}}"
+      }
+    }
+  },
+  "preset": {
+    "nameLabel": "프리셋 이름",
+    "list": {
+      "title": "프리셋 관리",
+      "count": "{{n}} / {{limit}}",
+      "loadFailed": "프리셋을 불러오지 못했습니다.",
+      "limitNotice": "프리셋은 최대 {{limit}}개까지 가질 수 있습니다. 새로 만들려면 필요 없는 사용자 프리셋을 삭제하세요.",
+      "toast": {
+        "created": "\"{{name}}\"을(를) 만들었습니다",
+        "deleted": "\"{{name}}\"을(를) 삭제했습니다",
+        "madeDefault": "\"{{name}}\"을(를) 기본값으로 설정했습니다",
+        "setDefaultFailed": "기본 프리셋을 변경하지 못했습니다"
+      },
+      "error": {
+        "createFailed": "프리셋을 만들지 못했습니다",
+        "deleteFailed": "프리셋을 삭제하지 못했습니다"
+      }
+    },
+    "table": {
+      "inUse": "사용 중",
+      "use": "사용",
+      "builtinHeading": "기본 제공 프리셋({{n}})",
+      "builtinNote": "기본 제공 프리셋은 편집하거나 삭제할 수 없습니다. 변경하려면 복사하여 사용자 프리셋을 만드세요.",
+      "limitReachedHint": "프리셋은 최대 {{limit}}개까지 가질 수 있습니다. 필요 없는 사용자 프리셋을 삭제하세요",
+      "customHeading": "사용자 프리셋({{n}})",
+      "customEmpty": "아직 사용자 프리셋이 없습니다. 기본 제공 프리셋에서 \"복사\"로 만들 수 있습니다.",
+      "base": "기반: {{code}}"
+    },
+    "deleteDialog": {
+      "title": "프리셋 삭제",
+      "titleDefault": "기본 프리셋입니다",
+      "body": "프리셋 <strong>\"<name/>\"</strong>을(를) 삭제할까요?",
+      "bodyDefault": "<strong>\"<name/>\"</strong>은(는) 기본 프리셋으로 설정되어 있어 삭제할 수 없습니다. 설정에서 다른 프리셋을 기본값으로 지정한 뒤 삭제하세요.",
+      "aliasesNote": "이 프리셋의 모든 별칭도 함께 삭제됩니다. 되돌릴 수 없습니다.",
+      "deleting": "삭제 중..."
+    },
+    "copyDialog": {
+      "title": "사용자 프리셋 만들기",
+      "body": "<name/>을(를) 복사하여 나만의 프리셋을 만듭니다. 모든 별칭이 복사되며 이후 자유롭게 편집할 수 있습니다.",
+      "defaultName": "{{name}} 사본",
+      "create": "만들기"
+    },
+    "aliasEditor": {
+      "empty": "이 캐릭터에는 별칭이 없습니다.",
+      "colMove": "기술",
+      "colAlias": "이 프리셋의 표기",
+      "inputAria": "{{move}} 표기"
+    },
+    "edit": {
+      "title": "프리셋 편집",
+      "notFound": "프리셋을 찾을 수 없습니다.",
+      "backToPresetList": "프리셋 목록으로 돌아가기",
+      "backToList": "목록으로 돌아가기",
+      "readOnlyNotice": "기본 제공 프리셋은 편집할 수 없습니다. 변경하려면 목록에서 \"복사\"로 사용자 프리셋을 만드세요.",
+      "rebuild": "레시피 캐시 재구축",
+      "rebuilding": "재구축 중…",
+      "rebuildHint": "별칭을 고친 뒤에도 레시피에 예전 표기가 보일 때 사용하세요.",
+      "toast": {
+        "rebuilt": "이 프리셋의 레시피 캐시를 재구축했습니다",
+        "rebuildFailed": "레시피 캐시를 재구축하지 못했습니다",
+        "saved": "프리셋을 저장했습니다"
+      },
+      "error": {
+        "saveFailed": "프리셋을 저장하지 못했습니다"
+      },
+      "baseLabel": "기반 프리셋",
+      "baseNote": "기반 프리셋, 연결자, 미정의 기술의 대체 동작, 기술의 추가·삭제는 변경할 수 없습니다.",
+      "characterLabel": "캐릭터",
+      "characterAria": "편집할 캐릭터",
+      "dirtyCount": "저장하지 않은 변경 {{n}}건",
+      "saving": "저장 중...",
+      "aliasesLoading": "별칭을 불러오는 중...",
+      "aliasesFailed": "별칭을 불러오지 못했습니다."
+    },
+    "builtin": {
+      "official_ja_move": {
+        "name": "공식(일본어 기술명)"
+      },
+      "numeric": {
+        "name": "숫자패드 표기"
+      },
+      "srk": {
+        "name": "SRK 표기"
+      }
+    }
+  },
+  "gamepad": {
+    "target": {
+      "up": "위",
+      "down": "아래",
+      "left": "왼쪽",
+      "right": "오른쪽",
+      "light_punch": "약 펀치",
+      "medium_punch": "중 펀치",
+      "heavy_punch": "강 펀치",
+      "light_kick": "약 킥",
+      "medium_kick": "중 킥",
+      "heavy_kick": "강 킥",
+      "drive_impact": "Drive Impact",
+      "drive_parry": "Drive Parry",
+      "throw": "잡기",
+      "shortcut_prefix": "단축키 접두"
+    },
+    "action": {
+      "delete": "삭제",
+      "save": "저장",
+      "modifier": "수식",
+      "command_mode": "커맨드 입력"
+    },
+    "shortcutHint": {
+      "item": "{{button}}={{action}}",
+      "separator": " / "
+    },
+    "binding": {
+      "button": "버튼 {{index}}",
+      "axis": "축 {{index}} {{sign}}"
+    },
+    "readout": {
+      "inputSeparator": " + ",
+      "heldHeading": "누르고 있는 입력",
+      "inactive": "(이 영역은 입력을 받고 있지 않습니다)",
+      "resolvedHeading": "확정된 스텝",
+      "resolvedEmpty": "아직 없음",
+      "shortcutHeading": "단축키",
+      "shortcutActive": "접두 버튼 누름 — 다음 입력: {{hint}}",
+      "shortcutAvailable": "접두 버튼을 누르면 {{hint}} 사용 가능",
+      "shortcutUnregistered": "미등록",
+      "shortcutUnregisteredTitle": "컨트롤러 설정에서 \"단축키 접두\"를 등록하면 사용할 수 있습니다",
+      "commandHeading": "커맨드 입력",
+      "commandUnavailable": "커맨드 목록을 불러오지 않아 사용할 수 없습니다",
+      "commandUnavailableTitle": "이 캐릭터의 커맨드 목록을 불러오지 않아 사용할 수 없습니다",
+      "commandActivePrefix": "입력 중 —",
+      "commandNoDirectionsYet": "(방향을 입력하세요)",
+      "commandActiveSuffix": "+ 공격 버튼으로 확정",
+      "commandToggleHint": "{{action}} 조작으로 전환",
+      "motionNoDirections": "(방향 없음)",
+      "unresolvedHeading": "해석되지 않은 입력",
+      "unresolvedEmpty": "없음"
+    },
+    "unresolved": {
+      "od_not_supported": "같은 종류의 버튼 2개(OD)는 물리 컨트롤러로 입력할 수 없습니다. 필살기 탭에서 선택하세요",
+      "mixed_strength": "강도가 다른 버튼을 동시에 누르면 기술을 특정할 수 없습니다",
+      "too_many_buttons": "버튼 3개 이상을 동시에 누르면 기술을 특정할 수 없습니다",
+      "unknown_combination": "이 조합에 해당하는 조작이 없습니다",
+      "move_not_found": "이 캐릭터에는 해당하는 기술이 없습니다",
+      "rush_not_available_in_air": "Drive Rush 버전은 공중에서 사용할 수 없습니다"
+    },
+    "motionUnresolved": {
+      "ambiguous": "여러 기술이 같은 커맨드를 사용하여 하나를 고를 수 없습니다(필살기 탭에서 선택하세요)",
+      "no_match": "이 방향 순서에 맞는 커맨드가 없습니다",
+      "abandoned": "모드를 종료하여 확정되지 않았습니다",
+      "move_not_found": "커맨드는 인식했지만 이 캐릭터에는 해당하는 기술이 없습니다"
+    },
+    "actionResult": {
+      "delete": {
+        "done": "삭제했습니다",
+        "no_target": "삭제할 대상이 없습니다",
+        "unavailable": "이 영역에서는 삭제할 수 없습니다",
+        "blocked": "지금은 삭제할 수 없습니다"
+      },
+      "save": {
+        "done": "저장했습니다",
+        "no_target": "저장할 대상이 없습니다",
+        "unavailable": "이 영역에서는 저장할 수 없습니다",
+        "blocked": "지금은 저장할 수 없습니다"
+      },
+      "modifier": {
+        "done": "수식 편집기를 열었습니다",
+        "no_target": "수식할 대상이 없습니다",
+        "unavailable": "이 영역에서는 수식할 수 없습니다",
+        "blocked": "지금은 수식할 수 없습니다"
+      },
+      "command_mode": {
+        "done": "커맨드 입력을 전환했습니다",
+        "no_target": "커맨드 입력을 사용할 대상이 없습니다",
+        "unavailable": "이 영역에서는 커맨드 입력을 사용할 수 없습니다",
+        "blocked": "지금은 커맨드 입력을 사용할 수 없습니다"
+      }
+    },
+    "calibration": {
+      "title": "컨트롤러 설정",
+      "disconnected": "컨트롤러가 감지되지 않았습니다. 연결을 확인하세요.",
+      "idle": "아직 컨트롤러 입력이 없습니다. 컨트롤러의 아무 버튼이나 한 번 누르세요.",
+      "description": "안내에 따라 각 입력을 한 번씩 누르세요. 언제든 중단하고 지금까지의 내용을 저장할 수 있습니다.",
+      "requiredRemaining": "남은 필수 항목: {{n}}",
+      "conflictTitle": "해당 입력은 이미 \"{{target}}\"에 할당되어 있습니다",
+      "conflictBody": "덮어쓰면 \"{{target}}\"의 할당이 해제됩니다.",
+      "overwrite": "덮어쓰기",
+      "cancelConflict": "취소",
+      "retakenNotice": "\"{{target}}\"을(를) 다시 설정했습니다.",
+      "required": "필수",
+      "optional": "선택(컨트롤러에 없으면 건너뛰기)",
+      "pressPrompt": "해당하는 입력을 한 번 누르세요",
+      "skip": "이 입력 건너뛰기",
+      "finishedSingle": "\"{{target}}\"을(를) 다시 설정했습니다. 저장하세요.",
+      "finishedPartial": "매크로 버튼을 등록했습니다. 저장하세요.",
+      "finishedAll": "모든 안내를 마쳤습니다. 저장하세요.",
+      "assignedHeading": "등록됨",
+      "retake": "다시 설정",
+      "saveFailed": "저장하지 못했습니다. 브라우저 설정이 저장을 제한하고 있을 수 있습니다(이 화면이 열려 있는 동안은 설정이 적용됩니다).",
+      "recalibrateAll": "모두 다시 등록",
+      "resetConfirm": "이 컨트롤러의 설정을 초기화할까요?",
+      "reset": "초기화",
+      "abort": "저장하지 않고 닫기",
+      "save": "진행 상황 저장"
+    },
+    "notice": {
+      "point1": "빠르게 입력하면 따로 입력한 것이 하나의 스텝으로 합쳐질 수 있습니다.",
+      "point2": "천천히 정확하게 입력해 주세요.",
+      "point3": "버그가 아니라 입력이 누락되지 않도록 의도한 설정입니다.",
+      "open": "안내",
+      "toggle": "물리 입력 안내",
+      "closeAria": "물리 입력 안내 닫기"
+    },
+    "status": {
+      "connected": "연결됨: {{name}}",
+      "fallbackName": "컨트롤러",
+      "disconnected": "컨트롤러가 감지되지 않음",
+      "idle": "컨트롤러 버튼을 한 번 누르세요",
+      "sourceDefault": "(표준 배치)",
+      "sourceNone": "(설정 안 됨)",
+      "ownerActive": "패드 입력: 여기서 받는 중",
+      "ownerOther": "패드 입력: 다른 영역에서 받는 중"
+    }
+  },
+  "keyboard": {
+    "targetKind": {
+      "action": "조작(기술은 실행하지 않음)",
+      "move": "기술"
+    },
+    "exclusion": {
+      "function_key": "기능 키는 브라우저나 OS가 먼저 사용하므로 등록할 수 없습니다(다른 키를 누르세요)",
+      "os_key": "Windows / Command 키는 OS가 먼저 사용하므로 등록할 수 없습니다(다른 키를 누르세요)",
+      "modifier_key": "Ctrl / Alt / Shift 같은 수정 키는 단독으로 등록할 수 없습니다(다른 키를 누르세요)",
+      "navigation_key": "Tab / Esc는 화면 탐색(포커스 이동, 대화상자 닫기)에 쓰이므로 등록할 수 없습니다",
+      "activation_key": "Enter는 화면의 버튼을 실행하는 데 쓰이므로 등록할 수 없습니다(다른 키를 누르세요)",
+      "system_key": "이 키는 OS나 브라우저가 예약해 두었으므로 등록할 수 없습니다(다른 키를 누르세요)",
+      "modified_chord": "Ctrl / Alt / Command와 함께 누르는 키는 브라우저 단축키와 겹치므로 등록할 수 없습니다"
+    },
+    "keyLabel": {
+      "numpad": "숫자패드 {{key}}",
+      "unknown": "(알 수 없는 키)"
+    },
+    "dialog": {
+      "title": "키보드 설정",
+      "description": "안내에 따라 키를 하나씩 누르세요. 키보드에는 기본 할당이 없으므로 여기서 등록한 키만 사용할 수 있습니다. 언제든 중단하고 지금까지 등록한 내용을 저장할 수 있습니다.",
+      "rejected": "\"{{key}}\"은(는) 등록할 수 없습니다",
+      "conflictTitle": "\"{{key}}\"은(는) 이미 \"{{target}}\"에 할당되어 있습니다",
+      "conflictBody": "덮어쓰면 \"{{target}}\"의 할당이 해제됩니다.",
+      "overwrite": "덮어쓰기",
+      "cancel": "취소",
+      "retakenNotice": "\"{{target}}\"을(를) 다시 입력받았습니다.",
+      "stepHeading": "{{requirement}} / {{kind}}",
+      "required": "필수",
+      "optional": "선택(사용하지 않으면 건너뛰기)",
+      "pressPrompt": "할당할 키를 한 번 누르세요",
+      "skip": "이 키 건너뛰기",
+      "finished": "모두 끝났습니다. \"저장\"을 눌러 확정하세요.",
+      "assignedHeading": "등록된 키",
+      "unassigned": "미등록",
+      "retake": "다시 입력",
+      "saveFailed": "저장하지 못했습니다(브라우저 저장소를 사용할 수 없을 수 있습니다). 이 화면을 닫기 전까지는 현재 설정으로 계속 입력할 수 있습니다.",
+      "save": "저장",
+      "clearAll": "모두 지우기"
+    },
+    "status": {
+      "ready": "키보드 입력: 준비됨",
+      "unregistered": "키보드 입력: 키를 등록하면 사용할 수 있습니다",
+      "configure": "키보드 설정",
+      "register": "키 등록"
+    }
+  },
+  "exportDoc": {
+    "item": {
+      "recipe": "레시피",
+      "damage": "대미지",
+      "driveDamage": "Drive 대미지",
+      "knockdownAdvantage": "프레임 이득",
+      "situation": "상황",
+      "customStates": "캐릭터 고유 상태",
+      "oki": "기상 공격",
+      "setups": "셋플레이",
+      "tags": "태그",
+      "memo": "메모",
+      "link": "링크",
+      "videoPath": "동영상 경로",
+      "imagePath": "이미지 경로"
+    },
+    "characterFallback": "캐릭터 #{{id}}",
+    "title": "{{name}} #{{id}}",
+    "titleDraft": "{{name}} #{{id}}(초안)",
+    "comboHeading": "콤보",
+    "headerWithSubtitle": "{{title}} ({{subtitle}})",
+    "overflowNote": "* 일부 내용이 페이지에 들어가지 않아 축소하지 않고 원래 크기로 출력했습니다.",
+    "rangeLabel": "콤보 {{start}}–{{end}} / 총 {{total}}개",
+    "pageFooter": "{{page}} / {{pages}}",
+    "pageFooterWithRange": "{{range}}  {{page}} / {{pages}}",
+    "empty": "내보낼 내용이 없습니다",
+    "formatSeparator": ", "
+  },
+  "punish": {
+    "guardType": {
+      "block": "가드",
+      "just_parry": "저스트 패리"
+    },
+    "lane": {
+      "ground": "제자리",
+      "dash": "앞 대시",
+      "jump": "점프 경유"
+    },
+    "attribution": {
+      "opponentMove": "상대의 기술",
+      "ownStarter": "내 시동기"
+    },
+    "reason": {
+      "distance_dependent": "거리 의존",
+      "data_missing": "데이터 부족",
+      "unknown_damage": "대미지 불명",
+      "zero_recovery": "경직 데이터 불확정"
+    },
+    "registrationRequiresPc": "Punish Counter 버전의 콤보만 확정 반격으로 채용할 수 있습니다. 구분을 Punish Counter로 설정한 뒤 저장하세요",
+    "searchLockReason": "확정 반격 검색에서 등록할 때는 변경할 수 없습니다",
+    "adoptedOther": "확정 반격으로 채용됨 ({{note}})",
+    "adoptedOtherNormal": "일반 버전",
+    "materialize": {
+      "badge": "PC 버전(생성)",
+      "skip": {
+        "base_damage_null": "기본 콤보에 대미지가 입력되지 않아 가산하지 않았습니다",
+        "starter_move_not_set": "시동기가 설정되지 않아 가산하지 않았습니다",
+        "starter_move_damage_null": "시동기의 대미지가 설정되지 않아 가산하지 않았습니다",
+        "starter_move_not_pc_scaled": "Super Arts / Critical Arts는 보정 대상이 아니므로 가산하지 않았습니다",
+        "just_parry_manual": "저스트 패리의 확정 반격은 대미지를 자동으로 계산하지 않습니다",
+        "drive_impact_manual": "Drive Impact의 확정 반격은 대미지를 자동으로 계산하지 않습니다"
+      },
+      "justParryNotice": "저스트 패리의 확정 반격은 대미지를 자동으로 계산하지 않습니다. 생성 원본의 대미지를 그대로 복사했습니다. 실제 대미지를 확인하고 수정하세요.",
+      "driveImpactNotice": "Drive Impact의 확정 반격은 대미지를 자동으로 계산하지 않습니다. 생성 원본의 대미지를 그대로 복사했습니다. 실제 대미지를 확인하고 수정하세요.",
+      "button": "Punish Counter 버전 만들기",
+      "buttonJustParry": "Punish Counter 버전 만들기 (저스트 패리)",
+      "replaceButton": "PC 버전으로 교체",
+      "replaceButtonJustParry": "PC 버전으로 교체 (저스트 패리)",
+      "titleDriveImpact": "Drive Impact의 Punish Counter로 만듭니다. 대미지는 자동으로 계산하지 않고 원본의 값을 복사합니다",
+      "titleJustParry": "저스트 패리의 Punish Counter로 만듭니다. 대미지는 자동으로 계산하지 않고 원본의 값을 복사합니다",
+      "estimateNotice": "시동기가 다단 기술인 경우 생성된 대미지가 실측값과 다를 수 있습니다. 생성 후 실측값으로 조정하세요.",
+      "existingAdopted": "등록된 Punish Counter 버전을 이 상대 기술의 확정 반격으로 채용했습니다",
+      "existingOpen": "등록된 Punish Counter 버전을 열 수 있습니다",
+      "damageAdded": "일반 버전의 총 대미지에 시동기 대미지의 20%를 더해 등록했습니다. {{notice}}",
+      "skipped": "{{skip}}. PC 버전의 대미지는 원래 값으로 등록했습니다. {{notice}}",
+      "unknownSkip": "대미지 가산이 이루어지지 않았습니다 (지원되지 않는 사유 코드: {{code}})",
+      "counterConverted": "카운터 버전에서 변환했으므로 PC 버전의 대미지는 원래 값으로 등록했습니다. {{notice}}",
+      "failed": "Punish Counter 버전 생성에 실패했습니다",
+      "failedWithReason": "Punish Counter 버전 생성에 실패했습니다: {{reason}}",
+      "adoptFailed": "확정 반격으로 채용하지 못했습니다",
+      "adoptFailedWithReason": "확정 반격으로 채용하지 못했습니다: {{reason}}"
+    },
+    "toast": {
+      "alreadyRegistered": "이 확정 반격은 이미 등록되어 있습니다",
+      "open": "열기",
+      "materialized": "Punish Counter 버전을 만들었습니다",
+      "adopted": "확정 반격으로 채용했습니다",
+      "pruned": "확정 반격이 없는 기술로 숨겼습니다",
+      "prunedDesc": "확정 반격 목록의 \"숨긴 항목 관리\"에서 다시 표시할 수 있습니다",
+      "curated": "사용하지 않는 반격으로 숨겼습니다",
+      "curatedDesc": "\"숨긴 항목 관리\"의 \"사용하지 않는 반격\"에서 다시 표시할 수 있습니다",
+      "hideFailed": "숨기기에 실패했습니다: {{reason}}",
+      "unadopted": "확정 반격 채용을 해제했습니다",
+      "removeFailed": "해제에 실패했습니다: {{reason}}",
+      "restored": "다시 표시했습니다"
+    },
+    "row": {
+      "comboNumber": "콤보 #{{id}}",
+      "damage": "대미지 {{n}}",
+      "steps": "{{n}} 스텝",
+      "comboCount": "콤보 {{n}}개"
+    },
+    "tree": {
+      "justRegistered": "방금 등록함",
+      "dismissJustRegistered": "\"방금 등록함\" 표시 지우기",
+      "pcCreated": "PC 버전 생성됨",
+      "adopt": "확정 반격으로 채용",
+      "adopted": "확정 반격으로 채용됨",
+      "hideCombo": "이 콤보를 일시적으로 숨기기",
+      "hideStarter": "이 시동기를 일시적으로 숨기기",
+      "hideTitle": "이 기기에서만 적용되며 화면을 새로고침하면 복원됩니다",
+      "hideNow": "일시 숨김",
+      "startup": "발생 {{n}}F",
+      "slack": "남은 여유 {{n}}F",
+      "verdictAdopt": "채용",
+      "verdictReject": "미채용으로 기록",
+      "rejectNote": "미채용 사유(선택)",
+      "materializedGroup": "변환됨 ({{n}}개)",
+      "registerNew": "이 콤보를 새로 등록하기",
+      "candidates": "반격 후보",
+      "hiddenSummary": "일시 숨김 항목: 시동기 {{starters}}개, 콤보 {{combos}}개",
+      "restoreAll": "모두 다시 표시",
+      "noCandidates": "후보를 찾지 못했습니다. 탭이나 상대 캐릭터를 바꿔 보세요.",
+      "advantage": "유리 +{{n}}F",
+      "pruneNote": "숨기는 사유(선택)",
+      "pruneButton": "확정 반격이 없는 기술이므로 숨기기",
+      "manualHeading": "자동 판정할 수 없는 상대 기술",
+      "registerAndAdopt": "등록하고 채용",
+      "registeredHeading": "등록된 확정 반격",
+      "starterPrefix": "시동"
+    },
+    "list": {
+      "memo": "메모: {{note}}",
+      "hideNote": "숨기는 사유(선택)",
+      "unused": "사용 안 함",
+      "unadopt": "확정 반격 채용 해제",
+      "emptyTab": "이 탭에 해당하는 확정 반격이 없습니다.",
+      "emptyAll": "아직 등록된 확정 반격이 없습니다.",
+      "unclassifiedHeading": "구분을 판정할 수 없는 반격 ({{n}}개)",
+      "unclassifiedDesc": "이 콤보들은 가드 시동인지 저스트 패리 시동인지 판정할 수 없는 기록입니다. 처리 방식이 달라 아래의 ①과 ②로 나누었습니다.",
+      "convertibleHeading": "① 반격으로 전용 가능한 콤보 ({{n}}개)",
+      "convertibleDesc": "<b>\"Punish Counter 버전 만들기\"</b>로 변환하면 별도의 콤보로 생성되어 위 목록에 표시됩니다 (생성 후에는 원본 콤보와 독립되며 기본 콤보의 변경을 따르지 않습니다).",
+      "noneInSection": "해당하는 콤보가 없습니다.",
+      "materializedHeading": "② Punish Counter 버전을 이미 만든 원본 콤보 ({{n}}개)",
+      "materializedDesc": "PC 버전으로 교체하거나 채용을 해제할 수 있습니다. <b>\"PC 버전으로 교체\"</b>를 누르면 이 상대 기술의 확정 반격을 Punish Counter 버전으로 교체하고 원본 콤보의 채용을 해제합니다 (등록된 PC 버전과 내용이 같으면 그것을 채용하고, 다르면 새로 만듭니다. 원본 콤보 자체는 남습니다).",
+      "emptyHint": "<a>확정 반격 검색</a>에서 채용하면 여기에 표시됩니다."
+    },
+    "hidden": {
+      "pruningHeading": "확정 반격이 없는 기술",
+      "pruningDesc": "확정 반격이 없다고 하여 검색 화면에서 숨긴 상대 기술입니다.",
+      "pruningEmpty": "숨긴 상대 기술이 없습니다.",
+      "reason": "사유: {{note}}",
+      "restore": "해제하고 다시 표시",
+      "curationHeading": "사용하지 않는 반격",
+      "curationDesc": "사용하지 않는다고 하여 목록에서 숨긴 반격입니다.",
+      "curationEmpty": "숨긴 반격이 없습니다."
+    },
+    "page": {
+      "self": "내 캐릭터",
+      "selfPlaceholder": "내 캐릭터 선택",
+      "opponent": "상대 캐릭터"
+    },
+    "search": {
+      "title": "확정 반격 검색",
+      "introHeading": "시작하기 전에: 이 기능의 전제와 한계 (꼭 읽어 주세요)",
+      "introDistance": "<b>거리는 판정하지 않습니다.</b> 프레임상으로는 닿아도 실제 간격에서는 닿지 않을 수 있습니다. 실전에서 확인하고 채용/미채용을 기록하세요.",
+      "introData": "<b>프레임 데이터에 기반한 후보입니다.</b> 데이터가 정비되지 않은 기술은 \"자동 판정할 수 없는 상대 기술\"로 분류됩니다 (삭제하지 않고 남겨 둡니다).",
+      "opponentPlaceholder": "상대 캐릭터 선택",
+      "selectOpponent": "상대 캐릭터를 선택하면 확정 반격 후보를 검색합니다.",
+      "scanning": "검색 중...",
+      "scanFailed": "검색에 실패했습니다: {{reason}}"
+    },
+    "listPage": {
+      "title": "확정 반격 마이리스트",
+      "allOpponents": "모든 상대",
+      "tabList": "확정 반격 마이리스트",
+      "tabHidden": "숨긴 항목 관리",
+      "loading": "불러오는 중...",
+      "loadFailed": "불러오지 못했습니다: {{reason}}"
+    }
+  },
+  "importCsv": {
+    "title": "가져오기(CSV)",
+    "intro": "콤보 CSV(또는 zip)를 불러와 미리보기에서 확인한 뒤 가져옵니다. 내보낸 zip은 콤보 CSV 필드에 그대로 넣으면 자동으로 압축이 풀립니다. 셋플레이 CSV를 콤보 CSV에 첨부해 함께 가져올 수도 있습니다.",
+    "comboFileLabel": "콤보 CSV / zip(필수)",
+    "setupFileLabel": "셋플레이 CSV(콤보 CSV에 첨부, 선택)",
+    "setupFileHint": "먼저 콤보 CSV를 선택해야 첨부할 수 있습니다(셋플레이만 단독으로 가져올 수는 없습니다).",
+    "preview": "미리보기",
+    "previewPending": "분석 중…",
+    "previewNeedsFile": "미리보려면 콤보 CSV(또는 zip)를 선택하세요.",
+    "previewFailed": "미리보기 실패: {{reason}}",
+    "comboFileError": "콤보 CSV를 가져올 수 없습니다: {{reason}}",
+    "setupFileError": "셋플레이 CSV를 가져올 수 없습니다: {{reason}}",
+    "selectionSummary": "총 {{total}}행 중 {{selected}}행을 가져오기 대상으로 선택함(OK {{ok}} / 경고 {{warning}} / 오류 {{error}})",
+    "selectAll": "전체 선택",
+    "deselectAll": "전체 해제",
+    "commit": "가져오기",
+    "commitPending": "가져오는 중…",
+    "draftExcluded": "초안 {{n}}행을 가져오기에서 제외했습니다(초안은 가져오지 않습니다).",
+    "commitProgress": "가져오는 중… 완료될 때까지 기다려 주세요.",
+    "dupLegend": "중복 발견 시",
+    "dupLabel": "중복 시:",
+    "dupSkip": "건너뛰기(기본)",
+    "dupSetupsOnly": "셋플레이만 가져오기",
+    "colSelect": "선택",
+    "colCharacter": "캐릭터",
+    "colStarter": "시동기",
+    "colSteps": "스텝",
+    "colDraft": "초안",
+    "colIssues": "확인 필요 / 오류",
+    "colParent": "부모 콤보",
+    "colName": "이름",
+    "colParentOutcome": "부모",
+    "colKind": "종류",
+    "colRow": "행",
+    "colResult": "결과",
+    "colReason": "사유",
+    "rowCheckbox": "{{row}}행 가져오기",
+    "draftNotImported": "초안이므로 가져오지 않음",
+    "duplicateLabel": "기존 콤보(ID {{id}})와 중복",
+    "duplicateRaw": "기존 콤보(ID {{id}})와 중복({{code}})",
+    "emptyTitle": "가져올 콤보 행이 없습니다(0행).",
+    "emptyHint": "파일이 비어 있거나 헤더 행만 있을 수 있습니다.",
+    "setupsHeading": "셋플레이({{n}}개, 선택한 콤보와 함께 가져옴)",
+    "commitFailed": "가져오기 실패: {{reason}}",
+    "reportTitle": "가져오기 결과",
+    "reportSummary": "성공 {{success}} / 건너뜀 {{skipped}} / 실패 {{failed}}",
+    "kindCombo": "콤보",
+    "kindSetup": "셋플레이",
+    "statusCreated": "가져옴",
+    "statusFailed": "실패",
+    "statusSkipped": "건너뜀",
+    "toastDone": "가져오기 완료: 성공 {{success}} / 건너뜀 {{skipped}} / 오류 {{failed}}",
+    "parentOutcome": {
+      "ok": "○",
+      "dup_skip": "건너뜀(중복)",
+      "missing": "×"
+    },
+    "confirm": {
+      "title": "콤보 가져오기",
+      "body": "콤보 {{n}}개를 가져옵니다. 이 작업은 되돌릴 수 없습니다.",
+      "bodyWithDrafts": "콤보 {{n}}개를 가져옵니다. 초안 {{drafts}}개는 가져오지 않습니다. 이 작업은 되돌릴 수 없습니다.",
+      "action": "콤보 가져오기"
+    }
+  },
+  "intake": {
+    "title": "다른 곳에서 가져오기(다른 앱·메모·스프레드시트)",
+    "intro": "자신의 형식으로 기록한 콤보를 가져오기 위한 보조 화면입니다. (1) 캐릭터와 콤보 메모를 입력하고 “프롬프트 복사”를 누른 뒤, 프롬프트를 사용하는 AI에 붙여넣어 메모를 정리하게 하세요(AI 쪽에서 메모를 붙여넣어도 됩니다). (2) AI의 출력(표)을 여기에 붙여넣고 “매칭”을 누르면 기술 코드와 엄격하게 대조합니다. 매칭되지 않은 행은 아래 목록에서 기술을 선택하거나, 필요 없는 행은 “제외”한 다음 일반 가져오기로 진행하세요.",
+    "step1Heading": "1. 캐릭터와 콤보를 입력하고 프롬프트 복사",
+    "characterLabel": "캐릭터",
+    "characterPlaceholder": "선택하세요",
+    "noMoves": "이 캐릭터의 기술 데이터가 아직 로드되지 않았습니다. 매칭하면 모든 행이 미해결로 남습니다(문제는 생기지 않습니다).",
+    "memoLabel": "내 콤보 메모",
+    "memoPlaceholder": "본인이 쓰는 방식 그대로 괜찮습니다. 한 줄에 콤보 하나를 권장합니다.\n예: cr.MK DR > HP > b.HP > HP DP",
+    "memoHint": "여기에 입력한 내용은 복사되는 프롬프트에 포함됩니다(이 입력란은 저장되지 않습니다). 비워 둔 채 복사하고 나중에 AI 쪽에서 메모를 붙여넣어도 됩니다.",
+    "rulesLabel": "나만의 규칙(선택)",
+    "rulesPlaceholder": "예: “c.MP”는 “앉아 MP”를 뜻함 / “LP DP”는 “승룡권(L)”을 뜻함",
+    "rulesHint": "자신만의 별칭과 표기 습관을 적으면 복사되는 프롬프트에 함께 전달됩니다(이 기기에 저장됩니다). 복사한 프롬프트를 그대로 쓸 필요는 없습니다. 일부를 수정하거나 여기에 규칙을 추가해도 됩니다.",
+    "tips": {
+      "summary": "가져오기가 잘 안 될 때: 메모 작성 요령 3가지",
+      "expand": "반복 횟수 풀어쓰기: “2LP x2-3”처럼 횟수가 붙은 표기는 “2LP > 2LP > 2LP”처럼 한 번씩 풀어 쓰세요.",
+      "boundary": "콤보의 구분을 분명히 하기: 한 줄에 콤보 하나, 줄마다 번호 붙이기 등으로 구분이 보이게 하세요.",
+      "branch": "분기를 줄 단위로 되돌리기: 하나의 시동기에서 여러 마무리로 갈라지는 표기는 분기마다 독립된 줄로 쓰세요.",
+      "branchExample": "[분기 예시(그대로는 가져오기 어려움)]\ncr.MK DR\n- HP > HP Hashogeki > MK Tatsu\n- HP > b.HP > HP DP\n- HP > b.HP > HK > HP > HP DP > SA3\n- [코너 근처] HP > b.HP > MP DP > SA3\n\n[한 줄에 콤보 하나로 고쳐 쓴 예(가져오기 쉬움)]\n- cr.MK DR > HP > HP Hashogeki > MK Tatsu\n- cr.MK DR > HP > b.HP > HP DP\n- cr.MK DR > HP > b.HP > HK > HP > HP DP > SA3\n- [코너 근처] cr.MK DR > HP > b.HP > MP DP > SA3"
+    },
+    "copyPrompt": "프롬프트 복사",
+    "selectCharacterFirst": "먼저 캐릭터를 선택하세요.",
+    "tryOtherAi": "한 AI 서비스에서 잘 안 되면 다른 AI 서비스로도 시도해 보세요. 출력의 안정성은 AI와 콤보 표기 방식에 따라 달라집니다(특정 서비스와 무관합니다).",
+    "toastCopied": "프롬프트를 복사했습니다. 사용하는 AI에 붙여넣으세요.",
+    "toastCopyFailed": "클립보드 복사에 실패했습니다.",
+    "step2Heading": "2. AI 출력(표)을 붙여넣고 매칭",
+    "pastePlaceholder": "AI가 출력한 표(Markdown 파이프 표)를 그대로 붙여넣으세요",
+    "format": {
+      "summary": "붙여넣기가 잘 안 될 때: 가져올 수 있는 형식 예시",
+      "rule": "각 줄이 “1줄 = 1스텝”이고, 줄의 맨 앞이 콤보 번호(반각 숫자)이며, 열이 파이프 <code>|</code>로 구분되어 있으면(탭 구분도 가능) 가져올 수 있습니다. <strong>모든 행이 각자 한 줄을 차지하는 것이 중요합니다</strong>.",
+      "collapse": "일부 AI는 화면에서는 표처럼 보여도 <strong>복사하면 한 줄로 뭉개져 줄바꿈이 사라집니다</strong>. 그 상태로는 가져올 수 없습니다. 다시 복사하거나, AI에게 “일반 파이프 표로 출력”하도록 요청하거나, 붙여넣은 뒤 각 행이 한 줄씩인지 확인해 보세요.",
+      "exampleTitle": "가져올 수 있는 예시(이런 형태):",
+      "resultTitle": "이 예시에서 가져오는 콤보({{n}}개):",
+      "comboLine": "콤보 #{{n}}: <steps/>",
+      "note": "* “<ex1/>” 행은 토큰이 <code>?</code>(Drive Rush는 어휘로 표현할 수 없음)이므로 매칭 후 “미해결”로 표시됩니다. 아래 목록의 “기술(move_code)”에서 <ex2/>를 선택하면 해결됩니다(필요 없으면 “제외”). 나머지 행은 자동으로 해결됩니다."
+    },
+    "resolve": "매칭",
+    "resolvePending": "매칭 중…",
+    "resolveFailed": "매칭 실패: {{reason}}",
+    "resultAria": "매칭 결과",
+    "step3Heading": "3. 매칭 결과 확인 및 해결",
+    "resultSummary": "총 {{total}}스텝 / 해결 {{resolved}} / 미해결 {{unresolved}}",
+    "noMovesResult": "이 캐릭터는 기술 데이터가 없거나 캐릭터를 알 수 없습니다. 모든 행이 미해결로 표시됩니다.",
+    "comboHeading": "콤보 #{{n}}",
+    "colRawText": "원문 표기",
+    "colTokens": "토큰열",
+    "colNameCandidate": "기술명 후보",
+    "colConfidence": "확신도",
+    "colStatus": "상태",
+    "colMove": "기술(move_code)",
+    "colExclude": "제외",
+    "badgeExcluded": "제외됨",
+    "viaAlias": "별칭으로 해결",
+    "viaToken": "토큰으로 해결",
+    "viaManual": "수동으로 해결",
+    "unresolvedWithCandidates": "미해결(후보 {{n}}개)",
+    "unresolvedNoCandidates": "미해결(후보 없음)",
+    "selectMoveAria": "스텝 {{n}}의 기술 선택",
+    "unresolvedOption": "(미해결)",
+    "candidatesGroup": "후보({{n}})",
+    "allMovesGroup": "모든 기술",
+    "excludeAria": "스텝 {{n}}을(를) 가져오기에서 제외",
+    "moveOption": "{{name}}({{category}}) — {{code}}",
+    "excludedNote": "제외한 행은 이 콤보의 레시피에서 빠집니다(원문보다 스텝 수가 줄어듭니다). 가져올 내용을 확인하세요.",
+    "proceed": "가져오기 미리보기로 이동",
+    "proceedPending": "생성 중…",
+    "unresolvedBlock": "미해결 {{n}}개 행을 기술 선택으로 해결하거나 제외해야 가져오기 미리보기로 진행할 수 있습니다.",
+    "buildCsvFailed": "CSV 생성 실패: {{reason}}",
+    "noTargets": "가져올 콤보가 없습니다.",
+    "hint": {
+      "ambiguous": "후보가 {{n}}개 있어 하나로 좁히지 못했습니다. 아래 “후보”에서 선택하세요.",
+      "noMatch": "일치하는 기술을 찾지 못했습니다. 기술 이름을 확인하고 “모든 기술”에서 선택하세요."
+    }
+  },
+  "header": {
+    "nav": {
+      "combos": "콤보",
+      "mycombo": "내 콤보",
+      "compare": "비교",
+      "punishSearch": "확정 반격 검색",
+      "punishList": "확정 반격 마이리스트",
+      "tags": "태그",
+      "import": "가져오기",
+      "importHelper": "다른 곳에서 옮겨오기",
+      "presets": "프리셋",
+      "trash": "휴지통",
+      "settings": "설정"
+    },
+    "openMenu": "메뉴 열기",
+    "menuTitle": "메뉴",
+    "language": {
+      "button": "언어 변경(현재: {{current}})"
+    },
+    "theme": {
+      "toLight": "라이트 테마로 전환",
+      "toDark": "다크 테마로 전환"
+    }
+  }
+}

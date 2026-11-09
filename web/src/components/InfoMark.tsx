@@ -1,4 +1,5 @@
 import { Info } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import {
   Popover,
@@ -12,7 +13,7 @@ interface InfoMarkProps {
   topic: string;
   /** 表示する説明文（呼び出し側で i18n 解決済みの文字列を渡す） */
   text: string;
-  /** トリガの aria-label（省略時は「説明を表示」） */
+  /** トリガの aria-label（省略時は common.showInfo＝ja「説明を表示」） */
   ariaLabel?: string;
   /** トリガボタンに付与する追加クラス */
   className?: string;
@@ -25,16 +26,17 @@ interface InfoMarkProps {
  * ホバー限定でなくクリック/タップで開く Popover を用いる。
  */
 export function InfoMark({ topic, text, ariaLabel, className }: InfoMarkProps) {
+  const { t } = useTranslation();
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
           data-testid={`info-mark-${topic}`}
-          aria-label={ariaLabel ?? "説明を表示"}
+          aria-label={ariaLabel ?? t("common.showInfo")}
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "inline-flex items-center justify-center rounded-full text-slate-400 hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+            "inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-info focus:outline-none focus-visible:ring-2 focus-visible:ring-info",
             className,
           )}
         >
@@ -44,7 +46,7 @@ export function InfoMark({ topic, text, ariaLabel, className }: InfoMarkProps) {
       <PopoverContent className="w-64">
         <p
           data-testid={`info-mark-${topic}-content`}
-          className="text-sm text-slate-700"
+          className="text-sm text-popover-foreground"
         >
           {text}
         </p>

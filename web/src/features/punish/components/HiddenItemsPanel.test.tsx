@@ -1,6 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+// M51-02b: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import i18n from "@/lib/i18n";
 
 import { HiddenItemsPanel } from "./HiddenItemsPanel";
 import type { PunishList as PunishListData } from "../types";
@@ -11,6 +14,17 @@ const removeCuration = vi.fn();
 vi.mock("../api", () => ({
   useRemovePruning: () => ({ mutate: removePruning }),
   useRemoveCuration: () => ({ mutate: removeCuration }),
+}));
+
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+vi.mock("sonner", () => ({
+  toast: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a) },
+}));
+
+// ★M51-02b: 相手キャラ名は画面の言語で出す(英語は nameEn)。キャラ一覧だけを差し替える。
+vi.mock("@/features/character/hooks/useCharacters", () => ({
+  useCharacters: () => ({ data: [{ id: 2, code: "ken", nameJa: "ケン", nameEn: "Ken" }] }),
 }));
 
 function renderPanel(list: PunishListData) {
@@ -145,5 +159,74 @@ describe("HiddenItemsPanel", () => {
     renderPanel(listWith());
     expect(screen.getByText("隠している相手技はありません。")).toBeTruthy();
     expect(screen.getByText("隠している反撃はありません。")).toBeTruthy();
+  });
+});
+
+// ★M51-02b: 画面の文言は locale から引く。英語を選ぶと日本語が残らない(技名 ・理由のメモ＝データは除く)。
+describe("HiddenItemsPanel の英語表示(M51-02b)", () => {
+  const JA_CHARS = /[\u3040-\u30ff\u3400-\u9fff]/;
+  const DATA = ["波動拳", "昇龍拳", "立ち弱P", "届かない", "難しい"];
+  const full = () =>
+    listWith({
+      hiddenPrunings: [
+        {
+          opponentMoveId: 20,
+          code: "fireball",
+          nameJa: "波動拳",
+          opponentCharacterId: 2,
+          opponentCharacterNameJa: "ケン",
+          note: "届かない",
+        },
+      ],
+      hiddenCurations: [
+        {
+          comboId: 77,
+          opponentMoveId: 21,
+          code: "shoryuken",
+          nameJa: "昇龍拳",
+          opponentCharacterId: 2,
+          opponentCharacterNameJa: "ケン",
+          starterMoveCode: "standing_light_punch",
+          starterMoveNameJa: "立ち弱P",
+          note: "難しい",
+        },
+      ],
+    });
+
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 失敗のトーストは「解除に失敗しました: 」＋サーバの文面(生の JSON を出さない)", () => {
+    renderPanel(full());
+    fireEvent.click(screen.getAllByText("解除して再表示")[0]);
+    const [, options] = removePruning.mock.calls[0];
+    options.onError(new Error('HTTP 404: {"error":{"code":"not_found","message":"見つかりません"}}'));
+    expect(toastError).toHaveBeenCalledWith("解除に失敗しました: 見つかりません");
+    options.onSuccess();
+    expect(toastSuccess).toHaveBeenCalledWith("再表示しました");
+  });
+
+  it("en: 英語で出て、データのほかに日本語が残らない ・キャラ名は nameEn", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = renderPanel(full());
+    let rest = container.textContent ?? "";
+    for (const d of DATA) rest = rest.split(d).join("");
+    expect(rest).not.toMatch(JA_CHARS);
+    expect(screen.getByText("Moves with no punish")).toBeTruthy();
+    expect(screen.getByText("Reason: 届かない")).toBeTruthy();
+    expect(screen.getByText("Combo #77")).toBeTruthy();
+    expect(screen.getAllByText("Ken").length).toBe(2);
+    fireEvent.click(screen.getAllByText("Unhide")[1]);
+    const [, options] = removeCuration.mock.calls[0];
+    options.onError(new Error("Failed to fetch"));
+    expect(toastError).toHaveBeenCalledWith("Failed to remove: Failed to fetch");
+  });
+
+  it("en: 空のときの文も英語", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = renderPanel(listWith());
+    expect(container.textContent).not.toMatch(JA_CHARS);
+    expect(screen.getByText("No opponent moves are hidden.")).toBeTruthy();
   });
 });

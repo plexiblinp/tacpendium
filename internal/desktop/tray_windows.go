@@ -4,10 +4,14 @@
 // against the Win32 API through syscall.NewLazyDLL (M34).
 //
 // Shape of a tray app in Win32: you need a window to receive the icon's
-// callbacks, but you do not want a visible one — so a message-only window
-// (HWND_MESSAGE) is created, the icon is registered against it with
+// callbacks, but you do not want a visible one — so an invisible top-level
+// window (no WS_VISIBLE, WS_EX_TOOLWINDOW so it stays off the taskbar and
+// Alt+Tab) is created, the icon is registered against it with
 // Shell_NotifyIconW, and a normal GetMessage/DispatchMessage loop runs on a
-// locked OS thread. The right-click menu is a plain popup menu shown with
+// locked OS thread. It is deliberately NOT a message-only window
+// (HWND_MESSAGE): those do not receive broadcasts, so the "TaskbarCreated"
+// message sent when Explorer restarts would never arrive and the icon could
+// not be re-added. The right-click menu is a plain popup menu shown with
 // TPM_RETURNCMD so the selection comes back inline instead of via WM_COMMAND.
 package desktop
 
@@ -84,8 +88,8 @@ const (
 	smCXSmIcon   = 49
 	smCYSmIcon   = 50
 
-	// HWND_MESSAGE == (HWND)-3: a window that exists only to receive messages.
-	hwndMessage = ^uintptr(2)
+	// WS_EX_TOOLWINDOW: keeps the (invisible) tray window off the taskbar and Alt+Tab.
+	wsExToolWindow = 0x00000080
 )
 
 type wndClassExW struct {
@@ -166,7 +170,7 @@ func RunTray(m TrayMenu) error {
 	tray.menu = m
 	tray.mu.Unlock()
 
-	hwnd, err := createMessageWindow()
+	hwnd, err := createTrayWindow()
 	if err != nil {
 		return err
 	}
@@ -194,7 +198,7 @@ func RunTray(m TrayMenu) error {
 			return nil
 		}
 		if int32(r) == -1 {
-			return fmt.Errorf("メッセージループが異常終了しました")
+			return fmt.Errorf("メッセージループが異常終了しました / The message loop ended abnormally")
 		}
 		procTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		procDispatchMessageW.Call(uintptr(unsafe.Pointer(&msg)))
@@ -238,7 +242,10 @@ func StopTray() {
 	}
 }
 
-func createMessageWindow() (syscall.Handle, error) {
+// createTrayWindow creates the invisible top-level window that owns the icon.
+// It is called on every RunTray, so the M42-03 in-process restart gets a fresh
+// window; the class registration is shared and only succeeds the first time.
+func createTrayWindow() (syscall.Handle, error) {
 	hinst, _, _ := procGetModuleHandleW.Call(0)
 	className, err := syscall.UTF16PtrFromString("TacpendiumTrayWindow")
 	if err != nil {
@@ -260,15 +267,20 @@ func createMessageWindow() (syscall.Handle, error) {
 	// (ERROR_CLASS_ALREADY_EXISTS)。
 	procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
 
+	// 親を HWND_MESSAGE にしない。メッセージ専用のウィンドウはブロードキャストを受け取らないので、
+	// TaskbarCreated が届かず、エクスプローラーの再起動の後にアイコンを貼り直せない。
+	// 見えないトップレベルのウィンドウなら届く(WS_VISIBLE が無いので画面には出ない)。
+	// 拡張スタイルは WS_EX_TOOLWINDOW(タスクバー・Alt+Tab に出さない)、親は 0(トップレベル)。
+	// ★形は tray_source_test.go が固定している。
 	hwnd, _, callErr := procCreateWindowExW.Call(
-		0,
+		wsExToolWindow,
 		uintptr(unsafe.Pointer(className)),
 		uintptr(unsafe.Pointer(mustUTF16("tacpendium"))),
 		0, 0, 0, 0, 0,
-		hwndMessage, 0, hinst, 0,
+		0, 0, hinst, 0,
 	)
 	if hwnd == 0 {
-		return 0, fmt.Errorf("常駐用ウィンドウを作成できません: %w", callErr)
+		return 0, fmt.Errorf("常駐用ウィンドウを作成できません / Cannot create the resident window: %w", callErr)
 	}
 	return syscall.Handle(hwnd), nil
 }
@@ -317,7 +329,7 @@ func addIcon(hwnd, hicon syscall.Handle, tooltip string) error {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
-	return errors.New("通知領域にアイコンを登録できません")
+	return errors.New("通知領域にアイコンを登録できません / Cannot add the icon to the notification area")
 }
 
 func destroyTray() {

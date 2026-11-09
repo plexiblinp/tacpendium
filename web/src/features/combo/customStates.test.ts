@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 
+import ko from "@/locales/ko.json";
+import zhHans from "@/locales/zh-Hans.json";
+import zhHant from "@/locales/zh-Hant.json";
 import {
   parseCustomStateDefs,
   parseSituationCustomStates,
@@ -12,6 +15,7 @@ import {
   optionLabelFor,
   stateOptions,
   isSingleValueState,
+  toCustomStateLocale,
   type CustomStateDef,
 } from "./customStates";
 
@@ -176,6 +180,17 @@ describe("buildSituation", () => {
 });
 
 describe("resolveCustomStatesForDisplay", () => {
+  // M51-02b(レビュー 中-6): flag の名前も言語に従う(旧＝name_ja 固定)。共有の関数(詳細 ・比較 ・書き出し)。
+  it("M51-02b: flag の名前は en で name_en ・name_en が無ければ name_ja ・ja は name_ja", () => {
+    const s = JSON.stringify({ custom_states: { denjin_charge: true } });
+    const withEn = { ...flagDef, name_en: "Denjin Charge" };
+    expect(resolveCustomStatesForDisplay(s, [withEn], "en")[0].label).toBe("Denjin Charge");
+    expect(resolveCustomStatesForDisplay(s, [withEn], "ja")[0].label).toBe("電刃錬気");
+    expect(resolveCustomStatesForDisplay(s, [flagDef], "en")[0].label).toBe("電刃錬気");
+    const noNames = { ...flagDef, name_ja: undefined, name_en: undefined };
+    expect(resolveCustomStatesForDisplay(s, [noNames], "en")[0].label).toBe("denjin_charge");
+  });
+
   it("M16-07: flag は 1 行、int は ①②(show_delta なし)を明示ラベルで返す", () => {
     const s = JSON.stringify({
       custom_states: { denjin_charge: true, sun_crest: { start_min: 1, end: 3 } },
@@ -224,6 +239,33 @@ describe("resolveCustomStatesForDisplay", () => {
       "Sun Crest: stock at end",
       "Sun Crest: stock delta",
     ]);
+  });
+
+  // M51-03: 中国語 ・韓国語は名前が英語(name_en・§9.4-2 (a))、固定句はその言語の辞書。
+  it.each([
+    ["zh-Hans", zhHans],
+    ["zh-Hant", zhHant],
+    ["ko", ko],
+  ] as const)("M51-03: locale=%s は name_en + その言語の固定句", (locale, dict) => {
+    const s = JSON.stringify({ custom_states: { sun_crest: { start_min: 1, end: 3 } } });
+    const r = resolveCustomStatesForDisplay(s, [intDeltaDef], locale);
+    const join = (phrase: string) =>
+      dict.customState.intLabel.replace("{{name}}", "Sun Crest").replace("{{phrase}}", phrase);
+    expect(r.map((x) => x.label)).toEqual([
+      join(dict.customState.phrase.stock.startMin),
+      join(dict.customState.phrase.stock.end),
+      join(dict.customState.phrase.stock.delta),
+    ]);
+    expect(r.every((x) => !/[\u3040-\u30ff]/.test(x.label))).toBe(true);
+  });
+
+  it("M51-03: toCustomStateLocale は 5 言語へ寄せ、言語が無い ・未対応は ja", () => {
+    expect(toCustomStateLocale("zh-CN")).toBe("zh-Hans");
+    expect(toCustomStateLocale("zh-TW")).toBe("zh-Hant");
+    expect(toCustomStateLocale("ko-KR")).toBe("ko");
+    expect(toCustomStateLocale("en-US")).toBe("en");
+    expect(toCustomStateLocale(undefined)).toBe("ja");
+    expect(toCustomStateLocale("fr")).toBe("ja");
   });
 
   it("M16-07 移行: 旧スカラは ②(end) へ写像して表示(① は既定 min)", () => {

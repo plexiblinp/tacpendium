@@ -47,7 +47,7 @@ interface ComboCardProps {
 }
 
 const CHIP_CLASS =
-  "inline-block rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600";
+  "inline-block rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[11px] text-muted-foreground";
 
 /**
  * 幅 639px 以下で表の 1 行の代わりに出すカード(M44-02・CHANGE-239 d・開発者選択 10 一覧 案A)。
@@ -136,7 +136,7 @@ export default function ComboCard({
 
   return (
     <li
-      className="bg-white border border-slate-200 rounded-lg px-3 py-2.5"
+      className="bg-card border border-border rounded-lg px-3 py-2.5"
       data-testid="combo-card"
     >
       <div className="flex items-start gap-2">
@@ -145,7 +145,7 @@ export default function ComboCard({
             checked={!!selected}
             disabled={!!selectionDisabled}
             onCheckedChange={() => onToggleSelect?.(combo.id)}
-            aria-label={`コンボ #${combo.id} を選択`}
+            aria-label={t("comboList.selectComboAria", { id: combo.id })}
             className="mt-0.5"
           />
         )}
@@ -153,7 +153,7 @@ export default function ComboCard({
           <button
             type="button"
             onClick={() => onToggleExpand(combo.id)}
-            className="p-0.5 hover:bg-slate-200 rounded text-slate-500"
+            className="p-0.5 hover:bg-secondary rounded text-muted-foreground"
             aria-label={expanded ? "collapse" : "expand"}
           >
             {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -163,7 +163,7 @@ export default function ComboCard({
           {visibility.recipe && (
             // ★詳細へのリンクはレシピが持つ(DETAIL_LINK_COLUMN と同じ)。
             //   ★MemoFirstLine はリンクの外(role="note" の別情報。ComboTableRow と同じ理由)。
-            <div className="text-sm text-slate-600" data-testid={COLUMN_TEST_IDS.recipe}>
+            <div className="text-sm text-muted-foreground" data-testid={COLUMN_TEST_IDS.recipe}>
               {/* ★M44-02 追補: 備考は 1 か所だけに出す。備考列 ON なら下の備考の行、
                   OFF ならここ(メモの 1 行目)。旧は両方出て上下 2 か所に並んでいた(開発者の指摘)。 */}
               {!visibility.memo && <MemoFirstLine memo={combo.memo} />}
@@ -171,7 +171,7 @@ export default function ComboCard({
               <Link
                 to={`/combos/${combo.id}`}
                 state={gameUpdateReturnState(!!showGameUpdateColumns)}
-                className="text-blue-600 hover:underline"
+                className="text-info hover:underline"
               >
                 <RecipeText recipe={combo.defaultRecipe} fullView={fullView} />
               </Link>
@@ -185,8 +185,8 @@ export default function ComboCard({
             title={t("comboList.column.damage")}
             data-testid="combo-card-damage"
           >
-            <span className="text-[10px] text-slate-400">{t("comboList.column.damage")}</span>
-            <span className="font-bold tabular-nums text-slate-800">
+            <span className="text-[10px] text-muted-foreground">{t("comboList.column.damage")}</span>
+            <span className="font-bold tabular-nums text-foreground">
               {formatDamage(combo.damage)}
             </span>
           </span>
@@ -199,7 +199,7 @@ export default function ComboCard({
             // ★title は項目名を出さないチップ(セットプレイ数)の補助として残す(害は無い)。
             <span key={c.key} className={CHIP_CLASS} title={c.label}>
               {c.showLabel && (
-                <span className="mr-1 text-slate-400" data-testid="combo-card-chip-label">
+                <span className="mr-1 text-muted-foreground" data-testid="combo-card-chip-label">
                   {c.label}
                 </span>
               )}
@@ -208,11 +208,11 @@ export default function ComboCard({
           ))}
           {visibility.draftStatus &&
             (combo.isDraft ? (
-              <span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[11px]">
+              <span className="bg-provisional-subtle text-provisional-subtle-foreground px-1.5 py-0.5 rounded text-[11px]">
                 {t("comboList.draftBadge")}
               </span>
             ) : (
-              <span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[11px]">
+              <span className="bg-success-subtle text-success-subtle-foreground px-1.5 py-0.5 rounded text-[11px]">
                 {t("comboList.officialBadge")}
               </span>
             ))}
@@ -229,24 +229,24 @@ export default function ComboCard({
       {visibility.memo && combo.memo && (
         // ★M44-02 追補: 項目名「備考」を前置し、最大 2 行で折り返す(表の備考セルと同じ規則)。
         <p
-          className="mt-1 text-xs text-slate-500 line-clamp-2 break-words"
+          className="mt-1 text-xs text-muted-foreground line-clamp-2 break-words"
           title={combo.memo}
           data-testid="combo-card-memo"
         >
-          <span className="mr-1 text-slate-400">{t("comboList.column.memo")}</span>
+          <span className="mr-1 text-muted-foreground">{t("comboList.column.memo")}</span>
           {formatMemo(combo.memo)}
         </p>
       )}
 
       {showGameUpdateColumns && (
-        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-slate-600">
-          <dt className="text-slate-400">{t("gameUpdate.columnAffectedMoves")}</dt>
+        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          <dt className="text-muted-foreground">{t("gameUpdate.columnAffectedMoves")}</dt>
           <dd data-testid="combo-affected-moves">
             {combo.affectedMoves.length > 0
               ? combo.affectedMoves.map((m) => m.nameJa?.trim() || m.code).join(" / ")
               : "-"}
           </dd>
-          <dt className="text-slate-400">{t("gameUpdate.columnBaselineVersion")}</dt>
+          <dt className="text-muted-foreground">{t("gameUpdate.columnBaselineVersion")}</dt>
           <dd className="tabular-nums" data-testid="combo-baseline-version">
             {combo.baselineVersion ?? t("gameUpdate.baselineUnknown")}
           </dd>
@@ -284,7 +284,7 @@ export default function ComboCard({
       </div>
 
       {canExpand && expanded && combo.setups && (
-        <div className="mt-2 border-t border-slate-100 pt-1 pl-4 text-sm">
+        <div className="mt-2 border-t border-border pt-1 pl-4 text-sm">
           <SetupTreeItems setups={combo.setups} />
         </div>
       )}

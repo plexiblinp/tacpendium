@@ -12,12 +12,14 @@
 //   登録ダイアログの中でだけ出る。ここに出るのは「まだ登録していない」だけである。
 
 import { useCallback, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { usePhysicalInputContext } from "@/features/physical-input/PhysicalInputProvider";
 
 import KeyboardBindingDialog from "./KeyboardBindingDialog";
 
 export default function KeyboardStatusControl() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { available, keyboard } = usePhysicalInputContext();
 
@@ -39,23 +41,23 @@ export default function KeyboardStatusControl() {
       <span
         className={
           registered
-            ? "rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 text-xs text-gray-700"
-            : "rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 text-xs text-gray-600"
+            ? "rounded border border-input bg-muted/40 px-1.5 py-0.5 text-xs text-foreground"
+            : "rounded border border-input bg-muted/40 px-1.5 py-0.5 text-xs text-muted-foreground"
         }
         data-testid="recipe-keyboard-status"
         data-state={registered ? "ready" : "unregistered"}
       >
         {registered
-          ? "キーボード入力: 使えます"
-          : "キーボード入力: 登録すると使えます"}
+          ? t("keyboard.status.ready")
+          : t("keyboard.status.unregistered")}
       </span>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-medium hover:bg-gray-100"
+        className="rounded border border-input bg-card px-1.5 py-0.5 text-xs font-medium hover:bg-muted"
         data-testid="recipe-keyboard-configure"
       >
-        {registered ? "キーボード設定" : "キーを登録する"}
+        {registered ? t("keyboard.status.configure") : t("keyboard.status.register")}
       </button>
       <KeyboardBindingDialog
         open={open}

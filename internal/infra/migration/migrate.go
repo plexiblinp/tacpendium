@@ -11,13 +11,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 
 	"github.com/golang-migrate/migrate/v4"
 	sqlitemig "github.com/golang-migrate/migrate/v4/database/sqlite" // modernc.org/sqlite ベースのドライバ(WithInstance 用)
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 	_ "modernc.org/sqlite" // sql.Open("sqlite", ...) 用にドライバを登録
 )
 
@@ -39,9 +39,9 @@ func Run(ctx context.Context, dbPath string, fs embed.FS) error {
 
 	// マイグレーションは main.go の db.Open(親ディレクトリ作成)より前に走るため、
 	// ここで DB の親ディレクトリを作成しておく(OS アプリデータディレクトリは
-	// 初回起動時に存在しないため。例: Windows %APPDATA%\combomgr\)。
+	// 初回起動時に存在しないため。例: Windows %APPDATA%\tacpendium\)。
 	if dir := filepath.Dir(dbPath); dir != "" && dir != "." {
-		if mkErr := os.MkdirAll(dir, 0o755); mkErr != nil {
+		if mkErr := fsperm.MkdirAll(dir); mkErr != nil {
 			_ = source.Close()
 			return fmt.Errorf("migration: mkdir %q: %w", dir, mkErr)
 		}
@@ -84,6 +84,14 @@ func Run(ctx context.Context, dbPath string, fs embed.FS) error {
 	}()
 
 	m.Log = &slogLogger{ctx: ctx}
+
+	// ★★新規インストールで DB を最初に作るのは本関数である(WithInstance が版の表を作った時点で
+	// ファイルが在る)。SQLite は既定の 0644 で作るため、ここで fsperm.File へ寄せる(M53-04)。
+	// ★寄せられなくてもマイグレは止めない(警告を 1 行出す。M53-04 §4.3)。
+	if permErr := fsperm.TightenSQLite(dbPath); permErr != nil {
+		slog.WarnContext(ctx, "migration: could not restrict db file permissions; continuing",
+			slog.String("err", permErr.Error()))
+	}
 
 	currentBefore, _, _ := m.Version()
 	slog.InfoContext(ctx, "migration starting",

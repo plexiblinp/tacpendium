@@ -1,6 +1,6 @@
 package notice
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // RegisterRoutes は告知 API のルートを登録する。
 //

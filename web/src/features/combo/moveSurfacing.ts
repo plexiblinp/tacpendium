@@ -360,14 +360,17 @@ export interface SurfaceBuckets {
  *   ここでは配らない(同じ 2 条件であることは moveSurfacing.test.ts が検査する)。
  *   ⇒ 同タブと通常技タブは、代わりに buckets.inputMoves を母集団として引く(M31-06)。
  *
- * ★★context は面である(M31-06)。既定を "combo" にしてあるのは**テストの呼び出しの都合**であり、
- *   **本番の呼び元 VirtualController は必ず明示して渡す**。⇒ 面を黙って既定に任せないこと。
+ * ★★context は面である(M31-06)。**既定値を持たない＝呼び元はすべて面を宣言する。**
+ *   ⇒ 宣言を落とした新しい呼び元は型検査で止まる。既定 "combo" に落ちると、その面から
+ *     setup_only が静かに消えるため(2026-10-21 に既定を外した・followup
+ *     `surface-buckets-context-default-is-provisional`。M31-06 の暫定は共有テストの衝突回避だった)。
+ *   ★context を必須にするため、前の stateCodes も既定を外した(固有状態が無い呼び元は [] を渡す)。
  */
 export function surfaceBuckets(
   moves: Move[],
   entries: CommandIndexEntries,
-  stateCodes: readonly string[] = [],
-  context: RecipeInputContext = "combo",
+  stateCodes: readonly string[],
+  context: RecipeInputContext,
 ): SurfaceBuckets {
   // ★★入力面から外す技は、ここで 1 回だけ落とす(M31-06)。
   //   ⇒ 以降の判定・バケット構築・走査はすべてこの母集団しか見ない。

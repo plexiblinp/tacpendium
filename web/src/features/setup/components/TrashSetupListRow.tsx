@@ -163,8 +163,8 @@ export function TrashSetupListRow({
             aria-label={t("trash.setup.columnSelect", { id: setup.id })}
           />
         </TableCell>
-        <TableCell className="break-all text-slate-700">{label}</TableCell>
-        <TableCell className="tabular-nums text-slate-600">
+        <TableCell className="break-all text-foreground">{label}</TableCell>
+        <TableCell className="tabular-nums text-muted-foreground">
           {deletedAt ? formatDeletedAt(deletedAt) : "-"}
         </TableCell>
         <TableCell className="whitespace-nowrap">
@@ -172,7 +172,7 @@ export function TrashSetupListRow({
             type="button"
             onClick={handleRestore}
             disabled={restoreMutation.isPending}
-            className="mr-3 text-blue-600 hover:underline disabled:opacity-50"
+            className="mr-3 text-info hover:underline disabled:opacity-50"
           >
             {t("trash.setup.restore")}
           </button>
@@ -180,7 +180,7 @@ export function TrashSetupListRow({
             type="button"
             onClick={() => setConfirmOpen(true)}
             disabled={permanentDeleteMutation.isPending}
-            className="text-red-600 hover:underline disabled:opacity-50"
+            className="text-destructive hover:underline disabled:opacity-50"
           >
             {t("trash.setup.permanentDelete")}
           </button>
@@ -189,7 +189,7 @@ export function TrashSetupListRow({
       {rowError && (
         <TableRow>
           <TableCell colSpan={4}>
-            <div role="alert" className="px-3 py-1 text-sm text-red-600">
+            <div role="alert" className="px-3 py-1 text-sm text-destructive">
               {rowError}
             </div>
           </TableCell>
@@ -198,7 +198,7 @@ export function TrashSetupListRow({
       {rowNotice && (
         <TableRow>
           <TableCell colSpan={4}>
-            <div role="status" className="px-3 py-1 text-sm text-slate-700">
+            <div role="status" className="px-3 py-1 text-sm text-foreground">
               {rowNotice}
             </div>
           </TableCell>
@@ -208,7 +208,7 @@ export function TrashSetupListRow({
         <TableRow>
           <TableCell colSpan={4}>
             <div
-              className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              className="rounded border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground"
               data-testid="setup-in-use-combos"
             >
               {/* ★文言で「コンボを消すのではない」ことを伝える(§4.3-2)。 */}
@@ -223,14 +223,14 @@ export function TrashSetupListRow({
                       type="button"
                       onClick={() => handleUnlink(combo.id)}
                       disabled={unlinkMutation.isPending}
-                      className="whitespace-nowrap rounded border border-amber-400 px-2 py-0.5 text-xs text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                      className="whitespace-nowrap rounded border border-warning-border px-2 py-0.5 text-xs text-warning-subtle-foreground hover:bg-warning/15 disabled:opacity-50"
                     >
                       {t("trash.setup.unlinkAction")}
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-amber-800">
+              <p className="mt-2 text-xs text-warning-subtle-foreground">
                 {t("trash.setup.unlinkNote")}
               </p>
             </div>

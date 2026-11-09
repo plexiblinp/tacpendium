@@ -45,7 +45,7 @@ export async function pngsToPdf(
   pixelRatio = 2,
 ): Promise<Uint8Array> {
   if (pages.length === 0) {
-    throw new Error("PDF ページが 0 枚です(ページ割付の不整合)");
+    throw new Error("PDF ページが 0 枚です(ページ割付の不整合)"); // i18n-allow: 開発用（画面に出ない）
   }
   const pdf = await PDFDocument.create();
   for (const raster of pages) {

@@ -3,6 +3,7 @@ import {
   API_ERROR_CODE_NOT_FOUND,
   API_ERROR_CODE_VERSION_CONFLICT,
 } from "@/constants/api-error";
+import { translateApiErrorCode } from "@/lib/api-error-message";
 
 import { ApiError } from "./api";
 import type { ValidationResult } from "./types";
@@ -34,7 +35,8 @@ export interface ClassifiedSaveError {
   /** 応答本文の error.code。ApiError でない場合は null。 */
   code: string | null;
   /**
-   * 画面に出せるメッセージ。Error 由来でない場合は null
+   * 画面に出せるメッセージ。ApiError ならコードに訳文が在れば訳文、無ければサーバの message
+   * (M51-01)。Error 由来でない場合は null
    * (呼び出し元が独自の i18n フォールバックを使う)。
    */
   message: string | null;
@@ -69,7 +71,9 @@ export function classifySaveError(err: unknown): ClassifiedSaveError {
   }
 
   const code = err.body?.error?.code ?? null;
-  const base = { code, message: err.message, validations: null, existingSetupId: null } as const;
+  // M51-01: 画面に出す文面は、コードに訳文が在れば訳文(無ければサーバの message のまま)。
+  const message = translateApiErrorCode(code, err.message);
+  const base = { code, message, validations: null, existingSetupId: null } as const;
 
   if (code === API_ERROR_CODE_VERSION_CONFLICT) {
     return { ...base, kind: "versionConflict" };

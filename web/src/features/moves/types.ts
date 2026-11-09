@@ -2,6 +2,7 @@
 // バックエンド DTO `internal/api/move/dto.go` のミラー。
 
 import type { WarningCode } from "@/constants/move-warning";
+import type { LabelKeyMap, Translate } from "@/lib/translate";
 //
 // 注: Move(一覧用、GET /api/moves)と MoveDetail(編集用、GET /api/moves/:id)は別 interface。
 // バックエンドの MoveResponse(一覧)と MoveDetailResponse(詳細)も別型で、詳細のみ damage / rawData を含む。
@@ -127,21 +128,32 @@ export function moveNeedsConfirmation(m: Pick<Move, "warnings">): boolean {
   return (m.warnings?.length ?? 0) > 0;
 }
 
-// カテゴリ表示用の日本語ラベル(技セレクタの <optgroup> ラベル)。
+// カテゴリ表示用のラベル(技セレクタの <optgroup> ラベル)。
 // SUPP-001 §3.3.3 と DES-003 §3.3 の category 値に基づく推測:
 // rush_variant は「ラッシュ版」、target_combo は「ターゲットコンボ」、unique/system は補助技。
-export const MOVE_CATEGORY_LABEL_JA: Record<string, string> = {
-  normal: "通常技",
-  unique: "特殊技",
-  target_combo: "ターゲットコンボ",
-  throw: "投げ",
-  special: "必殺技",
-  super_art: "SA",
-  critical_art: "クリティカルアーツ",
-  system: "システム",
-  drive_impact: "ドライブインパクト",
-  rush_variant: "ラッシュ版",
+// ★M51-02a: 語は locale の moveCategory.* に移した。本表は「category → i18n キー」だけを持つ。
+export const MOVE_CATEGORY_LABEL_KEYS: LabelKeyMap = {
+  normal: "moveCategory.normal",
+  unique: "moveCategory.unique",
+  target_combo: "moveCategory.target_combo",
+  throw: "moveCategory.throw",
+  special: "moveCategory.special",
+  super_art: "moveCategory.super_art",
+  critical_art: "moveCategory.critical_art",
+  system: "moveCategory.system",
+  drive_impact: "moveCategory.drive_impact",
+  rush_variant: "moveCategory.rush_variant",
 };
+
+/**
+ * category の表示語。未知の category はそのまま返す(従来の `?? category` と同じ)。
+ * ★画面は `t` を渡す。★M51-02c で必須にした(旧＝省略すると日本語固定の jaLabel)。
+ *   日本語のまま出す外部の AI へのプロンプト(intake/prompt.ts)は ja.json を直に引く。
+ */
+export function moveCategoryLabel(category: string, translate: Translate): string {
+  const key = MOVE_CATEGORY_LABEL_KEYS[category];
+  return key ? translate(key) : category;
+}
 
 // セレクタでのカテゴリ表示順(まずよく使う通常技から)。
 export const MOVE_CATEGORY_ORDER: string[] = [

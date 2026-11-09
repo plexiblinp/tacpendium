@@ -2,7 +2,7 @@
 
 package debug
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // RegisterRoutes はデバッグ専用エンドポイントを Echo グループに登録する。
 func RegisterRoutes(g *echo.Group, h *Handler) {

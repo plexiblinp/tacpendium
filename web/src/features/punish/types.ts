@@ -78,7 +78,7 @@ export interface PunishListComboNode {
   note?: string; // combo_punishes.note(採用理由)
   materializedFromComboId?: number; // 非 NULL なら materialize 生成物。生成元バッジ用(M18-03b・§4.8-2)
   // ★★M31-01(P4M-014): この基底コンボからパニッシュカウンター版が既に作られている。
-  //   ⇒ ①「反撃に転用可能なコンボ」から外し、③ として見出し付きで出す(黙って消さない・M48-03 #10)。
+  //   ⇒ ①「反撃に転用可能なコンボ」から外し、② として見出し付きで出す(黙って消さない・M48-03 #10 では ③。M43-15 で詰めた)。
   hasMaterializedVersion?: boolean;
   recipe?: string; // 既定プリセットのレシピ表示文字列(欠損時は未設定)
 }

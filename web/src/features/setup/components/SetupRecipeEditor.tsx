@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import { InfoMark } from "@/components/InfoMark";
 import {
   MODIFIER_NON_MOVE_TYPES,
-  MOVE_SELECT_PLACEHOLDER_JA,
+  MOVE_SELECT_PLACEHOLDER_KEY,
   NON_MOVE_FILTER,
-  NON_MOVE_GROUP_LABEL_JA,
+  NON_MOVE_GROUP_LABEL_KEY,
 } from "@/features/combo/labels";
-import { RECIPE_STEPS_EMPTY_LABEL } from "@/features/combo/recipeDisplay";
+import { RECIPE_STEPS_EMPTY_KEY } from "@/features/combo/recipeDisplay";
 import type { Modifiers, Step } from "@/features/combo/types";
 import { ControllerInputOmissionToggle } from "@/features/combo/components/ControllerInputOmissionToggle";
 import {
@@ -28,12 +28,13 @@ import { StepRow, StepRowOverlay } from "@/features/combo/components/StepRow";
 import { VirtualController } from "@/features/combo/components/VirtualController/VirtualController";
 import type { StepInput } from "@/features/combo/components/VirtualController/useControllerInput";
 import {
-  MOVE_CATEGORY_LABEL_JA,
   MOVE_CATEGORY_ORDER,
+  moveCategoryLabel,
 } from "@/features/moves/types";
 import type { Move } from "@/features/moves/types";
 import { useMovesByCharacter } from "@/features/moves/api";
 import { useOrderedMoves } from "@/features/moves/moveOrderDictionary";
+import type { Translate } from "@/lib/translate";
 
 import type { SetupStepInput } from "../types";
 
@@ -42,7 +43,7 @@ interface Props {
   steps: SetupStepInput[];
   onChange: (newSteps: SetupStepInput[]) => void;
   /**
-   * セットプレイ全体を保存する（M21-04）。★保存導線は SetupEditorPage が持つため上から渡す。
+   * セットプレイ全体を保存する（M21-04）。★保存導線は SetupEditorPage(保存の入口は useSetupSave)が持つため上から渡す。
    *
    * ★**コンボ編集画面へ同梱されるセットプレイ行（`SetupInputRow`）では渡さない。**
    *   同梱の行に保存導線は存在せず（親コンボの保存に含まれる）、渡すものが無いためである。
@@ -55,15 +56,19 @@ interface Props {
 
 const NOTES_MAX_LENGTH = 50;
 
-function renderStepLabel(step: SetupStepInput, movesById: Map<number, Move>): string {
+function renderStepLabel(
+  step: SetupStepInput,
+  movesById: Map<number, Move>,
+  t: Translate,
+): string {
   if (step.moveId == null) {
-    const typeLabel = MODIFIER_NON_MOVE_TYPES.find((t) => t.value === step.modifiers?.type)?.label;
+    const tp = MODIFIER_NON_MOVE_TYPES.find((x) => x.value === step.modifiers?.type);
     // M16-06(FB⑥): M15-03 で確立した user 語彙に揃える。
     // M24-04(SM-112): 旧称「共通システム（移動・その他）」は optgroup と同じ 1 本の定数へ寄せた。
-    return typeLabel ?? NON_MOVE_GROUP_LABEL_JA;
+    return t(tp ? tp.labelKey : NON_MOVE_GROUP_LABEL_KEY);
   }
   const move = movesById.get(step.moveId);
-  return move?.nameJa ?? move?.code ?? `技 #${step.moveId}`;
+  return move?.nameJa ?? move?.code ?? t("setup.recipeEditor.moveFallback", { id: step.moveId });
 }
 
 const reorder = (arr: SetupStepInput[]) => arr.map((s, i) => ({ ...s, _order: i + 1 }));
@@ -112,7 +117,7 @@ export function SetupRecipeEditor({
     steps.forEach((step, i) => {
       if (step.modifiers?.notes && step.modifiers.notes.length > NOTES_MAX_LENGTH) {
         console.warn(
-          `setup_steps[${i}].modifiers.notes が 50 文字を超えています: ${step.modifiers.notes.length} 文字`,
+          `setup_steps[${i}].modifiers.notes が 50 文字を超えています: ${step.modifiers.notes.length} 文字`, // i18n-allow: 開発用(console)
         );
       }
     });
@@ -204,8 +209,8 @@ export function SetupRecipeEditor({
   };
 
   return (
-    <fieldset className="space-y-3 rounded-lg border border-gray-300 p-4">
-      <legend className="px-2 text-sm font-semibold">レシピ</legend>
+    <fieldset className="space-y-3 rounded-lg border border-input p-4">
+      <legend className="px-2 text-sm font-semibold">{t("setup.recipeEditor.legend")}</legend>
 
       {/* ★M43-11: 技変更中の目印は入力欄(仮想コントローラ)の真上に出す。 */}
       <StepReplaceBanner
@@ -226,19 +231,21 @@ export function SetupRecipeEditor({
       />
 
       {/* 全技から選ぶプルダウン(既定折りたたみ・網羅フォールバック、指摘16/17) */}
-      <div className="space-y-2 rounded bg-gray-50 p-3">
+      <div className="space-y-2 rounded bg-muted/40 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setPulldownOpen((v) => !v)}
             aria-expanded={pulldownOpen}
-            className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+            className="rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
             data-testid="recipe-pulldown-toggle"
           >
-            {pulldownOpen ? "▼ 全技一覧を閉じる" : "▶ 全技一覧から選ぶ"}
+            {pulldownOpen
+              ? t("setup.recipeEditor.pulldownClose")
+              : t("setup.recipeEditor.pulldownOpen")}
           </button>
-          <span className="text-xs text-gray-500">
-            ボタンで入れられない細かい技名はこちら
+          <span className="text-xs text-muted-foreground">
+            {t("setup.recipeEditor.pulldownHint")}
           </span>
         </div>
 
@@ -252,36 +259,38 @@ export function SetupRecipeEditor({
               omittedCount={omittedCount}
             />
             {/* 区分で絞り込み(FB④、非技ステップ統合=指摘17) */}
-            <label className="flex items-center gap-2 text-xs text-gray-600">
-              区分で絞り込み:
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              {t("setup.recipeEditor.categoryFilter")}
               <select
-                className="rounded border border-gray-300 px-2 py-1 text-xs"
+                className="rounded border border-input px-2 py-1 text-xs"
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
                 data-testid="recipe-category-filter"
               >
-                <option value="all">すべて</option>
+                <option value="all">{t("setup.recipeEditor.categoryAll")}</option>
                 {MOVE_CATEGORY_ORDER.map((cat) => {
                   const list = grouped.get(cat);
                   if (!list || list.length === 0) return null;
                   return (
                     <option key={cat} value={cat}>
-                      {MOVE_CATEGORY_LABEL_JA[cat] ?? cat}
+                      {moveCategoryLabel(cat, t)}
                     </option>
                   );
                 })}
-                <option value={NON_MOVE_FILTER}>{NON_MOVE_GROUP_LABEL_JA}</option>
+                <option value={NON_MOVE_FILTER}>{t(NON_MOVE_GROUP_LABEL_KEY)}</option>
               </select>
             </label>
             <select
-              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+              className="w-full rounded border border-input px-2 py-1.5 text-sm"
               value={selectedValue}
               onChange={(e) => setSelectedValue(e.target.value)}
               disabled={movesLoading}
               data-testid="recipe-move-select"
             >
               <option value="">
-                {movesLoading ? "技を読み込み中..." : MOVE_SELECT_PLACEHOLDER_JA}
+                {movesLoading
+                  ? t("setup.recipeEditor.movesLoading")
+                  : t(MOVE_SELECT_PLACEHOLDER_KEY)}
               </option>
               {MOVE_CATEGORY_ORDER.filter(
                 (cat) => filterCategory === "all" || cat === filterCategory,
@@ -289,7 +298,7 @@ export function SetupRecipeEditor({
                 const list = grouped.get(cat);
                 if (!list || list.length === 0) return null;
                 return (
-                  <optgroup key={cat} label={MOVE_CATEGORY_LABEL_JA[cat] ?? cat}>
+                  <optgroup key={cat} label={moveCategoryLabel(cat, t)}>
                     {list.map((mv) => (
                       <option key={mv.id} value={String(mv.id)}>
                         {mv.nameJa ?? mv.code}
@@ -299,10 +308,10 @@ export function SetupRecipeEditor({
                 );
               })}
               {(filterCategory === "all" || filterCategory === NON_MOVE_FILTER) && (
-                <optgroup label={NON_MOVE_GROUP_LABEL_JA}>
+                <optgroup label={t(NON_MOVE_GROUP_LABEL_KEY)}>
                   {MODIFIER_NON_MOVE_TYPES.map((tp) => (
                     <option key={tp.value} value={`nonmove:${tp.value}`}>
-                      {tp.label}
+                      {t(tp.labelKey)}
                     </option>
                   ))}
                 </optgroup>
@@ -311,19 +320,19 @@ export function SetupRecipeEditor({
 
             <button
               type="button"
-              className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40"
+              className="rounded bg-info px-3 py-1 text-sm text-info-foreground hover:bg-info/90 disabled:opacity-40"
               onClick={handleAdd}
               disabled={selectedValue === ""}
               data-testid="recipe-add-step"
             >
-              ステップ追加
+              {t("setup.recipeEditor.addStep")}
             </button>
           </div>
         )}
       </div>
 
       {steps.length > 0 && (
-        <div className="flex items-center gap-1 px-1 text-xs text-gray-600">
+        <div className="flex items-center gap-1 px-1 text-xs text-muted-foreground">
           {/* ★M43-11: 「編集」ボタンを「補足」へ改めたため、見出しも揃えた。 */}
           <span>{t("comboEditor.stepList.modifiersHelpHeading")}</span>
           <InfoMark
@@ -350,7 +359,7 @@ export function SetupRecipeEditor({
             total={steps.length}
             movesById={movesById}
             aliasLookup={aliasLookup}
-            label={renderStepLabel(steps[idx], movesById)}
+            label={renderStepLabel(steps[idx], movesById, t)}
           />
         )}
       >
@@ -364,7 +373,7 @@ export function SetupRecipeEditor({
               total={steps.length}
               movesById={movesById}
               aliasLookup={aliasLookup}
-              label={renderStepLabel(step, movesById)}
+              label={renderStepLabel(step, movesById, t)}
               replacing={stepList.replacingIndex === idx}
               onMoveUp={() => handleMoveUp(idx)}
               onMoveDown={() => handleMoveDown(idx)}
@@ -375,10 +384,10 @@ export function SetupRecipeEditor({
           ))}
           {steps.length === 0 && (
             <li
-              className="py-3 text-center text-sm text-gray-400"
+              className="py-3 text-center text-sm text-muted-foreground"
               data-testid="setup-recipe-steps-empty"
             >
-              {RECIPE_STEPS_EMPTY_LABEL}
+              {t(RECIPE_STEPS_EMPTY_KEY)}
             </li>
           )}
         </ul>
@@ -395,7 +404,9 @@ export function SetupRecipeEditor({
 
       {steps.length > 0 && (
         <div className="flex justify-end">
-          <span className="text-xs text-gray-400">{steps.length} ステップ</span>
+          <span className="text-xs text-muted-foreground">
+            {t("setup.item.stepCount", { stepCount: steps.length })}
+          </span>
         </div>
       )}
     </fieldset>

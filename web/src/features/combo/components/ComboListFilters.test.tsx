@@ -12,7 +12,7 @@ import {
   POSITION_LABEL_KEYS,
 } from "@/constants/combo-list";
 import { OKI_TECH_TYPE_LABEL_KEYS } from "@/constants/oki";
-import { jaLabel } from "@/lib/ja-label";
+import { jaLabel } from "@/test/ja-label";
 import type { ComboListFiltersState } from "../hooks/useComboListFilters";
 
 // ★M27-03(P4M-022): 始動技の選択肢は技マスタから引く。
@@ -769,7 +769,7 @@ describe("フィルタ欄の 2 段(M44-02)", () => {
     setup();
     const heading = screen.getByTestId("combo-list-filter-heading");
     const setupHeading = screen.getByTestId("combo-list-setup-filter-heading");
-    for (const cls of ["text-[11px]", "font-semibold", "text-slate-500"]) {
+    for (const cls of ["text-[11px]", "font-semibold", "text-muted-foreground"]) {
       expect(heading.classList.contains(cls), `絞り込みに ${cls} が無い`).toBe(true);
       expect(setupHeading.classList.contains(cls), `セットプレイに ${cls} が無い`).toBe(true);
     }

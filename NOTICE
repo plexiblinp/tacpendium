@@ -68,11 +68,12 @@ Tacpendium は個人が開発する非公式のツールであり、いかなる
   Go の直接依存 7 件
     github.com/BurntSushi/toml              MIT
     github.com/golang-migrate/migrate/v4    MIT
-    github.com/labstack/echo/v4             MIT
+    github.com/labstack/echo/v5             MIT
     github.com/pkg/browser                  BSD-2-Clause
     golang.org/x/text                       BSD-3-Clause
     gopkg.in/natefinch/lumberjack.v2        MIT
     modernc.org/sqlite                      BSD-3-Clause
+    （M53-06・2026-10-24 に Echo を v4 → v5〔v5.4.2 ・MIT〕へ。件数は 7 のまま）
 
   フロントエンドの直接依存 47 件
     MIT 42 / Apache-2.0 3 / ISC 2

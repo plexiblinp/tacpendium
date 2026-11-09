@@ -2,10 +2,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
+import { toast } from "sonner";
 import type {
   ComboImportPreviewResponse,
   ComboPreviewRow,
@@ -34,6 +36,7 @@ const previewState = {
   isError: false,
   isSuccess: false,
   data: undefined as ComboImportPreviewResponse | undefined,
+  error: null as Error | null,
 };
 
 vi.mock("@/features/combo-io/api", () => ({
@@ -296,5 +299,151 @@ describe("ComboImportPage", () => {
 
       expect(commitMutate).not.toHaveBeenCalled();
     });
+  });
+});
+
+// ★M51-02b: 画面の文言を i18n キーへ移した。ja は移す前と同じ(移す前の版で下の inline snapshot を
+//   取り、緑を見てから移した)。en は英語。
+describe("ComboImportPage の文言(M51-02b)", () => {
+  function richPreview(): ComboImportPreviewResponse {
+    const p = makePreview([
+      makeRow({ localId: "r1", duplicate: true, duplicateComboId: 9 }),
+      makeRow({ rowNumber: 2, localId: "r2", isDraft: true }),
+      makeRow({ rowNumber: 3, localId: "r3", starterMoveCode: "", errors: ["[VAL-I04] 不正"] }),
+    ]);
+    p.summary = { ...p.summary, comboOk: 1, comboWarning: 1, comboError: 1, setupTotal: 2 };
+    p.setups = [
+      {
+        rowNumber: 1,
+        parentComboLocalId: "r1",
+        name: "起き攻め",
+        stepCount: 2,
+        parentResolvable: true,
+        warnings: [],
+        errors: [],
+        importable: true,
+      },
+      {
+        rowNumber: 2,
+        parentComboLocalId: "zz",
+        name: "",
+        stepCount: 1,
+        parentResolvable: false,
+        warnings: [],
+        errors: [],
+        importable: true,
+      },
+    ];
+    return p;
+  }
+  const report = {
+    summary: { success: 1, skipped: 1, failed: 1 },
+    results: [
+      { kind: "combo", rowNumber: 1, status: "created", reason: "" },
+      { kind: "setup", rowNumber: 2, status: "skipped", reason: "親コンボが取込対象外" },
+      { kind: "combo", rowNumber: 3, status: "failed", reason: "" },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    previewState.isSuccess = true;
+    previewState.data = richPreview();
+    // jsdom は scrollIntoView を持たない(取込結果へのスクロール)。
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage("ja");
+    });
+  });
+
+  async function renderAll() {
+    commitMutate.mockImplementationOnce(
+      (_v: unknown, opts?: { onSuccess?: (d: unknown) => void }) => opts?.onSuccess?.(report),
+    );
+    // 取込の実行にはコンボ CSV が要る。他から引っ越しの連携口(location.state)で渡す。
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={[{ pathname: "/import/combo", state: { intakeCsvText: "x" } }]}>
+          <ComboImportPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /取込実行|Import/ }));
+    const dialog = screen.getByRole("alertdialog").textContent;
+    await user.click(screen.getByRole("button", { name: /^(取り込む|Import combos)$/ }));
+    const attrs: string[] = [];
+    container.querySelectorAll("[aria-label]").forEach((el) => {
+      attrs.push(el.getAttribute("aria-label") ?? "");
+    });
+    return { text: container.textContent, dialog, attrs };
+  }
+
+  it("ja: 移す前と同じ文言", async () => {
+    const { text, dialog, attrs } = await renderAll();
+    expect(text).toMatchInlineSnapshot(`"取込(CSV)コンボ CSV(または zip)を読み込み、プレビューで確認してから取り込みます。 書き出した zip をそのままコンボ CSV 欄に指定すると自動展開します。 セットプレイ CSV はコンボ CSV に添付して同時に取り込めます。コンボ CSV / zip(必須)セットプレイ CSV(コンボ CSV に添付・任意)プレビュー3 行中 2 行を取込対象に選択中 (OK 1 / 警告 1 / エラー 1)全選択全解除取込実行仮登録の 1 行を取込対象から除外しました(仮登録は取り込みません)。重複時の動作重複時:スキップ(既定)セットプレイのみ取込キャラ始動技ステップ仮登録要確認 / エラーryumk1—既存コンボ(ID 9)と重複既存コンボ(ID 9)と重複(VAL-C02)ryumk1○仮登録のため取込対象外ryu—1—CSV の列構成が不正です[VAL-I04] 不正セットプレイ(2 件・選択コンボに紐づいて取込)親コンボ名称ステップ親解決要確認 / エラーryu / mk起き攻め2重複で飛ばすzz—1×取込結果成功 1 / スキップ 1 / 失敗 1種別行結果理由コンボ1取込—セットプレイ2スキップ親コンボが取込対象外コンボ3失敗—"`);
+    expect(dialog).toMatchInlineSnapshot(`"コンボを取り込みます2 件のコンボを取り込みます。仮登録の 1 件は取り込みません。この操作は取り消せません。キャンセル取り込む"`);
+    expect(attrs).toMatchInlineSnapshot(`
+      [
+        "選択",
+        "1行目を取込対象にする",
+        "2行目を取込対象にする",
+        "3行目を取込対象にする",
+        "取込結果",
+      ]
+    `);
+    expect(vi.mocked(toast.success).mock.calls[0]?.[0]).toMatchInlineSnapshot(`"取込完了: 成功 1 件 / スキップ 1 件 / エラー 1 件"`);
+  });
+
+  it("ja: ファイル未選択の案内(移す前と同じ文言)", () => {
+    previewState.isSuccess = false;
+    previewState.data = undefined;
+    renderPage();
+    expect(screen.getByText("コンボ CSV を選ぶと添付できます(セットプレイのみの取込はできません)。")).toBeTruthy();
+    expect(screen.getByText("コンボ CSV(または zip)を選択するとプレビューできます。")).toBeTruthy();
+  });
+
+  it("プレビューの失敗は生の HTTP 本文ではなく理由を出す(ja はサーバの文面 ・en は訳文)", async () => {
+    previewState.isSuccess = false;
+    previewState.data = undefined;
+    previewState.isError = true;
+    previewState.error = new Error(
+      'HTTP 400: {"error":{"code":"no_such_code_m51","message":"CSV が読めません"}}',
+    );
+    try {
+      renderPage();
+      expect(screen.getByRole("alert").textContent).toBe("プレビューに失敗しました: CSV が読めません");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+      expect(screen.getByRole("alert").textContent).toMatch(/^Preview failed: /);
+    } finally {
+      previewState.isError = false;
+      previewState.error = null;
+    }
+  });
+
+  it("en: 画面の文言は英語(データの名前はそのまま)", async () => {
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+    const { text, dialog, attrs } = await renderAll();
+    expect(text).toContain("Import (CSV)");
+    expect(text).toContain("2 of 3 rows selected for import (OK 1 / warnings 1 / errors 1)");
+    expect(text).toContain("Duplicate of existing combo (ID 9)");
+    expect(text).toContain("Skipped (duplicate)");
+    expect(text).toContain("Set plays (2, imported with the selected combos)");
+    expect(text).toContain("Succeeded 1 / skipped 1 / failed 1");
+    expect(text).toContain("起き攻め"); // セットプレイ名はデータ(訳さない)
+    expect(dialog).toBe(
+      "Import combos2 combos will be imported. 1 drafts will not be imported. This cannot be undone.CancelImport combos",
+    );
+    expect(attrs).toContain("Import row 1");
+    expect(vi.mocked(toast.success).mock.calls[0]?.[0]).toBe(
+      "Import finished: 1 succeeded / 1 skipped / 1 errors",
+    );
   });
 });

@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import i18n from "@/lib/i18n";
+import { jaLabel } from "@/test/ja-label";
 import { buildComboFields, buildComboHeader } from "./export-model";
 import type { ExportItemKey } from "./export-items";
 import { ALL_EXPORT_ITEM_KEYS } from "./export-items";
@@ -9,7 +11,7 @@ const all = (): Set<ExportItemKey> => new Set(ALL_EXPORT_ITEM_KEYS);
 
 describe("buildComboHeader", () => {
   it("キャラ名 + #id を見出しに、始動状況を副題にする", () => {
-    const h = buildComboHeader(makeCombo(), TEST_CHARACTERS);
+    const h = buildComboHeader(makeCombo(), TEST_CHARACTERS, jaLabel, "ja");
     expect(h.title).toContain("リュウ");
     expect(h.title).toContain("#1");
     // 始動状況 = 始動技 / ヒット種別 / 始動位置
@@ -19,7 +21,7 @@ describe("buildComboHeader", () => {
   });
 
   it("キャラ未解決でもフォールバック表示する", () => {
-    const h = buildComboHeader(makeCombo({ characterId: 99 }), TEST_CHARACTERS);
+    const h = buildComboHeader(makeCombo({ characterId: 99 }), TEST_CHARACTERS, jaLabel, "ja");
     expect(h.title).toContain("キャラ#99");
   });
 });
@@ -30,6 +32,8 @@ describe("buildComboFields 表示項目選択", () => {
       makeCombo(),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["damage", "memo"]),
+      jaLabel,
+      "ja",
     );
     const labels = rows.map((r) => r.label);
     expect(labels).toContain("ダメージ");
@@ -43,6 +47,8 @@ describe("buildComboFields 表示項目選択", () => {
       makeCombo(),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["oki"]),
+      jaLabel,
+      "ja",
     );
     expect(rows).toHaveLength(12);
     const byLabel = Object.fromEntries(rows.map((r) => [r.label, r.value]));
@@ -61,6 +67,8 @@ describe("buildComboFields 表示項目選択", () => {
       makeCombo(),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["setups"]),
+      jaLabel,
+      "ja",
     );
     const setup = rows.find((r) => r.label === "セットプレイ");
     // 名称が設定されていれば名称のみ(旧「名称: フルレシピ」を見直し)。
@@ -96,6 +104,8 @@ describe("buildComboFields 表示項目選択", () => {
       }),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["setups"]),
+      jaLabel,
+      "ja",
     );
     const v = rows.find((r) => r.label === "セットプレイ")?.value ?? "";
     // 名称あり=名称 / 名称なし=レシピ流用、区切りは " / "。
@@ -131,6 +141,8 @@ describe("buildComboFields 表示項目選択", () => {
       }),
       characters,
       new Set<ExportItemKey>(["customStates"]),
+      jaLabel,
+      "ja",
     );
     const v = rows.find((r) => r.label === "キャラ固有状態")?.value ?? "";
     // ①②③ の明示ラベル(ja 固定)+ 値・③ は符号付き
@@ -144,6 +156,8 @@ describe("buildComboFields 表示項目選択", () => {
       makeCombo(),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["situation"]),
+      jaLabel,
+      "ja",
     );
     const v = rows.find((r) => r.label === "状況")?.value ?? "";
     expect(v).toContain("自分画面端");
@@ -156,6 +170,8 @@ describe("buildComboFields 表示項目選択", () => {
       makeCombo({ damage: undefined, memo: undefined, setups: [] }),
       TEST_CHARACTERS,
       all(),
+      jaLabel,
+      "ja",
     );
     expect(rows.find((r) => r.label === "ダメージ")?.value).toBe("-");
     expect(rows.find((r) => r.label === "備考")?.value).toBe("-");
@@ -163,7 +179,7 @@ describe("buildComboFields 表示項目選択", () => {
   });
 
   it("全選択時の行数 = 28(M17-01: メディア 3 項目追加で 16 + oki 12 変種)", () => {
-    const rows = buildComboFields(makeCombo(), TEST_CHARACTERS, all());
+    const rows = buildComboFields(makeCombo(), TEST_CHARACTERS, all(), jaLabel, "ja");
     expect(rows).toHaveLength(28);
   });
 
@@ -176,6 +192,8 @@ describe("buildComboFields 表示項目選択", () => {
       }),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["link", "videoPath", "imagePath"]),
+      jaLabel,
+      "ja",
     );
     const byLabel = Object.fromEntries(rows.map((r) => [r.label, r.value]));
     // URL/パスの文字列のみ(画像実体の埋め込みはしない・CHANGE-068 §2.3-k)。
@@ -193,6 +211,8 @@ describe("buildComboFields 表示項目選択", () => {
       makeCombo({ driveGaugeConsumed: 3.5, saGaugeConsumed: 5 }),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["driveConsumed", "saConsumed"]),
+      jaLabel,
+      "ja",
     );
     const byLabel = Object.fromEntries(rows.map((r) => [r.label, r.value]));
     expect(byLabel["ドライブゲージ消費"]).toBe("3.5");
@@ -207,6 +227,8 @@ describe("buildComboFields 表示項目選択", () => {
       makeCombo(),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["driveStart", "saStart"]),
+      jaLabel,
+      "ja",
     );
     const labels = rows.map((r) => r.label);
     expect(labels).toContain("コンボ開始時のドライブゲージ残量");
@@ -219,13 +241,16 @@ describe("buildComboFields 表示項目選択", () => {
 // 完了報告 §2.4 は「面を割らなかった」ことを主張の柱にしている。⇒ **その主張そのものを
 // テストにする**。詳細画面とエクスポートで同じ値が別の文字列になる退行を機械で止める。
 //
-// ★本面は i18n を通らない(jaLabel が既定引数で効く)。⇒ 日本語の実文字列で見る。
+// ★本テストは ja の解決関数(jaLabel)を明示して渡す(M51-02c で既定引数を外した。書き出しは M51-02b から画面の言語)。
+// ⇒ 日本語の実文字列で見る。
 describe("buildComboFields ドライブダメージの符号(M27-03 / SD-009)", () => {
   function driveDamageRow(driveDamage: number | undefined) {
     const rows = buildComboFields(
       makeCombo({ driveDamage }),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["driveDamage"]),
+      jaLabel,
+      "ja",
     );
     const row = rows.find((r) => r.key === "driveDamage");
     expect(row, "driveDamage の行が出ていない").toBeTruthy();
@@ -253,6 +278,8 @@ describe("buildComboFields ドライブダメージの符号(M27-03 / SD-009)", 
       makeCombo({ driveDamage: 2.5 }),
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["driveDamage"]),
+      jaLabel,
+      "ja",
     );
     expect(rows.map((r) => r.label)).toEqual(["ドライブダメージ"]);
   });
@@ -279,6 +306,8 @@ describe("エクスポートとゲーム更新(M28-02c)", () => {
       }),
       TEST_CHARACTERS,
       all(),
+      jaLabel,
+      "ja",
     );
     const dumped = JSON.stringify(rows);
     expect(dumped).not.toContain("2026.08.03.01");
@@ -291,8 +320,128 @@ describe("エクスポートとゲーム更新(M28-02c)", () => {
     const h = buildComboHeader(
       makeCombo({ baselineVersion: "2026.08.03.01", affectedByGameUpdate: true }),
       TEST_CHARACTERS,
+      jaLabel,
+      "ja",
     );
     expect(`${h.title} ${h.subtitle}`).not.toContain("2026.08.03.01");
     expect(`${h.title} ${h.subtitle}`).not.toContain("更新未確認");
+  });
+});
+
+// ★M51-02b(§9.4-2): 人が読む文言は「書き出す時点の画面の言語」。
+//   データ(技の表記 ・タグ名 ・メモ ・セットプレイ名)は訳さない。
+describe("英語の画面で書き出す(M51-02b)", () => {
+  const JAPANESE = /[぀-ヿ㐀-鿿＀-￯]/;
+  // データを日本語を含まない値にしておき、残った日本語が「訳し漏れ」だと分かるようにする。
+  const asciiCombo = (overrides: Parameters<typeof makeCombo>[0] = {}) =>
+    makeCombo({ memo: "memo", tags: [], setups: [], ...overrides });
+
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+  afterAll(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("見出し: キャラ名は name_en ・下書きの印 ・始動状況が英語", () => {
+    const h = buildComboHeader(
+      asciiCombo({ isDraft: true }),
+      TEST_CHARACTERS,
+      i18n.t,
+      "en",
+    );
+    expect(h.title).toBe("Ryu #1 (draft)");
+    expect(`${h.title} ${h.subtitle}`).not.toMatch(JAPANESE);
+  });
+
+  it("見出し: キャラ未解決のフォールバックも英語", () => {
+    const h = buildComboHeader(
+      asciiCombo({ characterId: 99 }),
+      TEST_CHARACTERS,
+      i18n.t,
+      "en",
+    );
+    expect(h.title).toBe("Character #99 #1");
+  });
+
+  it("見出し: name_en が空なら name_ja(02a の規則)", () => {
+    const h = buildComboHeader(
+      asciiCombo(),
+      [{ ...TEST_CHARACTERS[0], nameEn: "" }],
+      i18n.t,
+      "en",
+    );
+    expect(h.title).toBe("リュウ #1");
+  });
+
+  it("項目名 ・値の語(状況 ・起き攻め ・ドライブダメージの向き)が英語で、日本語が残らない", () => {
+    const rows = buildComboFields(asciiCombo(), TEST_CHARACTERS, all(), i18n.t, "en");
+    const labels = rows.map((r) => r.label);
+    expect(labels).toContain("Damage");
+    expect(labels).toContain("Recipe");
+    expect(labels).toContain("Notes");
+    expect(JSON.stringify(rows)).not.toMatch(JAPANESE);
+  });
+
+  it("キャラ固有状態は name_en で出る(旧＝ja 固定)", () => {
+    const characters = [
+      {
+        id: 8,
+        gameId: 1,
+        code: "ingrid",
+        nameJa: "イングリッド",
+        nameEn: "Ingrid",
+        customStates: JSON.stringify({
+          states: [
+            {
+              code: "sun_crest",
+              name_ja: "サンシンボル",
+              name_en: "Sun Crest",
+              type: "level",
+              value_definition: { kind: "integer", min: 0, max: 4 },
+              show_delta: true,
+            },
+          ],
+        }),
+      },
+    ];
+    const rows = buildComboFields(
+      asciiCombo({
+        characterId: 8,
+        situation: JSON.stringify({ custom_states: { sun_crest: { start_min: 1, end: 3 } } }),
+      }),
+      characters,
+      new Set<ExportItemKey>(["customStates"]),
+      i18n.t,
+      "en",
+    );
+    expect(rows[0].label).toBe("Character-specific states");
+    expect(rows[0].value).toContain("Sun Crest");
+    expect(rows[0].value).not.toMatch(JAPANESE);
+  });
+
+  // ★統合時に見つけた漏れ: flag の名前だけ name_ja を直に出していた(resolveCustomStatesForDisplay)。
+  it("flag のキャラ固有状態も en は name_en ・ja は name_ja", () => {
+    const characters = [
+      {
+        id: 1,
+        gameId: 1,
+        code: "ryu",
+        nameJa: "リュウ",
+        nameEn: "Ryu",
+        customStates: JSON.stringify({
+          states: [{ code: "denjin_charge", name_ja: "電刃錬気", name_en: "Denjin Charge", type: "flag" }],
+        }),
+      },
+    ];
+    const combo = asciiCombo({
+      characterId: 1,
+      situation: JSON.stringify({ custom_states: { denjin_charge: true } }),
+    });
+    const sel = new Set<ExportItemKey>(["customStates"]);
+    const en = buildComboFields(combo, characters, sel, i18n.t, "en");
+    expect(en[0].value).toBe("Denjin Charge");
+    const ja = buildComboFields(combo, characters, sel, i18n.t, "ja");
+    expect(ja[0].value).toBe("電刃錬気");
   });
 });

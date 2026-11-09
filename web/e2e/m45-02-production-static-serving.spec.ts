@@ -13,7 +13,7 @@ import { test, expect } from "@playwright/test";
 //   (2) 画面が出す要求がすべて同じオリジンへ行く(proxy を介さず Go が /api に応える)
 //   (3) index と /assets の Cache-Control が Go の handler の値である(vite preview は付けない)
 //
-// ★破壊確認(M45-02 完了報告): cmd/tacpendium/main.go の staticapi.Register を外すと本 spec は赤になる。
+// ★破壊確認(M45-02 完了報告): cmd/tacpendium/serve.go の staticapi.Register を外すと本 spec は赤になる。
 
 const BASE = process.env.E2E_EMBED_BASE_URL;
 
@@ -49,6 +49,14 @@ test.describe("M45-02: 本番と同じ embed 配信", () => {
     // /assets の欠けは index へ落とさず 404。
     const missing = await request.get(`${BASE}/assets/m45-02-missing.js`);
     expect(missing.status()).toBe(404);
+    // ★M53-06 段 A: 本文は Echo の既定の形のまま(v5 の NewHTTPError はメッセージが必須になる。
+    //   渡す文言を変えると、ここが赤になる)。
+    expect(await missing.json()).toEqual({ message: "Not Found" });
+
+    // ★M53-06 段 A: 未登録の /api は SPA に飲ませず 404(static の handler が返す)。本文も同じ形。
+    const unknownAPI = await request.get(`${BASE}/api/m53-06-no-such-route`);
+    expect(unknownAPI.status()).toBe(404);
+    expect(await unknownAPI.json()).toEqual({ message: "Not Found" });
 
     // /api は同じオリジンで応える(proxy を介さない)。
     const chars = await request.get(`${BASE}/api/games/1/characters`);

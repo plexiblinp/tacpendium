@@ -7,6 +7,7 @@ import SettingsSectionBasic from "@/features/config/SettingsSectionBasic";
 import SettingsSectionUser from "@/features/config/SettingsSectionUser";
 import SettingsSectionNetwork from "@/features/config/SettingsSectionNetwork";
 import SettingsSectionData from "@/features/config/SettingsSectionData";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 export default function SettingsPage() {
   const { t } = useTranslation();
@@ -23,14 +24,14 @@ export default function SettingsPage() {
   const openQr = searchParams.get("qr") === "1";
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6" data-page-width="fixed">
-        {isLoading && <p className="text-gray-500">{t("common.loading")}</p>}
+        {isLoading && <p className="text-muted-foreground">{t("common.loading")}</p>}
         {error && (
-          <p className="text-red-600">
-            {t("common.error", { message: error instanceof Error ? error.message : String(error) })}
+          <p className="text-destructive">
+            {t("common.error", { message: apiErrorReason(error, t) })}
           </p>
         )}
         {config && (

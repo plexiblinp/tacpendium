@@ -41,8 +41,8 @@ export default function RecipeViewToggle({
       className={cn(
         "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition-colors",
         summary
-          ? "border-blue-300 bg-blue-50 font-semibold text-blue-700"
-          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50",
+          ? "border-info-border bg-info-subtle font-semibold text-info"
+          : "border-input bg-card text-muted-foreground hover:bg-muted/40",
         className,
       )}
     >

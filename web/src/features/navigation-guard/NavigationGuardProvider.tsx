@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -81,13 +82,14 @@ export function useNavigationGuardContext(): NavigationGuardContextValue {
   const ctx = useContext(NavigationGuardContext);
   if (!ctx) {
     throw new Error(
-      "useNavigationGuardContext は NavigationGuardProvider の内側で使うこと",
+      "useNavigationGuardContext は NavigationGuardProvider の内側で使うこと", // i18n-allow: 開発用(Provider の外での使用)
     );
   }
   return ctx;
 }
 
 export function NavigationGuardProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -372,20 +374,19 @@ export function NavigationGuardProvider({ children }: { children: ReactNode }) {
       >
         <AlertDialogContent data-testid="unsaved-changes-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-yellow-700">
-              保存していない変更があります
+            <AlertDialogTitle className="text-warning">
+              {t("navigationGuard.title")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              このページを離れると、入力した内容は保存されません。
-              入力内容はどこにも保存されないため、戻ってきても復元されません。
+              {t("navigationGuard.description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={stay}>
-              このページに留まる
+              {t("navigationGuard.stay")}
             </AlertDialogCancel>
             <AlertDialogAction onClick={leave}>
-              保存せずに離れる
+              {t("navigationGuard.leave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

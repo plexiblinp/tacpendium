@@ -3,7 +3,7 @@ package auth
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // SessionCookieName はセッション ID を運ぶ Cookie の名前。
@@ -38,18 +38,18 @@ func newSessionCookie(value string, maxAge int) *http.Cookie {
 //
 // MaxAge は指定しない(0)。★セッションタイムアウトを設けない決定(M22-01 §1.2-5)に
 // 対応する——ブラウザを閉じるまで有効なセッション Cookie として扱われる。
-func issueSession(c echo.Context, sessionID string) {
+func issueSession(c *echo.Context, sessionID string) {
 	c.SetCookie(newSessionCookie(sessionID, 0))
 }
 
 // clearSession はセッション Cookie を失効させる。
-func clearSession(c echo.Context) {
+func clearSession(c *echo.Context) {
 	c.SetCookie(newSessionCookie("", -1))
 }
 
 // sessionIDFrom はリクエストの Cookie からセッション ID を取り出す。
 // Cookie が無ければ空文字を返す。
-func sessionIDFrom(c echo.Context) string {
+func sessionIDFrom(c *echo.Context) string {
 	cookie, err := c.Cookie(SessionCookieName)
 	if err != nil {
 		return ""

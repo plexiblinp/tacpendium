@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from "react-i18next";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { presetDisplayName } from "../displayName";
 import type { Preset } from "../types";
 
 interface Props {
@@ -28,42 +31,49 @@ export default function PresetDeleteConfirmDialog({
   onConfirm,
   isDeleting = false,
 }: Props) {
+  const { t } = useTranslation();
+  // ★プリセット名はデータであり訳さない。太字の位置は訳文の <strong> で決める(語順は言語ごと)。
   return (
     <AlertDialog open={open && preset != null} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className={isDefaultPreset ? "text-yellow-700" : undefined}>
-            {isDefaultPreset ? "既定のプリセットです" : "プリセットを削除"}
+          <AlertDialogTitle className={isDefaultPreset ? "text-warning" : undefined}>
+            {isDefaultPreset ? t("preset.deleteDialog.titleDefault") : t("preset.deleteDialog.title")}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2">
               {preset && isDefaultPreset ? (
                 <p>
-                  <strong>「{preset.name}」</strong>{" "}
-                  は既定のプリセットに設定されているため削除できません。
-                  設定画面で別のプリセットを既定にしてから削除してください。
+                  <Trans
+                    i18nKey="preset.deleteDialog.bodyDefault"
+                    // ★名前は子として渡す(values に入れるとタグとして解析される＝レビュー 中-1)。
+                    components={{ strong: <strong />, name: <>{presetDisplayName(preset, t)}</> }}
+                  />
                 </p>
               ) : preset ? (
                 <>
                   <p>
-                    プリセット <strong>「{preset.name}」</strong> を削除しますか?
+                    <Trans
+                      i18nKey="preset.deleteDialog.body"
+                      components={{ strong: <strong />, name: <>{presetDisplayName(preset, t)}</> }}
+                    />
                   </p>
-                  <p>このプリセットのエイリアスもすべて削除されます。元に戻せません。</p>
+                  <p>{t("preset.deleteDialog.aliasesNote")}</p>
                 </>
               ) : null}
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>{t("common.cancel")}</AlertDialogCancel>
           {!isDefaultPreset && (
             <AlertDialogAction
               onClick={onConfirm}
               disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="preset-delete-confirm"
             >
-              {isDeleting ? "削除中..." : "削除"}
+              {isDeleting ? t("preset.deleteDialog.deleting") : t("common.delete")}
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

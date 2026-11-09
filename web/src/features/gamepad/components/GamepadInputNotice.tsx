@@ -1,7 +1,8 @@
 // 物理入力の告知（M21-03 §4.6・D-347 の帰結・必須）。
 //
-// ★文言はこのファイル 1 か所だけに置く。2 面（コンボのレシピ入力面 / セットプレイ入力面）は
-//   どちらも本コンポーネントを描画する（§4.9-5。同じ文言を 2 か所へ書き写さない＝`E-76`）。
+// ★文言は locale の `gamepad.notice.*` 1 か所だけに置く（M51-02a までは本ファイルに直書き）。
+//   2 面（コンボのレシピ入力面 / セットプレイ入力面）はどちらも本コンポーネントを描画する
+//   （§4.9-5。同じ文言を 2 か所へ書き写さない＝`E-76`）。
 //
 // ★3 点目（不具合ではなく意図的な設定であること）を落とさないこと。1・2 だけだと
 //   「使いにくいツール」に読める。窓を広く取ったのは、狭いほうが silent に入力を落とすから
@@ -18,24 +19,29 @@
 //
 // ★★`D-347` に反しない。同裁定が要求したのは「利用者に事前に伝える場所も決める」ことで
 //   あって常設ではない。**畳むことは落とすことではない**——明示操作で開ける限り、
-//   伝える場所は在る。⇒ 3 文は 1 文字も変えていない（`GAMEPAD_INPUT_NOTICE_POINTS`）。
+//   伝える場所は在る。⇒ 3 文は 1 文字も変えていない（`GAMEPAD_INPUT_NOTICE_POINT_KEYS`。
+//   M51-02a で文言は locale の `gamepad.notice.point1〜3` へ移した。ja の値は 1 文字も変えていない）。
 //
 // ★型は `DES-005` §5.9 の「制約の告知」と同じである（初回のみ自動表示 ＋ 以降は明示操作で
 //   開く ＋ 既読フラグはブラウザに保持）。先例＝`SetplayLimitationNotice`。
 
 import { useEffect, useRef } from "react";
 import { Info, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import {
   persistGamepadNoticeSeen,
   useGamepadNoticeOpen,
 } from "../gamepad-notice-storage";
 
-/** 告知の 3 点。★順序も内容もここが正本である。★M37-02 でも 1 文字も変えていない。 */
-export const GAMEPAD_INPUT_NOTICE_POINTS: readonly string[] = [
-  "素早く入力すると、別々のつもりの入力が 1 ステップにまとまることがあります。",
-  "ゆっくり正確に入力してください。",
-  "これは不具合ではなく、入力を取りこぼさないための意図的な設定です。",
+/**
+ * 告知の 3 点（i18n のキー）。★順序はここが正本、文言は locale（`gamepad.notice.point*`）が正本である。
+ * ★M37-02 でも M51-02a（i18n 化）でも、ja の文言は 1 文字も変えていない。
+ */
+export const GAMEPAD_INPUT_NOTICE_POINT_KEYS: readonly string[] = [
+  "gamepad.notice.point1",
+  "gamepad.notice.point2",
+  "gamepad.notice.point3",
 ] as const;
 
 /**
@@ -75,6 +81,7 @@ interface Props {
  *   （2 か所に開くボタンが出ないようにする）。
  */
 export function GamepadNoticeOpenButton({ collapsedForm }: Props = {}) {
+  const { t } = useTranslation();
   const form = collapsedForm ?? GAMEPAD_NOTICE_COLLAPSED_FORM;
   const { noticeOpen, setNoticeOpen } = useGamepadNoticeOpen();
 
@@ -86,15 +93,16 @@ export function GamepadNoticeOpenButton({ collapsedForm }: Props = {}) {
       onClick={() => setNoticeOpen(true)}
       data-testid="recipe-gamepad-notice-open"
       aria-expanded={false}
-      className="inline-flex items-center gap-1 rounded px-1 text-xs text-amber-800 hover:bg-amber-50 hover:text-amber-900"
+      className="inline-flex items-center gap-1 rounded px-1 text-xs text-warning-subtle-foreground hover:bg-warning-subtle"
     >
       <Info className="h-3.5 w-3.5" aria-hidden="true" />
-      注意
+      {t("gamepad.notice.open")}
     </button>
   );
 }
 
 export default function GamepadInputNotice({ collapsedForm }: Props = {}) {
+  const { t } = useTranslation();
   const form = collapsedForm ?? GAMEPAD_NOTICE_COLLAPSED_FORM;
   const { noticeOpen, setNoticeOpen } = useGamepadNoticeOpen();
 
@@ -119,23 +127,23 @@ export default function GamepadInputNotice({ collapsedForm }: Props = {}) {
         onClick={() => setNoticeOpen(true)}
         data-testid="recipe-gamepad-notice-toggle"
         aria-expanded={false}
-        className="inline-flex items-center gap-1 text-xs text-amber-800 hover:text-amber-900"
+        className="inline-flex items-center gap-1 text-xs text-warning-subtle-foreground hover:text-warning"
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
-        物理入力の注意
+        {t("gamepad.notice.toggle")}
       </button>
     );
   }
 
   return (
     <div
-      className="relative rounded border border-amber-200 bg-amber-50 px-2 py-1.5 pr-7 text-xs leading-relaxed text-amber-900"
+      className="relative rounded border border-warning-border bg-warning-subtle px-2 py-1.5 pr-7 text-xs leading-relaxed text-warning-subtle-foreground"
       data-testid="recipe-gamepad-notice"
     >
       <ul className="list-inside list-disc space-y-0.5">
-        {GAMEPAD_INPUT_NOTICE_POINTS.map((point, index) => (
-          <li key={point} data-testid={`recipe-gamepad-notice-point-${index + 1}`}>
-            {point}
+        {GAMEPAD_INPUT_NOTICE_POINT_KEYS.map((pointKey, index) => (
+          <li key={pointKey} data-testid={`recipe-gamepad-notice-point-${index + 1}`}>
+            {t(pointKey)}
           </li>
         ))}
       </ul>
@@ -148,9 +156,9 @@ export default function GamepadInputNotice({ collapsedForm }: Props = {}) {
       <button
         type="button"
         onClick={() => setNoticeOpen(false)}
-        aria-label="物理入力の注意を閉じる"
+        aria-label={t("gamepad.notice.closeAria")}
         data-testid="recipe-gamepad-notice-close"
-        className="absolute right-1 top-1 rounded px-1.5 leading-none text-amber-700 hover:bg-amber-100"
+        className="absolute right-1 top-1 rounded px-1.5 leading-none text-warning hover:bg-warning/15"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

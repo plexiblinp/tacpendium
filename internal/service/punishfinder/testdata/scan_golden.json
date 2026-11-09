@@ -1,0 +1,2629 @@
+[
+  {
+    "name": "block/full",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212 204 205 210])",
+      "ListAdoptedComboPunishes(1)",
+      "ListMaterializedBaseComboIDs(1,[punish_counter drive_impact_punish_counter])"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "block",
+      "nodes": [
+        {
+          "moveId": 109,
+          "code": "null_recovery",
+          "advantage": 5,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 110,
+          "code": "zero_recovery",
+          "advantage": 12,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 112,
+          "code": "drive_reversal",
+          "advantage": 6,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 116,
+          "code": "huge_whiff",
+          "advantage": 36,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 17,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "66 \u003e 5LP"
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "verdict": "unreachable",
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 10,
+              "slack": 17,
+              "verdict": "unreachable",
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "dash",
+              "category": "target_combo",
+              "startup": 8,
+              "slack": 17,
+              "combos": []
+            },
+            {
+              "moveId": 7,
+              "code": "jumping_heavy_kick",
+              "lane": "jump",
+              "category": "normal",
+              "startup": 9,
+              "combos": [
+                {
+                  "comboId": 204,
+                  "damage": 1800,
+                  "stepCount": 3,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                },
+                {
+                  "comboId": 205,
+                  "damage": 1900,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 118,
+          "code": "dash_edge",
+          "advantage": 23,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 4,
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "66 \u003e 5LP"
+                },
+                {
+                  "comboId": 208,
+                  "damage": 1500,
+                  "stepCount": 4,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録",
+              "recipe": "5LP \u003e 236P"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 108,
+          "code": "null_on_block",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 113,
+          "code": "drive_reversal",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "block/no-totals",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212])",
+      "ListAdoptedComboPunishes(1)",
+      "ListMaterializedBaseComboIDs(1,[punish_counter drive_impact_punish_counter])"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "block",
+      "nodes": [
+        {
+          "moveId": 109,
+          "code": "null_recovery",
+          "advantage": 5,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 110,
+          "code": "zero_recovery",
+          "advantage": 12,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 112,
+          "code": "drive_reversal",
+          "advantage": 6,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 116,
+          "code": "huge_whiff",
+          "advantage": 36,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "verdict": "unreachable",
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 118,
+          "code": "dash_edge",
+          "advantage": 23,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "PC 5LP"
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録",
+              "recipe": "5LP \u003e 236P"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 108,
+          "code": "null_on_block",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 113,
+          "code": "drive_reversal",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "block/no-preset",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212 204 205 210])",
+      "ListAdoptedComboPunishes(1)",
+      "ListMaterializedBaseComboIDs(1,[punish_counter drive_impact_punish_counter])"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "block",
+      "nodes": [
+        {
+          "moveId": 109,
+          "code": "null_recovery",
+          "advantage": 5,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 110,
+          "code": "zero_recovery",
+          "advantage": 12,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 112,
+          "code": "drive_reversal",
+          "advantage": 6,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 116,
+          "code": "huge_whiff",
+          "advantage": 36,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 17,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "verdict": "unreachable",
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 10,
+              "slack": 17,
+              "verdict": "unreachable",
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "dash",
+              "category": "target_combo",
+              "startup": 8,
+              "slack": 17,
+              "combos": []
+            },
+            {
+              "moveId": 7,
+              "code": "jumping_heavy_kick",
+              "lane": "jump",
+              "category": "normal",
+              "startup": 9,
+              "combos": [
+                {
+                  "comboId": 204,
+                  "damage": 1800,
+                  "stepCount": 3,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                },
+                {
+                  "comboId": 205,
+                  "damage": 1900,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 118,
+          "code": "dash_edge",
+          "advantage": 23,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 206,
+                  "damage": 1300,
+                  "stepCount": 3,
+                  "hitType": "punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 4,
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                },
+                {
+                  "comboId": 208,
+                  "damage": 1500,
+                  "stepCount": 4,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": [
+                {
+                  "comboId": 209,
+                  "damage": 2000,
+                  "stepCount": 5,
+                  "hitType": "drive_impact_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 108,
+          "code": "null_on_block",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 113,
+          "code": "drive_reversal",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "block/no-starters",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "block",
+      "nodes": [],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録",
+              "recipe": "5LP \u003e 236P"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 108,
+          "code": "null_on_block",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 113,
+          "code": "drive_reversal",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "just_parry/full",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212 204 205 210])",
+      "ListAdoptedComboPunishes(1)",
+      "ListMaterializedBaseComboIDs(1,[just_parry_punish_counter drive_impact_just_parry_punish_counter])"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "just_parry",
+      "nodes": [
+        {
+          "moveId": 108,
+          "code": "null_on_block",
+          "advantage": 20,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 116,
+          "code": "huge_whiff",
+          "advantage": 36,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": false,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 17,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "66 \u003e 5LP"
+                },
+                {
+                  "comboId": 208,
+                  "damage": 1500,
+                  "stepCount": 4,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "verdict": "unreachable",
+              "combos": []
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 10,
+              "slack": 17,
+              "verdict": "unreachable",
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "dash",
+              "category": "target_combo",
+              "startup": 8,
+              "slack": 17,
+              "combos": []
+            },
+            {
+              "moveId": 7,
+              "code": "jumping_heavy_kick",
+              "lane": "jump",
+              "category": "normal",
+              "startup": 9,
+              "combos": [
+                {
+                  "comboId": 204,
+                  "damage": 1800,
+                  "stepCount": 3,
+                  "adopted": false,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 205,
+                  "damage": 1900,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 118,
+          "code": "dash_edge",
+          "advantage": 23,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 4,
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": true,
+                  "recipe": "66 \u003e 5LP"
+                },
+                {
+                  "comboId": 208,
+                  "damage": 1500,
+                  "stepCount": 4,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録",
+              "recipe": "5LP \u003e 236P"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 109,
+          "code": "null_recovery",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 110,
+          "code": "zero_recovery",
+          "reasonCode": "zero_recovery",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "just_parry/no-totals",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212])",
+      "ListAdoptedComboPunishes(1)",
+      "ListMaterializedBaseComboIDs(1,[just_parry_punish_counter drive_impact_just_parry_punish_counter])"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "just_parry",
+      "nodes": [
+        {
+          "moveId": 108,
+          "code": "null_on_block",
+          "advantage": 20,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 116,
+          "code": "huge_whiff",
+          "advantage": 36,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": false,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "verdict": "unreachable",
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 118,
+          "code": "dash_edge",
+          "advantage": 23,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": false,
+                  "recipe": "5LP \u003e 2MP"
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録",
+              "recipe": "5LP \u003e 236P"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 109,
+          "code": "null_recovery",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 110,
+          "code": "zero_recovery",
+          "reasonCode": "zero_recovery",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "just_parry/no-preset",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212 204 205 210])",
+      "ListAdoptedComboPunishes(1)",
+      "ListMaterializedBaseComboIDs(1,[just_parry_punish_counter drive_impact_just_parry_punish_counter])"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "just_parry",
+      "nodes": [
+        {
+          "moveId": 108,
+          "code": "null_on_block",
+          "advantage": 20,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 116,
+          "code": "huge_whiff",
+          "advantage": 36,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 17,
+              "verdict": "adopted",
+              "note": "確認済み",
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 208,
+                  "damage": 1500,
+                  "stepCount": 4,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "verdict": "unreachable",
+              "combos": []
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 10,
+              "slack": 17,
+              "verdict": "unreachable",
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "dash",
+              "category": "target_combo",
+              "startup": 8,
+              "slack": 17,
+              "combos": []
+            },
+            {
+              "moveId": 7,
+              "code": "jumping_heavy_kick",
+              "lane": "jump",
+              "category": "normal",
+              "startup": 9,
+              "combos": [
+                {
+                  "comboId": 204,
+                  "damage": 1800,
+                  "stepCount": 3,
+                  "adopted": false,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 205,
+                  "damage": 1900,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "moveId": 118,
+          "code": "dash_edge",
+          "advantage": 23,
+          "starters": [
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 4,
+              "combos": [
+                {
+                  "comboId": 201,
+                  "damage": 1000,
+                  "stepCount": 3,
+                  "hitType": "normal",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                },
+                {
+                  "comboId": 207,
+                  "damage": 1400,
+                  "stepCount": 3,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 1,
+              "code": "standing_light_punch",
+              "nameJa": "立ち弱P",
+              "lane": "dash",
+              "category": "normal",
+              "startup": 4,
+              "slack": 4,
+              "combos": [
+                {
+                  "comboId": 202,
+                  "damage": 1100,
+                  "stepCount": 4,
+                  "adopted": false,
+                  "hasMaterializedVersion": true
+                },
+                {
+                  "comboId": 208,
+                  "damage": 1500,
+                  "stepCount": 4,
+                  "hitType": "just_parry_punish_counter",
+                  "adopted": true,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            },
+            {
+              "moveId": 4,
+              "code": "standing_heavy_punch",
+              "lane": "ground",
+              "category": "normal",
+              "startup": 10,
+              "combos": []
+            },
+            {
+              "moveId": 6,
+              "code": "tc_with_first_hit",
+              "lane": "ground",
+              "category": "target_combo",
+              "startup": 8,
+              "combos": [
+                {
+                  "comboId": 212,
+                  "damage": 1700,
+                  "stepCount": 2,
+                  "adopted": false,
+                  "hasMaterializedVersion": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 109,
+          "code": "null_recovery",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 110,
+          "code": "zero_recovery",
+          "reasonCode": "zero_recovery",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "just_parry/no-starters",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "just_parry",
+      "nodes": [],
+      "manualReviewNodes": [
+        {
+          "moveId": 105,
+          "code": "null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 301,
+              "damage": 900,
+              "stepCount": 3,
+              "hitType": "punish_counter",
+              "starterMoveCode": "standing_light_punch",
+              "starterMoveNameJa": "立ち弱P",
+              "note": "手で登録",
+              "recipe": "5LP \u003e 236P"
+            }
+          ]
+        },
+        {
+          "moveId": 106,
+          "code": "fireball_null_block",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": [
+            {
+              "comboId": 302,
+              "stepCount": 2
+            },
+            {
+              "comboId": 303,
+              "damage": 1500,
+              "stepCount": 4
+            }
+          ]
+        },
+        {
+          "moveId": 107,
+          "code": "fireball_zero_recovery",
+          "reasonCode": "distance_dependent",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 109,
+          "code": "null_recovery",
+          "reasonCode": "data_missing",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 110,
+          "code": "zero_recovery",
+          "reasonCode": "zero_recovery",
+          "registeredCombos": []
+        },
+        {
+          "moveId": 111,
+          "code": "drive_reversal",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": [
+            {
+              "comboId": 306,
+              "stepCount": 2
+            }
+          ]
+        },
+        {
+          "moveId": 120,
+          "code": "fireball_null_damage",
+          "reasonCode": "unknown_damage",
+          "registeredCombos": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "invalid-guard",
+    "calls": [],
+    "err": "guard_type must be 'block' or 'just_parry'",
+    "tree": null
+  },
+  {
+    "name": "empty-guard",
+    "calls": [],
+    "err": "guard_type must be 'block' or 'just_parry'",
+    "tree": null
+  },
+  {
+    "name": "block/no-opponent-moves",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)"
+    ],
+    "tree": {
+      "selfCharacterId": 1,
+      "opponentCharacterId": 2,
+      "guardType": "block",
+      "nodes": [],
+      "manualReviewNodes": []
+    }
+  },
+  {
+    "name": "block/err-at-01",
+    "calls": [
+      "ListMovesForScan(2)"
+    ],
+    "err": "list opponent moves: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-02",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)"
+    ],
+    "err": "list self moves: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-03",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)"
+    ],
+    "err": "get movement totals: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-04",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)"
+    ],
+    "err": "list pruned: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-05",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)"
+    ],
+    "err": "list starter verdicts: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-06",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)"
+    ],
+    "err": "list registered punishes: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-07",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])"
+    ],
+    "err": "list combos by starter: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-08",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212 204 205 210])"
+    ],
+    "err": "find steps for combos: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-09",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212 204 205 210])",
+      "ListAdoptedComboPunishes(1)"
+    ],
+    "err": "list adopted: golden: injected read failure",
+    "tree": null
+  },
+  {
+    "name": "block/err-at-10",
+    "calls": [
+      "ListMovesForScan(2)",
+      "ListMovesForScan(1)",
+      "GetMovementTotals(1)",
+      "ListPrunedMoveIDs(1)",
+      "ListStarterVerdicts(1)",
+      "ListPunishEntries(self=1,opp=2)",
+      "combos.List(char=1,starters=[1 4 6 7])",
+      "combos.FindStepsForCombos([201 202 203 206 207 208 209 212 204 205 210])",
+      "ListAdoptedComboPunishes(1)",
+      "ListMaterializedBaseComboIDs(1,[punish_counter drive_impact_punish_counter])"
+    ],
+    "err": "list materialized base combos: golden: injected read failure",
+    "tree": null
+  }
+]

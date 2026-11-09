@@ -21,7 +21,7 @@ export default function AffectedCombosButton() {
   if (notice.isError) {
     return (
       <span
-        className="text-sm text-red-600"
+        className="text-sm text-destructive"
         data-testid="game-update-button-error"
       >
         {t("gameUpdate.listButtonError")}
@@ -30,7 +30,7 @@ export default function AffectedCombosButton() {
   }
   if (notice.isLoading) {
     return (
-      <span className="text-sm text-slate-400">
+      <span className="text-sm text-muted-foreground">
         {t("gameUpdate.listButtonLoading")}
       </span>
     );
@@ -43,7 +43,7 @@ export default function AffectedCombosButton() {
   return (
     <Link
       to="/game-update/combos"
-      className="inline-flex items-center rounded border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100"
+      className="inline-flex items-center rounded border border-warning-border bg-warning-subtle px-3 py-1.5 text-sm font-medium text-warning-subtle-foreground hover:bg-warning/15"
       data-testid="game-update-button"
     >
       {t("gameUpdate.listButton", { count: notice.data.affectedCount })}

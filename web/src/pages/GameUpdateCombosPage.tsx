@@ -9,6 +9,7 @@ import { useCombos, useDeleteCombo } from "@/features/combo/api";
 import ComboTable from "@/features/combo/components/ComboTable";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
 import type { ComboSummary } from "@/features/combo/types";
+import { characterDisplayName } from "@/lib/character-sort";
 import {
   useAcknowledgeComboVersion,
   useGameUpdateNotice,
@@ -29,7 +30,7 @@ import {
 const PAGE_LIMIT = 1000;
 
 export default function GameUpdateCombosPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const notice = useGameUpdateNotice();
   const { data: characters } = useCharacters();
   const acknowledge = useAcknowledgeComboVersion();
@@ -68,8 +69,11 @@ export default function GameUpdateCombosPage() {
     shownCount >= PAGE_LIMIT &&
     notice.data.affectedCount > shownCount;
 
-  const characterName = (id: number) =>
-    characters?.find((c) => c.id === id)?.nameJa ?? `#${id}`;
+  // ★M51-02c: キャラ名は画面の言語(characterDisplayName)。旧＝name_ja 固定。
+  const characterName = (id: number) => {
+    const c = characters?.find((x) => x.id === id);
+    return c ? characterDisplayName(c, i18n.language) : `#${id}`;
+  };
 
   const confirmDelete = () => {
     if (pendingDeleteId != null) {
@@ -87,23 +91,23 @@ export default function GameUpdateCombosPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen bg-muted/40">
       <Header />
       {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-6xl)。px-4 は残す */}
       {/* ★M44-05(CHANGE-244 b): 見出しは見せたまま残す——ナビのどのリンクにも当たらず
           (バナーから来る画面)、見出しを外すと現在の画面を示す手がかりが無くなる。 */}
       <div className="max-w-none mx-auto px-4 py-6 space-y-4" data-page-width="table">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800">
+          <h1 className="text-xl font-semibold text-foreground">
             {t("gameUpdate.pageTitle")}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t("gameUpdate.pageLead")}
           </p>
           {/* ★現在版は告知 API からしか取れない。取れていないときは黙って空にする
               (件数と違い、無くても誤解を生まない付帯情報であるため)。 */}
           {notice.data && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               {t("gameUpdate.currentVersion", {
                 version: notice.data.currentDataVersion,
               })}
@@ -111,18 +115,18 @@ export default function GameUpdateCombosPage() {
           )}
         </div>
 
-        <Link to="/combos" className="inline-block text-sm text-blue-600 hover:underline">
+        <Link to="/combos" className="inline-block text-sm text-info hover:underline">
           {t("gameUpdate.backToList")}
         </Link>
 
         {combosQuery.isLoading && (
-          <p className="text-slate-500">{t("gameUpdate.pageLoading")}</p>
+          <p className="text-muted-foreground">{t("gameUpdate.pageLoading")}</p>
         )}
 
         {/* ★★取得失敗を「0 件」にしない。空の表を出すと「もう直っている」と読まれる。 */}
         {combosQuery.isError && (
           <div
-            className="bg-red-50 border border-red-200 rounded-lg px-6 py-4 text-red-700"
+            className="bg-destructive-subtle border border-destructive-border rounded-lg px-6 py-4 text-destructive"
             data-testid="game-update-page-error"
           >
             {t("gameUpdate.pageError")}
@@ -131,7 +135,7 @@ export default function GameUpdateCombosPage() {
 
         {truncated && (
           <div
-            className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+            className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-subtle-foreground"
             data-testid="game-update-page-truncated"
           >
             {t("gameUpdate.pageTruncated", {
@@ -142,7 +146,7 @@ export default function GameUpdateCombosPage() {
         )}
 
         {combosQuery.isSuccess && groups.length === 0 && (
-          <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+          <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
             {t("gameUpdate.pageEmpty")}
           </div>
         )}
@@ -150,7 +154,7 @@ export default function GameUpdateCombosPage() {
         {combosQuery.isSuccess &&
           groups.map(([characterId, combos]) => (
             <section key={characterId} className="space-y-2">
-              <h2 className="text-base font-semibold text-slate-700">
+              <h2 className="text-base font-semibold text-foreground">
                 {characterName(characterId)}
               </h2>
               <ComboTable

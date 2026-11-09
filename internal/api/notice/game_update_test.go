@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	_ "modernc.org/sqlite"
 
 	noticeapi "github.com/plexiblinp/tacpendium/internal/api/notice"
@@ -25,8 +25,8 @@ func newGameUpdateServer(dir string, count int, version string, err error) *echo
 	g := e.Group("/api")
 	noticeapi.RegisterGameUpdateRoutes(g, noticeapi.NewGameUpdateHandler(
 		dir,
-		func(c echo.Context) (int, error) { return count, err },
-		func(c echo.Context) (string, error) { return version, err },
+		func(c *echo.Context) (int, error) { return count, err },
+		func(c *echo.Context) (string, error) { return version, err },
 	))
 	return e
 }

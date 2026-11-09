@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import { jaLabel, type Translate } from "@/lib/ja-label";
+import type { Translate } from "@/lib/translate";
 
 import { useCharacterName } from "@/features/character/hooks/useCharacters";
 import type { Move } from "../../moves/types";
@@ -25,12 +25,12 @@ export interface DuplicateLabelParts {
 }
 
 // ★M24-07: 状況ラベルを locale から引くため、文言の解決関数を引数で受ける。
-//   既定は日本語固定(本関数は i18n を通らない呼び手からも使える形を保つ)。
+//   ★M51-02c: 既定(日本語固定の jaLabel)を外して必須にした(i18n を通らない呼び手はもう無い)。
 export function buildDuplicateLabel(
   dup: DuplicateInfo,
   moves: Move[],
   characterName: string,
-  translate: Translate = jaLabel,
+  translate: Translate,
 ): DuplicateLabelParts {
   return {
     // ★★M24-07 レビュー(中-2): 代替表示だけ直書きの日本語が残っていた。
@@ -141,7 +141,7 @@ export function DuplicateRealtimeWarning({ duplicates, moves, draft }: Props) {
     <div
       role="alert"
       data-testid="duplicate-realtime-warning"
-      className="rounded border border-yellow-400 bg-yellow-50 px-4 py-3 text-sm text-yellow-800"
+      className="rounded border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-subtle-foreground"
     >
       {/* ★DES-005 §5.7 は「何をすべきか」を言う文面を求めている。
           着手前は状況の羅列で止まっており、それが SM-068 の「ちょっと不自然」の正体だった。 */}
@@ -199,7 +199,7 @@ export function DuplicateRealtimeWarning({ duplicates, moves, draft }: Props) {
 
       <Link
         to={`/combos/${first.id}`}
-        className="mt-2 inline-block text-yellow-700 underline hover:text-yellow-900"
+        className="mt-2 inline-block text-warning underline hover:text-warning-subtle-foreground"
       >
         {t("comboEditor.duplicateRealtimeLink")}
       </Link>
@@ -210,7 +210,7 @@ export function DuplicateRealtimeWarning({ duplicates, moves, draft }: Props) {
 function resolveStarterLabel(
   starterMoveId: number | null,
   moves: Move[],
-  translate: Translate = jaLabel,
+  translate: Translate,
 ): string {
   if (starterMoveId == null) return "-";
   const move = moves.find((m) => m.id === starterMoveId);

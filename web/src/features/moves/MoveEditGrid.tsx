@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
+import type { TFunction } from "i18next";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { WARNING_LABEL_JA } from "@/constants/move-warning";
+import { WARNING_LABEL_KEYS } from "@/constants/move-warning";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,12 +18,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { translateApiErrorCode } from "@/lib/api-error-message";
+import type { Translate } from "@/lib/translate";
 
 import { useGenerateRushVariant, useMoveDetail, useUpdateMove } from "./api";
 import {
   isRushEligible,
   moveNeedsConfirmation,
-  MOVE_CATEGORY_LABEL_JA,
+  moveCategoryLabel,
   type Move,
   type UpdateMoveRequest,
 } from "./types";
@@ -57,6 +61,25 @@ function parseRawData(raw: string | null | undefined): {
   }
 }
 
+// fetchJSON は失敗時に `HTTP <status>: <body>` の Error を投げる(web/src/lib/api-client.ts)。
+const HTTP_ERROR_PREFIX = /^HTTP \d+: /;
+
+// moveErrorReason はトーストに出す失敗の理由を返す(M51-02a)。
+// ★本文が API のエラー(`{ error: { code, message } }`)なら、コードに訳文が在れば訳文、無ければ
+//   サーバの message(`translateApiErrorCode`)。★JSON でない(通信エラー等)ときは元の message を出す。
+function moveErrorReason(e: Error, t: TFunction): string {
+  try {
+    const body = JSON.parse(e.message.replace(HTTP_ERROR_PREFIX, "")) as {
+      error?: { code?: string; message?: string };
+    } | null;
+    const msg = body?.error?.message;
+    if (msg) return translateApiErrorCode(body?.error?.code, msg, t);
+  } catch {
+    // JSON でない。下で元の message を出す。
+  }
+  return e.message;
+}
+
 interface MoveEditRowProps {
   move: Move;
   characterId: number;
@@ -67,6 +90,7 @@ interface MoveEditRowProps {
 
 // MoveEditRow は 1 技の編集行。インライン編集・is_aerial トグル・ラッシュ版生成・notes 付記編集を担う。
 function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps) {
+  const { t } = useTranslation();
   const updateMut = useUpdateMove(characterId);
   const rushMut = useGenerateRushVariant(characterId);
 
@@ -94,8 +118,8 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
 
   const buildUpdate = (): UpdateMoveRequest => {
     const upd: UpdateMoveRequest = {};
-    const t = parseNum(total);
-    if (t !== undefined && t !== move.total) upd.total = t;
+    const tot = parseNum(total);
+    if (tot !== undefined && tot !== move.total) upd.total = tot;
     const s = parseNum(startup);
     if (s !== undefined && s !== move.startup) upd.startup = s;
     const a = parseNum(active);
@@ -121,14 +145,17 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
   const handleSave = () => {
     const input = buildUpdate();
     if (Object.keys(input).length === 0) {
-      toast.info("変更がありません。");
+      toast.info(t("moves.editGrid.toast.noChanges"));
       return;
     }
     updateMut.mutate(
       { id: move.id, input },
       {
-        onSuccess: () => toast.success(`${move.code} を保存しました。`),
-        onError: (e) => toast.error(`保存に失敗しました: ${e.message}`),
+        onSuccess: () => toast.success(t("moves.editGrid.toast.saved", { code: move.code })),
+        onError: (e) =>
+          toast.error(
+            t("moves.editGrid.toast.saveFailed", { message: moveErrorReason(e, t) }),
+          ),
       },
     );
   };
@@ -137,14 +164,17 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
     rushMut.mutate(
       { id: move.id },
       {
-        onSuccess: (d) => toast.success(`ラッシュ版 ${d.code} を生成しました。`),
+        onSuccess: (d) =>
+          toast.success(t("moves.editGrid.toast.rushGenerated", { code: d.code })),
         onError: (e) => {
           // 409(既存)はハードエラーにせず「既に存在」を案内する(CHANGE-032)。
           if (e.message.includes("HTTP 409")) {
-            toast.info("この技のラッシュ版は既に存在します。");
+            toast.info(t("moves.editGrid.toast.rushExists"));
             return;
           }
-          toast.error(`ラッシュ版生成に失敗しました: ${e.message}`);
+          toast.error(
+            t("moves.editGrid.toast.rushFailed", { message: moveErrorReason(e, t) }),
+          );
         },
       },
     );
@@ -154,24 +184,24 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
     <>
       <TableRow
         data-needs-confirmation={needsConfirm}
-        className={needsConfirm ? "bg-amber-50" : undefined}
+        className={needsConfirm ? "bg-warning-subtle" : undefined}
       >
         <TableCell className="whitespace-nowrap font-mono text-xs">
           {move.code}
           {/* 要確認は warnings 全種を取込プレビュー(§5.17)と同じラベルで強調する(M9-04、§4.1)。 */}
           {(move.warnings ?? []).map((w) => (
             <Badge key={w} variant="secondary" className="ml-1">
-              {WARNING_LABEL_JA[w]}
+              {t(WARNING_LABEL_KEYS[w])}
             </Badge>
           ))}
         </TableCell>
         <TableCell className="whitespace-nowrap">
-          {MOVE_CATEGORY_LABEL_JA[move.category] ?? move.category}
+          {moveCategoryLabel(move.category, t)}
         </TableCell>
         <TableCell className="whitespace-nowrap">{move.nameJa ?? "—"}</TableCell>
         <TableCell>
           <Input
-            aria-label="全体"
+            aria-label={t("moves.editGrid.column.total")}
             className="w-16"
             value={total}
             onChange={(e) => setTotal(e.target.value)}
@@ -179,7 +209,7 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
         </TableCell>
         <TableCell>
           <Input
-            aria-label="発生"
+            aria-label={t("moves.editGrid.column.startup")}
             className="w-16"
             value={startup}
             onChange={(e) => setStartup(e.target.value)}
@@ -187,7 +217,7 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
         </TableCell>
         <TableCell>
           <Input
-            aria-label="持続"
+            aria-label={t("moves.editGrid.column.active")}
             className="w-16"
             value={active}
             onChange={(e) => setActive(e.target.value)}
@@ -195,7 +225,7 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
         </TableCell>
         <TableCell>
           <Input
-            aria-label="ヒット"
+            aria-label={t("moves.editGrid.column.onHit")}
             className="w-16"
             value={onHit}
             onChange={(e) => setOnHit(e.target.value)}
@@ -203,7 +233,7 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
         </TableCell>
         <TableCell>
           <Input
-            aria-label="ガード"
+            aria-label={t("moves.editGrid.column.onBlock")}
             className="w-16"
             value={onBlock}
             onChange={(e) => setOnBlock(e.target.value)}
@@ -211,7 +241,7 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
         </TableCell>
         <TableCell>
           <Input
-            aria-label="硬直"
+            aria-label={t("moves.editGrid.column.recovery")}
             className="w-16"
             value={recovery}
             onChange={(e) => setRecovery(e.target.value)}
@@ -219,14 +249,14 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
         </TableCell>
         <TableCell>
           <Switch
-            aria-label="空中"
+            aria-label={t("moves.editGrid.column.isAerial")}
             checked={isAerial}
             onCheckedChange={setIsAerial}
           />
         </TableCell>
         <TableCell className="space-x-1 whitespace-nowrap">
           <Button size="sm" onClick={handleSave} disabled={updateMut.isPending}>
-            保存
+            {t("common.save")}
           </Button>
           <Button
             size="sm"
@@ -237,22 +267,22 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
             }
             title={
               rushVariantExists
-                ? "この技のラッシュ版は既に生成済みです"
+                ? t("moves.editGrid.rushTitle.exists")
                 : isAerialDirty
-                  ? "空中設定を変更したら先に保存してください"
+                  ? t("moves.editGrid.rushTitle.aerialDirty")
                   : rushEligible
-                    ? "ラッシュ版を生成"
-                    : "通常技・特殊技かつ非空中技のみ生成できます"
+                    ? t("moves.editGrid.rushTitle.generate")
+                    : t("moves.editGrid.rushTitle.ineligible")
             }
           >
-            ラッシュ版
+            {t("moves.editGrid.rush")}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             onClick={() => setExpanded((v) => !v)}
           >
-            {expanded ? "閉じる" : "詳細"}
+            {expanded ? t("common.close") : t("common.detail")}
           </Button>
         </TableCell>
       </TableRow>
@@ -260,20 +290,22 @@ function MoveEditRow({ move, characterId, rushVariantExists }: MoveEditRowProps)
         <TableRow>
           <TableCell colSpan={11} className="bg-muted/30">
             {detail.isLoading ? (
-              <p className="text-sm text-muted-foreground">読み込み中…</p>
+              <p className="text-sm text-muted-foreground">{t("moves.loading")}</p>
             ) : (
               <div className="grid gap-2 md:grid-cols-2">
                 <label className="text-sm">
-                  備考(付記)
+                  {t("moves.editGrid.notesTool")}
                   <Textarea
-                    aria-label="備考(付記)"
+                    aria-label={t("moves.editGrid.notesTool")}
                     value={notesToolValue}
                     onChange={(e) => setNotesTool(e.target.value)}
                   />
                 </label>
                 {parsedRaw.notes && (
                   <div className="text-sm md:col-span-2">
-                    <span className="text-muted-foreground">備考(原文・表示のみ):</span>
+                    <span className="text-muted-foreground">
+                      {t("moves.editGrid.notesOriginal")}
+                    </span>
                     <p className="whitespace-pre-wrap">{parsedRaw.notes}</p>
                   </div>
                 )}
@@ -306,26 +338,28 @@ type SortKey =
 
 type SortState = { key: SortKey; dir: "asc" | "desc" };
 
-const SORT_COLUMNS: { key: SortKey; label: string }[] = [
-  { key: "code", label: "コード" },
-  { key: "category", label: "分類" },
-  { key: "nameJa", label: "表示名" },
-  { key: "total", label: "全体" },
-  { key: "startup", label: "発生" },
-  { key: "active", label: "持続" },
-  { key: "onHit", label: "ヒット" },
-  { key: "onBlock", label: "ガード" },
-  { key: "recovery", label: "硬直" },
-  { key: "isAerial", label: "空中" },
+// ★M51-02a: 列名は訳のキーで持ち、画面で t(labelKey) を引く。
+const SORT_COLUMNS: { key: SortKey; labelKey: string }[] = [
+  { key: "code", labelKey: "moves.editGrid.column.code" },
+  { key: "category", labelKey: "moves.editGrid.column.category" },
+  { key: "nameJa", labelKey: "moves.editGrid.column.nameJa" },
+  { key: "total", labelKey: "moves.editGrid.column.total" },
+  { key: "startup", labelKey: "moves.editGrid.column.startup" },
+  { key: "active", labelKey: "moves.editGrid.column.active" },
+  { key: "onHit", labelKey: "moves.editGrid.column.onHit" },
+  { key: "onBlock", labelKey: "moves.editGrid.column.onBlock" },
+  { key: "recovery", labelKey: "moves.editGrid.column.recovery" },
+  { key: "isAerial", labelKey: "moves.editGrid.column.isAerial" },
 ];
 
 // getSortValue はソート用の比較値を取り出す。null は常に末尾へ送る。
-function getSortValue(m: Move, key: SortKey): string | number | null {
+// ★M51-02a: category は画面に出ている語で並べる(translate＝画面の t)。
+function getSortValue(m: Move, key: SortKey, translate: Translate): string | number | null {
   switch (key) {
     case "code":
       return m.code;
     case "category":
-      return MOVE_CATEGORY_LABEL_JA[m.category] ?? m.category;
+      return moveCategoryLabel(m.category, translate);
     case "nameJa":
       return m.nameJa ?? null;
     case "recovery":
@@ -346,9 +380,9 @@ function getSortValue(m: Move, key: SortKey): string | number | null {
 }
 
 // compareBySort は sort 指定で 2 技を比較する。null は dir に依らず末尾。
-function compareBySort(a: Move, b: Move, sort: SortState): number {
-  const av = getSortValue(a, sort.key);
-  const bv = getSortValue(b, sort.key);
+function compareBySort(a: Move, b: Move, sort: SortState, translate: Translate): number {
+  const av = getSortValue(a, sort.key, translate);
+  const bv = getSortValue(b, sort.key, translate);
   if (av == null && bv == null) return 0;
   if (av == null) return 1;
   if (bv == null) return -1;
@@ -361,6 +395,7 @@ function compareBySort(a: Move, b: Move, sort: SortState): number {
 
 // MoveEditGrid は取込済み moves をキャラ単位で編集するグリッド(DES-005 §5.18、画面18)。
 export function MoveEditGrid({ characterId, moves }: MoveEditGridProps) {
+  const { t } = useTranslation();
   // 表示順の並び替え(表示のみ)。null = 受領順(= DB の id 昇順)。API・保存は呼ばない(§4.3)。
   const [sort, setSort] = useState<SortState | null>(null);
 
@@ -377,8 +412,8 @@ export function MoveEditGrid({ characterId, moves }: MoveEditGridProps) {
 
   const sortedMoves = useMemo(() => {
     if (!sort) return moves;
-    return [...moves].sort((a, b) => compareBySort(a, b, sort));
-  }, [moves, sort]);
+    return [...moves].sort((a, b) => compareBySort(a, b, sort, t));
+  }, [moves, sort, t]);
 
   const toggleSort = (key: SortKey) => {
     setSort((prev) =>
@@ -389,7 +424,7 @@ export function MoveEditGrid({ characterId, moves }: MoveEditGridProps) {
   };
 
   if (moves.length === 0) {
-    return <p className="text-sm text-muted-foreground">技がありません。</p>;
+    return <p className="text-sm text-muted-foreground">{t("moves.editGrid.empty")}</p>;
   }
   return (
     <div className="space-y-2">
@@ -403,7 +438,7 @@ export function MoveEditGrid({ characterId, moves }: MoveEditGridProps) {
             className="gap-1"
           >
             <ArrowUpDown className="h-3 w-3" />
-            並び替えをクリア
+            {t("moves.editGrid.clearSort")}
           </Button>
         </div>
       )}
@@ -421,9 +456,9 @@ export function MoveEditGrid({ characterId, moves }: MoveEditGridProps) {
                     type="button"
                     onClick={() => toggleSort(col.key)}
                     className="inline-flex items-center gap-1 hover:underline"
-                    aria-label={`${col.label} で並び替え`}
+                    aria-label={t("moves.editGrid.sortBy", { label: t(col.labelKey) })}
                   >
-                    {col.label}
+                    {t(col.labelKey)}
                     {sort?.key === col.key ? (
                       sort.dir === "asc" ? (
                         <ArrowUp className="h-3 w-3" />
@@ -436,7 +471,7 @@ export function MoveEditGrid({ characterId, moves }: MoveEditGridProps) {
                   </button>
                 </TableHead>
               ))}
-              <TableHead>操作</TableHead>
+              <TableHead>{t("moves.editGrid.column.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

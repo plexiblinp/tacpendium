@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 
+import i18n from "@/lib/i18n";
+
 import { useCharacters, useCharacterName } from "./useCharacters";
 
 function createWrapper() {
@@ -67,6 +69,18 @@ describe("useCharacters", () => {
 });
 
 describe("useCharacterName", () => {
+  // M51-02a(D-1208 #8): en ではキャラ名に name_en を出す。名前の選び方は characterDisplayName の 1 つ。
+  it("en を選ぶと nameEn を返す(ja に戻すと nameJa)", async () => {
+    mockFetchResponse({ items: [{ id: 1, gameId: 1, code: "ryu", nameJa: "リュウ", nameEn: "Ryu" }] });
+    await i18n.changeLanguage("en");
+    try {
+      const { result } = renderHook(() => useCharacterName(1), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current).toBe("Ryu"));
+    } finally {
+      await i18n.changeLanguage("ja");
+    }
+  });
+
   it("returns nameJa for valid character ID", async () => {
     const chars = [
       { id: 1, gameId: 1, code: "ryu", nameJa: "リュウ", nameEn: "Ryu" },

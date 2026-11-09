@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
@@ -41,7 +41,7 @@ func coServer(t *testing.T, v *stubValidator) (*echo.Echo, *int) {
 	e.Use(mw.CORS([]string{"http://localhost:" + coPort, "http://" + coAppHost, "http://192.168.1.23:" + coPort}))
 	e.Use(mw.CrossOrigin())
 	e.Use(mw.Auth(v))
-	h := func(c echo.Context) error {
+	h := func(c *echo.Context) error {
 		calls++
 		return c.String(http.StatusOK, "reached")
 	}

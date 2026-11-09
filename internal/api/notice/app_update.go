@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/service/appupdate"
@@ -68,7 +68,7 @@ func NewAppUpdateHandler(svc AppUpdateService) *AppUpdateHandler {
 //
 //	成功                                 200
 //	畳んだ記録を読めない(IO)          500 internal_error
-func (h *AppUpdateHandler) Get(c echo.Context) error {
+func (h *AppUpdateHandler) Get(c *echo.Context) error {
 	st, err := h.svc.Status()
 	if err != nil {
 		return appUpdateInternalError(c, err)
@@ -85,7 +85,7 @@ func (h *AppUpdateHandler) Get(c echo.Context) error {
 //	成功 ・問い合わせの失敗           200(失敗は checkError)
 //	切られている                       409 update_check_disabled(問い合わせない)
 //	畳んだ記録を読めない               500 internal_error
-func (h *AppUpdateHandler) Check(c echo.Context) error {
+func (h *AppUpdateHandler) Check(c *echo.Context) error {
 	st, err := h.svc.CheckNow(c.Request().Context())
 	if err != nil {
 		if errors.Is(err, appupdate.ErrDisabled) {
@@ -113,7 +113,7 @@ func (h *AppUpdateHandler) Check(c echo.Context) error {
 //	成功                             204
 //	知らせる新しい版が無い           409 no_update_to_collapse
 //	データディレクトリが未設定 ・IO   500 internal_error(★保存できないのに成功を返さない)
-func (h *AppUpdateHandler) Collapse(c echo.Context) error {
+func (h *AppUpdateHandler) Collapse(c *echo.Context) error {
 	if err := h.svc.Collapse(); err != nil {
 		if errors.Is(err, appupdate.ErrNothingToCollapse) {
 			return c.JSON(http.StatusConflict, model.NewAPIError(model.ErrorCodeNoUpdateToCollapse,
@@ -142,7 +142,7 @@ func toAppUpdateResponse(st appupdate.Status) AppUpdateResponse {
 	return res
 }
 
-func appUpdateInternalError(c echo.Context, err error) error {
+func appUpdateInternalError(c *echo.Context, err error) error {
 	slog.ErrorContext(c.Request().Context(), "app update notice", slog.String("err", err.Error()))
 	return c.JSON(http.StatusInternalServerError,
 		model.NewAPIError("internal_error", "サーバーエラーが発生しました"))

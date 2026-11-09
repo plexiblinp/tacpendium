@@ -8,6 +8,7 @@
 //   GamepadRecipeReadout が持つ（指示書 §4.7）。
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { usePhysicalInputContext } from "@/features/physical-input/PhysicalInputProvider";
 import GamepadCalibrationDialog from "./GamepadCalibrationDialog";
@@ -30,6 +31,7 @@ export default function GamepadStatusControl({
   active = false,
   connected = false,
 }: Props) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const {
     status,
@@ -60,11 +62,11 @@ export default function GamepadStatusControl({
           data-testid="recipe-gamepad-owner"
           className={
             active
-              ? "rounded border border-blue-400 bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-800"
-              : "rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 text-xs text-gray-500"
+              ? "rounded border border-info-border bg-info-subtle px-1.5 py-0.5 text-xs font-medium text-info-subtle-foreground"
+              : "rounded border border-input bg-muted/40 px-1.5 py-0.5 text-xs text-muted-foreground"
           }
         >
-          {active ? "パッド入力: この面で受付中" : "パッド入力: 他の面が受付中"}
+          {active ? t("gamepad.status.ownerActive") : t("gamepad.status.ownerOther")}
         </span>
       )}
       <GamepadCalibrationDialog

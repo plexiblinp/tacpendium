@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import Header from "@/components/Header";
@@ -22,6 +23,7 @@ import { MoveEditGrid } from "@/features/moves/MoveEditGrid";
 //   ★「どこからも参照されていないから消してよい」と判断しないこと。
 //   URL 直打ち(/moves/edit)で着ける状態は維持する。
 export default function MovesEditGridPage() {
+  const { t } = useTranslation();
   const { data: characters } = useCharacters();
   const [characterId, setCharacterId] = useState<number | null>(null);
   const moves = useMovesByCharacter(characterId);
@@ -47,25 +49,22 @@ export default function MovesEditGridPage() {
           ★見出しは見せたまま残す(CHANGE-244 b)——ナビから外した画面であり(M38-02)、
           見出しを外すと現在の画面を示す手がかりが無くなる。 */}
       <main className="mx-auto max-w-none space-y-4 p-4" data-page-width="table">
-        <h1 className="text-xl font-bold">技マスタ編集</h1>
-        <p className="text-sm text-muted-foreground">
-          取込済みの技を手動修正します(total・各フレーム・属性・空中判定・notes
-          付記の編集、ラッシュ版の生成)。
-        </p>
+        <h1 className="text-xl font-bold">{t("moves.editPage.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("moves.editPage.description")}</p>
 
         <div className="max-w-xs">
           <CharacterSelector
             selectedCharacterId={characterId}
             onChange={setCharacterId}
-            placeholder="キャラクターを選択"
-            ariaLabel="キャラクター選択"
+            placeholder={t("moves.editPage.characterPlaceholder")}
+            ariaLabel={t("moves.editPage.characterAriaLabel")}
           />
         </div>
 
         {characterId != null && (
           <>
             {moves.isLoading && (
-              <p className="text-sm text-muted-foreground">読み込み中…</p>
+              <p className="text-sm text-muted-foreground">{t("moves.loading")}</p>
             )}
             {moves.data && (
               <MoveEditGrid characterId={characterId} moves={moves.data} />

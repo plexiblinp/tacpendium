@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	charsvc "github.com/plexiblinp/tacpendium/internal/service/character"
@@ -27,7 +27,7 @@ func NewHandler(service charsvc.Service) *Handler {
 }
 
 // List は GET /api/games/:gameId/characters を処理する。
-func (h *Handler) List(c echo.Context) error {
+func (h *Handler) List(c *echo.Context) error {
 	raw := c.Param("gameId")
 	gameID, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || gameID <= 0 {

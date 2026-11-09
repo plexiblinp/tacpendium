@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
@@ -75,7 +75,7 @@ func NewHandler(service presetsvc.Service, rebuildRecipeCache RecipeCacheRebuild
 // 既定プリセットが他ユーザーの作ったカスタムであるとき、作り直せなくなる。
 // ★この判断を変えるなら、VAL-P07 の射程に「キャッシュ保守」を含めるかの
 // 設計判断が要る(本サブの射程外)。
-func (h *Handler) RebuildRecipeCache(c echo.Context) error {
+func (h *Handler) RebuildRecipeCache(c *echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "invalid id"))
@@ -106,7 +106,7 @@ func (h *Handler) RebuildRecipeCache(c echo.Context) error {
 }
 
 // List は GET /api/presets を処理する。★契約は M1-04 から不変。
-func (h *Handler) List(c echo.Context) error {
+func (h *Handler) List(c *echo.Context) error {
 	presets, err := h.service.List(c.Request().Context())
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "list presets", slog.String("err", err.Error()))
@@ -121,7 +121,7 @@ func (h *Handler) List(c echo.Context) error {
 }
 
 // Get は GET /api/presets/:id を処理する。★契約は M1-04 から不変。
-func (h *Handler) Get(c echo.Context) error {
+func (h *Handler) Get(c *echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "invalid id"))
@@ -146,7 +146,7 @@ func (h *Handler) Get(c echo.Context) error {
 // 手段が他に無いためである(GET /api/presets/:id はメタ情報しか返さない)。
 // character_id は必須にしている——1 プリセットのエイリアスは最大 1,653 行あり、
 // 全件を 1 応答で返すべきではない。
-func (h *Handler) ListAliases(c echo.Context) error {
+func (h *Handler) ListAliases(c *echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "invalid id"))
@@ -189,7 +189,7 @@ func (h *Handler) ListAliases(c echo.Context) error {
 }
 
 // Create は POST /api/presets を処理する(組み込みをコピーしてカスタムを作る)。
-func (h *Handler) Create(c echo.Context) error {
+func (h *Handler) Create(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -209,7 +209,7 @@ func (h *Handler) Create(c echo.Context) error {
 }
 
 // Update は PUT /api/presets/:id を処理する。★組み込みは 403。
-func (h *Handler) Update(c echo.Context) error {
+func (h *Handler) Update(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -239,7 +239,7 @@ func (h *Handler) Update(c echo.Context) error {
 }
 
 // Delete は DELETE /api/presets/:id を処理する。★組み込みは 403。
-func (h *Handler) Delete(c echo.Context) error {
+func (h *Handler) Delete(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -260,7 +260,7 @@ func (h *Handler) Delete(c echo.Context) error {
 //
 // ★一意制約違反(表記の衝突)を 500 にしないこと。利用者の入力誤りであり、
 // 監視から見ると偽の障害として上がる(ボード D-275 と同型。指示書 §4.2)。
-func (h *Handler) writeServiceError(c echo.Context, err error, op string) error {
+func (h *Handler) writeServiceError(c *echo.Context, err error, op string) error {
 	switch {
 	case errors.Is(err, presetsvc.ErrNotFound):
 		return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "プリセットが見つかりません"))

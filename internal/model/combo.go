@@ -114,6 +114,19 @@ const (
 // OKI_TECH_TYPES(CLAUDE.md §4 の列挙同期)。値を足すときは両側を同時に更新する。
 var OkiTechTypes = []string{OkiTechTypeNeutral, OkiTechTypeBack}
 
+// combos.damage の値域(M43-16・VAL-C19。両端を含む整数)。
+//
+// ★★値域の正本は本定数である。サービス層(validation の VAL-C19)・CSV の取り込み
+// (csvcore.DamageRange)・画面(web/src/constants/combo-damage.ts の MIN_COMBO_DAMAGE /
+// MAX_COMBO_DAMAGE)が同じ値を使う。一致は combo_damage_sync_test.go が TS を読んで確かめる
+// (片側だけ変えると赤)。
+// ★上限を体力(9000〜11000)へ合わせない——体力を超える記録がありうる(開発者の決定 D-1236)。
+// ★DB の CHECK 制約は付けない(DES-006 §1＝サービス層が主たる検証の責任者)。
+const (
+	MinComboDamage = 0
+	MaxComboDamage = 99999
+)
+
 // Modifiers はコンボ / セットプレイのステップに付与される修飾情報(SUPP-001 §3.3 準拠)。
 //
 // DB 上は combo_steps.modifiers / setup_steps.modifiers の TEXT カラムに JSON 文字列として

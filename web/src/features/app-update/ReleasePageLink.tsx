@@ -25,7 +25,7 @@ export default function ReleasePageLink({ href, label, testId }: Props) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+      className="inline-flex items-center gap-1 font-medium text-info hover:underline"
       data-testid={testId}
     >
       {label}

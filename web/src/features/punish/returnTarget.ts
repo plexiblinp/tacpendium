@@ -7,6 +7,8 @@
 //   戻すだけである。⇒ 離脱ガード(NavigationGuardProvider)の遷移を変えずに運べる
 //   (state は保存後に `{fromSave:true}` へ置き換わる)。ブラウザストレージは使わない(§10.X)。
 // ★目印は戻った画面が読んだら URL から消す(再読込 ・URL の共有で印が再び出ないため)。
+// ★M43-15: 手動確認レーンの「登録して採用」も目印を載せる＝`focusLane=manual` と相手技だけ
+//   (手動確認ノードは始動技を持たない。開発者の決定＝指示書 §9.4-2 (a))。
 import {
   PUNISH_LANE_DASH,
   PUNISH_LANE_GROUND,
@@ -26,26 +28,47 @@ const RETURN_TARGET_PARAMS = [
   PUNISH_RETURN_PARAM_REGISTERED,
 ] as const;
 
+/**
+ * 手動確認ノードを表す `focusLane` の値(M43-15)。成立ツリーのレーン(ground ・dash ・jump)とは別の値。
+ * 推測: 値の名前は本サブで決めた。
+ */
+export const PUNISH_RETURN_LANE_MANUAL = "manual";
+
 const PUNISH_LANES: ReadonlySet<string> = new Set([
   PUNISH_LANE_GROUND,
   PUNISH_LANE_DASH,
   PUNISH_LANE_JUMP,
 ]);
 
-/** 戻ったときに開くノード(相手技 ・始動技 ・レーン)。 */
-export interface PunishReturnNode {
+/** 成立ツリーで戻ったときに開くノード(相手技 ・始動技 ・レーン)。 */
+export interface PunishTreeReturnNode {
   opponentMoveId: number;
   starterMoveId: number;
   lane: string;
 }
 
+/** 手動確認レーンで戻ったときの的(相手技だけ。M43-15)。 */
+export interface PunishManualReturnNode {
+  opponentMoveId: number;
+  lane: typeof PUNISH_RETURN_LANE_MANUAL;
+}
+
+/** 戻ったときの的。`lane` が manual なら手動確認ノード、それ以外は成立ツリーのノード。 */
+export type PunishReturnNode = PunishTreeReturnNode | PunishManualReturnNode;
+
+/** 手動確認ノードの的か。 */
+export function isManualReturnNode(node: PunishReturnNode): node is PunishManualReturnNode {
+  return node.lane === PUNISH_RETURN_LANE_MANUAL;
+}
+
 /**
  * 戻り先の目印。registeredComboId があれば保存して戻った(その行へフォーカスと印)、
- * 無ければキャンセルで戻った(「このコンボを新規登録する」のボタンへフォーカス)。
+ * 無ければキャンセルで戻った(成立ツリー＝「このコンボを新規登録する」／ 手動確認＝「登録して採用」
+ * のボタンへフォーカス)。
  */
-export interface PunishReturnTarget extends PunishReturnNode {
+export type PunishReturnTarget = PunishReturnNode & {
   registeredComboId: number | null;
-}
+};
 
 function positiveInt(raw: string | null): number | null {
   if (raw == null || !/^\d+$/.test(raw)) return null;
@@ -54,8 +77,8 @@ function positiveInt(raw: string | null): number | null {
 }
 
 /**
- * 確定反撃サーチの戻り先 URL を組む。node を渡したとき(成立ツリーからの新規登録)だけ目印を載せる。
- * ★手動確認レーンの「登録して採用」は node を渡さない(戻り方は今のまま＝§9.4-2 (b))。
+ * 確定反撃サーチの戻り先 URL を組む。node を渡したときだけ目印を載せる
+ * (成立ツリーの「このコンボを新規登録する」・手動確認レーンの「登録して採用」＝M43-15)。
  */
 export function buildPunishReturnUrl(
   self: number,
@@ -70,7 +93,9 @@ export function buildPunishReturnUrl(
   });
   if (node) {
     params.set(PUNISH_RETURN_PARAM_OPP_MOVE, String(node.opponentMoveId));
-    params.set(PUNISH_RETURN_PARAM_STARTER_MOVE, String(node.starterMoveId));
+    if (!isManualReturnNode(node)) {
+      params.set(PUNISH_RETURN_PARAM_STARTER_MOVE, String(node.starterMoveId));
+    }
     params.set(PUNISH_RETURN_PARAM_LANE, node.lane);
   }
   return `/punish/search?${params.toString()}`;
@@ -78,7 +103,7 @@ export function buildPunishReturnUrl(
 
 /**
  * 保存したコンボの id を戻り先 URL に足す。目印(開くノード)を持たない URL はそのまま返す
- * ⇒ 手動確認レーン ・確定反撃サーチ以外の戻り先は変わらない。
+ * ⇒ 確定反撃サーチ以外の戻り先は変わらない。
  */
 export function withRegisteredCombo(url: string, comboId: number): string {
   const q = url.indexOf("?");
@@ -92,21 +117,21 @@ export function withRegisteredCombo(url: string, comboId: number): string {
 /**
  * URL のクエリから目印を読む。形が違えば null(今までどおりの表示＝エラーにしない)。
  * ★registered だけ壊れているときは、キャンセルで戻った扱いにする(ノードは開く)。
+ * ★lane が manual なら相手技だけを要る(始動技は見ない)。それ以外は相手技 ・始動技 ・レーンの 3 つが要る。
  */
 export function parsePunishReturnTarget(
   params: URLSearchParams,
 ): PunishReturnTarget | null {
   const opponentMoveId = positiveInt(params.get(PUNISH_RETURN_PARAM_OPP_MOVE));
-  const starterMoveId = positiveInt(params.get(PUNISH_RETURN_PARAM_STARTER_MOVE));
   const lane = params.get(PUNISH_RETURN_PARAM_LANE);
-  if (opponentMoveId == null || starterMoveId == null || lane == null) return null;
-  if (!PUNISH_LANES.has(lane)) return null;
-  return {
-    opponentMoveId,
-    starterMoveId,
-    lane,
-    registeredComboId: positiveInt(params.get(PUNISH_RETURN_PARAM_REGISTERED)),
-  };
+  if (opponentMoveId == null || lane == null) return null;
+  const registeredComboId = positiveInt(params.get(PUNISH_RETURN_PARAM_REGISTERED));
+  if (lane === PUNISH_RETURN_LANE_MANUAL) {
+    return { opponentMoveId, lane, registeredComboId };
+  }
+  const starterMoveId = positiveInt(params.get(PUNISH_RETURN_PARAM_STARTER_MOVE));
+  if (starterMoveId == null || !PUNISH_LANES.has(lane)) return null;
+  return { opponentMoveId, starterMoveId, lane, registeredComboId };
 }
 
 /** 目印のクエリを持つか(読んだ後に URL から消すかの判定)。 */

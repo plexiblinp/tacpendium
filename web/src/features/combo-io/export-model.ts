@@ -5,11 +5,11 @@
 // 値整形は既存の共有ユーティリティ(features/combo/utils・customStates)をそのまま再利用する。
 
 import type { Character } from "@/features/character/hooks/useCharacters";
+// ★★M51-02b(§9.4-2): 人が読む文言は「書き出す時点の画面の言語」で出す。
+//   ⇒ 本ファイルは純関数のまま、解決関数 t と言語 lang を呼び手から受け取る
+//   (React の中は useTranslation、外は i18next の既定のインスタンス)。
+//   labelFor ・okiOptionLabel 等にも同じ t を通す(旧＝既定の jaLabel に任せて ja 固定)。
 // ★★M24-07 レビュー(高-2): labelFor の第 1 引数は「値 → i18n キー」の対応表である。
-//   本ファイルは React の外(PDF・画像出力)であり t を持てないため、labelFor の
-//   既定の解決関数(jaLabel = ja.json から日本語を引く)にそのまま任せる。
-//   ★以前は *_LABELS(日本語の写し)を渡しており、jaLabel の「引けなければキーを
-//     そのまま返す」フォールバックに偶然救われて動いていた。
 import {
   POSITION_LABEL_KEYS,
   OPPONENT_STANCE_LABEL_KEYS,
@@ -23,10 +23,6 @@ import {
   okiOptionLabel,
 } from "@/constants/oki";
 import type { ComboDetail } from "@/features/combo/types";
-import {
-  GAUGE_AT_START_LABEL_JA,
-  GAUGE_CONSUMED_LABEL_JA,
-} from "@/features/combo/labels";
 import {
   driveDamageDirectionLabel,
   formatDamage,
@@ -42,10 +38,18 @@ import {
   customStateValueText,
   parseCustomStateDefs,
   resolveCustomStatesForDisplay,
+  toCustomStateLocale,
 } from "@/features/combo/customStates";
-import type { ExportItemKey } from "./export-items";
+import { characterDisplayName } from "@/lib/character-sort";
+import type { Translate } from "@/lib/translate";
+import { EXPORT_ITEMS, type ExportItemKey } from "./export-items";
 
 const EMPTY = "-";
+
+// 項目名のキーは export-items が単一の真実源(ダイアログのチェックボックスと同じ語)。
+const ITEM_LABEL_KEYS = Object.fromEntries(
+  EXPORT_ITEMS.map((i) => [i.key, i.labelKey]),
+) as Record<ExportItemKey, string>;
 
 export interface ExportFieldRow {
   /** 行の安定キー(同一項目の oki 12 変種行などを区別するため item key と添字を合成)。 */
@@ -65,44 +69,64 @@ export interface ExportComboHeader {
 function characterName(
   characters: Character[] | undefined,
   characterId: number,
+  t: Translate,
+  lang: string,
 ): string {
-  return (
-    characters?.find((c) => c.id === characterId)?.nameJa ??
-    `キャラ#${characterId}`
-  );
+  const c = characters?.find((ch) => ch.id === characterId);
+  // キャラ名は言語に従う(en は name_en・空なら name_ja)。
+  return c
+    ? characterDisplayName(c, lang)
+    : t("exportDoc.characterFallback", { id: characterId });
 }
 
+/**
+ * 見出し(キャラ名 + #id + 下書きマーク)と副題(始動状況)を組む。
+ * @param t 文言の解決関数(書き出す時点の画面の言語)。
+ * @param lang 書き出す時点の画面の言語(キャラ名 ・キャラ固有状態の名前の選択に使う)。
+ */
 export function buildComboHeader(
   combo: ComboDetail,
   characters: Character[] | undefined,
+  t: Translate,
+  lang: string,
 ): ExportComboHeader {
-  const draft = combo.isDraft ? "(下書き)" : "";
+  const vars = {
+    name: characterName(characters, combo.characterId, t, lang),
+    id: combo.id,
+  };
   return {
-    title: `${characterName(characters, combo.characterId)} #${combo.id}${draft}`,
-    subtitle: formatStarterStatus(combo),
+    title: t(combo.isDraft ? "exportDoc.titleDraft" : "exportDoc.title", vars),
+    subtitle: formatStarterStatus(combo, t),
   };
 }
 
-function situationValue(combo: ComboDetail): string {
+function situationValue(combo: ComboDetail, t: Translate): string {
   const parts: string[] = [];
-  if (combo.position) parts.push(labelFor(POSITION_LABEL_KEYS, combo.position));
+  if (combo.position)
+    parts.push(labelFor(POSITION_LABEL_KEYS, combo.position, t));
   if (combo.opponentStance)
-    parts.push(labelFor(OPPONENT_STANCE_LABEL_KEYS, combo.opponentStance));
-  if (combo.hitType) parts.push(labelFor(HIT_TYPE_LABEL_KEYS, combo.hitType));
+    parts.push(labelFor(OPPONENT_STANCE_LABEL_KEYS, combo.opponentStance, t));
+  if (combo.hitType) parts.push(labelFor(HIT_TYPE_LABEL_KEYS, combo.hitType, t));
   if (combo.opponentSize)
-    parts.push(labelFor(OPPONENT_SIZE_LABEL_KEYS, combo.opponentSize));
+    parts.push(labelFor(OPPONENT_SIZE_LABEL_KEYS, combo.opponentSize, t));
   return parts.length > 0 ? parts.join(" / ") : EMPTY;
 }
 
 function customStatesValue(
   combo: ComboDetail,
   characters: Character[] | undefined,
+  lang: string,
 ): string {
   const defs = parseCustomStateDefs(
     characters?.find((c) => c.id === combo.characterId)?.customStates,
   );
-  // M16-07: エクスポートは ja 固定(export ラベルは日本語規約・§3.3)。resolver 既定に依存せず明示的に "ja" を渡す。
-  const resolved = resolveCustomStatesForDisplay(combo.situation, defs, "ja");
+  // M51-02b(§9.4-2): 書き出す時点の画面の言語(旧 M16-07 の ja 固定をやめた)。
+  //   resolver 既定に依存せず明示的に渡す。
+  const resolved = resolveCustomStatesForDisplay(
+    combo.situation,
+    defs,
+    toCustomStateLocale(lang),
+  );
   if (resolved.length === 0) return EMPTY;
   return resolved
     .map((s) =>
@@ -144,24 +168,28 @@ export function buildComboFields(
   combo: ComboDetail,
   characters: Character[] | undefined,
   selected: ReadonlySet<ExportItemKey>,
+  t: Translate,
+  lang: string,
 ): ExportFieldRow[] {
   const rows: ExportFieldRow[] = [];
   const add = (key: string, label: string, value: string) =>
     rows.push({ key, label, value });
+  const label = (key: ExportItemKey) => t(ITEM_LABEL_KEYS[key]);
 
   if (selected.has("recipe"))
-    add("recipe", "レシピ", combo.defaultRecipe || EMPTY);
-  if (selected.has("damage")) add("damage", "ダメージ", formatDamage(combo.damage));
+    add("recipe", label("recipe"), combo.defaultRecipe || EMPTY);
+  if (selected.has("damage"))
+    add("damage", label("damage"), formatDamage(combo.damage));
   if (selected.has("driveDamage"))
     // ★★M27-03(SD-009): 符号の向きを表す語を添える。★詳細画面と同じ 2 本を通す
     //   ——片面だけ形を変えると、同じ値が面によって違う文字列になるためである。
-    //   ★本面は i18n を通らないので、語は既定の jaLabel で引かれる。
+    //   ★M51-02b: 語は呼び手の t で引く(書き出す時点の画面の言語)。
     add(
       "driveDamage",
-      "ドライブダメージ",
+      label("driveDamage"),
       [
         formatDriveDamage(combo.driveDamage),
-        driveDamageDirectionLabel(combo.driveDamage),
+        driveDamageDirectionLabel(combo.driveDamage, t),
       ]
         .filter(Boolean)
         .join(" "),
@@ -169,38 +197,42 @@ export function buildComboFields(
   if (selected.has("driveStart"))
     add(
       "driveStart",
-      GAUGE_AT_START_LABEL_JA.drive,
+      label("driveStart"),
       formatDriveGauge(combo.driveAvailableAtStart),
     );
   if (selected.has("saStart"))
     add(
       "saStart",
-      GAUGE_AT_START_LABEL_JA.sa,
+      label("saStart"),
       formatSAGauge(combo.saAvailableAtStart),
     );
   // M16-06(A-1): 消費エクスポート項目。始動 2 行の直後に対称配置。消費フォーマッタは null/undef→"-"。
   if (selected.has("driveConsumed"))
     add(
       "driveConsumed",
-      GAUGE_CONSUMED_LABEL_JA.drive,
+      label("driveConsumed"),
       formatDriveGauge(combo.driveGaugeConsumed),
     );
   if (selected.has("saConsumed"))
     add(
       "saConsumed",
-      GAUGE_CONSUMED_LABEL_JA.sa,
+      label("saConsumed"),
       formatSAGauge(combo.saGaugeConsumed),
     );
   if (selected.has("knockdownAdvantage"))
     add(
       "knockdownAdvantage",
-      "有利フレーム",
+      label("knockdownAdvantage"),
       formatKnockdownAdvantage(combo.knockdownAdvantage),
     );
   if (selected.has("situation"))
-    add("situation", "状況", situationValue(combo));
+    add("situation", label("situation"), situationValue(combo, t));
   if (selected.has("customStates"))
-    add("customStates", "キャラ固有状態", customStatesValue(combo, characters));
+    add(
+      "customStates",
+      label("customStates"),
+      customStatesValue(combo, characters, lang),
+    );
   if (selected.has("oki")) {
     // 起き攻めオプション(M16-03 正規化・sparse)。12 変種を個別行で ✓/✗ 表示。
     // ★M27-02b: 「調べたか」はセルではなくコンボ単位の okiVerified が持つ。
@@ -209,20 +241,21 @@ export function buildComboFields(
     for (const spec of OKI_OPTION_SPECS) {
       add(
         `oki:${okiOptionKey(spec)}`,
-        okiOptionLabel(spec),
+        okiOptionLabel(spec, t),
         present.has(okiOptionKey(spec)) ? "✓" : "✗",
       );
     }
   }
-  if (selected.has("setups")) add("setups", "セットプレイ", setupsValue(combo));
-  if (selected.has("tags")) add("tags", "タグ", tagsValue(combo));
-  if (selected.has("memo")) add("memo", "備考", combo.memo || EMPTY);
+  if (selected.has("setups"))
+    add("setups", label("setups"), setupsValue(combo));
+  if (selected.has("tags")) add("tags", label("tags"), tagsValue(combo));
+  if (selected.has("memo")) add("memo", label("memo"), combo.memo || EMPTY);
   // メディア 3 行(M17-01)。URL/パスの文字列のみ出力(画像実体の埋め込みはしない・CHANGE-068 §2.3-k)。
-  if (selected.has("link")) add("link", "リンク", combo.link || EMPTY);
+  if (selected.has("link")) add("link", label("link"), combo.link || EMPTY);
   if (selected.has("videoPath"))
-    add("videoPath", "動画パス", combo.videoPath || EMPTY);
+    add("videoPath", label("videoPath"), combo.videoPath || EMPTY);
   if (selected.has("imagePath"))
-    add("imagePath", "画像パス", combo.imagePath || EMPTY);
+    add("imagePath", label("imagePath"), combo.imagePath || EMPTY);
 
   return rows;
 }

@@ -1,4 +1,4 @@
-import { jaLabel, type LabelKeyMap } from "@/lib/ja-label";
+import type { LabelKeyMap } from "@/lib/translate";
 
 export const SORT_FIELD_VALUES = [
   "default",
@@ -237,7 +237,9 @@ export const COLUMN_TEST_IDS: Record<TestIdColumn, string> = {
 // ★★M24-07: 状況コードの表示ラベルも locale が正典になった。
 //   *_LABEL_KEYS が「値 → i18n キー」の対応表(本ファイルが引き続き単一の正典)。
 //   *_LABELS は同じ locale(ja)から導出した日本語の写しであり、
-//   **i18n を通らない画面**〔エディタ / 確定反撃マイリスト / PDF・画像出力〕専用である。
+//   既定の日本語で引く呼び手のためのものである
+//   (★エディタは M51-02a、確定反撃マイリスト ・書き出し〔PDF・画像・クリップボード〕は M51-02b で
+//     i18n を通るようになり、*_LABEL_KEYS を t で引く)。
 //   ⇒ 語を 2 か所に書いていない。源泉は ja.json の 1 つだけ。
 export const POSITION_LABEL_KEYS: LabelKeyMap = {
   corner_self: "situation.position.corner_self",
@@ -308,7 +310,7 @@ export const OPPONENT_SIZE_LABEL_KEYS: LabelKeyMap = {
 //   3 値にすると「不明どうし」が別コンボへ分かれる意味の無い分岐が生まれる
 //   (指示書 §0.5)。
 // ★値の語は「はい / いいえ」である(開発者確定 2026-09-14)。
-//   欄そのものの語は STARTER_MEATY_LABEL(「持続当て（始動技）」)が持つ。
+//   欄そのものの語は STARTER_MEATY_LABEL_KEY(「持続当て（始動技）」)が持つ。
 // ★step の modifier `meaty`(中途の技の持続当て)とは別物であり、画面上で紛れるため
 //   欄の語に「（始動技）」を付けている。⇒ modifier 側は 1 文字も変えていない。
 export const STARTER_MEATY_VALUES = ["yes", "no"] as const;
@@ -319,15 +321,14 @@ export const STARTER_MEATY_LABEL_KEYS: LabelKeyMap = {
   no: "situation.starterMeaty.no",
 };
 
-// STARTER_MEATY_LABEL は欄そのものの表示語(「持続当て（始動技）」)。
-// ★i18n を通らないエディタ側へ配るため ja.json から導出する(語を 2 か所に書かない)。
+// STARTER_MEATY_LABEL_KEY は欄そのものの表示語(「持続当て（始動技）」)のキー。
+// ★M51-02c: 日本語の写し STARTER_MEATY_LABEL を撤去した(本番の読み手が 0 ＝M51-02a 以降、画面は t で引く)。
 export const STARTER_MEATY_LABEL_KEY = "comboDetail.situation.starterMeaty";
-export const STARTER_MEATY_LABEL = jaLabel(STARTER_MEATY_LABEL_KEY);
 
 // ★★M27-03(SD-009): ドライブダメージの符号がどちらを表すかの語。
 //
 // ★`constants/` に置く理由＝`label-keys.test.ts` の「すべてのキーが ja / en の両方で
-//   引ける」検査の網へ入れるためである。**キー名を間違えると `jaLabel` の
+//   引ける」検査の網へ入れるためである。**キー名を間違えると i18next の
 //   フォールバックでキー文字列がそのまま画面へ出る**（`M24-07` レビュー 高-2 で
 //   一度踏んだ型）。★動作は「正しい」ままなので、テストも lint も型検査も緑になる。
 export const DRIVE_DAMAGE_DIRECTION_VALUES = ["cut", "recover"] as const;
@@ -338,12 +339,6 @@ export const DRIVE_DAMAGE_DIRECTION_LABEL_KEYS: LabelKeyMap = {
   recover: "comboDetail.driveDamageDirection.recover",
 };
 
-function jaMap(keys: LabelKeyMap): Readonly<Record<string, string>> {
-  return Object.fromEntries(Object.entries(keys).map(([k, key]) => [k, jaLabel(key)]));
-}
-
-export const POSITION_LABELS = jaMap(POSITION_LABEL_KEYS);
-export const OPPONENT_STANCE_LABELS = jaMap(OPPONENT_STANCE_LABEL_KEYS);
-export const HIT_TYPE_LABELS = jaMap(HIT_TYPE_LABEL_KEYS);
-export const OPPONENT_SIZE_LABELS = jaMap(OPPONENT_SIZE_LABEL_KEYS);
-export const STARTER_MEATY_LABELS = jaMap(STARTER_MEATY_LABEL_KEYS);
+// ★M51-02c: 日本語の写し(POSITION_LABELS ・OPPONENT_STANCE_LABELS ・HIT_TYPE_LABELS ・OPPONENT_SIZE_LABELS ・
+//   STARTER_MEATY_LABELS)を撤去した。本番の読み手が 0 だった(features/combo/utils.ts の再 export だけ)。
+//   画面 ・書き出しは *_LABEL_KEYS を t で引く。テストで日本語を見るときは src/test/ja-label.ts の jaLabel。

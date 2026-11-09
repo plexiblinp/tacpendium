@@ -1,10 +1,12 @@
+import { useTranslation } from "react-i18next";
+
 import { cn } from "@/lib/utils";
 import {
   MYCOMBO_STATUS_VALUES,
   MYCOMBO_STATUS_IN_USE,
   MYCOMBO_STATUS_PRACTICING,
   MYCOMBO_STATUS_REDUCED,
-  MYCOMBO_STATUS_LABELS,
+  MYCOMBO_STATUS_LABEL_KEYS,
   type MyComboStatus,
 } from "@/constants/mycombo";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,11 +26,11 @@ const STATUS_TO_COUNT_KEY: Record<MyComboStatus, keyof MyComboStatusCounts> = {
 
 const TAB_STYLES: Record<MyComboStatus, string> = {
   [MYCOMBO_STATUS_IN_USE]:
-    "data-[state=active]:text-emerald-700 data-[state=active]:bg-emerald-50 data-[state=active]:border-emerald-600 text-emerald-500 hover:bg-emerald-50",
+    "data-[state=active]:text-success data-[state=active]:bg-success-subtle data-[state=active]:border-success text-success hover:bg-success-subtle",
   [MYCOMBO_STATUS_PRACTICING]:
-    "data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50 data-[state=active]:border-blue-600 text-blue-500 hover:bg-blue-50",
+    "data-[state=active]:text-info data-[state=active]:bg-info-subtle data-[state=active]:border-info text-info hover:bg-info-subtle",
   [MYCOMBO_STATUS_REDUCED]:
-    "data-[state=active]:text-slate-700 data-[state=active]:bg-slate-100 data-[state=active]:border-slate-600 text-slate-400 hover:bg-slate-50",
+    "data-[state=active]:text-foreground data-[state=active]:bg-muted data-[state=active]:border-surface-strong text-muted-foreground hover:bg-muted/40",
 };
 
 export default function MyComboStatusTabs({
@@ -36,13 +38,14 @@ export default function MyComboStatusTabs({
   onSelect,
   counts,
 }: MyComboStatusTabsProps) {
+  const { t } = useTranslation();
   return (
     <Tabs
       value={selected}
       onValueChange={(v) => onSelect(v as MyComboStatus)}
       className="mb-4"
     >
-      <TabsList className="flex w-full rounded-none border-b border-slate-200 bg-transparent p-0 h-auto">
+      <TabsList className="flex w-full rounded-none border-b border-border bg-transparent p-0 h-auto">
         {MYCOMBO_STATUS_VALUES.map((status) => {
           const count = counts[STATUS_TO_COUNT_KEY[status]];
           return (
@@ -54,7 +57,7 @@ export default function MyComboStatusTabs({
                 TAB_STYLES[status],
               )}
             >
-              {MYCOMBO_STATUS_LABELS[status]}{" "}
+              {t(MYCOMBO_STATUS_LABEL_KEYS[status])}{" "}
               <span className="text-xs ml-1">({count})</span>
             </TabsTrigger>
           );

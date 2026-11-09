@@ -7,12 +7,16 @@ import {
 } from "lucide-react"
 import { Toaster as Sonner } from "sonner"
 
+import { useTheme } from "@/hooks/useTheme"
+
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
+// M50-01: 配色はテーマに従う(`D-1247` F。旧 theme="light" 固定)。解決後の値(light ／ dark)を渡す。
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { resolved } = useTheme()
   return (
     <Sonner
-      theme="light"
+      theme={resolved}
       className="toaster group"
       icons={{
         success: <CircleCheck className="h-4 w-4" />,

@@ -60,7 +60,7 @@ export function LanModeConfirmDialog({ open, passwordSet, onOpenChange, onConfir
         {step === "warn" && (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-yellow-700">
+              <AlertDialogTitle className="text-warning">
                 {t("settings.network.enableConfirmTitle")}
               </AlertDialogTitle>
               <AlertDialogDescription className="whitespace-pre-line">
@@ -97,7 +97,7 @@ export function LanModeConfirmDialog({ open, passwordSet, onOpenChange, onConfir
         {step === "consent" && (
           <>
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-yellow-700">
+              <AlertDialogTitle className="text-warning">
                 {t("settings.network.consentTitle")}
               </AlertDialogTitle>
               <AlertDialogDescription>

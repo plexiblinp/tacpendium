@@ -73,9 +73,9 @@ jobs:
     # 実測の見込み: go run で govulncheck をビルド(1〜2 分)＋ 走査 ＋ pnpm audit。既定の 360 分を使わない。
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           # ★govulncheck は**このツールチェインの版**の標準ライブラリを見る。go.mod の toolchain に揃える。
@@ -83,13 +83,13 @@ jobs:
 
       # pnpm の版は書かない(web/package.json の packageManager が正本。pr-checks.yml と同じ)。
       # ★pnpm audit は lockfile を読むだけで、pnpm install は要らない。
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
         with:
           package_json_file: web/package.json
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 22.23.4
 
       # ★パイプを挟まない(終了コードがそのまま step の合否になる)。出力はファイルへ全量を落とす。
       #   exit 0 = SAFE / CAUTION ・2 = WAIT ・1 = ERROR(CI では検査を実行できなければ赤)。

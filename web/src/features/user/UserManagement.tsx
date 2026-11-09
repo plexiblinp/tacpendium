@@ -94,8 +94,8 @@ export default function UserManagement() {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <span className="text-sm text-gray-700">{t("user.current")}:</span>
-        <span className="text-sm text-gray-500" data-testid="settings-user-current">
+        <span className="text-sm text-foreground">{t("user.current")}:</span>
+        <span className="text-sm text-muted-foreground" data-testid="settings-user-current">
           {current?.name ?? t("common.unknown")}
         </span>
       </div>
@@ -154,7 +154,7 @@ export default function UserManagement() {
           </div>
 
           {createUser.isError && (
-            <p className="text-sm text-red-600" role="alert" data-testid="settings-user-add-error">
+            <p className="text-sm text-destructive" role="alert" data-testid="settings-user-add-error">
               {/* ★「なぜできないか」を出す。一般文言へ潰すと、名前を変えれば
                   済むことが利用者に伝わらない(CHANGE-113 §3.10 と同じ考え方)。 */}
               {isDuplicateName(createUser.error)
@@ -200,7 +200,7 @@ export default function UserManagement() {
 
           {renameUser.isError && (
             <p
-              className="text-sm text-red-600"
+              className="text-sm text-destructive"
               role="alert"
               data-testid="settings-user-rename-error"
             >

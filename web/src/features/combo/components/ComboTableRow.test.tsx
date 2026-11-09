@@ -1,16 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   COLUMN_TEST_IDS,
   DEFAULT_COLUMN_VISIBILITY,
   DETAIL_LINK_COLUMN,
 } from "@/constants/combo-list";
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 
 import type { ComboSummary } from "../types";
-import ComboTableRow, { ComboRowActions } from "./ComboTableRow";
+import ComboTableRow, { ComboRowActions, MyComboStatusCell } from "./ComboTableRow";
 
 // ★★M31-03: 本ファイルの主題は「**詳細への行内リンクがどの列に在るか**」である。
 //
@@ -197,5 +197,39 @@ describe("ComboRowActions — 専用画面からの出発点(M48-03 #7)", () => 
     renderActions(false);
     fireEvent.click(screen.getByText("詳細"));
     expect(screen.getByTestId("route-state").textContent).toBe("null");
+  });
+});
+
+// ============================================================================
+// M51-02a §4.8-3: 状態の照合はタグ名(DB の値＝日本語)で行う。★言語に依らない。
+//   英語を選んでも、既存のタグ「練習中」から状態 practicing が判定され、表示だけが英語になる。
+//   ★照合の値(MYCOMBO_STATUS_TAG_NAMES)を訳すと、ここが「外す」に倒れて赤になる。
+// ============================================================================
+describe("M51-02a マイコンボの状態の照合は言語に依らない", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  const withStatusTag = (name: string) =>
+    combo({ tags: [{ id: 7, userId: 1, name, category: "mycombo_status" }] });
+
+  it.each([
+    ["使用中", "In use"],
+    ["練習中", "Practicing"],
+    ["頻度低下", "Used less"],
+  ])("en: 既存のタグ「%s」から状態が判定され、%s と出る", async (tagName, shown) => {
+    await i18n.changeLanguage("en");
+    render(
+      <MyComboStatusCell combo={withStatusTag(tagName)} onStatusChange={vi.fn()} disabled={false} />,
+    );
+    expect(screen.getByRole("combobox").textContent).toBe(shown);
+  });
+
+  it("ja: 既存のタグ「練習中」から状態が判定され、練習中と出る", async () => {
+    await i18n.changeLanguage("ja");
+    render(
+      <MyComboStatusCell combo={withStatusTag("練習中")} onStatusChange={vi.fn()} disabled={false} />,
+    );
+    expect(screen.getByRole("combobox").textContent).toBe("練習中");
   });
 });

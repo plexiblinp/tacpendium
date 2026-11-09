@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -36,7 +36,7 @@ func haServer(t *testing.T) (*echo.Echo, *int) {
 	e := echo.New()
 	e.Use(mw.SecurityHeaders())
 	e.Use(mw.HostAllowlist(haConfig))
-	h := func(c echo.Context) error {
+	h := func(c *echo.Context) error {
 		calls++
 		return c.String(http.StatusOK, "reached")
 	}

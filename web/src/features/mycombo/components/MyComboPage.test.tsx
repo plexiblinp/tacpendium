@@ -109,8 +109,9 @@ describe("MyComboPage", () => {
     mockFetchResponses();
     render(<MyComboPage />, { wrapper: createWrapper() });
     expect(screen.getByText("Tacpendium")).toBeDefined();
-    expect(screen.getByText("コンボ一覧")).toBeDefined();
-    expect(screen.getByText("設定")).toBeDefined();
+    // ★M51-02c: ナビは訳のキーで引く。本ファイルは i18n を読まない(t がキーを返す)ため、キーで見る。
+    expect(screen.getByText("header.nav.combos")).toBeDefined();
+    expect(screen.getByText("header.nav.settings")).toBeDefined();
   });
 
   it("shows loading state initially", () => {

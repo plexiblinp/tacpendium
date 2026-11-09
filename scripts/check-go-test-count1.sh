@@ -15,8 +15,11 @@
 #       少なくとも 1 行あること(空回りの検出)。
 #   [H] .claude/hooks/stop-test.sh のコメントでない行が `make test-go` を呼び、
 #       `go test` を直に呼ぶ行があればそれも -count=1 を持つ。
-#   [D] 手順書(AGENTS.md・docs/process/rules-commands-and-env.md)のコードフェンス内の
-#       `go test` がすべて -count=1 を持つ(後任がコピーする形を正しく保つ)。
+#   [D] 手順書(AGENTS.md・docs/process/rules-commands-and-env.md・製造 CLI 3 本＝
+#       .claude/commands/implement_plan.md ・implement_plan_full.md ・incorporate_plan.md)の
+#       コードフェンス内の `go test` がすべて -count=1 を持つ(後任がコピーする形を正しく保つ)。
+#       ★意図して置いた悪い例は、行末に印 `# 悪い例` を付けると数えない(除いた行数は出力に出す)。
+#       印は行末に限る(行の途中の `# 悪い例` は印として読まない)。
 #
 # 使い方:
 #   bash scripts/check-go-test-count1.sh
@@ -26,9 +29,9 @@
 #
 # 限界: 文字列の検査である。`go test` を変数経由で組み立てる形・別名のスクリプトは見ない。
 #   `go test -run X ./pkg` のような絞り込みの例も -count=1 を求める(キャッシュの緑は絞っても起きる)。
-#   [D] の対象は AGENTS.md と rules-commands-and-env.md だけである。DEVELOPMENT.md ・.claude/commands/
-#   の製造 CLI(implement_plan*.md ・incorporate_plan.md)の例は見ない(後者は M45-02 の設計伝達
-#   レポートで直す案を出した。直したら対象へ足すこと)。
+#   [D] の対象は上の 5 本だけである。DEVELOPMENT.md ・その他の .claude/commands/ の例は見ない。
+#   製造 CLI 3 本は束 3 で例を直し、束 4(2026-10-21・followup `count1-check-d-covers-cli-commands`)で
+#   対象へ足した。★フェンスの外(本文のインラインコード)の悪い例は、もともと [D] の対象外である。
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -50,6 +53,15 @@ GOTEST = re.compile(r"\bgo test\s+[-./$A-Za-z]")
 # -count=1 そのものだけを認める(-count=10 等を通さない。レビュー低-2)。
 COUNT1 = re.compile(r"-count=1(?![0-9])")
 FENCE = re.compile(r"^\s*(```|~~~)")
+# 意図して置いた悪い例の印(行末に限る)。
+BAD_EXAMPLE = re.compile(r"#\s*悪い例\s*$")
+DOCS = (
+    "AGENTS.md",
+    "docs/process/rules-commands-and-env.md",
+    ".claude/commands/implement_plan.md",
+    ".claude/commands/implement_plan_full.md",
+    ".claude/commands/incorporate_plan.md",
+)
 bad = 0
 
 def ng(msg):
@@ -112,7 +124,8 @@ else:
 
 # [D] 手順書のコードフェンス
 n = 0
-for p in ("AGENTS.md", "docs/process/rules-commands-and-env.md"):
+skipped = 0
+for p in DOCS:
     lines = read(p)
     if lines is None:
         ng(f"{p} が無い")
@@ -123,10 +136,13 @@ for p in ("AGENTS.md", "docs/process/rules-commands-and-env.md"):
             fence = not fence
             continue
         if fence and GOTEST.search(l):
+            if BAD_EXAMPLE.search(l):
+                skipped += 1
+                continue
             n += 1
             if not COUNT1.search(l):
                 ng(f"{p}:{i} のコード例の go test に -count=1 が無い: {l.strip()}")
-print(f"[D] 手順書のコード例の go test: {n} 行")
+print(f"[D] 手順書のコード例の go test: {n} 行(行末の印 `# 悪い例` で除いた行: {skipped})")
 print(f"__BAD__{bad}")
 '
 
@@ -139,18 +155,22 @@ self_test() {
   tmp="$(mktemp -d)" || { echo "ERROR: mktemp 失敗" >&2; exit 2; }
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp'" EXIT
-  mkdir -p "$tmp/.github/workflows" "$tmp/.claude/hooks" "$tmp/docs/process"
+  mkdir -p "$tmp/.github/workflows" "$tmp/.claude/hooks" "$tmp/.claude/commands" "$tmp/docs/process"
   printf 'test-go:\n\tgo test -count=1 ./...\n\ntest-go-debug:\n\tgo test -count=1 -tags=debug ./...\n' > "$tmp/Makefile"
   printf 'jobs:\n  t:\n    name: go test\n    steps:\n      - name: go test -tags=debug\n      # go test ./... はコメント(数えない)\n      - run: go test -count=1 ./...\n      - run: echo "### go test"\n' > "$tmp/.github/workflows/pr.yml"
   printf '#!/usr/bin/env bash\n# go test ./... はコメント\nout="$(make test-go 2>&1)"; summary+="go test 失敗:"\n' > "$tmp/.claude/hooks/stop-test.sh"
   printf '# a\n\ngo test ./... は本文(フェンス外は数えない)\n\n```bash\ngo test -count=1 ./...\n```\n' > "$tmp/AGENTS.md"
   cp "$tmp/AGENTS.md" "$tmp/docs/process/rules-commands-and-env.md"
+  cp "$tmp/AGENTS.md" "$tmp/.claude/commands/implement_plan_full.md"
+  cp "$tmp/AGENTS.md" "$tmp/.claude/commands/incorporate_plan.md"
+  # 製造 CLI の 1 本には、行末に印を付けた悪い例を置く(陰性対照＝印のある行は除く)
+  printf '# a\n\n```bash\ngo test -count=1 ./...\ngo test ./... 2>&1 | grep -v ok  # 悪い例\n```\n' > "$tmp/.claude/commands/implement_plan.md"
 
   echo "## 自己検査(陽性対照・陰性対照)"
   echo
   out=$(run_check "$tmp")
   if printf '%s' "$out" | grep -q '^__BAD__0$'; then
-    echo "OK  陰性対照(4 面すべて -count=1。コメント・フェンス外・step 名・メッセージは数えない) → 緑"
+    echo "OK  陰性対照(4 面すべて -count=1。コメント・フェンス外・step 名・メッセージ・行末に印 # 悪い例 のある行は数えない) → 緑"
   else echo "NG  陰性対照が赤になった"; printf '%s\n' "$out"; st_fail=1; fi
 
   local -a cases=(
@@ -161,6 +181,8 @@ self_test() {
     "Makefile|s/^test-go-debug:/test-go-dbg:/|ターゲット test-go-debug が無い|ターゲットが消えた(空回り)"
     "Makefile|s/-count=1 -tags=debug/-count=10 -tags=debug/|Makefile:5 の go test に -count=1 が無い|-count=10 に化けた"
     ".claude/hooks/stop-test.sh|s/make test-go 2/make test-go-debug 2/|make test-go を呼んでいない|フックが test-go-debug だけを呼ぶ"
+    ".claude/commands/implement_plan.md|s/  # 悪い例\$//|implement_plan.md:5 のコード例|製造 CLI の悪い例から印を外した"
+    ".claude/commands/incorporate_plan.md|s/^go test -count=1/go test/|incorporate_plan.md:6 のコード例|製造 CLI のコード例から外した"
   )
   local c file expr want label
   for c in "${cases[@]}"; do

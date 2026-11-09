@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { Translate } from "@/lib/translate";
+import { jaLabel } from "@/test/ja-label";
+import en from "@/locales/en.json";
+
 import {
   buildCsvPayload,
   countUnresolved,
@@ -10,6 +14,14 @@ import {
   unresolvedKind,
 } from "./review";
 import type { IntakeResolveResponse, IntakeResolvedStep } from "./types";
+
+// en.json を引く Translate(jaLabel と同じ規則。M51-02b の英語の確認用)。
+const enLabel: Translate = (key, vars) => {
+  let cur: unknown = en;
+  for (const part of key.split(".")) cur = (cur as Record<string, unknown>)?.[part];
+  if (typeof cur !== "string") return key;
+  return cur.replace(/\{\{(\w+)\}\}/g, (w, n: string) => (vars && n in vars ? String(vars[n]) : w));
+};
 
 function step(partial: Partial<IntakeResolvedStep>): IntakeResolvedStep {
   return {
@@ -163,18 +175,34 @@ describe("unresolvedKind", () => {
 
 describe("unresolvedHint", () => {
   it("候補ありは件数と「選ぶ」導線を示す", () => {
-    const hint = unresolvedHint(step({ candidates: ["a", "b"] }));
+    const hint = unresolvedHint(step({ candidates: ["a", "b"] }), jaLabel);
     expect(hint).toContain("2 件");
     expect(hint).toContain("候補");
   });
 
   it("候補なしは「探す」導線を示す", () => {
-    expect(unresolvedHint(step({ candidates: [] }))).toContain("すべての技");
+    expect(unresolvedHint(step({ candidates: [] }), jaLabel)).toContain("すべての技");
+  });
+
+  it("ja は移す前と同じ文面(M51-02b)", () => {
+    expect(unresolvedHint(step({ candidates: ["a", "b"] }), jaLabel)).toBe(
+      "候補が 2 件あり、1 件に絞れませんでした。下の「候補」から選んでください。",
+    );
+    expect(unresolvedHint(step({ candidates: [] }), jaLabel)).toBe(
+      "一致する技が見つかりませんでした。技名を確かめて「すべての技」から選んでください。",
+    );
+  });
+
+  it("en は英語(M51-02b)", () => {
+    expect(unresolvedHint(step({ candidates: ["a", "b"] }), enLabel)).toBe(
+      'There are 2 candidates and it could not be narrowed down to one. Choose from "Candidates" below.',
+    );
+    expect(unresolvedHint(step({ candidates: [] }), enLabel)).toContain("All moves");
   });
 
   it("★文面そのものが別である(同じ文言を出さない)", () => {
-    expect(unresolvedHint(step({ candidates: ["a"] }))).not.toBe(
-      unresolvedHint(step({ candidates: [] })),
+    expect(unresolvedHint(step({ candidates: ["a"] }), jaLabel)).not.toBe(
+      unresolvedHint(step({ candidates: [] }), jaLabel),
     );
   });
 });

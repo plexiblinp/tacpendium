@@ -1,0 +1,17 @@
+{
+  "_comment": "M43-15: レシピの先頭の形 → レーン(CHANGE-274 a の表)。Go(internal/service/punishfinder/lane_test.go の comboLane)と画面(web/src/features/combo/lockedLead.lane-sync.test.ts の recipeLeadLane)が同じ表を読み、同じ答えを出すことを確かめる。steps は技の code の並び(null は技が解決できない手)。starter は始動技の code。",
+  "cases": [
+    { "name": "始動技から始まる", "steps": ["standing_heavy_punch", "hadoken_light"], "starter": "standing_heavy_punch", "lane": "ground" },
+    { "name": "始動技だけ", "steps": ["standing_heavy_punch"], "starter": "standing_heavy_punch", "lane": "ground" },
+    { "name": "ステップが無い", "steps": [], "starter": "standing_heavy_punch", "lane": "ground" },
+    { "name": "前ステップ → 始動技", "steps": ["dash_forward", "standing_heavy_punch", "hadoken_light"], "starter": "standing_heavy_punch", "lane": "dash" },
+    { "name": "前ジャンプ → 始動技", "steps": ["jump_forward", "jumping_heavy_kick", "standing_heavy_punch"], "starter": "jumping_heavy_kick", "lane": "jump" },
+    { "name": "垂直ジャンプ → 始動技", "steps": ["jump_neutral", "neutral_jumping_heavy_kick"], "starter": "neutral_jumping_heavy_kick", "lane": "jump" },
+    { "name": "後ろステップ → 始動技は移動に数えない", "steps": ["dash_back", "standing_heavy_punch"], "starter": "standing_heavy_punch", "lane": "ground" },
+    { "name": "後ろジャンプ → 始動技は移動に数えない", "steps": ["jump_back", "jumping_heavy_kick"], "starter": "jumping_heavy_kick", "lane": "ground" },
+    { "name": "前ステップの後が始動技でない", "steps": ["dash_forward", "hadoken_light", "standing_heavy_punch"], "starter": "standing_heavy_punch", "lane": "ground" },
+    { "name": "前ステップだけ", "steps": ["dash_forward"], "starter": "standing_heavy_punch", "lane": "ground" },
+    { "name": "1 手目が解決できない", "steps": [null, "standing_heavy_punch"], "starter": "standing_heavy_punch", "lane": "ground" },
+    { "name": "3 手目に移動 → 始動技があっても先頭だけを見る", "steps": ["standing_heavy_punch", "dash_forward", "standing_heavy_punch"], "starter": "standing_heavy_punch", "lane": "ground" }
+  ]
+}

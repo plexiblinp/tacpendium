@@ -64,7 +64,7 @@ export default function SettingsSectionNetwork({ config, openQr = false }: Props
   };
 
   return (
-    <section className="bg-white rounded-lg shadow p-6">
+    <section className="bg-card text-card-foreground rounded-lg shadow p-6">
       <h2 className="text-lg font-semibold mb-4">{t("settings.network.heading")}</h2>
 
       <div className="space-y-3">
@@ -75,20 +75,20 @@ export default function SettingsSectionNetwork({ config, openQr = false }: Props
             disabled={updateConfig.isPending}
             aria-label={t("settings.network.shareMode")}
           />
-          <span className="text-sm font-medium text-gray-700">
+          <span className="text-sm font-medium text-foreground">
             {t("settings.network.shareMode")}
           </span>
         </div>
 
         <div>
-          <span className="text-sm text-gray-500">{t("settings.network.mode")}:</span>
+          <span className="text-sm text-muted-foreground">{t("settings.network.mode")}:</span>
           <span className="ml-2 text-sm font-medium">
             {isLan ? t("settings.network.modeLan") : t("settings.network.modeLocal")}
           </span>
         </div>
 
         <div>
-          <span className="text-sm text-gray-500">{t("settings.network.port")}:</span>
+          <span className="text-sm text-muted-foreground">{t("settings.network.port")}:</span>
           <span className="ml-2 text-sm font-mono">
             {isLan ? String(config.server.port) : `127.0.0.1:${config.server.port}`}
           </span>
@@ -97,7 +97,7 @@ export default function SettingsSectionNetwork({ config, openQr = false }: Props
         {isLan && (
           <>
             <div>
-              <span className="text-sm text-gray-500">{t("settings.network.ipAddress")}:</span>
+              <span className="text-sm text-muted-foreground">{t("settings.network.ipAddress")}:</span>
               <span className="ml-2 text-sm font-mono">
                 {config.network.primaryLanIp || t("settings.network.noLanIp")}
               </span>
@@ -105,14 +105,14 @@ export default function SettingsSectionNetwork({ config, openQr = false }: Props
 
             {config.network.lanUrl && (
               <div>
-                <span className="text-sm text-gray-500">{t("settings.network.lanUrl")}:</span>
-                <span className="ml-2 text-sm font-mono text-blue-600 break-all">
+                <span className="text-sm text-muted-foreground">{t("settings.network.lanUrl")}:</span>
+                <span className="ml-2 text-sm font-mono text-info break-all">
                   {config.network.lanUrl}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowQr(true)}
-                  className="ml-3 px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50"
+                  className="ml-3 px-3 py-1 border border-input rounded text-sm hover:bg-muted/40"
                 >
                   {t("settings.network.showQr")}
                 </button>
@@ -122,7 +122,7 @@ export default function SettingsSectionNetwork({ config, openQr = false }: Props
             {/* ★状態を述べ、心当たりの無い人の不安を残さない(CHANGE-113 §3.9)。
                 「ポートを開放しないでください」とは書かない——仕組みを理解して
                 いない人には守れない指示になるため(開発者の指摘・2026-08-15)。 */}
-            <p className="text-sm text-gray-500" data-testid="settings-network-external-note">
+            <p className="text-sm text-muted-foreground" data-testid="settings-network-external-note">
               {t("settings.network.externalNote")}
             </p>
           </>

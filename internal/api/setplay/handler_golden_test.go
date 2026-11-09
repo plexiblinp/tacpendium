@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	setplaysvc "github.com/plexiblinp/tacpendium/internal/service/setplay"
 )
@@ -177,8 +177,7 @@ func runGetSuggestionsGoldenCase(t *testing.T, tc getSuggestionsGoldenCase) getS
 	req := httptest.NewRequest(http.MethodGet, target, nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("comboId")
-	c.SetParamValues(tc.comboID)
+	c.SetPathValues(echo.PathValues{{Name: "comboId", Value: tc.comboID}})
 	if err := h.GetSuggestions(c); err != nil {
 		t.Fatalf("%s: handler error: %v", tc.name, err)
 	}

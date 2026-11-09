@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	usersvc "github.com/plexiblinp/tacpendium/internal/service/user"
@@ -25,7 +25,7 @@ func NewHandler(svc usersvc.Service) *Handler {
 // List は GET /api/users を処理する。
 //
 // ★画面はこの件数で「ユーザー選択を出すか」を決める。1 人なら出さない(FR502)。
-func (h *Handler) List(c echo.Context) error {
+func (h *Handler) List(c *echo.Context) error {
 	users, err := h.svc.List(c.Request().Context())
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "list users", slog.String("err", err.Error()))
@@ -38,7 +38,7 @@ func (h *Handler) List(c echo.Context) error {
 // Create は POST /api/users を処理する。
 //
 // ★既定タグ(mycombo_status の 3 件)も同時に生成される(service 側で 1 トランザクション)。
-func (h *Handler) Create(c echo.Context) error {
+func (h *Handler) Create(c *echo.Context) error {
 	var req CreateUserRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest,
@@ -53,7 +53,7 @@ func (h *Handler) Create(c echo.Context) error {
 }
 
 // Update は PATCH /api/users/:id を処理する(名前の変更のみ)。
-func (h *Handler) Update(c echo.Context) error {
+func (h *Handler) Update(c *echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "invalid id"))
@@ -72,7 +72,7 @@ func (h *Handler) Update(c echo.Context) error {
 	return c.JSON(http.StatusOK, toUserResponse(u))
 }
 
-func (h *Handler) writeServiceError(c echo.Context, err error, op string) error {
+func (h *Handler) writeServiceError(c *echo.Context, err error, op string) error {
 	switch {
 	case errors.Is(err, usersvc.ErrNameEmpty):
 		return c.JSON(http.StatusBadRequest,

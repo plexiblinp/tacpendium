@@ -66,7 +66,12 @@ SRC_DIR="web/src"
 # ★本定数は「作業ツリー全体の総数」である。**レーン(worktree / ブランチ)ごとに測って下げてはならない。**
 #   check-md-emphasis.sh の同じ注記(2026-08-14 の M21-05 / M20-05 の事故)と同じ理由。
 #   下げるのは並走が解けている手番に限る(D-388 ・D-335。followup md-emphasis-baseline-per-lane-drift)。
-BASELINE_SCATTER=29
+#
+# 2026-11-06 に 29 → 23 へ更新(改善レーン 束 6・followup enum-sync-baseline-scatter-can-drop・D-1273)。
+#   理由＝M50-02 の後に本検査が「ベースラインから 6 件減少」を出した。HEAD cb6b931(main)で実測した 23 をそのまま貼った。
+#   ★M50-03 と並走中の更新であるが、投入プロンプトが明示的に指示したもの。本検査は既定 warning(exit 0)のため、
+#     並走側で件数が増えても赤にはならない(--strict のときだけ効く)。
+BASELINE_SCATTER=23
 
 STRICT=0
 MODE="check"

@@ -14,8 +14,10 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/plexiblinp/tacpendium/internal/config"
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
@@ -53,10 +55,14 @@ func Init(cfg *config.LoggingConfig) error {
 	// 書き戻すため、解決済みの絶対パスを入れると利用者のファイルへ焼き付く。
 	file := config.ResolveAppPath(cfg.File)
 	if dir := filepath.Dir(file); dir != "" && dir != "." {
-		if mkErr := os.MkdirAll(dir, 0o755); mkErr != nil {
+		if mkErr := fsperm.MkdirAll(dir); mkErr != nil {
 			return fmt.Errorf("log: mkdir %q: %w", dir, mkErr)
 		}
 	}
+	// ★★M53-04: ログも本人だけが読める権限にする(§9.4-2 (a))。ログには利用者の操作 ・パスが出る。
+	// ★既存のログディレクトリそのものは寄せない —— logging.file 次第で実行ファイルの置き場そのものになりうる。
+	// ⇒ 寄せるのはログのファイル(今のものとローテーション済みのもの)だけである。
+	permErrs := prepareLogFiles(file)
 
 	rotator := &lumberjack.Logger{
 		Filename:   file,
@@ -78,6 +84,10 @@ func Init(cfg *config.LoggingConfig) error {
 	}
 
 	slog.SetDefault(slog.New(handler))
+	// ★寄せられなかったことは、ロガーを切り替えた後に 1 件 1 行で出す(起動は止めない。M53-04 §4.3)。
+	for _, permErr := range permErrs {
+		slog.Warn("log: could not restrict log file permissions; continuing", slog.String("err", permErr.Error()))
+	}
 
 	currentMu.Lock()
 	prev := current
@@ -88,6 +98,52 @@ func Init(cfg *config.LoggingConfig) error {
 		_ = prev.Close()
 	}
 	return nil
+}
+
+// rotatedTimeLayout は lumberjack v2.2.1 がローテーション済みの名前に付ける時刻の書式(backupTimeFormat)。
+const rotatedTimeLayout = "2006-01-02T15-04-05.000"
+
+// prepareLogFiles は file を fsperm.File で用意し(無ければ空で作る)、既にある file と
+// ローテーション済みのファイルを fsperm.File へ寄せる。寄せられなかった分のエラーを返す。
+//
+// ★★なぜ先に作るのか —— lumberjack v2.2.1 は、ファイルが在れば開いて追記するだけであり、
+// ローテーションでは旧ファイルの mode を新ファイルへ引き継ぐ(openNew)。⇒ 先に 0600 で
+// 用意しておけば、以後のローテーションも 0600 のまま続く。
+// ★ローテーション済みの名前は lumberjack の backupName(<名前>-<時刻><拡張子>)に合わせて引く。
+// 時刻の書式(rotatedTimeLayout)まで照合し、利用者が置いた似た名前のファイルは拾わない(レビュー 低-2)。
+func prepareLogFiles(file string) []error {
+	var errs []error
+	f, err := os.OpenFile(file, os.O_CREATE|os.O_WRONLY|os.O_APPEND, fsperm.File)
+	if err != nil {
+		errs = append(errs, fmt.Errorf("log: prepare %q: %w", file, err))
+	} else if closeErr := f.Close(); closeErr != nil {
+		errs = append(errs, fmt.Errorf("log: prepare %q: %w", file, closeErr))
+	}
+	var targets []string
+	if fi, statErr := os.Lstat(file); statErr == nil && fi.Mode().IsRegular() {
+		targets = append(targets, file)
+	}
+	// ★Glob ではなく ReadDir で引く(パスに [ ] 等が含まれても取りこぼさない)。読めなければ今のファイルだけ寄せる。
+	dir, base := filepath.Split(file)
+	ext := filepath.Ext(base)
+	prefix := strings.TrimSuffix(base, ext) + "-"
+	if entries, readErr := os.ReadDir(filepath.Clean(dir)); readErr == nil {
+		for _, e := range entries {
+			n := e.Name()
+			if !e.Type().IsRegular() || !strings.HasPrefix(n, prefix) || !strings.HasSuffix(n, ext) {
+				continue
+			}
+			if _, parseErr := time.Parse(rotatedTimeLayout, strings.TrimSuffix(strings.TrimPrefix(n, prefix), ext)); parseErr == nil {
+				targets = append(targets, filepath.Join(dir, n))
+			}
+		}
+	}
+	for _, p := range targets {
+		if _, tErr := fsperm.Tighten(p, fsperm.File); tErr != nil {
+			errs = append(errs, tErr)
+		}
+	}
+	return errs
 }
 
 func parseLevel(s string) (slog.Level, error) {

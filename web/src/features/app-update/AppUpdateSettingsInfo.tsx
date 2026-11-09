@@ -39,12 +39,12 @@ export function AppUpdateVersionNote() {
       data-testid="app-update-available"
       data-collapsed={data.collapsedVersion ? "true" : "false"}
     >
-      <span className={data.collapsedVersion ? "text-gray-500" : "font-medium text-blue-700"}>
+      <span className={data.collapsedVersion ? "text-muted-foreground" : "font-medium text-info"}>
         {t("appUpdate.available", { version: data.latestVersion })}
       </span>
       {highlight && (
         <span
-          className={data.collapsedVersion ? "text-gray-500" : "text-blue-900"}
+          className={data.collapsedVersion ? "text-muted-foreground" : "text-info-subtle-foreground"}
           data-testid="app-update-settings-highlight"
         >
           {highlight}
@@ -93,7 +93,7 @@ export default function AppUpdateSettingsInfo() {
           type="button"
           onClick={() => check.mutate()}
           disabled={check.isPending}
-          className="rounded border border-gray-300 bg-white px-2 py-0.5 text-gray-700 hover:bg-gray-50 disabled:text-gray-400"
+          className="rounded border border-input bg-card px-2 py-0.5 text-foreground hover:bg-muted/40 disabled:text-muted-foreground"
           data-testid="app-update-check-now"
         >
           {check.isPending ? t("appUpdate.checking") : t("appUpdate.checkNow")}
@@ -103,7 +103,7 @@ export default function AppUpdateSettingsInfo() {
             type="button"
             onClick={() => collapse.mutate()}
             disabled={collapse.isPending}
-            className="text-gray-600 hover:underline disabled:text-gray-400"
+            className="text-muted-foreground hover:underline disabled:text-muted-foreground/50"
             data-testid="app-update-settings-collapse"
           >
             {t("appUpdate.collapse")}
@@ -114,7 +114,7 @@ export default function AppUpdateSettingsInfo() {
         <CheckResultMessage result={check.data} formatTime={formatTime} />
       )}
       {(check.isError || collapse.isError) && (
-        <p className="text-red-700" role="alert" data-testid="app-update-action-error">
+        <p className="text-destructive" role="alert" data-testid="app-update-action-error">
           {t("appUpdate.actionError")}
         </p>
       )}
@@ -162,7 +162,7 @@ function CheckResultMessage({
 
 function ErrorLine({ text, children }: { text: string; children?: ReactNode }) {
   return (
-    <p className="text-red-700" role="alert" data-testid="app-update-check-error">
+    <p className="text-destructive" role="alert" data-testid="app-update-check-error">
       {text} {children}
     </p>
   );

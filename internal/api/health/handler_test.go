@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // TestDefaultVersionIsNonEmptyDevVersion は版を渡さないビルドの既定値を固定する(M49-01 §9.4-1)。

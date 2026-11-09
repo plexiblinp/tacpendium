@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"path/filepath"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	configsvc "github.com/plexiblinp/tacpendium/internal/service/config"
@@ -22,7 +22,7 @@ func NewHandler(svc configsvc.Service) *Handler {
 
 // Get は GET /api/config を処理する。
 // 現在の設定値と isInitialized(config.toml 存在有無)を返す。
-func (h *Handler) Get(c echo.Context) error {
+func (h *Handler) Get(c *echo.Context) error {
 	cfg, network, isInitialized, err := h.svc.Get()
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, model.APIErrorResponse{
@@ -39,7 +39,7 @@ func (h *Handler) Get(c echo.Context) error {
 // リクエストボディの設定値で部分更新し、config.toml に書き戻す。
 // mode 変更時はアプリ再起動が必要なため restartRequired: true を返す。
 // (mode 変更はアプリ再起動後に有効になります)
-func (h *Handler) Update(c echo.Context) error {
+func (h *Handler) Update(c *echo.Context) error {
 	var req UpdateConfigRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, model.APIErrorResponse{

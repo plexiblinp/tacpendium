@@ -58,7 +58,7 @@ export function SetupResultStateIcon({ state }: StateIconProps) {
   if (state === SETUP_RESULT_OK) {
     return (
       <Check
-        className="h-4 w-4 text-emerald-600"
+        className="h-4 w-4 text-success"
         role="img"
         aria-label={t("setupResult.state.ok")}
         data-testid="setup-result-icon-ok"
@@ -68,7 +68,7 @@ export function SetupResultStateIcon({ state }: StateIconProps) {
   if (state === SETUP_RESULT_NG) {
     return (
       <X
-        className="h-4 w-4 text-red-600"
+        className="h-4 w-4 text-destructive"
         role="img"
         aria-label={t("setupResult.state.ng")}
         data-testid="setup-result-icon-ng"
@@ -77,7 +77,7 @@ export function SetupResultStateIcon({ state }: StateIconProps) {
   }
   return (
     <Minus
-      className="h-4 w-4 text-slate-400"
+      className="h-4 w-4 text-muted-foreground"
       role="img"
       aria-label={t("setupResult.state.unverified")}
       data-testid="setup-result-icon-unverified"
@@ -104,7 +104,7 @@ export function SetupResultLegend({
   const { t } = useTranslation();
   return (
     <p
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
       data-testid="setup-result-legend"
     >
       {states.map((state) => (
@@ -135,15 +135,15 @@ export function SetupResultGrid({ results }: Props) {
 
   return (
     <div className="space-y-1" data-testid="setup-result-grid">
-      <p className="text-xs text-gray-500">{t("setupResult.heading")}</p>
+      <p className="text-xs text-muted-foreground">{t("setupResult.heading")}</p>
       <table className="text-xs">
         <thead>
           <tr>
-            <th className="px-2 py-1 text-left font-normal text-slate-500">
+            <th className="px-2 py-1 text-left font-normal text-muted-foreground">
               <span className="sr-only">{t("setupResult.axisLabel")}</span>
             </th>
             {OKI_TECH_TYPES.map((techType: OkiTechType) => (
-              <th key={techType} className="px-2 py-1 font-normal text-slate-500">
+              <th key={techType} className="px-2 py-1 font-normal text-muted-foreground">
                 {t(OKI_TECH_TYPE_LABEL_KEYS[techType])}
               </th>
             ))}
@@ -152,7 +152,7 @@ export function SetupResultGrid({ results }: Props) {
         <tbody>
           {SETUP_IN_CORNER_VALUES.map((inCorner) => (
             <tr key={String(inCorner)}>
-              <th className="px-2 py-1 text-left font-normal text-slate-500">
+              <th className="px-2 py-1 text-left font-normal text-muted-foreground">
                 {t(cornerLabelKey(inCorner))}
               </th>
               {OKI_TECH_TYPES.map((techType: OkiTechType) => {
@@ -170,7 +170,7 @@ export function SetupResultGrid({ results }: Props) {
                       <SetupResultStateIcon state={state} />
                       {note && (
                         <span
-                          className="text-[10px] text-slate-400"
+                          className="text-[10px] text-muted-foreground"
                           data-testid="setup-result-note-mark"
                           aria-label={t("setupResult.noteMark")}
                         >

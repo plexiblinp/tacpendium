@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 )
 
 // copyTree は src 配下を dst 配下へ複製する。skip に一致する相対パスは複製しない。
@@ -49,13 +51,15 @@ func copyTree(src, dst string, skip map[string]bool) (mapping map[string]string,
 			skipped = append(skipped, rel+" (シンボリックリンク)")
 			return nil
 		case d.IsDir():
-			return os.MkdirAll(target, 0o755)
+			return fsperm.MkdirAll(target)
 		case !info.Mode().IsRegular():
 			skipped = append(skipped, rel+" (通常ファイルではない)")
 			return nil
 		}
 
-		if copyErr := copyFile(path, target, info.Mode().Perm()); copyErr != nil {
+		// ★M53-04: 複製先は本人だけにする(新規インストールの経路と同じ権限)。元の権限から
+		// fsperm.File に無いビットを落とす ⇒ 0644 は 0600 に、0400 は 0400 のまま(足さない)。
+		if copyErr := copyFile(path, target, info.Mode().Perm()&fsperm.File); copyErr != nil {
 			return copyErr
 		}
 		absSrc, _ := filepath.Abs(path)
@@ -77,7 +81,7 @@ func copyFile(src, dst string, perm os.FileMode) error {
 	}
 	defer func() { _ = in.Close() }()
 
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	if err := fsperm.MkdirAll(filepath.Dir(dst)); err != nil {
 		return err
 	}
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)

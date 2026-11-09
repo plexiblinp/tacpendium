@@ -6,15 +6,32 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/plexiblinp/tacpendium/internal/desktop"
 )
 
-// 通知の表題。★MessageBox のキャプションにもログのメッセージにも使う。
+// 通知の表題。★MessageBox のキャプションに使う。
+//
+// ★★日英併記である(M51-01)——起動時はフロントの言語を読めない(言語はブラウザごとに保存され、
+// サーバは知らない)。⇒ 「日本語 / English」の 1 行にする(startup_schema.go の表題と同じ形)。
+// ★ログのメッセージには日本語の側だけを使う(logTitle)。⇒ ログの文言は変えない。
 const (
-	notifyTitleStartupFailed = "Tacpendium を起動できませんでした"
-	notifyTitleTrayFailed    = "Tacpendium: 通知領域にアイコンを表示できませんでした"
+	notifyTitleStartupFailed = "Tacpendium を起動できませんでした / Tacpendium could not start"
+	notifyTitleTrayFailed    = "Tacpendium: 通知領域にアイコンを表示できませんでした / Could not show the notification-area icon"
 )
+
+// titleSeparator は表題 ・トレイの項目名の日英の区切り。
+const titleSeparator = " / "
+
+// logTitle は日英併記の表題から日本語の側を返す(区切りが無ければそのまま)。
+//
+// ★★ログのメッセージを変えないためにある(M51-01 §4.6)——表題とトレイの項目名は
+// slog のメッセージも兼ねており、併記にした値をそのまま渡すとログの文言が変わる。
+func logTitle(title string) string {
+	ja, _, _ := strings.Cut(title, titleSeparator)
+	return ja
+}
 
 // desktopOpenURL は既定ブラウザを開く唯一の経路(M34-02 段 6 で 1 本に寄せた)。
 // ★変数にしてあるのはテストのためである。実体は desktop.OpenURL であり、
@@ -101,7 +118,7 @@ var alert = desktop.Alert
 func reportFatal(err error) {
 	fmt.Fprintf(os.Stderr, "fatal: %v\n", err)
 	// ★ロガーは初期化前に落ちることもある。その場合でも slog の既定(stderr)へ出る。
-	slog.Error(notifyTitleStartupFailed, slog.String("err", errText(err)))
+	slog.Error(logTitle(notifyTitleStartupFailed), slog.String("err", errText(err)))
 
 	fromConfig := isConfigProblem(err)
 	alert(notifyTitleStartupFailed, fatalMessage(err, configPathForReport, fromConfig))
@@ -144,11 +161,14 @@ func fatalMessage(err error, configPath string, fromConfig bool) string {
 	if configPath == "" {
 		return text
 	}
+	// ★日英併記(M51-01)。本文の err は、起動時に出るものを各所で併記にしてある。
 	if fromConfig {
-		return text + "\n\n設定ファイル: " + configPath +
-			"\n［OK］を押すと、このフォルダを開きます。"
+		return text + "\n\n" + bilingual(
+			"設定ファイル: "+configPath+"\n［OK］を押すと、このフォルダを開きます。",
+			"Config file: "+configPath+"\nPress OK to open this folder.",
+		)
 	}
-	return text + "\n\n(参考) 設定ファイル: " + configPath
+	return text + "\n\n(参考) 設定ファイル: " + configPath + "\n(Reference) Config file: " + configPath
 }
 
 // notifyProblem は「致命ではないが黙って済ませてはいけない失敗」を伝える。
@@ -159,6 +179,6 @@ func fatalMessage(err error, configPath string, fromConfig bool) string {
 //
 // ★アイコンを出せなかった場合もここを通る(アプリはブラウザから使えるため致命にしない)。
 func notifyProblem(title string, err error) {
-	slog.Error(title, slog.String("err", errText(err)))
+	slog.Error(logTitle(title), slog.String("err", errText(err)))
 	alert(title, err.Error())
 }

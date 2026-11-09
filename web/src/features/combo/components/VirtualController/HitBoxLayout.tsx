@@ -131,7 +131,7 @@ export function HitBoxLayout({
       : resolveDirectionalInput(moves, entries, effectiveDirection, strength, button);
 
   return (
-    <div className="rounded border border-gray-300 bg-gray-50 p-3">
+    <div className="rounded border border-input bg-muted/40 p-3">
       {/*
         ★★M30-02(SM-149): 移動(方向パッド)と技(攻撃ボタン)を**横並び**にする。
           開発者の逐語＝「移動ボタンと技ボタンが縦並びで直感的ではない。実物の

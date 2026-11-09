@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
@@ -20,7 +20,7 @@ import (
 // (M48-05 §9.4-1 の (b))。パスワードの挙動に手を入れないためである。
 const UserSessionCookieName = "tacpendium_user"
 
-// userContextKey は echo.Context へ格納するキー。
+// userContextKey は *echo.Context へ格納するキー。
 const userContextKey = "tacpendium_user_ctx"
 
 // ErrCurrentUserRequired は、利用者が 2 人以上いてセッションが無い・無効なとき
@@ -41,7 +41,7 @@ type userContext struct {
 	sessionID string
 }
 
-// UserContext は利用者のセッション Cookie を読み、解決の手段を echo.Context へ載せる。
+// UserContext は利用者のセッション Cookie を読み、解決の手段を *echo.Context へ載せる。
 //
 // ★ここでは要求を止めない。利用者を使わない API(技・セットプレイ・設定等)は
 // 選択の有無と無関係に動く必要がある。止めるのは RequireUserID を呼ぶハンドラだけである。
@@ -49,7 +49,7 @@ type userContext struct {
 // ヘッダで送っても、別の利用者として書き込めないようにするためである。
 func UserContext(resolver CurrentUserResolver) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			c.Set(userContextKey, userContext{resolver: resolver, sessionID: UserSessionIDFrom(c)})
 			return next(c)
 		}
@@ -57,7 +57,7 @@ func UserContext(resolver CurrentUserResolver) echo.MiddlewareFunc {
 }
 
 // UserSessionIDFrom は要求の Cookie から利用者のセッション ID を取り出す。無ければ空文字。
-func UserSessionIDFrom(c echo.Context) string {
+func UserSessionIDFrom(c *echo.Context) string {
 	cookie, err := c.Cookie(UserSessionCookieName)
 	if err != nil {
 		return ""
@@ -70,7 +70,7 @@ func UserSessionIDFrom(c echo.Context) string {
 // ★利用者のスコープを持つハンドラ(タグ・プリセット・コンボのタグ・CSV)はこれを
 // 副作用より前に呼ぶ。決まらないときに既定の利用者へ倒さないこと(M48-05 §4.2)。
 // 返ったエラーは RespondUserError でそのまま応答へ変える。
-func RequireUserID(c echo.Context) (int64, error) {
+func RequireUserID(c *echo.Context) (int64, error) {
 	uc, ok := c.Get(userContextKey).(userContext)
 	if !ok || uc.resolver == nil {
 		return 0, errNoUserContext
@@ -89,7 +89,7 @@ func RequireUserID(c echo.Context) (int64, error) {
 //
 // ★決まらないときは 428 current_user_required。画面はこの status だけで
 // 「選択の画面へ戻る」を判断する(本文を読まずに済むよう、他で使っていない status にした)。
-func RespondUserError(c echo.Context, err error) error {
+func RespondUserError(c *echo.Context, err error) error {
 	if errors.Is(err, ErrCurrentUserRequired) {
 		return c.JSON(http.StatusPreconditionRequired,
 			model.NewAPIError(model.ErrorCodeCurrentUserRequired, "操作する利用者を選んでください"))

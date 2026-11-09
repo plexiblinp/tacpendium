@@ -240,7 +240,7 @@ describe("surfaceBuckets", () => {
   });
 
   it("未分類バケットは isControllerSurfaced が false の move と完全に一致する", () => {
-    const buckets = surfaceBuckets(MOVES, NO_ENTRIES);
+    const buckets = surfaceBuckets(MOVES, NO_ENTRIES, [], "combo");
     // ★★M30-02(P4M-016)で A1、M30-03 で A2 が必殺技タブへ移った。
     //   ⇒ **残るのは必殺技以外の 3 区分だけである。**
     expect(buckets.unclassified.map((m) => m.code)).toEqual([
@@ -252,19 +252,19 @@ describe("surfaceBuckets", () => {
 
   it("ターゲットコンボバケットは category='target_combo' の全行である", () => {
     expect(
-      surfaceBuckets(MOVES, NO_ENTRIES).targetCombo.map((m) => m.code),
+      surfaceBuckets(MOVES, NO_ENTRIES, [], "combo").targetCombo.map((m) => m.code),
     ).toEqual(["bitter_strikes"]);
   });
 
   it("★特殊技バケットはボタンとして並ぶ category='unique' だけを持つ(ラッシュ版は含めない)", () => {
-    expect(surfaceBuckets(MOVES, NO_ENTRIES).unique.map((m) => m.code)).toEqual([
+    expect(surfaceBuckets(MOVES, NO_ENTRIES, [], "combo").unique.map((m) => m.code)).toEqual([
       "collarbone_breaker",
       "example_unique_1hits",
     ]);
   });
 
   it("SA バケットは super_art と critical_art の両方を持つ", () => {
-    expect(surfaceBuckets(MOVES, NO_ENTRIES).superArt.map((m) => m.code)).toEqual(
+    expect(surfaceBuckets(MOVES, NO_ENTRIES, [], "combo").superArt.map((m) => m.code)).toEqual(
       ["sa1", "ca"],
     );
   });
@@ -320,7 +320,7 @@ describe("★共通技タブ(M30-01 追補・常設行からの移設)", () => {
       move(301, "forward", "system"),
       move(302, "drive_impact", "drive_impact"),
     ];
-    expect(surfaceBuckets(ms, NO_ENTRIES).common.map((m) => m.code)).toEqual([
+    expect(surfaceBuckets(ms, NO_ENTRIES, [], "combo").common.map((m) => m.code)).toEqual([
       "forward",
       "drive_impact",
       "dash_back",
@@ -329,7 +329,7 @@ describe("★共通技タブ(M30-01 追補・常設行からの移設)", () => {
 
   it("seed に無い共通技はバケットに入らない(データ駆動)", () => {
     expect(isOnCommonTab(move(303, "micro_forward", "system"))).toBe(true);
-    expect(surfaceBuckets([], NO_ENTRIES).common).toEqual([]);
+    expect(surfaceBuckets([], NO_ENTRIES, [], "combo").common).toEqual([]);
   });
 });
 
@@ -350,16 +350,16 @@ describe("★キャラ固有状態タブは掲載済みに数える(2026-09-08 �
   it("★状態 code を渡すと、その技は未分類へ落ちない", () => {
     // ★`flame_air_throw` は共通技 13 code に無い投げであり、どのタブにも出ない。
     //   ⇒ 案 C の前は未分類へ落ちていた。
-    expect(surfaceBuckets(ms, NO_ENTRIES).unclassified.map((m) => m.code)).toEqual([
+    expect(surfaceBuckets(ms, NO_ENTRIES, [], "combo").unclassified.map((m) => m.code)).toEqual([
       "flame_air_throw",
     ]);
     expect(
-      surfaceBuckets(ms, NO_ENTRIES, ["flame_stock"]).unclassified,
+      surfaceBuckets(ms, NO_ENTRIES, ["flame_stock"], "combo").unclassified,
     ).toEqual([]);
   });
 
   it("★同じ技が未分類と固有状態の両方には出ない(重なりの解消)", () => {
-    const b = surfaceBuckets(ms, NO_ENTRIES, ["flame_stock"]);
+    const b = surfaceBuckets(ms, NO_ENTRIES, ["flame_stock"], "combo");
     const stateCodes = new Set(b.characterState.map((m) => m.code));
     for (const m of b.unclassified) expect(stateCodes.has(m.code)).toBe(false);
   });
@@ -494,7 +494,7 @@ describe("★isInputExcluded — 入力面へ一切出さない技(M31-04)", () 
   it("★未分類タブにも並ばない(「何もしない」は「出さない」にならない)", () => {
     // ★前提の確認: 除外が無ければ未分類に落ちる形の技である。
     expect(isControllerSurfaced(driveReversal, ms, NO_ENTRIES)).toBe(false);
-    const codes = surfaceBuckets(ms, NO_ENTRIES).unclassified.map((m) => m.code);
+    const codes = surfaceBuckets(ms, NO_ENTRIES, [], "combo").unclassified.map((m) => m.code);
     expect(codes).not.toContain(MOVE_CODE_DRIVE_REVERSAL);
   });
 

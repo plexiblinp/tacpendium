@@ -37,7 +37,7 @@ export function DisclosureToggleButton({
       onClick={onToggle}
       aria-expanded={open}
       aria-controls={controls}
-      className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+      className="rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
       {...rest}
     >
       {open ? "▼" : "▶"} {label}

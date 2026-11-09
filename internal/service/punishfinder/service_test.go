@@ -117,6 +117,23 @@ func (f fakeCombos) List(_ context.Context, filter combo.ListFilter) ([]*model.C
 	return out, nil
 }
 
+// FindStepsForCombos は、フェイクのコンボが Steps に持たせたレシピを返す(M43-15)。
+func (f fakeCombos) FindStepsForCombos(_ context.Context, ids []int64) (map[int64][]model.ComboStep, error) {
+	want := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		want[id] = true
+	}
+	out := make(map[int64][]model.ComboStep)
+	for _, cs := range f.byStarter {
+		for _, c := range cs {
+			if want[c.ID] && len(c.Steps) > 0 {
+				out[c.ID] = c.Steps
+			}
+		}
+	}
+	return out, nil
+}
+
 // laneCount は tree 中で指定始動技 id が指定レーンに現れた回数を数える。
 func laneCount(tree *Tree, starterID int64, lane string) int {
 	n := 0

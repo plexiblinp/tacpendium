@@ -1,9 +1,10 @@
 import type { KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import {
   adjacentTabs,
-  COMBO_EDITOR_TAB_LABEL_JA,
+  COMBO_EDITOR_TAB_LABEL_KEYS,
   type ComboEditorTab,
 } from "../editorTabs";
 import { indexForShortcutKey, shortcutKeyForIndex } from "../optionButtons";
@@ -45,24 +46,29 @@ export function EditorTabNav({
   onSelect,
   onBackToFields,
 }: Props) {
+  const { t } = useTranslation();
   const { prev, next } = adjacentTabs(visibleTabs, activeTab);
 
   const items: NavItem[] = [
     {
       key: "prev",
-      label: prev ? `前: ${COMBO_EDITOR_TAB_LABEL_JA[prev]}` : "前",
+      label: prev
+        ? t("comboEditor.tabNav.prevTo", { tab: t(COMBO_EDITOR_TAB_LABEL_KEYS[prev]) })
+        : t("comboEditor.tabNav.prev"),
       target: prev,
       testId: "combo-editor-tab-nav-prev",
     },
     {
       key: "next",
-      label: next ? `次: ${COMBO_EDITOR_TAB_LABEL_JA[next]}` : "次",
+      label: next
+        ? t("comboEditor.tabNav.nextTo", { tab: t(COMBO_EDITOR_TAB_LABEL_KEYS[next]) })
+        : t("comboEditor.tabNav.next"),
       target: next,
       testId: "combo-editor-tab-nav-next",
     },
     {
       key: "recipe",
-      label: COMBO_EDITOR_TAB_LABEL_JA.recipe,
+      label: t(COMBO_EDITOR_TAB_LABEL_KEYS.recipe),
       target: activeTab === "recipe" ? null : "recipe",
       // ★M24-12 の「レシピへ」ボタンの testid を引き継ぐ(E2E が指している)。
       testId: "combo-editor-go-to-recipe",
@@ -104,11 +110,11 @@ export function EditorTabNav({
   return (
     <div
       role="group"
-      aria-label="タブの移動"
+      aria-label={t("comboEditor.tabNav.groupAria")}
       data-testid="combo-editor-tab-nav"
       onKeyDown={handleKeyDown}
-      // ★M48-02 追補: フォーカスがあるときは他の欄と同じ青い帯(focus-within:bg-sky-100)を出す。
-      className="flex flex-wrap justify-end gap-2 rounded-md px-2 py-1.5 focus-within:bg-sky-100"
+      // ★M48-02 追補: フォーカスがあるときは他の欄と同じ青い帯(focus-within:bg-info-subtle)を出す。
+      className="flex flex-wrap justify-end gap-2 rounded-md px-2 py-1.5 focus-within:bg-info-subtle"
     >
       {items.map((item, index) => {
         const shortcut = shortcutKeyForIndex(index);
@@ -127,13 +133,13 @@ export function EditorTabNav({
               "inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-sm font-semibold",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               "disabled:cursor-not-allowed disabled:opacity-40",
-              "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100",
+              "border-info-border bg-info-subtle text-info hover:bg-info/15",
             )}
           >
             {shortcut && (
               <span
                 aria-hidden="true"
-                className="rounded border border-blue-300 px-1 font-mono text-[10px] leading-tight text-blue-600"
+                className="rounded border border-info-border px-1 font-mono text-[10px] leading-tight text-info"
               >
                 {shortcut}
               </span>

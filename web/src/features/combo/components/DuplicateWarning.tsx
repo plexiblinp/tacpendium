@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { translateValidationIssue } from "@/lib/api-error-message";
 import type { ValidationIssue } from "../types";
 
 interface Props {
@@ -30,19 +31,21 @@ export function DuplicateWarning({ open, issue, onOpenChange }: Props) {
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-red-700">重複コンボの警告</AlertDialogTitle>
+          <AlertDialogTitle className="text-destructive">
+            {t("comboEditor.duplicateWarning.title")}
+          </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2">
-              <p>入力内容と同一のコンボが既に登録されています。重複は登録できません。</p>
+              <p>{t("comboEditor.duplicateWarning.body")}</p>
               {issue && (
-                <p className="rounded bg-gray-50 p-2 text-xs text-gray-600">
-                  <span className="font-mono">[{issue.code}]</span> {issue.message}
+                <p className="rounded bg-muted/40 p-2 text-xs text-muted-foreground">
+                  <span className="font-mono">[{issue.code}]</span> {translateValidationIssue(issue, t)}
                 </p>
               )}
               {existingComboId != null && (
                 <Link
                   to={`/combos/${existingComboId}`}
-                  className="inline-block text-sm text-blue-600 underline hover:text-blue-800"
+                  className="inline-block text-sm text-info underline hover:text-info-subtle-foreground"
                   data-testid="duplicate-warning-existing-link"
                 >
                   {t("comboEditor.duplicateRealtimeLink")}
@@ -52,7 +55,7 @@ export function DuplicateWarning({ open, issue, onOpenChange }: Props) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>閉じる</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.close")}</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import i18n from "@/lib/i18n";
+import { jaLabel } from "@/test/ja-label";
 import {
   buildClipboardHtml,
   buildClipboardText,
@@ -13,7 +15,7 @@ const ALL = DEFAULT_SELECTED_ITEMS;
 
 describe("buildClipboardHtml", () => {
   it("単独は 2 列(項目|値)の表になる", () => {
-    const html = buildClipboardHtml([makeCombo()], TEST_CHARACTERS, ALL);
+    const html = buildClipboardHtml([makeCombo()], TEST_CHARACTERS, ALL, jaLabel, "ja");
     expect(html).toContain("<table");
     expect(html).toContain("<th>ダメージ</th>");
     expect(html).toContain("<td>3000</td>");
@@ -26,6 +28,8 @@ describe("buildClipboardHtml", () => {
       [makeCombo({ id: 1 }), makeCombo({ id: 2, damage: 2500 })],
       TEST_CHARACTERS,
       ALL,
+      jaLabel,
+      "ja",
     );
     // ヘッダに各コンボ
     expect(html).toContain("#1");
@@ -36,7 +40,7 @@ describe("buildClipboardHtml", () => {
   });
 
   it("セットプレイが表に同梱される", () => {
-    const html = buildClipboardHtml([makeCombo()], TEST_CHARACTERS, ALL);
+    const html = buildClipboardHtml([makeCombo()], TEST_CHARACTERS, ALL, jaLabel, "ja");
     expect(html).toContain("セットプレイ");
     expect(html).toContain("起き攻めA");
   });
@@ -46,6 +50,8 @@ describe("buildClipboardHtml", () => {
       [makeCombo()],
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["damage"]),
+      jaLabel,
+      "ja",
     );
     expect(html).toContain("ダメージ");
     expect(html).not.toContain("セットプレイ");
@@ -57,9 +63,62 @@ describe("buildClipboardHtml", () => {
       [makeCombo({ memo: "<script>&危険" })],
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["memo"]),
+      jaLabel,
+      "ja",
     );
     expect(html).toContain("&lt;script&gt;&amp;危険");
     expect(html).not.toContain("<script>");
+  });
+});
+
+// ★M51-02b(§9.4-2): 見出し ・項目名は「書き出す時点の画面の言語」。
+describe("見出し行の言語(M51-02b)", () => {
+  const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
+  // データ(メモ ・タグ名 ・セットプレイ名)は訳さないので、日本語を含まない値にしておく。
+  const asciiCombo = () => makeCombo({ memo: "memo", tags: [], setups: [] });
+
+  it("ja: 見出し行は「コンボ」+ 全角括弧の副題のまま(移す前と同じ)", () => {
+    const combo = makeCombo();
+    const text = buildClipboardText([combo], TEST_CHARACTERS, ALL, jaLabel, "ja");
+    expect(text.split("\n")[0]).toBe(
+      "コンボ\tリュウ #1（2LK / パニッシュカウンター / 自分画面端）",
+    );
+    const html = buildClipboardHtml([combo], TEST_CHARACTERS, ALL, jaLabel, "ja");
+    expect(html).toContain(
+      "<tr><th>コンボ</th><td>リュウ #1（2LK / パニッシュカウンター / 自分画面端）</td></tr>",
+    );
+  });
+
+  describe("en", () => {
+    beforeAll(async () => {
+      await i18n.changeLanguage("en");
+    });
+    afterAll(async () => {
+      await i18n.changeLanguage("ja");
+    });
+
+    it("TSV: 見出し ・項目名が英語で、日本語が残らない(単独 ・複数)", () => {
+      const single = buildClipboardText([asciiCombo()], TEST_CHARACTERS, ALL, i18n.t, "en");
+      expect(single.split("\n")[0]).toMatch(/^Combo\tRyu #1 \(2LK \/ .+\)$/);
+      expect(single).toContain("Damage\t3000");
+      expect(single).not.toMatch(JAPANESE);
+      const multi = buildClipboardText(
+        [asciiCombo(), { ...asciiCombo(), id: 2 }],
+        TEST_CHARACTERS,
+        ALL,
+        i18n.t,
+        "en",
+      );
+      expect(multi.split("\n")[0]).toBe("\tRyu #1\tRyu #2");
+      expect(multi).not.toMatch(JAPANESE);
+    });
+
+    it("HTML: 見出し ・項目名が英語で、日本語が残らない", () => {
+      const html = buildClipboardHtml([asciiCombo()], TEST_CHARACTERS, ALL, i18n.t, "en");
+      expect(html).toContain("<tr><th>Combo</th><td>Ryu #1 (2LK / ");
+      expect(html).toContain("<th>Damage</th>");
+      expect(html).not.toMatch(JAPANESE);
+    });
   });
 });
 
@@ -69,6 +128,8 @@ describe("buildClipboardText (TSV)", () => {
       [makeCombo()],
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["damage", "memo"]),
+      jaLabel,
+      "ja",
     );
     expect(text).toContain("ダメージ\t3000");
     expect(text).toContain("備考\t画面端限定の備考");
@@ -79,6 +140,8 @@ describe("buildClipboardText (TSV)", () => {
       [makeCombo({ id: 1 }), makeCombo({ id: 2, damage: 2500 })],
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["damage"]),
+      jaLabel,
+      "ja",
     );
     const lines = text.split("\n");
     // ヘッダ行(先頭は空セル + 各コンボ)
@@ -99,6 +162,8 @@ describe("buildClipboardText (TSV)", () => {
       [combo],
       TEST_CHARACTERS,
       new Set<ExportItemKey>(["setups"]),
+      jaLabel,
+      "ja",
     );
     const setupLine = text.split("\n").find((l) => l.startsWith("セットプレイ"));
     expect(setupLine).toContain(" / ");

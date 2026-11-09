@@ -223,19 +223,19 @@ export function TrashBulkActions({ selectedCombos, selectedSetups, onComplete }:
     // ★M23-07 §4.4-2: 画面下部への sticky 固定。両方の表から届く。
     // ★sticky はこのコンポーネント自身が持つ。親でラップすると、null を返している
     //   間も枠だけが残る。
-    <div className="sticky bottom-0 z-20 mt-6 flex flex-wrap items-center gap-3 rounded border border-slate-300 bg-white/95 px-4 py-2 shadow-lg backdrop-blur">
+    <div className="sticky bottom-0 z-20 mt-6 flex flex-wrap items-center gap-3 rounded border border-input bg-card/95 px-4 py-2 shadow-lg backdrop-blur">
       {/* ★選択が残っている間だけ操作を出す。結果だけを見せている間はボタンを隠す
           ——選択が空なのに「選択を復元」が押せる状態を作らない。 */}
       {totalCount > 0 && (
         <>
-          <span className="text-sm text-slate-600">
+          <span className="text-sm text-muted-foreground">
             {t("trash.bulk.selectedCount", { count: totalCount })}
           </span>
           <button
             type="button"
             onClick={handleBulkRestore}
             disabled={isProcessing}
-            className="rounded bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="rounded bg-info px-3 py-1 text-sm font-medium text-info-foreground hover:bg-info/90 disabled:opacity-50"
           >
             {t("trash.bulk.restoreSelected")}
           </button>
@@ -243,14 +243,14 @@ export function TrashBulkActions({ selectedCombos, selectedSetups, onComplete }:
             type="button"
             onClick={() => setConfirmOpen(true)}
             disabled={isProcessing}
-            className="rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded bg-destructive px-3 py-1 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
           >
             {t("trash.bulk.permanentDeleteSelected")}
           </button>
         </>
       )}
       {isProcessing && (
-        <span className="text-sm text-slate-500">{t("trash.bulk.processing")}</span>
+        <span className="text-sm text-muted-foreground">{t("trash.bulk.processing")}</span>
       )}
       {/* ★★失敗は「件数とラベル」ではなく「行ごとの理由」で出す
           (M24-08 実機確認 / followup `trash-bulk-permanent-delete-reason-hidden` の段 2)。
@@ -259,7 +259,7 @@ export function TrashBulkActions({ selectedCombos, selectedSetups, onComplete }:
           ★解除ボタンまでは作らない(段 3)。理由を読んで行の「完全削除」へ移り、
             そこで解除する——行単位には M23-07 が導線を作ってある。 */}
       {errors.length > 0 && (
-        <div role="alert" className="w-full text-sm text-red-600">
+        <div role="alert" className="w-full text-sm text-destructive">
           <p className="font-medium">
             {t("trash.bulk.failedHeading", { count: errors.length })}
           </p>
@@ -267,7 +267,7 @@ export function TrashBulkActions({ selectedCombos, selectedSetups, onComplete }:
             {errors.map((e) => (
               <li key={e.key}>
                 <span className="break-all">{e.label}</span>
-                {"："}
+                {t("trash.bulk.reasonSeparator")}
                 {e.reason}
                 {e.blockingCombos && e.blockingCombos.length > 0 && (
                   <div className="mt-0.5 text-xs">
@@ -288,7 +288,7 @@ export function TrashBulkActions({ selectedCombos, selectedSetups, onComplete }:
         </div>
       )}
       {warnedItems.length > 0 && (
-        <div role="status" className="w-full text-sm text-amber-700">
+        <div role="status" className="w-full text-sm text-warning">
           <p className="font-medium">
             {t("trash.warning.bulkDetailHeading", { count: warnedItems.length })}
           </p>
@@ -307,7 +307,7 @@ export function TrashBulkActions({ selectedCombos, selectedSetups, onComplete }:
             setErrors([]);
             setWarnedItems([]);
           }}
-          className="text-sm text-slate-500 underline hover:text-slate-700"
+          className="text-sm text-muted-foreground underline hover:text-foreground"
         >
           {t("trash.warning.dismissResult")}
         </button>

@@ -46,7 +46,7 @@ export function filterByText<T>(
  * ★例: "c_viper" → ["c", "viper"] ／ "C.ヴァイパー" → ["c", "ヴァイパー"] ／
  *   "M. Bison" → ["m", "bison"] ／ "E.本田" → ["e", "本田"]。
  */
-const WORD_SEPARATOR = /[\s._\-・]+/u;
+const WORD_SEPARATOR = /[\s._\-・]+/u; // i18n-allow: 照合用(キャラ名の区切りの中黒)
 
 /**
  * text が query の「語の先頭一致」か(M48-07・CHANGE-255)。

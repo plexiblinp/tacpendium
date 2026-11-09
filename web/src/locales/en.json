@@ -23,7 +23,12 @@
     "unknown": "Unknown",
     "notImplementedYet": "Not implemented yet",
     "characterSearchPlaceholder": "Search characters",
-    "characterNotFound": "No characters found"
+    "characterNotFound": "No characters found",
+    "showInfo": "Show explanation",
+    "hide": "Hide",
+    "show": "Show",
+    "close": "Close",
+    "save": "Save"
   },
   "auth": {
     "show": "Show",
@@ -38,6 +43,10 @@
       "submitting": "Checking...",
       "failed": "That password is not correct.",
       "forgotLink": "If you do not know the password"
+    },
+    "tooManyAttempts": {
+      "wait": "Too many attempts. Please wait and try again (time left: {{seconds}} s).",
+      "unknown": "Too many attempts. Please wait a moment and try again."
     },
     "forgot": {
       "intro": "The password cannot be recovered from inside the app.",
@@ -223,7 +232,8 @@
       "setupInCornerShort": "Corner",
       "resetColumns": "Reset to default",
       "columnsChangedFromDefault": "Changed from default ({{columns}})",
-      "starterMeaty": "Meaty starter"
+      "starterMeaty": "Meaty starter",
+      "columnsSeparator": ", "
     },
     "sort": {
       "default": "Starter situation",
@@ -264,7 +274,8 @@
         "asc": "Starter ID asc",
         "desc": "Starter ID desc"
       }
-    }
+    },
+    "selectComboAria": "Select combo #{{id}}"
   },
   "comboDetail": {
     "title": "Combo detail",
@@ -299,7 +310,8 @@
       "videoPath": "Video path",
       "imagePath": "Image path",
       "createdAt": "Created",
-      "updatedAt": "Updated"
+      "updatedAt": "Updated",
+      "tagsHeading": "Tags"
     },
     "positionMassUnit": "sq",
     "driveDamageDirection": {
@@ -321,7 +333,8 @@
       "heading": "Linked setups",
       "placeholder": "No linked setups",
       "candidatesHeading": "Reusable setup candidates ({{count}})",
-      "candidatesEmpty": "No candidates"
+      "candidatesEmpty": "No candidates",
+      "add": "Add Setplay"
     },
     "notFound": "Combo not found",
     "deleteConfirm": "Delete this combo? (logical deletion)",
@@ -421,13 +434,222 @@
         "end": "Moved step {{n}} to position {{to}}",
         "cancel": "Cancelled reordering step {{n}}"
       }
+    },
+    "gaugeField": {
+      "withNote": "{{label}} ({{note}})",
+      "note": {
+        "startDrive": "0–6.0 bars",
+        "startSa": "0–3 bars",
+        "consumedSa": "0–6 bars"
+      }
+    },
+    "tab": {
+      "basic": "Basic info",
+      "customStates": "Character states",
+      "recipe": "Recipe",
+      "oki": "Okizeme",
+      "links": "Links & media"
+    },
+    "duplicateWarning": {
+      "title": "Duplicate combo",
+      "body": "A combo identical to this input is already registered. Duplicates cannot be saved."
+    },
+    "tabNav": {
+      "prev": "Back",
+      "prevTo": "Back: {{tab}}",
+      "next": "Next",
+      "nextTo": "Next: {{tab}}",
+      "groupAria": "Move between tabs"
+    },
+    "saveBlockedEmptyRecipe": "Add at least one recipe step (required even for drafts).",
+    "inputTabsAria": "Combo input sections",
+    "saving": "Saving...",
+    "toast": {
+      "invalidInput": "Some of the input is invalid.",
+      "saved": "Saved",
+      "savedWithWarning": "Saved (with warnings).",
+      "saveFailed": "Could not save.",
+      "networkError": "A network error occurred.",
+      "setupsCarried": "Carried over {{n}} linked setplay(s). Review them as needed.",
+      "punishRegisteredWithStarter": "Registered as a punish against “{{opponent}}” (starter: {{starter}})",
+      "punishRegistered": "Registered as a punish against “{{opponent}}”",
+      "punishComboSaved": "Saved a combo for “{{opponent}}”. You can adopt it as a punish on the search screen",
+      "setupLinkFailed": "The combo was created, but linking the existing setplays failed. Link them again from the detail screen.",
+      "punishCharacterMismatch": "The combo was saved, but it was not registered as a punish because its character differs from the search condition.",
+      "punishLinkFailed": "The combo was saved, but linking it as a punish failed. Check it from the combo detail."
+    },
+    "navigateTarget": {
+      "next": "the next screen",
+      "list": "the list",
+      "detail": "the detail screen",
+      "origin": "the previous screen"
+    },
+    "warningDialog": {
+      "title": "Saved — there are warnings",
+      "body": "Review the warnings, then go to {{target}}?",
+      "stay": "Stay on this page",
+      "proceed": "Continue (go to {{target}})"
+    },
+    "fieldLabel": {
+      "damage": "Damage",
+      "driveDamage": "Drive damage",
+      "knockdownAdvantage": "Frame advantage",
+      "memo": "Memo",
+      "link": "Link",
+      "videoPath": "Video path",
+      "imagePath": "Image path",
+      "characterId": "Character",
+      "starterMoveId": "Starter",
+      "steps": "Recipe",
+      "position": "Start position",
+      "startPositionMass": "Start position (squares)",
+      "carryDistanceMass": "Carry distance",
+      "opponentStance": "Opponent state",
+      "hitType": "Hit type",
+      "opponentSize": "Opponent size",
+      "setups": "Setplay"
+    },
+    "section": {
+      "basic": "Basic info",
+      "customStates": "Character states",
+      "oki": "Okizeme",
+      "memo": "My combos, tags & memo",
+      "links": "Links & media"
+    },
+    "startStateNote": "Values in this section describe the state at the start of the combo.",
+    "field": {
+      "damage": "Damage",
+      "knockdownAdvantage": "Frame advantage",
+      "position": "Start position",
+      "opponentStance": "Opponent state",
+      "hitType": "Hit type",
+      "opponentSize": "Opponent size",
+      "carryDistance": "Carry distance",
+      "driveDamage": "Drive damage (-6.0 to 6.0)",
+      "myCombo": "My combos",
+      "tags": "Tags",
+      "memo": "Memo",
+      "link": "Link",
+      "videoPath": "Video path",
+      "imagePath": "Image path"
+    },
+    "inputMode": {
+      "label": "Input method",
+      "band": "Standard",
+      "percent": "Percentage",
+      "mass": "Squares"
+    },
+    "aria": {
+      "positionMode": "Start position input method",
+      "positionMassHelp": "About the training mode squares",
+      "position": "Start position",
+      "positionMass": "Start position (training mode squares)",
+      "positionPercent": "Start position (percentage)",
+      "opponentSizeHelp": "About opponent size",
+      "carryMode": "Carry distance input method",
+      "carryMass": "Carry distance (training mode squares)",
+      "carryPercent": "Carry distance (percentage)",
+      "driveDamageHelp": "About drive damage",
+      "okiAttack": "Okizeme: {{attack}}"
+    },
+    "placeholder": {
+      "memo": "Notes about this combo (optional)",
+      "link": "URL of a guide page, etc. (optional; only http/https become links)",
+      "videoPath": "Relative path to a video file (optional; display only)",
+      "imagePath": "Relative path to an image file (optional; display only)"
+    },
+    "customStateField": {
+      "withRange": "{{label}} ({{min}}–{{max}})",
+      "delta": "{{label}}: {{value}}"
+    },
+    "okiField": {
+      "multiSelect": "Multiple choice",
+      "unsetTitle": "Clear “Okizeme checked”?",
+      "unsetDescription": "Some okizeme options are checked. Clearing this marks okizeme as not yet checked, and the detail screen will show it that way. The checked options stay as they are.",
+      "unsetConfirm": "Mark as unchecked"
+    },
+    "characterFieldEditFixed": "Cannot be changed in edit mode",
+    "draftToggle": {
+      "head": "Save as draft",
+      "note": "allows duplicate combos, etc.",
+      "label": "{{head}} ({{note}})",
+      "noteWrapped": "({{note}})",
+      "legend": "Draft mode"
+    },
+    "massPercent": {
+      "ofMax": "/ {{max}} squares"
+    },
+    "characterChange": {
+      "title": "Confirm: changing the character discards your input",
+      "description": "The recipe, starter, and bundled setplays are made of the selected character’s moves, so your current input cannot be carried over if you change the character. Change it?",
+      "confirm": "Change and discard input"
+    },
+    "putConfirm": {
+      "title": "Confirm: this re-registers the combo",
+      "description": "This edit re-registers the combo (the old combo moves to the trash). Continue?",
+      "confirm": "Re-register"
+    },
+    "knockdownCarry": {
+      "title": "Carry over setplays?",
+      "description": "Because knockdown_advantage changes, {{n}} linked setplay(s) may no longer work. Carry them over?",
+      "carryAll": "Carry over all",
+      "unlinkAll": "Unlink all",
+      "individual": "Choose individually",
+      "confirm": "Continue saving"
+    },
+    "setupSection": {
+      "legend": "Setplays linked to this combo",
+      "pendingLinked": "Existing setplays to link",
+      "unlink": "Undo",
+      "add": "+ Add setplay",
+      "linkExisting": "Link an existing setplay"
+    },
+    "setupSelector": {
+      "title": "Link from existing setplays",
+      "description": "Select an existing setplay to link",
+      "empty": "No candidates with the same frame advantage"
+    },
+    "setupRow": {
+      "title": "Setplay {{n}}",
+      "name": "Name",
+      "namePlaceholder": "Setplay name",
+      "nameRequired": "Setplay name is required",
+      "description": "Description",
+      "descriptionPlaceholder": "Description (optional)"
+    },
+    "recipeBuilder": {
+      "legend": "Recipe",
+      "collapse": "One line",
+      "expand": "Full",
+      "pulldownClose": "▼ Close the full move list",
+      "pulldownOpen": "▶ Choose from the full move list",
+      "pulldownHint": "Use this for moves the buttons cannot enter",
+      "categoryFilter": "Filter by category:",
+      "categoryAll": "All",
+      "movesLoading": "Loading moves...",
+      "modifiersHeading": "Notes:",
+      "notesPlaceholder": "Step memo (optional)",
+      "notesOver": "{{n}} characters — over 50",
+      "add": "Add"
+    },
+    "formError": {
+      "min": "Enter a value of {{min}} or more",
+      "max": "Enter a value of {{max}} or less",
+      "stepsRequired": "Enter at least one recipe step",
+      "requiredPublished": "Required for a published combo"
     }
   },
   "myCombo": {
     "comboCount": "{{count}}",
     "nav": "My Combos",
     "statusColumn": "Status",
-    "emptyStatus": "No combos with this status"
+    "emptyStatus": "No combos with this status",
+    "status": {
+      "in_use": "In use",
+      "practicing": "Practicing",
+      "reduced": "Used less"
+    },
+    "statusRemove": "Remove from My Combos"
   },
   "compare": {
     "title": "Combo Comparison",
@@ -460,7 +682,8 @@
       "imagePath": "Image path"
     },
     "maxItems": "Comparison limit reached (max {{max}})",
-    "openDetail": "Open detail"
+    "openDetail": "Open detail",
+    "addComboCharacterLabel": "Character:"
   },
   "controller": {
     "direction": {
@@ -687,6 +910,13 @@
       "language": "Language",
       "languageJa": "日本語",
       "languageEn": "English",
+      "languageZhHans": "简体中文",
+      "languageZhHant": "繁體中文",
+      "languageKo": "한국어",
+      "theme": "Color theme",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "themeSystem": "Match OS setting",
       "defaultCharacter": "Default Character",
       "defaultPreset": "Default Preset",
       "save": "Save",
@@ -898,6 +1128,7 @@
       "VAL-C11": "Okizeme drive-rush setting is inconsistent (row {{row}})",
       "VAL-C13": "Drive damage is out of range (row {{row}})",
       "VAL-C15": "{{col}} is required for published combos (row {{row}})",
+      "VAL-C19": "Damage is out of range (row {{row}})",
       "VAL-T02": "Tag name is empty (row {{row}}; this tag is not imported)",
       "VAL-S06": "Setup name is empty (row {{row}})"
     },
@@ -1115,7 +1346,9 @@
     "starterMeaty": {
       "yes": "Yes",
       "no": "No"
-    }
+    },
+    "unspecified": "Any",
+    "legacyUnspecified": "(not set)"
   },
   "fieldRequirement": {
     "required": "Required",
@@ -1304,9 +1537,6 @@
     },
     "heading": "Trash",
     "loading": "Loading...",
-    "common": {
-      "unknownError": "Unknown error"
-    },
     "bulk": {
       "selectedCount": "{{count}} selected",
       "restoreSelected": "Restore selected",
@@ -1315,7 +1545,8 @@
       "failed": "{{count}} failed: {{labels}}",
       "failedSeparator": " / ",
       "failedHeading": "{{count}} failed",
-      "blockingCombos": "Held by: {{labels}}"
+      "blockingCombos": "Held by: {{labels}}",
+      "reasonSeparator": ": "
     },
     "detail": {
       "backToTrash": "Back to trash",
@@ -1367,6 +1598,29 @@
       "unlinkConfirmBody": "Unlink this setup from the combo?",
       "unlinkConfirmCancel": "Cancel",
       "unlinkConfirmAction": "Unlink"
+    },
+    "basicInfo": {
+      "legend": "Basic info",
+      "character": "Character",
+      "characterUnselected": "Not selected",
+      "name": "Name",
+      "required": "Required",
+      "namePlaceholder": "Set play name",
+      "nameRequired": "Set play name is required",
+      "description": "Description",
+      "optional": "(optional)",
+      "descriptionPlaceholder": "Set play description"
+    },
+    "recipeEditor": {
+      "legend": "Recipe",
+      "pulldownClose": "▼ Close the full move list",
+      "pulldownOpen": "▶ Choose from all moves",
+      "pulldownHint": "Moves that cannot be entered with buttons are here",
+      "categoryFilter": "Filter by category:",
+      "categoryAll": "All",
+      "movesLoading": "Loading moves...",
+      "addStep": "Add step",
+      "moveFallback": "Move #{{id}}"
     }
   },
   "comboCommon": {
@@ -1381,5 +1635,875 @@
     "recipeEmpty": "(No recipe)",
     "recipeStepsEmpty": "No steps yet. Choose a move and add it.",
     "moveFallback": "Move #{{id}}"
+  },
+  "errors": {
+    "val": {
+      "VAL-C03": "The starter move does not match the move in step 1 of the recipe",
+      "VAL-C09": "The recipe is empty. At least 1 step is required",
+      "VAL-C17": "Only Punish Counter versions of combos can be adopted as punishes. Create a Punish Counter version first",
+      "VAL-C18": "This combo is adopted as a punish. Remove it from the punish list before changing its category",
+      "VAL-S02": "The recipe needs at least 1 step",
+      "VAL-S04": "A setplay with the same recipe is already linked to this combo",
+      "VAL-S05": "The parent combo ID is required (a setplay can only be created linked to a parent combo)",
+      "VAL-S06": "The setplay name is required",
+      "VAL-C01": "The character does not exist or could not be checked",
+      "VAL-C02": "Could not check for duplicate combos",
+      "VAL-C04": "The starting Drive gauge must be between 0 and 6",
+      "VAL-C05": "The starting SA gauge must be between 0 and 3",
+      "VAL-C08": "Could not check that the move exists",
+      "VAL-C10": "Advantage after knockdown is realistically between -600 and +600",
+      "VAL-C11": "An oki option has a Drive Rush version but no no-gauge version. Add the no-gauge version too",
+      "VAL-C12": "The original move of a Drive Rush version was not found",
+      "VAL-C13": "Drive damage must be between -6 and 6",
+      "VAL-C14": "The same combo is also in the trash (registration succeeded)",
+      "VAL-C15": "{{field}} is required for final registration",
+      "VAL-C19": "Damage must be between 0 and 99999",
+      "VAL-RANGE": "{{field}} is out of range",
+      "VAL-S01": "The character does not exist or was not specified",
+      "VAL-S03": "A step's move does not exist for this character",
+      "VAL-S07": "The same setplay is also in this combo's trash (registration succeeded)"
+    },
+    "api": {
+      "alias_move_not_found": "You cannot edit aliases for moves that are not in this preset",
+      "alias_text_empty": "The alias cannot be empty",
+      "backup_failed": "Could not save the backup",
+      "backup_list_failed": "Could not read the list of backups",
+      "backup_not_found": "The specified backup was not found",
+      "backup_not_restorable": "This backup cannot be restored",
+      "backup_unreadable": "This backup cannot be read, so it cannot be restored",
+      "builtin_protected": "Built-in presets cannot be edited or deleted. Copy one to create a custom preset",
+      "cross_origin_rejected": "Writes from pages on other sites are not accepted",
+      "current_user_required": "Choose the user to act as",
+      "duplicate_setup": "A setplay with the same recipe is already linked to this combo",
+      "empty_combos": "There are no combos to import",
+      "empty_steps": "A combo with no steps cannot be imported",
+      "forbidden": "Presets created by other users cannot be edited or deleted",
+      "hit_type_not_materializable": "This combo is already a Punish Counter version, so it cannot be generated",
+      "host_not_allowed": "Opening the app at this address (name) is not allowed. On the PC, open it at localhost or 127.0.0.1; from a phone in LAN mode, open it at the LAN IP shown at startup. If you need to open it under another name, quit the app, add that name to allowed_hosts under [server] in config.toml, and start it again",
+      "invalid_base_preset": "Specify a built-in preset to copy from",
+      "invalid_character_code": "characterCode is required",
+      "invalid_combo_id": "The combo ID is invalid",
+      "invalid_setup_carry_mode": "The setplay carry-over mode is invalid",
+      "invalid_setup_id": "The setplay ID is invalid",
+      "invalid_setup_result": "The tech type or result value is invalid",
+      "invalid_tag_id": "tagIds contains a tag ID that does not exist",
+      "knockdown_advantage_required": "Cannot make suggestions because the frame advantage is not entered",
+      "missing_setup_carry_options": "Setplay carry-over options are required when knockdown_advantage changes",
+      "no_update_to_collapse": "There is no new version to announce",
+      "preset_in_use_by_config": "This preset is set as the default and cannot be deleted. Choose another preset in Settings first",
+      "preset_name_duplicate": "A preset with the same name already exists",
+      "preset_name_empty": "The preset name is required",
+      "restore_in_progress": "Restarting to restore the backup",
+      "restore_request_failed": "Could not start the restore",
+      "rush_variant_exists": "A Drive Rush version of this move already exists",
+      "setup_in_use": "This setplay is linked to a combo in use, so it cannot be permanently deleted",
+      "setup_link_not_found": "The link between the combo and the setplay was not found",
+      "setup_not_in_trash": "Move the setplay to the trash before deleting it permanently",
+      "tag_in_use": "This tag is in use. Check before deleting it",
+      "tag_name_duplicate": "A tag with the same name already exists",
+      "tag_name_empty": "The tag name is required",
+      "unresolved_step": "The recipe contains unresolved steps",
+      "update_check_disabled": "Update checks are turned off",
+      "user_name_duplicate": "A user with the same name already exists",
+      "user_name_empty": "Enter a user name",
+      "user_not_found": "The user was not found",
+      "internal_error": "A server error occurred",
+      "not_found": "The requested item was not found",
+      "invalid_id": "The ID is invalid",
+      "invalid_request": "The request is invalid",
+      "invalid_query": "The query is invalid",
+      "invalid_query_parameter": "A query parameter is invalid",
+      "invalid_query_param": "A query parameter is invalid",
+      "invalid_character_id": "The character ID is invalid",
+      "invalid_game_id": "The game ID is invalid",
+      "database_busy": "The database is busy. Please try again shortly",
+      "version_conflict": "This item was updated elsewhere. Reload and try again",
+      "validation_failed": "There are validation errors",
+      "invalid_body": "The request body is invalid",
+      "invalid_guard_type": "The guard type is invalid",
+      "invalid_verdict": "The verdict is invalid",
+      "combo_not_in_trash": "The combo must be in the trash before it can be permanently deleted."
+    },
+    "valDetail": {
+      "VAL-C02": {
+        "duplicate": "A combo with the same character, recipe and situation already exists (id={{id}})"
+      },
+      "VAL-C04": {
+        "current": "The starting Drive gauge must be between 0 and 6 (current: {{current}})"
+      },
+      "VAL-C05": {
+        "current": "The starting SA gauge must be between 0 and 3 (current: {{current}})"
+      },
+      "VAL-C10": {
+        "current": "Advantage after knockdown is realistically between -600 and +600 (current: {{current}})"
+      },
+      "VAL-C13": {
+        "current": "Drive damage must be between -6 and 6 (current: {{current}})"
+      },
+      "VAL-C19": {
+        "current": "Damage must be between 0 and 99999 (current: {{current}})"
+      },
+      "VAL-RANGE": {
+        "current": "{{field}} must be between 0 and {{max}} squares (current: {{current}})"
+      },
+      "VAL-C08": {
+        "notFound": "Move id={{moveId}} does not exist for character_id={{characterId}}"
+      },
+      "VAL-C12": {
+        "originNotFound": "The original move id={{originId}} of Drive Rush move id={{moveId}} does not exist for character_id={{characterId}}",
+        "noOrigin": "No original move was found for Drive Rush move id={{moveId}}"
+      },
+      "VAL-C11": {
+        "missingNoGauge": "Oki ({{attackType}} / {{techType}}) has a Drive Rush version but no no-gauge version. Add the no-gauge version too"
+      },
+      "VAL-S03": {
+        "notFound": "The move (ID {{moveId}}) in step {{step}} does not exist for this character"
+      },
+      "VAL-C14": {
+        "count": "{{n}} combo(s) with the same content are also in the trash (registration succeeded)"
+      },
+      "VAL-S07": {
+        "count": "{{n}} setplay(s) with the same recipe are also in this combo's trash (registration succeeded)"
+      }
+    },
+    "field": {
+      "damage": "Damage",
+      "knockdownAdvantage": "Frame advantage",
+      "startPositionMass": "Start position",
+      "carryDistanceMass": "Carry distance"
+    }
+  },
+  "modifier": {
+    "flag": {
+      "delay": "Delay",
+      "link": "Link",
+      "first_hit_cancel": "First-hit cancel",
+      "no_cancel": "No cancel",
+      "late_cancel": "Late cancel",
+      "low_jump": "Low air",
+      "juggle_high": "High juggle hit",
+      "juggle_low": "Low juggle hit",
+      "whiff": "Whiff",
+      "meaty": "Meaty",
+      "cross_under": "Cross-under",
+      "just": "Just",
+      "neutral_jump": "During neutral jump",
+      "forward_jump": "During forward jump",
+      "od_lm": "OD (L+M)",
+      "od_mh": "OD (M+H)",
+      "od_lh": "OD (L+H)"
+    },
+    "type": {
+      "parry_drive_rush": "Raw Drive Rush",
+      "cancel_drive_rush": "Drive Rush cancel"
+    },
+    "nonMoveGroup": "Non-move (Drive Rush)",
+    "moveSelectPlaceholder": "Select a move or Drive Rush",
+    "unknownStep": "(unknown step)",
+    "editor": {
+      "title": "Edit step: {{step}}",
+      "helpAria": "About modifiers",
+      "description": "Edit the step's modifiers",
+      "flagsHeading": "Notes (input tips / situation, multiple allowed)",
+      "notesLabel": "Memo",
+      "notesHint": "(about 50 characters max)",
+      "notesOver": "{{n}} characters — over 50"
+    }
+  },
+  "moveCategory": {
+    "normal": "Normal",
+    "unique": "Unique",
+    "target_combo": "Target combo",
+    "throw": "Throw",
+    "special": "Special",
+    "super_art": "SA",
+    "critical_art": "Critical Art",
+    "system": "System",
+    "drive_impact": "Drive Impact",
+    "rush_variant": "Rush version"
+  },
+  "moveWarning": {
+    "total_null": "total not computed",
+    "extra_throw": "3rd or later throw"
+  },
+  "customState": {
+    "intLabel": "{{name}}: {{phrase}}",
+    "phrase": {
+      "stock": {
+        "startMin": "min stock required at start",
+        "end": "stock at end",
+        "delta": "stock delta"
+      },
+      "option": {
+        "startMin": "at start",
+        "end": "at end",
+        "delta": "change"
+      }
+    }
+  },
+  "navigationGuard": {
+    "title": "You have unsaved changes",
+    "description": "If you leave this page, your input will not be saved. It is not stored anywhere, so it will not be restored when you come back.",
+    "stay": "Stay on this page",
+    "leave": "Leave without saving"
+  },
+  "moves": {
+    "loading": "Loading…",
+    "editPage": {
+      "title": "Move data editor",
+      "description": "Manually correct imported moves (edit total, frame data, attributes, airborne flag and notes annotations; generate rush versions).",
+      "characterPlaceholder": "Select a character",
+      "characterAriaLabel": "Character selection"
+    },
+    "editGrid": {
+      "column": {
+        "code": "Code",
+        "category": "Category",
+        "nameJa": "Display name",
+        "total": "Total",
+        "startup": "Startup",
+        "active": "Active",
+        "onHit": "On hit",
+        "onBlock": "On block",
+        "recovery": "Recovery",
+        "isAerial": "Airborne",
+        "actions": "Actions"
+      },
+      "sortBy": "Sort by {{label}}",
+      "clearSort": "Clear sorting",
+      "empty": "No moves.",
+      "rush": "Rush version",
+      "rushTitle": {
+        "exists": "A rush version of this move has already been generated",
+        "aerialDirty": "Save the airborne setting change first",
+        "generate": "Generate rush version",
+        "ineligible": "Only grounded normal and unique moves can have a rush version"
+      },
+      "notesTool": "Notes (annotation)",
+      "notesOriginal": "Notes (original, read-only):",
+      "toast": {
+        "noChanges": "No changes.",
+        "saved": "Saved {{code}}.",
+        "saveFailed": "Failed to save: {{message}}",
+        "rushGenerated": "Generated rush version {{code}}.",
+        "rushExists": "A rush version of this move already exists.",
+        "rushFailed": "Failed to generate rush version: {{message}}"
+      }
+    }
+  },
+  "preset": {
+    "nameLabel": "Preset name",
+    "list": {
+      "title": "Preset management",
+      "count": "{{n}} / {{limit}}",
+      "loadFailed": "Failed to load presets.",
+      "limitNotice": "You can have up to {{limit}} presets in total. To create a new one, delete a custom preset you no longer need.",
+      "toast": {
+        "created": "Created \"{{name}}\"",
+        "deleted": "Deleted \"{{name}}\"",
+        "madeDefault": "Set \"{{name}}\" as the default",
+        "setDefaultFailed": "Failed to change the default preset"
+      },
+      "error": {
+        "createFailed": "Failed to create the preset",
+        "deleteFailed": "Failed to delete the preset"
+      }
+    },
+    "table": {
+      "inUse": "In use",
+      "use": "Use",
+      "builtinHeading": "Built-in presets ({{n}})",
+      "builtinNote": "Built-in presets cannot be edited or deleted. To change one, copy it to create a custom preset.",
+      "limitReachedHint": "You can have up to {{limit}} presets in total. Delete a custom preset you no longer need",
+      "customHeading": "Custom presets ({{n}})",
+      "customEmpty": "No custom presets yet. You can create one with \"Copy\" on a built-in preset.",
+      "base": "Base: {{code}}"
+    },
+    "deleteDialog": {
+      "title": "Delete preset",
+      "titleDefault": "This is the default preset",
+      "body": "Delete the preset <strong>\"<name/>\"</strong>?",
+      "bodyDefault": "<strong>\"<name/>\"</strong> cannot be deleted because it is set as the default preset. Set another preset as the default in Settings, then delete it.",
+      "aliasesNote": "All aliases of this preset will also be deleted. This cannot be undone.",
+      "deleting": "Deleting..."
+    },
+    "copyDialog": {
+      "title": "Create custom preset",
+      "body": "Copy <name/> to create your own preset. All aliases are copied and can be edited freely afterwards.",
+      "defaultName": "Copy of {{name}}",
+      "create": "Create"
+    },
+    "aliasEditor": {
+      "empty": "This character has no aliases.",
+      "colMove": "Move",
+      "colAlias": "Notation in this preset",
+      "inputAria": "Notation for {{move}}"
+    },
+    "edit": {
+      "title": "Edit preset",
+      "notFound": "Preset not found.",
+      "backToPresetList": "Back to preset list",
+      "backToList": "Back to list",
+      "readOnlyNotice": "Built-in presets cannot be edited. To change one, create a custom preset with \"Copy\" on the list.",
+      "rebuild": "Rebuild recipe cache",
+      "rebuilding": "Rebuilding…",
+      "rebuildHint": "Use this when recipes still show old notation after you fix aliases.",
+      "toast": {
+        "rebuilt": "Rebuilt the recipe cache for this preset",
+        "rebuildFailed": "Failed to rebuild the recipe cache",
+        "saved": "Preset saved"
+      },
+      "error": {
+        "saveFailed": "Failed to save the preset"
+      },
+      "baseLabel": "Base preset",
+      "baseNote": "The base preset, connector, fallback behavior for undefined moves, and adding or removing moves cannot be changed.",
+      "characterLabel": "Character",
+      "characterAria": "Character to edit",
+      "dirtyCount": "{{n}} unsaved changes",
+      "saving": "Saving...",
+      "aliasesLoading": "Loading aliases...",
+      "aliasesFailed": "Failed to load aliases."
+    },
+    "builtin": {
+      "official_ja_move": {
+        "name": "Official (Japanese move names)"
+      },
+      "numeric": {
+        "name": "Numpad Notation"
+      },
+      "srk": {
+        "name": "SRK Notation"
+      }
+    }
+  },
+  "gamepad": {
+    "target": {
+      "up": "Up",
+      "down": "Down",
+      "left": "Left",
+      "right": "Right",
+      "light_punch": "Light Punch",
+      "medium_punch": "Medium Punch",
+      "heavy_punch": "Heavy Punch",
+      "light_kick": "Light Kick",
+      "medium_kick": "Medium Kick",
+      "heavy_kick": "Heavy Kick",
+      "drive_impact": "Drive Impact",
+      "drive_parry": "Drive Parry",
+      "throw": "Throw",
+      "shortcut_prefix": "Shortcut prefix"
+    },
+    "action": {
+      "delete": "Delete",
+      "save": "Save",
+      "modifier": "Modifier",
+      "command_mode": "Command input"
+    },
+    "shortcutHint": {
+      "item": "{{button}}={{action}}",
+      "separator": " / "
+    },
+    "binding": {
+      "button": "Button {{index}}",
+      "axis": "Axis {{index}} {{sign}}"
+    },
+    "readout": {
+      "inputSeparator": " + ",
+      "heldHeading": "Held input",
+      "inactive": "(This area is not receiving input)",
+      "resolvedHeading": "Confirmed steps",
+      "resolvedEmpty": "None yet",
+      "shortcutHeading": "Shortcut",
+      "shortcutActive": "Prefix held — next press {{hint}}",
+      "shortcutAvailable": "Press the prefix button for {{hint}}",
+      "shortcutUnregistered": "Not registered",
+      "shortcutUnregisteredTitle": "Register \"Shortcut prefix\" in the controller settings to use this",
+      "commandHeading": "Command input",
+      "commandUnavailable": "Unavailable because the command list has not been loaded",
+      "commandUnavailableTitle": "Unavailable because this character's command list has not been loaded",
+      "commandActivePrefix": "Entering —",
+      "commandNoDirectionsYet": "(enter directions)",
+      "commandActiveSuffix": "+ attack button to confirm",
+      "commandToggleHint": "Toggle with the {{action}} operation",
+      "motionNoDirections": "(no directions)",
+      "unresolvedHeading": "Unresolved input",
+      "unresolvedEmpty": "None"
+    },
+    "unresolved": {
+      "od_not_supported": "Two buttons of the same type (OD) cannot be entered from a physical controller. Choose it from the Special Moves tab",
+      "mixed_strength": "Buttons of different strengths pressed together cannot identify a move",
+      "too_many_buttons": "Pressing 3 or more buttons together cannot identify a move",
+      "unknown_combination": "No operation matches this combination",
+      "move_not_found": "This character has no matching move",
+      "rush_not_available_in_air": "Drive Rush versions cannot be used in the air"
+    },
+    "motionUnresolved": {
+      "ambiguous": "Several moves share this command, so one cannot be chosen (choose it from the Special Moves tab)",
+      "no_match": "No command matches this sequence of directions",
+      "abandoned": "Not confirmed because the mode was exited",
+      "move_not_found": "The command was recognized, but this character has no matching move"
+    },
+    "actionResult": {
+      "delete": {
+        "done": "Deleted",
+        "no_target": "Nothing to delete",
+        "unavailable": "Cannot delete in this area",
+        "blocked": "Cannot delete right now"
+      },
+      "save": {
+        "done": "Saved",
+        "no_target": "Nothing to save",
+        "unavailable": "Cannot save in this area",
+        "blocked": "Cannot save right now"
+      },
+      "modifier": {
+        "done": "Opened the modifier editor",
+        "no_target": "Nothing to modify",
+        "unavailable": "Cannot modify in this area",
+        "blocked": "Cannot modify right now"
+      },
+      "command_mode": {
+        "done": "Toggled command input",
+        "no_target": "Nothing to use command input",
+        "unavailable": "Cannot use command input in this area",
+        "blocked": "Cannot use command input right now"
+      }
+    },
+    "calibration": {
+      "title": "Controller settings",
+      "disconnected": "No controller detected. Check the connection.",
+      "idle": "No controller input received yet. Press any button on the controller once.",
+      "description": "Press each prompted input once. You can stop at any point and still save what you have so far.",
+      "requiredRemaining": "Required remaining: {{n}}",
+      "conflictTitle": "That input is already assigned to \"{{target}}\"",
+      "conflictBody": "Overwriting will remove the assignment from \"{{target}}\".",
+      "overwrite": "Overwrite",
+      "cancelConflict": "Cancel",
+      "retakenNotice": "Retook \"{{target}}\".",
+      "required": "Required",
+      "optional": "Optional (skip if your controller does not have it)",
+      "pressPrompt": "Press the matching input once",
+      "skip": "Skip this input",
+      "finishedSingle": "Retook \"{{target}}\". Please save.",
+      "finishedPartial": "Macro buttons are registered. Please save.",
+      "finishedAll": "All prompts are done. Please save.",
+      "assignedHeading": "Registered",
+      "retake": "Retake",
+      "saveFailed": "Could not save. Your browser settings may be restricting storage (the settings work while this screen is open).",
+      "recalibrateAll": "Register all again",
+      "resetConfirm": "Reset the settings for this controller?",
+      "reset": "Reset",
+      "abort": "Close without saving",
+      "save": "Save progress"
+    },
+    "notice": {
+      "point1": "If you input quickly, inputs meant to be separate may be merged into one step.",
+      "point2": "Please input slowly and accurately.",
+      "point3": "This is not a bug; it is an intentional setting so that no input is dropped.",
+      "open": "Notice",
+      "toggle": "Physical input notice",
+      "closeAria": "Close the physical input notice"
+    },
+    "status": {
+      "connected": "Connected: {{name}}",
+      "fallbackName": "Controller",
+      "disconnected": "No controller detected",
+      "idle": "Press a controller button once",
+      "sourceDefault": "(standard layout)",
+      "sourceNone": "(not set up)",
+      "ownerActive": "Pad input: receiving here",
+      "ownerOther": "Pad input: another area is receiving"
+    }
+  },
+  "keyboard": {
+    "targetKind": {
+      "action": "Operation (does not perform a move)",
+      "move": "Move"
+    },
+    "exclusion": {
+      "function_key": "Function keys are used by the browser or OS first, so they cannot be registered (press another key)",
+      "os_key": "The Windows / Command key is used by the OS first, so it cannot be registered (press another key)",
+      "modifier_key": "Modifier keys such as Ctrl / Alt / Shift cannot be registered on their own (press another key)",
+      "navigation_key": "Tab / Esc are used for screen navigation (moving focus, closing dialogs), so they cannot be registered",
+      "activation_key": "Enter is used to activate on-screen buttons, so it cannot be registered (press another key)",
+      "system_key": "This key is reserved by the OS or browser, so it cannot be registered (press another key)",
+      "modified_chord": "Keys pressed with Ctrl / Alt / Command overlap browser shortcuts, so they cannot be registered"
+    },
+    "keyLabel": {
+      "numpad": "Numpad {{key}}",
+      "unknown": "(unknown key)"
+    },
+    "dialog": {
+      "title": "Keyboard settings",
+      "description": "Press each prompted key one at a time. The keyboard has no default assignments, so only the keys you register here can be used. You can stop at any point and still save what you have so far.",
+      "rejected": "\"{{key}}\" cannot be registered",
+      "conflictTitle": "\"{{key}}\" is already assigned to \"{{target}}\"",
+      "conflictBody": "Overwriting will remove the assignment from \"{{target}}\".",
+      "overwrite": "Overwrite",
+      "cancel": "Cancel",
+      "retakenNotice": "Retook \"{{target}}\".",
+      "stepHeading": "{{requirement}} / {{kind}}",
+      "required": "Required",
+      "optional": "Optional (skip if you do not use it)",
+      "pressPrompt": "Press the key to assign once",
+      "skip": "Skip this key",
+      "finished": "That is all. Press \"Save\" to confirm.",
+      "assignedHeading": "Registered keys",
+      "unassigned": "Not registered",
+      "retake": "Retake",
+      "saveFailed": "Could not save (browser storage may be unavailable). Until you close this screen, you can keep inputting with the current settings.",
+      "save": "Save",
+      "clearAll": "Clear all"
+    },
+    "status": {
+      "ready": "Keyboard input: ready",
+      "unregistered": "Keyboard input: register keys to use it",
+      "configure": "Keyboard settings",
+      "register": "Register keys"
+    }
+  },
+  "exportDoc": {
+    "item": {
+      "recipe": "Recipe",
+      "damage": "Damage",
+      "driveDamage": "Drive damage",
+      "knockdownAdvantage": "Frame advantage",
+      "situation": "Situation",
+      "customStates": "Character-specific states",
+      "oki": "Okizeme",
+      "setups": "Setplays",
+      "tags": "Tags",
+      "memo": "Notes",
+      "link": "Link",
+      "videoPath": "Video path",
+      "imagePath": "Image path"
+    },
+    "characterFallback": "Character #{{id}}",
+    "title": "{{name}} #{{id}}",
+    "titleDraft": "{{name}} #{{id}} (draft)",
+    "comboHeading": "Combo",
+    "headerWithSubtitle": "{{title}} ({{subtitle}})",
+    "overflowNote": "* Some content did not fit on the page, so it was output at full size without shrinking.",
+    "rangeLabel": "Combos {{start}}–{{end}} / {{total}} total",
+    "pageFooter": "{{page}} / {{pages}}",
+    "pageFooterWithRange": "{{range}}  {{page}} / {{pages}}",
+    "empty": "Nothing to export",
+    "formatSeparator": ", "
+  },
+  "punish": {
+    "guardType": {
+      "block": "Block",
+      "just_parry": "Just Parry"
+    },
+    "lane": {
+      "ground": "In place",
+      "dash": "Forward dash",
+      "jump": "Via jump"
+    },
+    "attribution": {
+      "opponentMove": "Opponent's move",
+      "ownStarter": "Your starter"
+    },
+    "reason": {
+      "distance_dependent": "Distance-dependent",
+      "data_missing": "Missing data",
+      "unknown_damage": "Unknown damage",
+      "zero_recovery": "Recovery data undefined"
+    },
+    "registrationRequiresPc": "Only punish counter versions of combos can be adopted as punishes. Set the hit type to punish counter before saving",
+    "searchLockReason": "Cannot be changed when registering from the punish search",
+    "adoptedOther": "Adopted as punish ({{note}})",
+    "adoptedOtherNormal": "normal version",
+    "materialize": {
+      "badge": "PC version (generated)",
+      "skip": {
+        "base_damage_null": "Not added because the base combo has no damage entered",
+        "starter_move_not_set": "Not added because the starter move is not set",
+        "starter_move_damage_null": "Not added because the starter move has no damage set",
+        "starter_move_not_pc_scaled": "Not added because Super Arts / Critical Arts are not subject to the bonus",
+        "just_parry_manual": "Damage is not calculated automatically for Just Parry punishes",
+        "drive_impact_manual": "Damage is not calculated automatically for Drive Impact punishes"
+      },
+      "justParryNotice": "Damage is not calculated automatically for Just Parry punishes. The source combo's damage was copied as is. Check the actual damage and correct it.",
+      "driveImpactNotice": "Damage is not calculated automatically for Drive Impact punishes. The source combo's damage was copied as is. Check the actual damage and correct it.",
+      "button": "Create punish counter version",
+      "buttonJustParry": "Create punish counter version (Just Parry)",
+      "replaceButton": "Replace with PC version",
+      "replaceButtonJustParry": "Replace with PC version (Just Parry)",
+      "titleDriveImpact": "Creates it as a Drive Impact punish counter. Damage is not calculated automatically; the source value is copied",
+      "titleJustParry": "Creates it as a Just Parry punish counter. Damage is not calculated automatically; the source value is copied",
+      "estimateNotice": "If the starter is a multi-hit move, the generated damage may differ from the actual value. Adjust it to the measured value after generating.",
+      "existingAdopted": "Adopted the registered punish counter version as the punish for this opponent move",
+      "existingOpen": "You can open the registered punish counter version",
+      "damageAdded": "Registered with 20% of the starter's damage added to the normal version's total damage. {{notice}}",
+      "skipped": "{{skip}}. The PC version's damage was registered with the original value. {{notice}}",
+      "unknownSkip": "Damage was not added (unsupported reason code: {{code}})",
+      "counterConverted": "Converted from the counter version, so the PC version's damage was registered with the original value. {{notice}}",
+      "failed": "Failed to create the punish counter version",
+      "failedWithReason": "Failed to create the punish counter version: {{reason}}",
+      "adoptFailed": "Could not adopt as punish",
+      "adoptFailedWithReason": "Could not adopt as punish: {{reason}}"
+    },
+    "toast": {
+      "alreadyRegistered": "This punish is already registered",
+      "open": "Open",
+      "materialized": "Created the punish counter version",
+      "adopted": "Adopted as punish",
+      "pruned": "Hidden as a move with no punish",
+      "prunedDesc": "You can show it again from \"Hidden items\" in the punish list",
+      "curated": "Hidden as an unused punish",
+      "curatedDesc": "You can show it again from \"Unused punishes\" in \"Hidden items\"",
+      "hideFailed": "Failed to hide: {{reason}}",
+      "unadopted": "Removed from punishes",
+      "removeFailed": "Failed to remove: {{reason}}",
+      "restored": "Shown again"
+    },
+    "row": {
+      "comboNumber": "Combo #{{id}}",
+      "damage": "Damage {{n}}",
+      "steps": "{{n}} steps",
+      "comboCount": "Combos: {{n}}"
+    },
+    "tree": {
+      "justRegistered": "Just registered",
+      "dismissJustRegistered": "Dismiss the just registered mark",
+      "pcCreated": "PC version created",
+      "adopt": "Adopt as punish",
+      "adopted": "Adopted as punish",
+      "hideCombo": "Hide this combo for now",
+      "hideStarter": "Hide this starter for now",
+      "hideTitle": "This device only; restored when the page reloads",
+      "hideNow": "Hide for now",
+      "startup": "Startup {{n}}F",
+      "slack": "Remaining margin {{n}}F",
+      "verdictAdopt": "Adopt",
+      "verdictReject": "Record as rejected",
+      "rejectNote": "Reason for rejection (optional)",
+      "materializedGroup": "Converted ({{n}})",
+      "registerNew": "Register a new combo for this",
+      "candidates": "Punish candidates",
+      "hiddenSummary": "Hidden for now: {{starters}} starters, {{combos}} combos",
+      "restoreAll": "Show all again",
+      "noCandidates": "No candidates found. Try a different tab or opponent character.",
+      "advantage": "Advantage +{{n}}F",
+      "pruneNote": "Reason for hiding (optional)",
+      "pruneButton": "Hide as a move with no punish",
+      "manualHeading": "Opponent moves that cannot be judged automatically",
+      "registerAndAdopt": "Register and adopt",
+      "registeredHeading": "Registered punishes",
+      "starterPrefix": "Starter"
+    },
+    "list": {
+      "memo": "Note: {{note}}",
+      "hideNote": "Reason for hiding (optional)",
+      "unused": "Don't use",
+      "unadopt": "Remove from punishes",
+      "emptyTab": "There are no punishes for this tab.",
+      "emptyAll": "No punishes have been registered yet.",
+      "unclassifiedHeading": "Punishes whose type cannot be determined ({{n}})",
+      "unclassifiedDesc": "For these combos it cannot be determined whether they start from a block or a Just Parry. They are handled differently, so they are split into ① and ② below.",
+      "convertibleHeading": "① Combos that can be turned into punishes ({{n}})",
+      "convertibleDesc": "Converting with <b>\"Create punish counter version\"</b> creates a separate combo that appears in the list above (once created, it is independent of the original and does not follow changes to the base).",
+      "noneInSection": "No matching combos.",
+      "materializedHeading": "② Original combos with a punish counter version already created ({{n}})",
+      "materializedDesc": "You can replace them with the PC version or remove them from punishes. <b>\"Replace with PC version\"</b> replaces this opponent move's punish with the punish counter version and removes the original combo from it (if a registered PC version has the same content it is adopted; otherwise a new one is created. The original combo itself is kept).",
+      "emptyHint": "Punishes you adopt in the <a>punish search</a> appear here."
+    },
+    "hidden": {
+      "pruningHeading": "Moves with no punish",
+      "pruningDesc": "Opponent moves hidden from the search screen because they have no punish.",
+      "pruningEmpty": "No opponent moves are hidden.",
+      "reason": "Reason: {{note}}",
+      "restore": "Unhide",
+      "curationHeading": "Unused punishes",
+      "curationDesc": "Punishes hidden from the list because you don't use them.",
+      "curationEmpty": "No punishes are hidden."
+    },
+    "page": {
+      "self": "Your character",
+      "selfPlaceholder": "Select your character",
+      "opponent": "Opponent character"
+    },
+    "search": {
+      "title": "Punish Search",
+      "introHeading": "Before you start: assumptions and limits of this feature (please read)",
+      "introDistance": "<b>Distance is not checked.</b> Even if a move reaches by frames, it may not reach at the actual spacing. Verify in real matches and record adopted/rejected.",
+      "introData": "<b>Candidates are based on frame data.</b> Moves with incomplete data go to \"Opponent moves that cannot be judged automatically\" (they are kept, not removed).",
+      "opponentPlaceholder": "Select opponent character",
+      "selectOpponent": "Select an opponent character to scan for punish candidates.",
+      "scanning": "Scanning...",
+      "scanFailed": "Scan failed: {{reason}}"
+    },
+    "listPage": {
+      "title": "Punish List",
+      "allOpponents": "All opponents",
+      "tabList": "Punish list",
+      "tabHidden": "Hidden items",
+      "loading": "Loading...",
+      "loadFailed": "Failed to load: {{reason}}"
+    }
+  },
+  "importCsv": {
+    "title": "Import (CSV)",
+    "intro": "Load a combo CSV (or zip), check the preview, then import. An exported zip can be given to the combo CSV field as is and is extracted automatically. A set play CSV can be attached to the combo CSV and imported together.",
+    "comboFileLabel": "Combo CSV / zip (required)",
+    "setupFileLabel": "Set play CSV (attached to the combo CSV, optional)",
+    "setupFileHint": "Choose a combo CSV first to attach one (set plays cannot be imported on their own).",
+    "preview": "Preview",
+    "previewPending": "Analyzing…",
+    "previewNeedsFile": "Choose a combo CSV (or zip) to preview.",
+    "previewFailed": "Preview failed: {{reason}}",
+    "comboFileError": "Cannot import the combo CSV: {{reason}}",
+    "setupFileError": "Cannot import the set play CSV: {{reason}}",
+    "selectionSummary": "{{selected}} of {{total}} rows selected for import (OK {{ok}} / warnings {{warning}} / errors {{error}})",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "commit": "Import",
+    "commitPending": "Importing…",
+    "draftExcluded": "Excluded {{n}} draft rows from the import (drafts are not imported).",
+    "commitProgress": "Importing… Please wait until it finishes.",
+    "dupLegend": "When a duplicate is found",
+    "dupLabel": "On duplicates:",
+    "dupSkip": "Skip (default)",
+    "dupSetupsOnly": "Import set plays only",
+    "colSelect": "Select",
+    "colCharacter": "Character",
+    "colStarter": "Starter",
+    "colSteps": "Steps",
+    "colDraft": "Draft",
+    "colIssues": "Check / errors",
+    "colParent": "Parent combo",
+    "colName": "Name",
+    "colParentOutcome": "Parent",
+    "colKind": "Type",
+    "colRow": "Row",
+    "colResult": "Result",
+    "colReason": "Reason",
+    "rowCheckbox": "Import row {{row}}",
+    "draftNotImported": "Draft, not imported",
+    "duplicateLabel": "Duplicate of existing combo (ID {{id}})",
+    "duplicateRaw": "Duplicate of existing combo (ID {{id}}) ({{code}})",
+    "emptyTitle": "There are no combo rows to import (0 rows).",
+    "emptyHint": "The file may be empty or contain only a header row.",
+    "setupsHeading": "Set plays ({{n}}, imported with the selected combos)",
+    "commitFailed": "Import failed: {{reason}}",
+    "reportTitle": "Import results",
+    "reportSummary": "Succeeded {{success}} / skipped {{skipped}} / failed {{failed}}",
+    "kindCombo": "Combo",
+    "kindSetup": "Set play",
+    "statusCreated": "Imported",
+    "statusFailed": "Failed",
+    "statusSkipped": "Skipped",
+    "toastDone": "Import finished: {{success}} succeeded / {{skipped}} skipped / {{failed}} errors",
+    "parentOutcome": {
+      "ok": "○",
+      "dup_skip": "Skipped (duplicate)",
+      "missing": "×"
+    },
+    "confirm": {
+      "title": "Import combos",
+      "body": "{{n}} combos will be imported. This cannot be undone.",
+      "bodyWithDrafts": "{{n}} combos will be imported. {{drafts}} drafts will not be imported. This cannot be undone.",
+      "action": "Import combos"
+    }
+  },
+  "intake": {
+    "title": "Move in from elsewhere (other apps, notes, spreadsheets)",
+    "intro": "A helper for importing combos you recorded in your own format. (1) Enter the character and your combo notes, click \"Copy prompt\", paste the prompt into the AI you use, and let it normalize your notes (you may also paste the notes on the AI side). (2) Paste its output (a table) here and click \"Match\" to strictly match it against move codes. For rows that could not be matched, choose a move in the list below, or \"Exclude\" rows you do not want, then continue to the regular import.",
+    "step1Heading": "1. Enter the character and combos, then copy the prompt",
+    "characterLabel": "Character",
+    "characterPlaceholder": "Select",
+    "noMoves": "Move data for this character has not been loaded yet. Matching will leave every row unresolved (nothing breaks).",
+    "memoLabel": "Your combo notes",
+    "memoPlaceholder": "Write them your own way. One combo per line is recommended.\ne.g. cr.MK DR > HP > b.HP > HP DP",
+    "memoHint": "What you enter here is included in the copied prompt (this field is not saved). You may also copy with it empty and paste your notes on the AI side later.",
+    "rulesLabel": "Your own rules (optional)",
+    "rulesPlaceholder": "e.g. \"c.MP\" means \"crouching MP\" / \"LP DP\" means \"Shoryuken (L)\"",
+    "rulesHint": "Write your own aliases and notation habits and they are passed along in the copied prompt (saved on this device). You do not have to use the copied prompt as is. Feel free to edit parts of it or add rules here.",
+    "tips": {
+      "summary": "If importing does not go well: 3 tips for writing notes",
+      "expand": "Expand repeat counts: write notation with counts such as \"2LP x2-3\" one hit at a time, like \"2LP > 2LP > 2LP\".",
+      "boundary": "Make combo boundaries clear: put one combo per line, number each line, and so on, so the boundaries can be seen.",
+      "branch": "Turn branches back into lines: when one starter branches into several enders, write each branch as its own line.",
+      "branchExample": "[Branching example (hard to import as is)]\ncr.MK DR\n- HP > HP Hashogeki > MK Tatsu\n- HP > b.HP > HP DP\n- HP > b.HP > HK > HP > HP DP > SA3\n- [near the corner] HP > b.HP > MP DP > SA3\n\n[Rewritten one combo per line (easy to import)]\n- cr.MK DR > HP > HP Hashogeki > MK Tatsu\n- cr.MK DR > HP > b.HP > HP DP\n- cr.MK DR > HP > b.HP > HK > HP > HP DP > SA3\n- [near the corner] cr.MK DR > HP > b.HP > MP DP > SA3"
+    },
+    "copyPrompt": "Copy prompt",
+    "selectCharacterFirst": "Select a character first.",
+    "tryOtherAi": "If one AI service does not work well, try another. How stable the output is depends on the AI and on how the combos are written (not tied to any particular service).",
+    "toastCopied": "Prompt copied. Paste it into the AI you use.",
+    "toastCopyFailed": "Failed to copy to the clipboard.",
+    "step2Heading": "2. Paste the AI output (table) and match",
+    "pastePlaceholder": "Paste the table output by the AI (a Markdown pipe table) as is",
+    "format": {
+      "summary": "If pasting does not work: an example of the importable format",
+      "rule": "It can be imported when each line is \"1 line = 1 step\", each line starts with the combo number (ASCII digits), and the columns are separated by pipes <code>|</code> (tab-separated also works). <strong>It is important that every row is on its own line</strong>.",
+      "collapse": "Some AIs show a table on screen, but <strong>copying it collapses it into one line and the line breaks disappear</strong>. It cannot be imported in that state. Try copying again, asking the AI to \"output a plain pipe table\", or checking after pasting that each row is on its own line.",
+      "exampleTitle": "Importable example (this shape):",
+      "resultTitle": "Combos imported from this example ({{n}}):",
+      "comboLine": "Combo #{{n}}: <steps/>",
+      "note": "* The \"<ex1/>\" row has the token <code>?</code> (Drive Rush cannot be expressed in the vocabulary), so after matching it is shown as \"unresolved\". Choose <ex2/> under \"Move (move_code)\" in the list below to resolve it (or \"Exclude\" it if you do not need it). The other rows are resolved automatically."
+    },
+    "resolve": "Match",
+    "resolvePending": "Matching…",
+    "resolveFailed": "Matching failed: {{reason}}",
+    "resultAria": "Match results",
+    "step3Heading": "3. Review and resolve the match results",
+    "resultSummary": "{{total}} steps / resolved {{resolved}} / unresolved {{unresolved}}",
+    "noMovesResult": "This character has no move data (or the character is unknown). Every row is shown as unresolved.",
+    "comboHeading": "Combo #{{n}}",
+    "colRawText": "Original",
+    "colTokens": "Tokens",
+    "colNameCandidate": "Move name candidate",
+    "colConfidence": "Confidence",
+    "colStatus": "Status",
+    "colMove": "Move (move_code)",
+    "colExclude": "Exclude",
+    "badgeExcluded": "Excluded",
+    "viaAlias": "Resolved by alias",
+    "viaToken": "Resolved by tokens",
+    "viaManual": "Resolved manually",
+    "unresolvedWithCandidates": "Unresolved ({{n}} candidates)",
+    "unresolvedNoCandidates": "Unresolved (no candidates)",
+    "selectMoveAria": "Choose the move for step {{n}}",
+    "unresolvedOption": "(unresolved)",
+    "candidatesGroup": "Candidates ({{n}})",
+    "allMovesGroup": "All moves",
+    "excludeAria": "Exclude step {{n}} from the import",
+    "moveOption": "{{name}} ({{category}}) — {{code}}",
+    "excludedNote": "Excluded rows are removed from this combo's recipe (it will have fewer steps than the original). Check what will be imported.",
+    "proceed": "Continue to import preview",
+    "proceedPending": "Generating…",
+    "unresolvedBlock": "Resolve the {{n}} unresolved rows by choosing a move, or exclude them, to continue to the import preview.",
+    "buildCsvFailed": "Failed to generate the CSV: {{reason}}",
+    "noTargets": "There are no combos to import.",
+    "hint": {
+      "ambiguous": "There are {{n}} candidates and it could not be narrowed down to one. Choose from \"Candidates\" below.",
+      "noMatch": "No matching move was found. Check the move name and choose from \"All moves\"."
+    }
+  },
+  "header": {
+    "nav": {
+      "combos": "Combos",
+      "mycombo": "My Combos",
+      "compare": "Compare",
+      "punishSearch": "Punish Search",
+      "punishList": "Punish List",
+      "tags": "Tags",
+      "import": "Import",
+      "importHelper": "Migrate from Elsewhere",
+      "presets": "Presets",
+      "trash": "Trash",
+      "settings": "Settings"
+    },
+    "openMenu": "Open menu",
+    "menuTitle": "Menu",
+    "language": {
+      "button": "Change language (current: {{current}})"
+    },
+    "theme": {
+      "toLight": "Switch to light theme",
+      "toDark": "Switch to dark theme"
+    }
   }
 }

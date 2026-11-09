@@ -72,7 +72,7 @@ export function DirectSpecPanel({
   if (list.length === 0) {
     return (
       <div className="space-y-2">
-        <p className="rounded border border-dashed border-gray-300 p-3 text-center text-xs text-gray-500">
+        <p className="rounded border border-dashed border-input p-3 text-center text-xs text-muted-foreground">
           {emptyLabel}
         </p>
         {footer}
@@ -89,7 +89,7 @@ export function DirectSpecPanel({
     //   ⇒ 縦の伸びが `O(技数)` から `O(1)` になる。
     // ★上限は `rem`。`vh` はモバイルの URL バー開閉で伸縮し、操作中にボタンが動く。
     // ★`overscroll-contain` が無いと末尾でページへスクロールが連鎖し、レシピが画面外へ出る。
-    <div className="rounded border border-gray-300 bg-gray-50 p-2.5">
+    <div className="rounded border border-input bg-muted/40 p-2.5">
       <div
         className="max-h-[11.5rem] overflow-y-auto overscroll-contain pr-1 sm:max-h-[16rem] md:max-h-[18rem]"
         /*

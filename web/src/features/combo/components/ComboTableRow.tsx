@@ -111,16 +111,16 @@ export default function ComboTableRow({
             checked={!!selected}
             disabled={!!selectionDisabled}
             onCheckedChange={() => onToggleSelect?.(combo.id)}
-            aria-label={`コンボ #${combo.id} を選択`}
+            aria-label={t("comboList.selectComboAria", { id: combo.id })}
           />
         </TableCell>
       )}
-      <TableCell className="align-middle text-slate-500">
+      <TableCell className="align-middle text-muted-foreground">
         {canExpand ? (
           <button
             type="button"
             onClick={() => onToggleExpand(combo.id)}
-            className="p-1 hover:bg-slate-200 rounded"
+            className="p-1 hover:bg-secondary rounded"
             aria-label={expanded ? "collapse" : "expand"}
           >
             {expanded ? (
@@ -154,7 +154,7 @@ export default function ComboTableRow({
         // M24-03 §4.4(SM-089): メモの 1 行目をレシピの上に薄く出す(★M44-02 追補: 備考列 OFF のときだけ)。
         // ★メモが空なら MemoFirstLine 自身が null を返す(空の行を作らない)。
         <TableCell
-          className="text-slate-600 align-top"
+          className="text-muted-foreground align-top"
           data-testid={COLUMN_TEST_IDS.recipe}
         >
           {/* ★★M31-03(開発者確定 2026-09-09): 詳細への行内リンクは**この列**が持つ。
@@ -178,7 +178,7 @@ export default function ComboTableRow({
             to={`/combos/${combo.id}`}
             // ★M48-03 #7: レシピからの詳細も［詳細］と同じく出発点を渡す(入口で動きを変えない)。
             state={gameUpdateReturnState(!!showGameUpdateColumns)}
-            className="text-blue-600 hover:underline"
+            className="text-info hover:underline"
           >
             {/* ★M44-02 追補: 縦表示の各ステップは語の途中で折らない(「弱サン／フレア」を防ぐ)。
                   表が外枠へ収まろうとして列を詰めると、ルート列が最小幅まで潰れていた。 */}
@@ -233,11 +233,11 @@ export default function ComboTableRow({
       {visibility.draftStatus && (
         <TableCell>
           {combo.isDraft ? (
-            <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-xs">
+            <span className="bg-provisional-subtle text-provisional-subtle-foreground px-2 py-0.5 rounded text-xs">
               {t("comboList.draftBadge")}
             </span>
           ) : (
-            <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs">
+            <span className="bg-success-subtle text-success-subtle-foreground px-2 py-0.5 rounded text-xs">
               {t("comboList.officialBadge")}
             </span>
           )}
@@ -250,7 +250,7 @@ export default function ComboTableRow({
         //     7px はみ出したため 11rem にした(完了報告 §13)。
         //   ★line-clamp はセルではなく内側の要素に掛ける(table-cell には効かない)。全文は title。
         //   ★「…」の出どころは 2 つある —— formatMemo の 30 字切り詰めと line-clamp の 2 行省略。
-        <TableCell className="text-slate-600" title={combo.memo ?? ""}>
+        <TableCell className="text-muted-foreground" title={combo.memo ?? ""}>
           <span
             className="w-44 max-w-44 whitespace-normal break-words line-clamp-2"
             data-testid="combo-memo-cell"
@@ -273,7 +273,7 @@ export default function ComboTableRow({
         <>
           {/* 変わった技。★nameJa が引けないときは code へ落とす
               (先例 = formatStarterStatus。サーバは両方返し、落とすのは画面側である)。 */}
-          <TableCell className="text-slate-700" data-testid="combo-affected-moves">
+          <TableCell className="text-foreground" data-testid="combo-affected-moves">
             {combo.affectedMoves.length > 0
               ? combo.affectedMoves
                   .map((m) => m.nameJa?.trim() || m.code)
@@ -283,7 +283,7 @@ export default function ComboTableRow({
           {/* 前提バージョン。★無いときは「不明」と出す ——「-」にすると
               「不明だから出ている」という因果が画面から消える(DES-005 §5.6)。 */}
           <TableCell
-            className="whitespace-nowrap tabular-nums text-slate-600"
+            className="whitespace-nowrap tabular-nums text-muted-foreground"
             data-testid="combo-baseline-version"
           >
             {combo.baselineVersion ?? t("gameUpdate.baselineUnknown")}
@@ -373,7 +373,7 @@ export function ComboRowActions({
         // ★M48-03 #7: 詳細 → 編集 で保存したときも専用画面へ戻すため、詳細へも出発点を渡す
         //   (詳細画面が編集のリンクへ引き継ぐ)。
         state={gameUpdateReturnState(fromGameUpdate)}
-        className="text-blue-600 hover:underline mr-3"
+        className="text-info hover:underline mr-3"
       >
         {t("common.detail")}
       </Link>
@@ -385,14 +385,14 @@ export function ComboRowActions({
         //   ★副次的な利点 —— PUT は 201 Created で id が変わるが、専用画面へ戻す形なら
         //     id の差し替えが要らない。
         state={gameUpdateReturnState(fromGameUpdate)}
-        className="text-slate-600 hover:underline mr-3"
+        className="text-muted-foreground hover:underline mr-3"
       >
         {t("common.edit")}
       </Link>
       {showCopy && (
         <Link
           to={`/combos/new?copyFrom=${comboId}`}
-          className="text-slate-600 hover:underline mr-3"
+          className="text-muted-foreground hover:underline mr-3"
         >
           {t("common.copy")}
         </Link>
@@ -401,7 +401,7 @@ export function ComboRowActions({
         <button
           type="button"
           onClick={() => onDelete(comboId)}
-          className="text-red-600 hover:underline"
+          className="text-destructive hover:underline"
         >
           {t("common.delete")}
         </button>
@@ -431,7 +431,7 @@ export function AcknowledgeControl({
           onClick={() => onAcknowledge(comboId)}
           disabled={!!acknowledging}
           title={t("gameUpdate.acknowledgeHint")}
-          className="text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline"
+          className="text-info hover:underline disabled:text-muted-foreground disabled:no-underline"
           data-testid="combo-acknowledge"
         >
           {t("gameUpdate.acknowledge")}
@@ -440,7 +440,7 @@ export function AcknowledgeControl({
       {/* ★失敗を黙って消さない。押したのに何も起きていないことを画面へ出す。 */}
       {acknowledgeFailed && (
         <span
-          className="ml-2 text-xs text-red-600"
+          className="ml-2 text-xs text-destructive"
           data-testid="combo-acknowledge-error"
         >
           {t("gameUpdate.acknowledgeError")}

@@ -12,6 +12,9 @@ import {
   isUnauthorizedError,
 } from "@/lib/http-interceptor";
 import "@/lib/i18n";
+// ★M53-08: zod 4 の既定の文言を zod 3 のものへ戻す(読み込むだけで効く)。
+//   ★import の順には依らない —— customError はスキーマを作るときではなく parse のときに読まれる。
+import "@/lib/zod-messages";
 import "@/index.css";
 
 // ★401 と 428(誰として操作するかが決まらない＝M48-05)の検知を 1 か所で行う(指示書 §4.3-2)。

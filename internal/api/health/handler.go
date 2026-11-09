@@ -4,7 +4,7 @@ package health
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // DefaultVersion は版を渡さないビルド(go run / go test / APP_VERSION を指定しない make)が
@@ -32,7 +32,7 @@ type Response struct {
 }
 
 // Handler は GET /api/health を処理し {"status":"ok","version":"<v>"} を返す。
-func Handler(c echo.Context) error {
+func Handler(c *echo.Context) error {
 	return c.JSON(http.StatusOK, Response{
 		Status:  "ok",
 		Version: Version,

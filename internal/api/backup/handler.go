@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/infra/snapshot"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -31,7 +31,7 @@ func NewHandler(svc backupsvc.Service) *Handler {
 }
 
 // List は GET /api/backups。
-func (h *Handler) List(c echo.Context) error {
+func (h *Handler) List(c *echo.Context) error {
 	res, err := h.svc.List(c.Request().Context())
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "list backups failed", slog.String("err", err.Error()))
@@ -52,7 +52,7 @@ func (h *Handler) List(c echo.Context) error {
 // Create は POST /api/backups。取ったら 201。
 // ★前回の手動バックアップから変更が無く取らなかったときは 200 で、直前の手動バックアップと
 // created:false を返す(M42-06 / CHANGE-250。利用者の操作としては失敗ではないためエラーにしない)。
-func (h *Handler) Create(c echo.Context) error {
+func (h *Handler) Create(c *echo.Context) error {
 	res, err := h.svc.Create(c.Request().Context())
 	if err != nil {
 		if errors.Is(err, backupsvc.ErrRestartPending) {
@@ -74,7 +74,7 @@ func (h *Handler) Create(c echo.Context) error {
 }
 
 // Restore は POST /api/backups/restore。受け付けたら 202 を返し、その後に再起動する。
-func (h *Handler) Restore(c echo.Context) error {
+func (h *Handler) Restore(c *echo.Context) error {
 	var req RestoreRequest
 	if err := c.Bind(&req); err != nil || req.ID == "" {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError(codeInvalidRequest, "戻すバックアップを指定してください"))

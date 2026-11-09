@@ -65,7 +65,7 @@ export default function ExportDialog({
   isSelectionActive,
   comboTotalCount,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [formats, setFormats] = useState<Set<ExportFormat>>(
     () => new Set(["csv"]),
   );
@@ -197,6 +197,10 @@ export default function ExportDialog({
         characters,
         baseName: effectiveBaseName,
         exportCsv: exportCsv.mutateAsync,
+        // ★M51-02b(§9.4-2): クリップボードの見出し ・項目名は書き出す時点の画面の言語。
+        //   CSV(BE 生成)には言語を送らない(機械が読む値は言語で変えない)。
+        t,
+        lang: i18n.language,
         imageWarnCount: EXPORT_IMAGE_WARN_COUNT,
         onImageWarn: (count) =>
           toast.warning(t("export.toast.imageWarnCount", { count })),
@@ -226,11 +230,11 @@ export default function ExportDialog({
       if (allEmpty) {
         toast.error(t("export.toast.empty"));
       } else if (failed.length === 0) {
-        toast.success(t("export.toast.success", { formats: succeeded.join("・") }));
+        toast.success(t("export.toast.success", { formats: succeeded.join(t("exportDoc.formatSeparator")) }));
         onOpenChange(false);
       } else if (succeeded.length > 0) {
         toast.warning(
-          t("export.toast.partialFailure", { formats: failed.join("・") }),
+          t("export.toast.partialFailure", { formats: failed.join(t("exportDoc.formatSeparator")) }),
         );
       } else {
         toast.error(t("export.toast.allFailed"));
@@ -276,7 +280,7 @@ export default function ExportDialog({
                     onCheckedChange={() => toggleFormat(format)}
                     data-testid={`export-format-${format}`}
                   />
-                  <span className={disabled ? "text-slate-400" : undefined}>
+                  <span className={disabled ? "text-muted-foreground" : undefined}>
                     {formatLabel[format]}
                   </span>
                 </label>
@@ -284,7 +288,7 @@ export default function ExportDialog({
             })}
           </div>
           {formats.has("png") && (
-            <p className="text-xs text-slate-500" data-testid="export-png-limit-hint">
+            <p className="text-xs text-muted-foreground" data-testid="export-png-limit-hint">
               {t("export.dialog.pngLimitHint")}
             </p>
           )}
@@ -304,7 +308,7 @@ export default function ExportDialog({
             data-testid="export-file-name"
             className="font-mono text-xs"
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             {t("export.dialog.fileNameHint")}
           </p>
         </div>
@@ -325,7 +329,7 @@ export default function ExportDialog({
                     onCheckedChange={() => toggleItem(item.key)}
                     data-testid={`export-item-${item.key}`}
                   />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                 </label>
               ))}
             </div>
@@ -338,7 +342,7 @@ export default function ExportDialog({
           <div
             role="alert"
             data-testid="export-truncation-confirm"
-            className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            className="rounded border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground"
           >
             {t("export.truncation.body", {
               total: truncationConfirm.total,

@@ -44,12 +44,12 @@ describe("Step05Network の LAN 警告", () => {
   it("★警告はヒントと同じ見え方にしない(要件 4)", () => {
     renderStep(true);
 
-    // ★設定画面(SettingsSectionNetwork)は見出しを警告色で出している。同じ強さにする。
+    // ★設定画面(SettingsSectionNetwork)は見出しを警告色で出している。同じ強さにする(M50-05 で生の yellow-700 から意味の色 text-warning へ。狙いは不変)。
     const heading = screen.getByText("ほかの機器から使えるようにします");
-    expect(heading.className).toContain("text-yellow-700");
+    expect(heading.className).toMatch(/(^|\s)text-warning(\s|$)/);
     // ★ヒントの 1 行は据え置き。こちらは警告色を持たない。
     const hint = screen.getByText(/LAN モードでは同一ネットワーク上の/);
-    expect(hint.className).not.toContain("text-yellow-700");
+    expect(hint.className).not.toMatch(/(^|\s)text-warning(\s|$)/);
   });
 
   it("★★LAN を選び直すと警告の出方が切り替わる(陰性対照)", async () => {

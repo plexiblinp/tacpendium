@@ -184,6 +184,7 @@ func provision(dbPath string) error {
 		return templateErr
 	}
 	// ★0o644 は SQLite が自分で作るときの既定と揃えている(umask 適用前)。
+	// ★本番の DB は作った直後に 0600 へ寄せる(M53-04＝internal/infra/fsperm)。テストの DB は寄せない。
 	if err := os.WriteFile(dbPath, templateBytes, 0o644); err != nil {
 		return fmt.Errorf("write template copy: %w", err)
 	}

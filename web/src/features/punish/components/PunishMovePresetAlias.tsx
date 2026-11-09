@@ -47,7 +47,7 @@ export function PunishMovePresetAlias({
   if (alias == null) return null;
   return (
     // ★font-normal: 親の技名(font-semibold / font-medium)の太さを継承させない(StepPresetAlias と揃える)。
-    <span className="ml-2 text-xs font-normal text-gray-500" data-testid="punish-move-preset-alias">
+    <span className="ml-2 text-xs font-normal text-muted-foreground" data-testid="punish-move-preset-alias">
       {alias}
     </span>
   );

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import PageTitle from "@/components/PageTitle";
 import { Input } from "@/components/ui/input";
+import { tagDisplayName } from "@/features/tag/displayName";
 import { useTagManagement } from "@/features/tag/hooks/useTagManagement";
 import { filterByText } from "@/lib/text-filter";
 import type { Tag } from "@/types/tag";
@@ -79,31 +80,33 @@ export function TagManagementPage() {
     );
   };
 
+  // ★M51-02c: 表示の名前(システムタグは状態の語)でも当たるようにする。
   const filteredTags = filterByText(tagsQuery.data ?? [], search, (tag) => [
     tag.name,
+    tagDisplayName(tag, t),
   ]);
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <PageTitle className="text-lg font-bold text-slate-800">
+        <PageTitle className="text-lg font-bold text-foreground">
           {t("tag.management.title")}
         </PageTitle>
         {/* ★M44-05: 見出しが sr-only になっても右寄せを保つ(ml-auto)。 */}
         <button
           type="button"
           onClick={handleCreateClick}
-          className="ml-auto rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+          className="ml-auto rounded bg-info px-3 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90"
         >
           {t("tag.management.create")}
         </button>
       </div>
 
       {tagsQuery.isLoading && (
-        <p className="text-sm text-slate-500">{t("tag.management.loading")}</p>
+        <p className="text-sm text-muted-foreground">{t("tag.management.loading")}</p>
       )}
       {tagsQuery.isError && (
-        <p className="text-sm text-red-600">{t("tag.management.loadError")}</p>
+        <p className="text-sm text-destructive">{t("tag.management.loadError")}</p>
       )}
       {tagsQuery.data && (
         <>
@@ -119,7 +122,7 @@ export function TagManagementPage() {
             />
             {/* ★絞り込んだ結果の件数を出す。母数も併記しないと
                 「0 件」がタグ 0 件なのか絞り込み結果なのか読み取れない。 */}
-            <span className="text-sm text-slate-500" data-testid="tag-search-hits">
+            <span className="text-sm text-muted-foreground" data-testid="tag-search-hits">
               {t("tag.management.count", {
                 shown: filteredTags.length,
                 total: tagsQuery.data.length,

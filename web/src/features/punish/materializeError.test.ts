@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 
+// M51-02b: 前置きの文を locale から引くため、実物の i18n(ja)を読む。
+import "@/lib/i18n";
+
 import { adoptErrorMessage, materializeErrorMessage } from "./materializeError";
 
 // ★★M31-01 レビュー(高-1): materialize の失敗理由を画面へ届ける。
@@ -60,7 +63,8 @@ describe("adoptErrorMessage", () => {
         details: {
           validations: {
             issues: [
-              { code: "VAL-C17", severity: "error", field: "hitType", message: "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです" },
+              // ★M51-01: VAL-C17 は訳文を持つ(errors.val)。⇒ 本文はサーバの実際の文面(MessageC17PunishAdoptRequiresPC)にする。
+              { code: "VAL-C17", severity: "error", field: "hitType", message: "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。パニッシュカウンター版を作ってから採用してください" },
             ],
           },
         },
@@ -68,7 +72,7 @@ describe("adoptErrorMessage", () => {
     });
     const msg = adoptErrorMessage(new Error(`HTTP 400: ${body}`));
     expect(msg).toBe(
-      "確定反撃に採用できませんでした: 確定反撃に採用できるのはパニッシュカウンター版のコンボだけです",
+      "確定反撃に採用できませんでした: 確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。パニッシュカウンター版を作ってから採用してください",
     );
   });
 

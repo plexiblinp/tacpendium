@@ -1,6 +1,6 @@
 package config
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // RegisterRoutes は Echo の /api グループに設定 API のルートを登録する。
 func RegisterRoutes(g *echo.Group, h *Handler) {

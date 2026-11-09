@@ -47,7 +47,9 @@ except OSError as exc:
     print(f"ERROR: {path} を読めません: {exc}", file=sys.stderr)
     raise SystemExit(2)
 
-DONE_WORDS = r'(?:解消済み|解決済み|完了済み|解消|解決|完了|対応不要|クローズ|実施済み|実施済|着手不要)'
+# ★「閉じた」(2026-10-21・改善レーン 束 4・followup followup-check-close-word)。前任までの注記は
+#   「【日付 閉じた＝…】」で閉じた行が多く、旧版はそれらを開いたまま(または判定不能)と数えていた。
+DONE_WORDS = r'(?:解消済み|解決済み|完了済み|解消|解決|完了|対応不要|クローズ|閉じた|実施済み|実施済|着手不要)'
 OPEN_WORDS = r'(?:未着手|着手中|未解消|部分解消|部分完了|半分解消|ほぼ解消|保留|暫定運用中|暫定|要確認|解消不能|継続)'
 DATED_STATE = re.compile(
     rf'(?:【|\[)?\s*\d{{4}}-\d{{2}}-\d{{2}}[\s・／/★*]*(?P<state>{OPEN_WORDS}|{DONE_WORDS})'
@@ -240,6 +242,7 @@ self_test() {
 | partial | x | y | 部分完了 | z |
 | suggestion | x | y | 未着手（再発しなければクローズしてよい） | z |
 | later | x | y | 未着手 ★★【2026-09-06 解消＝D-751】 | z |
+| closed | x | y | 未着手 【2026-10-20 閉じた＝D-1186】 | z |
 
 | ID | 内容 | 状態 |
 |---|---|---|
@@ -251,20 +254,27 @@ EOF
   out="$(scan "$tmp/backlog.md")" || return 2
   echo "## 自己検査(陽性対照・陰性対照)"
   echo
-  if grep -q '状態判定対象データ行: \*\*5\*\*（読めた 4 / 読めなかった 1）' <<<"$out"; then
+  if grep -q '状態判定対象データ行: \*\*6\*\*（読めた 5 / 読めなかった 1）' <<<"$out"; then
     echo 'OK  母数を判定結果より先に表示し、読めない行も母数へ含める'
   else
-    echo 'NG  母数が 5（読めた 4 / 読めない 1）にならない'; rc=1
+    echo 'NG  母数が 6（読めた 5 / 読めない 1）にならない'; rc=1
   fi
   if grep -q '状態列を持つ表: \*\*2\*\*' <<<"$out"; then
     echo 'OK  同じ節の列構成が違う 2 表を、それぞれのヘッダで読む'
   else
     echo 'NG  同じ節の 2 表を検出できない'; rc=1
   fi
-  if grep -q '開いている: \*\*3\*\*' <<<"$out" && grep -q '解決済み: \*\*1\*\*' <<<"$out"; then
+  if grep -q '開いている: \*\*3\*\*' <<<"$out" && grep -q '解決済み: \*\*2\*\*' <<<"$out"; then
     echo 'OK  陽性対照: 説明中の「済み／完了／クローズ」は解決扱いせず、日付付き後段更新だけを優先する'
   else
-    echo 'NG  完了判定の陽性対照（open=3 / resolved=1）が成立しない'; rc=1
+    echo 'NG  完了判定の陽性対照（open=3 / resolved=2）が成立しない'; rc=1
+  fi
+  if grep -q 'L12 `closed`' <<<"$out"; then
+    echo 'NG  陽性対照: 「【日付 閉じた＝…】」の行を判定不能として出した'; rc=1
+  elif grep -q '解決済み: \*\*2\*\*' <<<"$out"; then
+    echo 'OK  陽性対照: 「【日付 閉じた＝…】」を完了の語として読む（旧版は open=4 / resolved=1 になる）'
+  else
+    echo 'NG  「【日付 閉じた＝…】」を完了の語として読めない'; rc=1
   fi
   if grep -q '区切り過多（未エスケープ | の可能性）' <<<"$out"; then
     echo 'OK  陽性対照: 未エスケープ | による列崩れを読めない行として出す'
@@ -278,9 +288,9 @@ EOF
   fi
   local out2
   out2="$(scan "$tmp/detached.md")" || return 2
-  if grep -q '表から切り離された `|` 行（表として描画されず、上の母数にも入らない）: \*\*2\*\*' <<<"$out2" \
+  if grep -q '表から切り離された `|` 行（表として描画されず、上の母数にも入らない）: \*\*3\*\*' <<<"$out2" \
      && grep -q 'L10 `suggestion` — A. 五列表: 直前が空行' <<<"$out2"; then
-    echo 'OK  陽性対照: 表の途中へ空行を挿すと、下の 2 行を切り離された行として出す'
+    echo 'OK  陽性対照: 表の途中へ空行を挿すと、下の 3 行を切り離された行として出す'
   else
     echo 'NG  空行で切り離された行を検出できない'; rc=1
   fi

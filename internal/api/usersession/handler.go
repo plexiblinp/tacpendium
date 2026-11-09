@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -33,7 +33,7 @@ func NewHandler(svc Service) *Handler {
 //
 // ★拒まない。決まらないときは userId: null を返し、画面が選択の画面を出す。
 // 利用者が 1 人ならセッションが無くてもその 1 人を返す(FR502)。
-func (h *Handler) Get(c echo.Context) error {
+func (h *Handler) Get(c *echo.Context) error {
 	id, ok, err := h.svc.Resolve(c.Request().Context(), mw.UserSessionIDFrom(c))
 	if err != nil {
 		slog.ErrorContext(c.Request().Context(), "get session user", slog.String("err", err.Error()))
@@ -51,7 +51,7 @@ func (h *Handler) Get(c echo.Context) error {
 // ★既に Cookie があればそのセッションの利用者を置き換える⇒同じブラウザの全タブが
 // 次の操作から切り替わる。★パスワードが無効でも Cookie を付ける(D-401 の撤回の範囲・
 // M48-05 §9.4-1)。ただし付くのは利用者を明示的に選んだときだけである。
-func (h *Handler) Put(c echo.Context) error {
+func (h *Handler) Put(c *echo.Context) error {
 	var req SelectUserRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest,

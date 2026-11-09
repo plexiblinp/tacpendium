@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import "@/lib/i18n";
 import { RecipeBuilder } from "@/features/combo/components/RecipeBuilder";
 import type { Step } from "@/features/combo/types";
 import type { CommandIndexEntries } from "@/features/combo/inputResolutionStage2";
@@ -17,7 +18,7 @@ import { SetupRecipeEditor } from "@/features/setup/components/SetupRecipeEditor
 import type { SetupStepInput } from "@/features/setup/types";
 
 import { PhysicalInputProvider } from "@/features/physical-input/PhysicalInputProvider";
-import { GAMEPAD_INPUT_NOTICE_POINTS } from "./components/GamepadInputNotice";
+import { GAMEPAD_INPUT_NOTICE_POINT_KEYS } from "./components/GamepadInputNotice";
 import { SIMULTANEOUS_PRESS_WINDOW_MS } from "./stepDetection";
 import type { GamepadProfile, GamepadSnapshot } from "./types";
 import type { GamepadSampleListener } from "./useGamepadPolling";
@@ -502,12 +503,12 @@ describe("(f) 告知の 3 点が画面にある", () => {
 
     const notice = screen.getByTestId("recipe-gamepad-notice");
     expect(notice).toBeTruthy();
-    for (let i = 1; i <= GAMEPAD_INPUT_NOTICE_POINTS.length; i += 1) {
+    for (let i = 1; i <= GAMEPAD_INPUT_NOTICE_POINT_KEYS.length; i += 1) {
       expect(
         screen.getByTestId(`recipe-gamepad-notice-point-${i}`).textContent,
       ).toBeTruthy();
     }
-    expect(GAMEPAD_INPUT_NOTICE_POINTS).toHaveLength(3);
+    expect(GAMEPAD_INPUT_NOTICE_POINT_KEYS).toHaveLength(3);
     // ★3 点目（不具合ではなく意図的な設定であること）が落ちていないこと。
     expect(notice.textContent).toContain("不具合ではなく");
   });

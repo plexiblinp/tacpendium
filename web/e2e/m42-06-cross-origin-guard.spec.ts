@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される
 //       (既定はバックエンド :47390 / Vite :5273)。DB は毎回作り直す seed 済みの使い捨て DB。
 //
-// M42-06(CHANGE-250): 他のサイトのページからの書き込み系の要求は、入口(cmd/tacpendium/main.go の
+// M42-06(CHANGE-250): 他のサイトのページからの書き込み系の要求は、入口(cmd/tacpendium/http_chain.go の
 // e.Use(mw.CrossOrigin()))で 403 cross_origin_rejected になり、書き込みは起きない。
-// ★本物のバイナリの配線を見張るための spec である(ミドルウェア単体のテストは、main.go から
+// ★本物のバイナリの配線を見張るための spec である(ミドルウェア単体のテストは、http_chain.go から
 //   この 1 行が消えても緑のまま＝レビュー 中-1)。
 // ★Playwright の request は Origin を送らない。ここでは他のサイトのページが送る形を明示的に付ける。
 //   要求は Vite preview の proxy(changeOrigin:false)を通り、Host は画面を開いた host:port のまま届く。

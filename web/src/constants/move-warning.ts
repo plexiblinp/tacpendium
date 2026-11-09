@@ -9,7 +9,9 @@ export const WARNING_CODE_VALUES = ["total_null", "extra_throw"] as const;
 
 export type WarningCode = (typeof WARNING_CODE_VALUES)[number];
 
-export const WARNING_LABEL_JA: Record<WarningCode, string> = {
-  total_null: "total 未算出",
-  extra_throw: "3 件目以降の投げ",
+// ★M51-02a: 語は locale の moveWarning.* に移した。本表は「コード → i18n キー」だけを持つ
+//   (画面は t(WARNING_LABEL_KEYS[code]))。
+export const WARNING_LABEL_KEYS: Record<WarningCode, string> = {
+  total_null: "moveWarning.total_null",
+  extra_throw: "moveWarning.extra_throw",
 };

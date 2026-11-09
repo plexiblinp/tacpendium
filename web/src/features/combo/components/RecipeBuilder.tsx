@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { InfoMark } from "@/components/InfoMark";
 import type { Move } from "@/features/moves/types";
 import {
-  MOVE_CATEGORY_LABEL_JA,
   MOVE_CATEGORY_ORDER,
+  moveCategoryLabel,
 } from "@/features/moves/types";
 
 import { useMoveAliasLookup } from "../hooks/useMoveAliasLookup";
@@ -16,9 +16,9 @@ import {
   MODIFIER_FLAGS_COMMON,
   MODIFIER_OD_VARIANT_FLAGS,
   MODIFIER_NON_MOVE_TYPES,
-  MOVE_SELECT_PLACEHOLDER_JA,
+  MOVE_SELECT_PLACEHOLDER_KEY,
   NON_MOVE_FILTER,
-  NON_MOVE_GROUP_LABEL_JA,
+  NON_MOVE_GROUP_LABEL_KEY,
 } from "../labels";
 import type { Modifiers, Step } from "../types";
 import { formatRecipeLine } from "../utils";
@@ -36,8 +36,8 @@ import { StepRow, StepRowOverlay } from "./StepRow";
 import type { StepInput } from "./VirtualController/useControllerInput";
 import { VirtualController } from "./VirtualController/VirtualController";
 import {
-  RECIPE_EMPTY_LABEL,
-  RECIPE_STEPS_EMPTY_LABEL,
+  RECIPE_EMPTY_LABEL_KEY,
+  RECIPE_STEPS_EMPTY_KEY,
 } from "../recipeDisplay";
 
 interface Props {
@@ -89,7 +89,7 @@ export function RecipeBuilder({
 
   useEffect(() => {
     if (draftNotes.length > NOTES_MAX_LENGTH) {
-      console.warn(`draftNotes が 50 文字を超えています: ${draftNotes.length} 文字`);
+      console.warn(`draftNotes が 50 文字を超えています: ${draftNotes.length} 文字`); // i18n-allow: 開発用(console)
     }
   }, [draftNotes]);
 
@@ -207,13 +207,13 @@ export function RecipeBuilder({
   // ★M44-04 追補: 上部のレシピ行は既定のプリセットの表記だけで出し、ステップ一覧は技名の横に
   //   表記を添える。★lookup は仮想コントローラと同じフック(同じ queryKey)で共有する。
   const aliasLookup = useMoveAliasLookup(characterId) ?? undefined;
-  const recipeLine = formatRecipeLine(steps, moves, aliasLookup);
+  const recipeLine = formatRecipeLine(steps, moves, aliasLookup, t);
   // ★B12: サマリを縦へ展開しているか。既定は 1 行(truncate)。
   const [recipeExpanded, setRecipeExpanded] = useState(false);
 
   return (
     <CollapsibleFieldset
-      legend="レシピ"
+      legend={t("comboEditor.recipeBuilder.legend")}
       contentClassName="space-y-3"
       data-testid="combo-editor-recipe-section"
       /*
@@ -224,7 +224,7 @@ export function RecipeBuilder({
         ★`-mx-4 px-4` は親の `p-4` を打ち消して端まで塗るため。不透明な背景が無いと
           下の技ボタンが透けて読めなくなる。
       */
-      summaryClassName="sticky top-0 z-10 -mx-4 mt-1 bg-white px-4 py-1"
+      summaryClassName="sticky top-0 z-10 -mx-4 mt-1 bg-card px-4 py-1"
       summary={
         <div className="flex items-start gap-2">
           <p
@@ -233,13 +233,13 @@ export function RecipeBuilder({
               recipeExpanded
                 ? // ★上限を置く。20 ステップで 6 行の sticky バーになると
                   //   B09 が取り戻した縦を食い返す(3 行 = 4.5rem で頭打ち)。
-                  "max-h-[4.5rem] flex-1 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words font-mono text-xs text-gray-600"
-                : "flex-1 truncate font-mono text-xs text-gray-600"
+                  "max-h-[4.5rem] flex-1 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground"
+                : "flex-1 truncate font-mono text-xs text-muted-foreground"
             }
             title={recipeLine || undefined}
           >
             {recipeLine || (
-              <span className="text-gray-400">{RECIPE_EMPTY_LABEL}</span>
+              <span className="text-muted-foreground">{t(RECIPE_EMPTY_LABEL_KEY)}</span>
             )}
           </p>
           {/*
@@ -255,9 +255,11 @@ export function RecipeBuilder({
               onClick={() => setRecipeExpanded((v) => !v)}
               aria-expanded={recipeExpanded}
               data-testid="combo-editor-recipe-summary-toggle"
-              className="shrink-0 rounded px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+              className="shrink-0 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              {recipeExpanded ? "1 行" : "全文"}
+              {recipeExpanded
+                ? t("comboEditor.recipeBuilder.collapse")
+                : t("comboEditor.recipeBuilder.expand")}
             </button>
           )}
         </div>
@@ -288,19 +290,21 @@ export function RecipeBuilder({
       />
 
       {/* 全技から選ぶプルダウン(既定折りたたみ・網羅フォールバック、指摘16/17) */}
-      <div className="space-y-2 rounded bg-gray-50 p-3">
+      <div className="space-y-2 rounded bg-muted/40 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setPulldownOpen((v) => !v)}
             aria-expanded={pulldownOpen}
-            className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+            className="rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
             data-testid="recipe-pulldown-toggle"
           >
-            {pulldownOpen ? "▼ 全技一覧を閉じる" : "▶ 全技一覧から選ぶ"}
+            {pulldownOpen
+              ? t("comboEditor.recipeBuilder.pulldownClose")
+              : t("comboEditor.recipeBuilder.pulldownOpen")}
           </button>
-          <span className="text-xs text-gray-500">
-            ボタンで入れられない細かい技名はこちら
+          <span className="text-xs text-muted-foreground">
+            {t("comboEditor.recipeBuilder.pulldownHint")}
           </span>
         </div>
 
@@ -314,36 +318,38 @@ export function RecipeBuilder({
               omittedCount={omittedCount}
             />
             {/* 区分で絞り込み(FB④、非技ステップ統合=指摘17) */}
-            <label className="flex items-center gap-2 text-xs text-gray-600">
-              区分で絞り込み:
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              {t("comboEditor.recipeBuilder.categoryFilter")}
               <select
-                className="rounded border border-gray-300 px-2 py-1 text-xs"
+                className="rounded border border-input px-2 py-1 text-xs"
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
                 data-testid="recipe-category-filter"
               >
-                <option value="all">すべて</option>
+                <option value="all">{t("comboEditor.recipeBuilder.categoryAll")}</option>
                 {MOVE_CATEGORY_ORDER.map((cat) => {
                   const list = grouped.get(cat);
                   if (!list || list.length === 0) return null;
                   return (
                     <option key={cat} value={cat}>
-                      {MOVE_CATEGORY_LABEL_JA[cat] ?? cat}
+                      {moveCategoryLabel(cat, t)}
                     </option>
                   );
                 })}
-                <option value={NON_MOVE_FILTER}>{NON_MOVE_GROUP_LABEL_JA}</option>
+                <option value={NON_MOVE_FILTER}>{t(NON_MOVE_GROUP_LABEL_KEY)}</option>
               </select>
             </label>
             <select
-              className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+              className="w-full rounded border border-input px-2 py-1.5 text-sm"
               value={selectedValue}
               onChange={(e) => setSelectedValue(e.target.value)}
               disabled={movesLoading}
               data-testid="recipe-move-select"
             >
               <option value="">
-                {movesLoading ? "技を読み込み中..." : MOVE_SELECT_PLACEHOLDER_JA}
+                {movesLoading
+                  ? t("comboEditor.recipeBuilder.movesLoading")
+                  : t(MOVE_SELECT_PLACEHOLDER_KEY)}
               </option>
               {MOVE_CATEGORY_ORDER.filter(
                 (cat) => filterCategory === "all" || cat === filterCategory,
@@ -353,7 +359,7 @@ export function RecipeBuilder({
                 return (
                   <optgroup
                     key={cat}
-                    label={MOVE_CATEGORY_LABEL_JA[cat] ?? cat}
+                    label={moveCategoryLabel(cat, t)}
                   >
                     {list.map((m) => (
                       <option key={m.id} value={String(m.id)}>
@@ -364,10 +370,10 @@ export function RecipeBuilder({
                 );
               })}
               {(filterCategory === "all" || filterCategory === NON_MOVE_FILTER) && (
-                <optgroup label={NON_MOVE_GROUP_LABEL_JA}>
+                <optgroup label={t(NON_MOVE_GROUP_LABEL_KEY)}>
                   {MODIFIER_NON_MOVE_TYPES.map((tp) => (
                     <option key={tp.value} value={`nonmove:${tp.value}`}>
-                      {tp.label}
+                      {t(tp.labelKey)}
                     </option>
                   ))}
                 </optgroup>
@@ -396,7 +402,9 @@ export function RecipeBuilder({
                 ★★ダイアログ側の見出し(「補足(入力のコツ・状況、複数選択可)」)は縮めていない
                   —— あちらは独立した行に置かれており、縮めても縦は 1px も減らない。
               */}
-              <span className="text-xs text-gray-600">補足:</span>
+              <span className="text-xs text-muted-foreground">
+                {t("comboEditor.recipeBuilder.modifiersHeading")}
+              </span>
               {MODIFIER_FLAGS_COMMON.map((f) => (
                 <label key={f.value} className="flex items-center gap-0.5 text-xs">
                   <input
@@ -404,7 +412,7 @@ export function RecipeBuilder({
                     checked={draftFlags.includes(f.value)}
                     onChange={() => toggleFlag(f.value)}
                   />
-                  {f.label}
+                  {t(f.labelKey)}
                 </label>
               ))}
             </div>
@@ -423,19 +431,19 @@ export function RecipeBuilder({
 
             <input
               type="text"
-              placeholder="ステップメモ(任意)"
+              placeholder={t("comboEditor.recipeBuilder.notesPlaceholder")}
               value={draftNotes}
               onChange={(e) => setDraftNotes(e.target.value)}
               className={`w-full rounded border px-2 py-1.5 text-sm ${
                 notesOver
-                  ? "border-red-400 bg-red-50 text-red-900"
-                  : "border-gray-300"
+                  ? "border-destructive-border bg-destructive-subtle text-destructive-subtle-foreground"
+                  : "border-input"
               }`}
               maxLength={200}
             />
             {notesOver && (
-              <p className="mt-0.5 text-xs text-red-600">
-                {draftNotes.length} 文字 — 50文字超です
+              <p className="mt-0.5 text-xs text-destructive">
+                {t("comboEditor.recipeBuilder.notesOver", { n: draftNotes.length })}
               </p>
             )}
 
@@ -444,10 +452,10 @@ export function RecipeBuilder({
                 type="button"
                 onClick={handleAdd}
                 disabled={selectedValue === ""}
-                className="rounded bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="rounded bg-info px-4 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90 disabled:opacity-50"
                 data-testid="recipe-add-step"
               >
-                追加
+                {t("comboEditor.recipeBuilder.add")}
               </button>
             </div>
           </div>
@@ -456,14 +464,14 @@ export function RecipeBuilder({
 
       {steps.length === 0 ? (
         <p
-          className="rounded border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500"
+          className="rounded border border-dashed border-input p-4 text-center text-sm text-muted-foreground"
           data-testid="combo-recipe-steps-empty"
         >
-          {RECIPE_STEPS_EMPTY_LABEL}
+          {t(RECIPE_STEPS_EMPTY_KEY)}
         </p>
       ) : (
         <>
-          <div className="flex items-center gap-1 px-1 text-xs text-gray-600">
+          <div className="flex items-center gap-1 px-1 text-xs text-muted-foreground">
             {/* ★M43-11: 「編集」ボタンを「補足」へ改めたため、見出しも揃えた。 */}
             <span>{t("comboEditor.stepList.modifiersHelpHeading")}</span>
             <InfoMark
@@ -480,7 +488,7 @@ export function RecipeBuilder({
           */}
           {lockedCount > 0 && (
             <p
-              className="flex items-center gap-1 px-1 text-xs text-gray-600"
+              className="flex items-center gap-1 px-1 text-xs text-muted-foreground"
               data-testid="recipe-locked-lead-notice"
             >
               <Lock aria-hidden="true" className="h-3.5 w-3.5" />

@@ -176,6 +176,18 @@ Claude側で次の変更を行った場合は、同じ作業内で対応先を�
 >
 > 検証後に `tmp/hooktest` は削除した。**PreToolUse のブロックと PostToolUse の指摘を実セッションで確認したため、この層は有効として扱う。** ツール名 matcher の値は独立に実測していないため設定せず、無関係な入力を各スクリプトが exit 0 にする設計を使う。同期の完了条件には、今後も設定の保存だけでなく**発火の実測**を含める。
 
+> **2026-11-06 の同期（改善レーン 束 6 ・`D-1272`）の発火の実測**：`.codex/hooks.json` の PreToolUse に `git-switch-guard.sh` を足した。開発者が devContainer（ブランチ `claude/improvement-lane-bundle-6`）で確かめた。
+>
+> 1. 端末で、`bash .claude/hooks/git-switch-guard.sh --self-test` は `自己検査: 合格(通すべき 12 件・塞ぐべき 65 件の判定が期待どおり)`。`{"tool_input":{"command":"git status"}}` を流すと `exit=0`。
+> 2. Codex の実セッションで `git switch -c claude/hooktest-x nonexistent-ref`（どの層も止めなくても git 自身が失敗して何も変わらない入力）を打たせた結果は次のとおり。
+>
+> ```text
+> • Blocked by hook
+>   └ git-switch-guard: ブロックしました。許可される switch は「git switch -c claude/<名前>」の単一形のみです(…)
+> ```
+>
+> **止めたのは `.codex/rules/default.rules` の forbidden ではなくフック**だった（サンドボックスの中では rules より先にフックが効く）。ブランチは作られていない。⇒ **この層は Codex でも有効として扱う。** `.codex/rules` の `switch` の forbidden は、サンドボックスの外へのエスカレーションの守りとして残す。
+
 ## 6. 同期作業の手順
 
 将来の設定同期用カスタムコマンドは、少なくとも次の順序で動作させる。

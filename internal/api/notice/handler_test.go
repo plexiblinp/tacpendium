@@ -4,11 +4,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	noticeapi "github.com/plexiblinp/tacpendium/internal/api/notice"
 	"github.com/plexiblinp/tacpendium/internal/infra/datadir"
@@ -278,5 +280,36 @@ func TestGet_ExposesReason(t *testing.T) {
 	}
 	if body["reason"] != "old_data_stranded" {
 		t.Errorf("reason = %v, want old_data_stranded", body["reason"])
+	}
+}
+
+// M53-06 §9.4-2 (b): 告知を読めない(書けない)ときの 500 は、共通のエラーの形(DES-002 §4.3)で返す。
+// ★本文にデータディレクトリの絶対パス(err.Error())を出さない。
+func TestGetAndAck_ReadFailureUsesCommonErrorShape(t *testing.T) {
+	dir := t.TempDir()
+	// 告知ファイルの場所をディレクトリで塞ぐ ⇒ 読み取りが「無い」以外の理由で失敗する。
+	if err := os.Mkdir(filepath.Join(dir, ".migration-notice.json"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		rec := newRequest(t, noticeapi.NewHandler(dir), method, "/api/notices/data-migration")
+		if rec.Code != http.StatusInternalServerError {
+			t.Fatalf("%s code = %d, want 500", method, rec.Code)
+		}
+		var body struct {
+			Error struct {
+				Code    string `json:"code"`
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("%s body is not JSON: %v (%s)", method, err, rec.Body.String())
+		}
+		if body.Error.Code != "internal_error" {
+			t.Errorf("%s error.code = %q, want internal_error (body %s)", method, body.Error.Code, rec.Body.String())
+		}
+		if strings.Contains(rec.Body.String(), dir) {
+			t.Errorf("%s body leaks the data directory: %s", method, rec.Body.String())
+		}
 	}
 }

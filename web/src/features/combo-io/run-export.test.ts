@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { jaLabel } from "@/test/ja-label";
 import { runExport } from "./run-export";
 import { DEFAULT_SELECTED_ITEMS } from "./export-items";
 import { makeCombo, TEST_CHARACTERS } from "./export-test-helpers";
@@ -56,6 +57,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -76,6 +79,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -105,6 +110,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -125,6 +132,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv: vi.fn(async () => null),
       imageWarnCount: 20,
       onImageWarn,
@@ -139,6 +148,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv: vi.fn(async () => null),
       imageWarnCount: 20,
       onImageWarn,
@@ -153,6 +164,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv: vi.fn(async () => null),
       imageWarnCount: 20,
       onImageWarn,
@@ -172,6 +185,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -193,6 +208,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -214,6 +231,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -232,6 +251,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS, // 全 17(video/image 含む)
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -256,6 +277,8 @@ describe("runExport", () => {
       selectedItems: DEFAULT_SELECTED_ITEMS,
       characters: TEST_CHARACTERS,
       baseName: BASE_NAME,
+      t: jaLabel,
+      lang: "ja",
       exportCsv,
       imageWarnCount: 20,
     });
@@ -285,6 +308,8 @@ describe("runExport", () => {
         selectedItems: DEFAULT_SELECTED_ITEMS,
         characters: TEST_CHARACTERS,
         baseName: BASE_NAME,
+        t: jaLabel,
+        lang: "ja",
         exportCsv: vi.fn(async () => null),
         imageWarnCount: 20,
         onTruncated,
@@ -305,6 +330,8 @@ describe("runExport", () => {
         selectedItems: DEFAULT_SELECTED_ITEMS,
         characters: TEST_CHARACTERS,
         baseName: BASE_NAME,
+        t: jaLabel,
+        lang: "ja",
         exportCsv: vi.fn(async () => null),
         imageWarnCount: 20,
         onTruncated,
@@ -321,6 +348,8 @@ describe("runExport", () => {
         selectedItems: DEFAULT_SELECTED_ITEMS,
         characters: TEST_CHARACTERS,
         baseName: BASE_NAME,
+        t: jaLabel,
+        lang: "ja",
         exportCsv: vi.fn(async () => ({
           total: 1500,
           included: 1000,
@@ -343,11 +372,48 @@ describe("runExport", () => {
         selectedItems: DEFAULT_SELECTED_ITEMS,
         characters: TEST_CHARACTERS,
         baseName: BASE_NAME,
+        t: jaLabel,
+        lang: "ja",
         exportCsv: vi.fn(async () => null),
         imageWarnCount: 20,
         onTruncated,
       });
       expect(onTruncated).not.toHaveBeenCalled();
+    });
+  });
+
+  // ★M51-02b(§9.4-2): クリップボードは呼び手の言語で組む。CSV の要求には言語を混ぜない。
+  it("クリップボードへ呼び手の t ・lang を渡し、CSV の要求は言語に依らない", async () => {
+    const enT = vi.fn((key: string) => `en:${key}`);
+    const exportCsv = vi.fn(async () => null);
+    await runExport({
+      formats: new Set(["csv", "clipboard"]),
+      exportParams,
+      selectedItems: DEFAULT_SELECTED_ITEMS,
+      characters: TEST_CHARACTERS,
+      baseName: BASE_NAME,
+      t: enT,
+      lang: "en",
+      exportCsv,
+      imageWarnCount: 20,
+    });
+    expect(clipboardMocks.buildClipboardHtml).toHaveBeenCalledWith(
+      expect.any(Array),
+      TEST_CHARACTERS,
+      expect.any(Set),
+      enT,
+      "en",
+    );
+    expect(clipboardMocks.buildClipboardText).toHaveBeenCalledWith(
+      expect.any(Array),
+      TEST_CHARACTERS,
+      expect.any(Set),
+      enT,
+      "en",
+    );
+    expect(exportCsv).toHaveBeenCalledWith({
+      params: exportParams,
+      baseName: BASE_NAME,
     });
   });
 });

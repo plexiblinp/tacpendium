@@ -261,7 +261,7 @@ export function VirtualController({
     >
       {/* 見出し行。接続状態表示は右寄せで既存の空き幅へ収める(縦の行数を増やさない)。 */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <p className="text-xs font-medium text-gray-600">{t("controller.panel.heading")}</p>
+        <p className="text-xs font-medium text-muted-foreground">{t("controller.panel.heading")}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           <GamepadStatusControl
             active={gamepad.active}

@@ -3,19 +3,25 @@
 // ★★本ファイルは実行時コードから import されない(テストだけが読む)。
 //   vitest の include は `src/**/*.test.{ts,tsx}` であり、`.fixture.ts` はテストとして走らない。
 //
-// ★★★`moveSurfacing.roster.test.ts` が同型のローダをモジュール内に持っているが、
-//   あちらへ寄せずに分けてある。理由は並列作業である(M30-05 §0.6)——
-//   同ファイルは `M31-06` が触る共有テストであり、`DES-005` §6.1 が名指しで保全している。
-//   ⇒ 本サブが同ファイルを構造変更すると、マージのときに片方の変更が黙って消えうる。
-//   ★統合は `M31-06` が着地したあとの手番で行う(完了報告の横断課題)。
-//
+// ★★★読み手は roster テスト 3 本(`moveSurfacing.roster.test.ts` ・`specialFamilyLabel.roster.test.ts` ・
+//   `specialFamilyRepresentativeName.roster.test.ts`)。**ローダは本ファイルの 1 本だけである。**
+//   旧版は `moveSurfacing.roster.test.ts` が同型のローダをモジュール内に持っていた(M30-05 が並列作業の
+//   都合で分けた＝同ファイルは `M31-06` が触っていた)。2026-10-21 に統合した(followup
+//   `seed-roster-loader-duplicated`)。⇒ 片方だけ直すと静かにずれる形はもう無い。
+// ★★置き場はここ(`web/src/features/combo/`)に据え置いた。理由:
+//   (1) 読み手の 3 本がすべて同じディレクトリに在り、隣に置くのが最も見つけやすい。
+//   (2) `web/src/` に「テスト専用の共有部品」の置き場は無く、新設すると型に無いディレクトリが増える。
+//   (3) `.fixture.ts` は vitest の include(`src/**/*.test.{ts,tsx}`)に拾われず、実行時コードからも
+//       import されないため `vite build` の bundle に入らない(`node:fs` を読むが本番へ出ない)。
+//       `web/tsconfig.json` の include(`src`)に入るので型検査は受ける。
+//   ★実行時コードから import しないこと(`node:fs` がブラウザ向けの bundle へ入る)。
+
 // ★★母集団の限界。ここが読むのは CSV であり、実 DB の `moves` と一致しない
-//   —— **CSV 2743 行 / 実 DB 3057 行・差 314 行**(2026-09-12 実測)。
-//   **★`moveSurfacing.roster.test.ts` 冒頭の「3026 行」は `M30-03` 時点の値であり、
-//     `000109`(drive_reversal × 31 キャラ)のぶん失効している。写さないこと。**
+//   —— **CSV 2827 行 / 実 DB 3151 行・差 324 行**(2026-10-21 実測・main `9fa3186`。
+//   旧記述は 2026-09-12 の CSV 2743 行 / 実 DB 3057 行・差 314 行)。**件数は時点ごと写すこと。**
 //   差はいずれもマイグレーションが直接投入する行(大半は移動系 system 技)である。
-//   ⇒ `category='special'` は CSV 側に全数在り(DB 1024 行 = CSV 1024 行・実測)、
-//     ファミリー行の総数も実 DB と一致する(372)。
+//   ⇒ `category='special'` は CSV 側に全数在り(DB 1024 行 = CSV 1024 行・2026-09-12 実測)、
+//     ファミリー行の総数も実 DB と一致する(372。同日)。
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";

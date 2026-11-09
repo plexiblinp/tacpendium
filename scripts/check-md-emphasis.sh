@@ -38,7 +38,16 @@
 #   bash scripts/check-md-emphasis.sh --list          # 検出行を全件表示(ベースライン更新時に使う)
 #   bash scripts/check-md-emphasis.sh --self-test     # 陽性対照・陰性対照でこのスクリプト自身を検査
 #
-# 終了コード: 0=ベースラインから増えていない / 1=増えた・自己検査に不合格 / 2=実行できなかった
+# 終了コード: 0=ベースラインから増えていない / 1=増えた・自己検査に不合格 / 2=実行できなかった /
+#   3=描画の部品(markdown-it-py)の版がベースラインを測った版と違うため、比べられない(既定モードのみ)
+#
+# 描画の部品の版(2026-10-21・改善レーン 束 4・followup `md-emphasis-check-differs-by-environment`):
+#   **床の値は markdown-it-py の版に依存する**(下の BASELINE_BROKEN の経緯)。同じ基点 `fb31d388` で
+#   ローカルの devContainer(apt の python3-markdown-it)は「現在 447 行」の赤、クラウド(pip の 4.2.0)は緑だった。
+#   ⇒ 出力の冒頭に版を 1 行で出す。**既定モード(ベースライン比較)では、版が BASELINE_RENDERER_VERSION と
+#   違えば緑 ／ 赤の判定の前に「版が違うので比べられない」と出して exit 3 で止める。**
+#   ★ファイル引数モード ・--self-test は止めない(ベースラインと比べないため)。版の行は出す。
+#   ★床を測り直すときは BASELINE_RENDERER_VERSION も一緒に直すこと(数字が 2 か所に在る)。
 #
 # 依存:
 #   python3 と markdown-it-py(CommonMark 実装)。**未導入なら exit 2 で「未実行」を返す。**
@@ -133,6 +142,8 @@ set -uo pipefail
 #     上の 2026-10-01 に保留した 61 行の余白を閉じた)。実測＝同じツリーで「現在 49 行」。並走のレーンは本束だけ。
 #     markdown-it-py 4.2.0 / Python 3.13.16。
 BASELINE_BROKEN=49
+# 床 BASELINE_BROKEN を測った markdown-it-py の版(上の 2026-10-16 の実測と同じ版)。
+BASELINE_RENDERER_VERSION="4.2.0"
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
@@ -249,6 +260,19 @@ run_check() {
   return "$rc"
 }
 
+# 描画の部品の版を出す(読めなければ空)。自己検査用に MD_EMPHASIS_FORCE_RENDERER_VERSION で差し替えられる。
+renderer_version() {
+  if [ -n "${MD_EMPHASIS_FORCE_RENDERER_VERSION:-}" ]; then
+    printf '%s\n' "$MD_EMPHASIS_FORCE_RENDERER_VERSION"
+    return 0
+  fi
+  python3 -c 'import markdown_it; print(markdown_it.__version__)' 2>/dev/null
+}
+
+python_version() {
+  python3 -c 'import sys; print(sys.version.split()[0])' 2>/dev/null || echo unknown
+}
+
 self_test() {
   local tmp st_fail=0 out
   tmp="$(mktemp -d)" || { echo "ERROR: mktemp 失敗" >&2; exit 2; }
@@ -312,6 +336,22 @@ self_test() {
     echo "NG  依存欠落でも緑を返した(rc=$rc)。未実行と 0 件が同じ顔になっている"; st_fail=1
   fi
 
+  # 陽性対照 4: 描画の部品の版がベースラインと違う。**緑 ／ 赤の判定を出さずに exit 3 で止まること**
+  out=$(MD_EMPHASIS_FORCE_RENDERER_VERSION=0.0.0-selftest bash "$0" 2>&1); rc=$?
+  if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q '版が違うので比べられない' \
+     && ! printf '%s' "$out" | grep -qE '結果: (違反なし|違反 [0-9]+ 件)'; then
+    echo "OK  陽性対照(描画の部品の版が違う) → 判定の前に exit 3 で止まる"
+  else
+    echo "NG  版が違うのに判定を出した、または exit 3 で止まらなかった(rc=$rc)"; st_fail=1
+  fi
+  # 陰性対照 E: 版が違ってもファイル引数モードは止めない(ベースラインと比べないため)
+  out=$(MD_EMPHASIS_FORCE_RENDERER_VERSION=0.0.0-selftest bash "$0" "$tmp/negative-ok.md" 2>&1); rc=$?
+  if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '検出: 0 行'; then
+    echo "OK  陰性対照(版が違ってもファイル引数モードは判定する) → 緑"
+  else
+    echo "NG  ファイル引数モードが版の違いで止まった(rc=$rc)"; st_fail=1
+  fi
+
   echo
   if [ "$st_fail" -eq 0 ]; then echo "自己検査: 合格(陽性は赤・陰性は緑)"; return 0; fi
   echo "自己検査: 不合格"; return 1
@@ -339,7 +379,20 @@ echo "# Markdown の閉じない強調の検査"
 echo
 echo "対象 commit: \`$(git rev-parse --short HEAD 2>/dev/null || echo unknown)\` / 対象 ${#TARGETS[@]} ファイル"
 echo "判定: CommonMark 実装で描画し(フェンス内は除外 ・行をまたぐ強調は段落で判定)、コードスパンを除いた出力にリテラルの \`**\` が残る行"
+RENDERER_VERSION="$(renderer_version)"
+echo "描画の部品: markdown-it-py ${RENDERER_VERSION:-(読めない)} / Python $(python_version)(ベースラインの測定: markdown-it-py $BASELINE_RENDERER_VERSION)"
 echo
+
+# ★版の確認は既定モード(ベースライン比較)だけで止める。依存欠落(未実行)は run_check 側が exit 2 で返す。
+if [ "$#" -eq 0 ] && [ -n "$RENDERER_VERSION" ] && [ "$RENDERER_VERSION" != "$BASELINE_RENDERER_VERSION" ]; then
+  echo "版が違うので比べられない: 床 $BASELINE_BROKEN 行は markdown-it-py $BASELINE_RENDERER_VERSION で測った値であり、"
+  echo "  この環境の $RENDERER_VERSION では同じツリーでも別の行数が出る。緑 ／ 赤の判定をしない。"
+  echo "  対処: markdown-it-py $BASELINE_RENDERER_VERSION の環境で回す(例: pip install 'markdown-it-py==$BASELINE_RENDERER_VERSION')。"
+  echo "  ★この環境の値で BASELINE_BROKEN を書き換えないこと。ファイル引数モード(書き込み時の検査)は版を問わず回る。"
+  echo
+  echo "結果: 比較不能(検査していない。緑ではない)"
+  exit 3
+fi
 
 OUT=$(run_check "${TARGETS[@]}")
 RC=$?

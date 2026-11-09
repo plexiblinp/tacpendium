@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	confighandler "github.com/plexiblinp/tacpendium/internal/api/config"
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"

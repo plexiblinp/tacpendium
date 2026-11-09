@@ -24,28 +24,28 @@ export default function Step05Network({ lanEnabled, onChange, onNext, onPrev }: 
   return (
     <div>
       <h2 className="text-xl font-bold mb-4">{t("wizard.step5.title")}</h2>
-      <p className="text-gray-600 mb-6">{t("wizard.step5.description")}</p>
+      <p className="text-muted-foreground mb-6">{t("wizard.step5.description")}</p>
       <div className="flex flex-col gap-3 mb-4">
         <button
           type="button"
           onClick={() => onChange(false)}
-          className={`px-4 py-3 border rounded text-left ${!lanEnabled ? "border-blue-600 bg-blue-50" : "border-gray-300"}`}
+          className={`px-4 py-3 border rounded text-left ${!lanEnabled ? "border-info bg-info-subtle" : "border-input"}`}
         >
           {t("wizard.step5.lanDisable")}
         </button>
         <button
           type="button"
           onClick={() => onChange(true)}
-          className={`px-4 py-3 border rounded text-left ${lanEnabled ? "border-blue-600 bg-blue-50" : "border-gray-300"}`}
+          className={`px-4 py-3 border rounded text-left ${lanEnabled ? "border-info bg-info-subtle" : "border-input"}`}
         >
           {t("wizard.step5.lanEnable")}
         </button>
       </div>
-      <p className={`text-sm text-gray-400 ${lanEnabled ? "mb-4" : "mb-8"}`}>
+      <p className={`text-sm text-muted-foreground ${lanEnabled ? "mb-4" : "mb-8"}`}>
         {t("wizard.step5.lanHint")}
       </p>
       {/* ★ヒント(上の 1 行)と同じ見え方にしない(要件 4)。設定画面は見出しを
-          text-yellow-700 で出しており、同じ強さに揃える。
+          警告の色(text-warning)で出しており、同じ強さに揃える。
           ★見出しのキーは設定画面と共有する——同じことを言っており、2 本持つと
           次の改修でずれる(指示書 §2.3-1 / §4.4)。
           ★本文だけは専用キーである: enableConfirmBodyNoPassword は
@@ -65,22 +65,22 @@ export default function Step05Network({ lanEnabled, onChange, onNext, onPrev }: 
       {lanEnabled && (
         <div
           role="alert"
-          className="mb-8 rounded border border-yellow-300 bg-yellow-50 p-4"
+          className="mb-8 rounded border border-warning-border bg-warning-subtle p-4"
           data-testid="wizard-lan-warning"
         >
-          <p className="font-semibold text-yellow-700 mb-2">
+          <p className="font-semibold text-warning mb-2">
             {t("settings.network.enableConfirmTitle")}
           </p>
-          <p className="text-sm text-gray-700 whitespace-pre-line">
+          <p className="text-sm text-foreground whitespace-pre-line">
             {t("wizard.step5.lanWarningBody")}
           </p>
         </div>
       )}
       <div className="flex justify-between">
-        <button type="button" onClick={onPrev} className="px-4 py-2 text-gray-600 hover:text-gray-800">
+        <button type="button" onClick={onPrev} className="px-4 py-2 text-muted-foreground hover:text-foreground">
           {t("wizard.prev")}
         </button>
-        <button type="button" onClick={onNext} className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+        <button type="button" onClick={onNext} className="px-6 py-2 bg-info text-info-foreground rounded hover:bg-info/90">
           {t("wizard.next")}
         </button>
       </div>

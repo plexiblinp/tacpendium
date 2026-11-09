@@ -1,6 +1,6 @@
 package auth
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // 認証ミドルウェアの保護対象から外すパス(M22-01 §4.5-2)。
 //

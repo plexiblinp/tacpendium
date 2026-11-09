@@ -34,15 +34,15 @@ export default function SettingsSectionUser() {
   const passwordRequired = authStatus?.passwordRequired ?? false;
 
   return (
-    <section className="bg-white rounded-lg shadow p-6">
+    <section className="bg-card text-card-foreground rounded-lg shadow p-6">
       <h2 className="text-lg font-semibold mb-4">{t("settings.user.heading")}</h2>
 
       <UserManagement />
 
       <div className="space-y-3 mt-6 pt-6 border-t">
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-700">{t("settings.user.passwordEnabled")}:</span>
-          <span className="text-sm text-gray-500" data-testid="settings-user-password-state">
+          <span className="text-sm text-foreground">{t("settings.user.passwordEnabled")}:</span>
+          <span className="text-sm text-muted-foreground" data-testid="settings-user-password-state">
             {passwordSet ? t("common.yes") : t("settings.user.passwordNotSet")}
           </span>
         </div>
@@ -51,7 +51,7 @@ export default function SettingsSectionUser() {
           <button
             type="button"
             onClick={() => setMode(passwordSet ? "change" : "set")}
-            className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50"
+            className="px-4 py-2 border border-input rounded text-sm hover:bg-muted/40"
             data-testid="settings-user-password-action"
           >
             {passwordSet ? t("settings.user.changePassword") : t("settings.user.setPassword")}
@@ -77,7 +77,7 @@ export default function SettingsSectionUser() {
           <button
             type="button"
             onClick={() => setShowForgot((v) => !v)}
-            className="text-sm text-blue-600 underline-offset-4 hover:underline"
+            className="text-sm text-info underline-offset-4 hover:underline"
             data-testid="settings-user-forgot"
           >
             {t("settings.user.passwordRecoveryHint")}
@@ -96,15 +96,15 @@ export default function SettingsSectionUser() {
           ⇒ 別のまとまりとして罫線で仕切り、文言でも役割を書き分ける。 */}
       {passwordRequired && (
         <div className="space-y-3 mt-6 pt-6 border-t">
-          <h3 className="text-sm font-medium text-gray-900">
+          <h3 className="text-sm font-medium text-foreground">
             {t("settings.user.logoutHeading")}
           </h3>
-          <p className="text-sm text-gray-600">{t("settings.user.logoutNote")}</p>
+          <p className="text-sm text-muted-foreground">{t("settings.user.logoutNote")}</p>
           <button
             type="button"
             onClick={() => logout.mutate()}
             disabled={logout.isPending}
-            className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50"
+            className="px-4 py-2 border border-input rounded text-sm hover:bg-muted/40 disabled:opacity-50"
             data-testid="settings-user-logout"
           >
             {t("settings.user.logout")}

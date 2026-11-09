@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import type { Move } from "@/features/moves/types";
 import type {
   CreateSetupInput,
@@ -9,7 +11,7 @@ import { VerifiedConditionsField } from "@/features/setup/components/VerifiedCon
 
 import type { AliasLookup } from "../moveLabel";
 import { formatRecipeLine } from "../utils";
-import { RECIPE_EMPTY_LABEL } from "../recipeDisplay";
+import { RECIPE_EMPTY_LABEL_KEY } from "../recipeDisplay";
 
 interface Props {
   value: CreateSetupInput;
@@ -36,6 +38,7 @@ export function SetupInputRow({
   moves = [],
   aliasLookup,
 }: Props) {
+  const { t } = useTranslation();
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
     onChange({ ...value, name: v.length === 0 ? null : v });
@@ -60,63 +63,64 @@ export function SetupInputRow({
 
   // M15-05 追補: セットプレイのレシピを技名 1 行で常時プレビュー(一目で分かる欄)。
   // ★M44-04 追補: レシピ行は既定のプリセットの表記だけで出す(コンボ側の上部レシピ行と同じ)。
-  const recipeLine = formatRecipeLine(value.steps, moves, aliasLookup);
+  const recipeLine = formatRecipeLine(value.steps, moves, aliasLookup, t);
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-gray-700">
-          セットプレイ {index + 1}
+        <span className="text-sm font-medium text-foreground">
+          {t("comboEditor.setupRow.title", { n: index + 1 })}
         </span>
         <button
           type="button"
           onClick={onRemove}
-          className="rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+          className="rounded px-2 py-1 text-xs text-destructive hover:bg-destructive-subtle"
         >
-          削除
+          {t("common.delete")}
         </button>
       </div>
 
       <p
         data-testid={`setup-input-recipe-summary-${index}`}
-        className="truncate font-mono text-xs text-gray-500"
+        className="truncate font-mono text-xs text-muted-foreground"
         title={recipeLine || undefined}
       >
         {recipeLine || (
-          <span className="text-gray-400">{RECIPE_EMPTY_LABEL}</span>
+          <span className="text-muted-foreground">{t(RECIPE_EMPTY_LABEL_KEY)}</span>
         )}
       </p>
 
       <div className="space-y-2">
         <label className="block">
           {/* C-03: セットプレイ名を必須化(VAL-S06)。SetupBasicInfoForm と表記を揃える。 */}
-          <span className="text-xs text-gray-600">
-            名前 <span className="font-normal text-red-500">必須</span>
+          <span className="text-xs text-muted-foreground">
+            {t("comboEditor.setupRow.name")}{" "}
+            <span className="font-normal text-destructive">{t("fieldRequirement.required")}</span>
           </span>
           <input
             type="text"
             value={value.name ?? ""}
             onChange={handleNameChange}
-            placeholder="セットプレイ名"
+            placeholder={t("comboEditor.setupRow.namePlaceholder")}
             required
             aria-required="true"
-            className="mt-0.5 w-full rounded border border-gray-300 px-3 py-1.5 text-sm"
+            className="mt-0.5 w-full rounded border border-input px-3 py-1.5 text-sm"
           />
           {(value.name == null || value.name.trim() === "") && (
-            <span className="mt-0.5 block text-xs text-red-500">
-              セットプレイ名は必須です
+            <span className="mt-0.5 block text-xs text-destructive">
+              {t("comboEditor.setupRow.nameRequired")}
             </span>
           )}
         </label>
 
         <label className="block">
-          <span className="text-xs text-gray-600">説明</span>
+          <span className="text-xs text-muted-foreground">{t("comboEditor.setupRow.description")}</span>
           <textarea
             value={value.description ?? ""}
             onChange={handleDescriptionChange}
-            placeholder="説明（省略可）"
+            placeholder={t("comboEditor.setupRow.descriptionPlaceholder")}
             rows={2}
-            className="mt-0.5 w-full rounded border border-gray-300 px-3 py-1.5 text-sm"
+            className="mt-0.5 w-full rounded border border-input px-3 py-1.5 text-sm"
           />
         </label>
       </div>

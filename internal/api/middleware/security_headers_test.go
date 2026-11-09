@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	staticapi "github.com/plexiblinp/tacpendium/internal/api/static"
@@ -25,7 +25,7 @@ func shServer(t *testing.T) *echo.Echo {
 	e := echo.New()
 	e.Use(mw.SecurityHeaders())
 	e.Use(mw.HostAllowlist(mw.HostAllowlistConfig{Exact: []string{"localhost"}}))
-	e.GET("/api/health", func(c echo.Context) error {
+	e.GET("/api/health", func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 	})
 	staticapi.Register(e, fstest.MapFS{

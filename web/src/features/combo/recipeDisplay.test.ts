@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { jaLabel } from "@/test/ja-label";
+
 import {
   MEMO_FIRST_LINE_MAX_LENGTH,
-  RECIPE_EMPTY_LABEL,
+  RECIPE_EMPTY_LABEL_KEY,
   RECIPE_STEP_CONNECTOR,
   firstMemoLine,
   splitRecipeSteps,
@@ -49,7 +51,7 @@ describe("splitRecipeSteps(M24-03 §4.1)", () => {
   });
 
   it("空表示の文言は単一の正典を持つ", () => {
-    expect(RECIPE_EMPTY_LABEL).toBe("（レシピなし）");
+    expect(jaLabel(RECIPE_EMPTY_LABEL_KEY)).toBe("（レシピなし）");
   });
 });
 

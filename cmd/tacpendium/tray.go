@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/plexiblinp/tacpendium/internal/desktop"
@@ -30,16 +31,26 @@ import (
 // **用途で名付ける**。§5.1.6-6 が足さないと決めたのは「ログフォルダの親という
 // それだけの理由では要らない」であって、復旧導線としての必要性は別である。
 // ★重複して「exe のフォルダを開く」を足さないこと(同じ場所が 2 項目に出る)。
+//
+// ★★【M51-01】項目名 ・確認 ・ツールチップは日英併記である ————————
+// 起動時はフロントの言語を読めない(言語はブラウザごとに保存され、サーバは知らない)。
+// ⇒ 項目名は「日本語 / English」の 1 行にする(titleSeparator)。★項目名は失敗時の通知の
+// 表題も兼ね、ログのメッセージには日本語の側だけを使う(logTitle)。
 const (
 	trayTitle              = "Tacpendium"
-	trayLabelOpenApp       = "ブラウザで開く"
-	trayLabelOpenSettings  = "設定画面をブラウザで開く"
-	trayLabelOpenConfigDir = "設定ファイルのフォルダを開く"
-	trayLabelOpenLogDir    = "ログフォルダを開く"
-	trayLabelOpenDBDir     = "DB のフォルダを開く"
-	trayLabelQuit          = "終了"
+	trayLabelOpenApp       = "ブラウザで開く / Open in browser"
+	trayLabelOpenSettings  = "設定画面をブラウザで開く / Open settings in browser"
+	trayLabelOpenConfigDir = "設定ファイルのフォルダを開く / Open config folder"
+	trayLabelOpenLogDir    = "ログフォルダを開く / Open log folder"
+	trayLabelOpenDBDir     = "DB のフォルダを開く / Open DB folder"
+	trayLabelQuit          = "終了 / Quit"
 
-	trayQuitPrompt = "Tacpendium を終了します。よろしいですか?\n(終了するとブラウザの画面は使えなくなります)"
+	trayQuitPrompt = "Tacpendium を終了します。よろしいですか?\n(終了するとブラウザの画面は使えなくなります)" +
+		"\n\n" + "Quit Tacpendium?\n(The app in your browser will stop working.)"
+
+	// trayTooltipRunning はツールチップの「稼働中」。★URL と合わせて 127 字(UTF-16)以内に収める
+	// (tray_windows.go の szTip は 128 要素で、超えると黙って切れる)。
+	trayTooltipRunning = " 稼働中 / running"
 
 	// shutdownTimeout は終了時に HTTP サーバの後片付けを待つ上限。
 	shutdownTimeout = 5 * time.Second
@@ -71,14 +82,14 @@ func buildTrayMenu(d trayDeps) desktop.TrayMenu {
 	openURL := func(label, url string) func() {
 		return func() {
 			if err := d.OpenURL(url); err != nil {
-				d.Notify(label, fmt.Errorf("%s を開けませんでした: %w", url, err))
+				d.Notify(label, fmt.Errorf("%s を開けませんでした / Could not open %s: %w", url, url, err))
 			}
 		}
 	}
 	openFolder := func(label, dir string) func() {
 		return func() {
 			if err := d.OpenFolder(dir); err != nil {
-				d.Notify(label, fmt.Errorf("フォルダを開けませんでした: %w", err))
+				d.Notify(label, fmt.Errorf("フォルダを開けませんでした / Could not open the folder: %w", err))
 			}
 		}
 	}
@@ -86,7 +97,7 @@ func buildTrayMenu(d trayDeps) desktop.TrayMenu {
 	return desktop.TrayMenu{
 		Title: trayTitle,
 		// ★ツールチップが「動いているか」の唯一の表示である(desktop.TrayMenu の注記)。
-		Tooltip: trayTitle + " 稼働中\n" + d.AppURL,
+		Tooltip: trayTitle + trayTooltipRunning + "\n" + d.AppURL,
 		Items: []desktop.TrayItem{
 			// ★Default は左ダブルクリックでも走る項目(M34-overview §5.1.6-1)。
 			{Label: trayLabelOpenApp, OnClick: openURL(trayLabelOpenApp, d.AppURL), Default: true},
@@ -113,7 +124,7 @@ func buildTrayMenu(d trayDeps) desktop.TrayMenu {
 	}
 }
 
-// httpServer は常駐中に停止させる対象。*echo.Echo が満たす。
+// httpServer は常駐中に停止させる対象。*echoServer(http_entry.go。Echo v5 の StartConfig を包む)が満たす。
 // ★インタフェースにしてあるのは runResident を Linux でテストするためである。
 type httpServer interface {
 	Start(address string) error
@@ -140,7 +151,8 @@ func (desktopTray) Stop()                        { desktop.StopTray() }
 // しないこと。
 //
 // ★★ErrUnsupported を致命エラーとして扱わない(SUPP-001 §5.2 の注記) ————————
-// 非 Windows ではトレイが無いので、従来どおりサーバの終了まで待つ。★致命にすると
+// 非 Windows ではトレイが無いので、従来どおりサーバの終了まで待つ。★止め始めた(quit)後は、
+// トレイの在る OS と同じく srv.Shutdown の完了まで待ってから返る(M52-10)。★致命にすると
 // Linux/macOS でアプリが起動しなくなる。
 func runResident(srv httpServer, bindAddr, appURL string, tray trayRunner,
 	notify func(title string, err error), buildMenu func(quit func()) desktop.TrayMenu) error {
@@ -164,7 +176,10 @@ func runResident(srv httpServer, bindAddr, appURL string, tray trayRunner,
 	}()
 
 	var quitOnce sync.Once
+	// quitRequested は quit が 1 度でも呼ばれたか(M52-10)。<-done の後に Shutdown の完了を待つかを決める。
+	var quitRequested atomic.Bool
 	quit := func() {
+		quitRequested.Store(true)
 		quitOnce.Do(func() {
 			slog.Info("shutting down", slog.String("reason", "quit requested"))
 			ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
@@ -183,7 +198,8 @@ func runResident(srv httpServer, bindAddr, appURL string, tray trayRunner,
 		//
 		// ★★quit を呼び直す。冪等である(sync.Once) —— RunTray は WM_QUIT で nil を
 		// 返すが、WM_QUIT は StopTray 以外からも来る(Windows のログオフ・
-		// シャットダウン処理、任意の PostQuitMessage)。その場合 quit は 1 度も走って
+		// シャットダウン処理、任意の PostQuitMessage、★トレイのウィンドウへの WM_CLOSE
+		// ＝taskkill /IM(/F なし)。DefWindowProc が DestroyWindow → WM_DESTROY → PostQuitMessage と運ぶ)。その場合 quit は 1 度も走って
 		// おらず srv.Shutdown も呼ばれないため、srv.Start は返らない。
 		// ⇒ <-done で永久にブロックし、窓もアイコンも無い状態でプロセスが残る。
 		quit()
@@ -195,12 +211,25 @@ func runResident(srv httpServer, bindAddr, appURL string, tray trayRunner,
 		// コンソール窓(段 5 で消えた)・トレイアイコン(出せなかった)・画面側の
 		// 終了ボタン(未実装)のどれも無い。⇒ 文面でそれを伝える。
 		slog.Error("could not show the notification-area icon", slog.String("err", err.Error()))
-		notify(notifyTitleTrayFailed, fmt.Errorf("%w\n\n"+
-			"アプリはブラウザから使えます: %s\n"+
-			"終了するにはタスク マネージャーで tacpendium を終了してください。", err, appURL))
+		notify(notifyTitleTrayFailed, fmt.Errorf("%w\n\n%s", err, bilingual(
+			"アプリはブラウザから使えます: "+appURL+"\n"+
+				"終了するにはタスク マネージャーで tacpendium を終了してください。",
+			"You can still use the app in your browser: "+appURL+"\n"+
+				"To quit, end tacpendium in Task Manager.",
+		)))
 	}
 
 	<-done
+	// ★★M52-10 §4.2: 止め始めていたら、srv.Shutdown の完了(処理中の要求の終わり、または shutdownTimeout)を
+	// 待ってから返る。⇒ トレイの無い OS(ErrUnsupported)・アイコンを出せなかったときに、シグナル ・アプリ内
+	// リストアの再起動の quit は別の goroutine で走り、Start は止め始めの合図を見た時点で返る(echoServer)。
+	// 待たずに返ると、呼び手が DB を閉じてプロセスが終わり、処理中の要求が途中で切れていた。
+	// ★quit を呼び直すだけでよい —— sync.Once は 1 度目の f が返るまで後の Do を返さない。
+	// ★トレイの在る経路(err == nil)では quit は既に終わっており、すぐ返る(Windows の流れは変わらない)。
+	// ★サーバがエラーで落ちたときは quit が呼ばれていないので、待たずに返る(着手前と同じ)。
+	if quitRequested.Load() {
+		quit()
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	return srvErr

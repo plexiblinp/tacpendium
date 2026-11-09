@@ -95,7 +95,7 @@ export function SetupAccordionItem({
   const displayName = setup.name?.trim() || t("setup.unnamed", { id: setup.id });
 
   return (
-    <div className="rounded border border-gray-200 bg-white">
+    <div className="rounded border border-border bg-card">
       {/* C-13: 展開機構(▶/▼)を撤去。行クリックでの編集/詳細遷移は維持する。 */}
       <div
         role="button"
@@ -103,24 +103,24 @@ export function SetupAccordionItem({
         // M19-03 実機確認: 成立条件で情報量が増え、行クリックで編集画面へ遷移することが
         // 分かりにくくなった(文字色が黒でリンクに見えない)。リンク色＋hover 下線にする。
         // 遷移そのものの挙動は不変。
-        className="cursor-pointer px-4 py-3 text-sm font-medium text-blue-700 hover:bg-gray-50 hover:underline"
+        className="cursor-pointer px-4 py-3 text-sm font-medium text-info hover:bg-muted/40 hover:underline"
         onClick={handleRowClick}
         onKeyDown={(e) => e.key === "Enter" && handleRowClick()}
       >
         {displayName}
-        <span className="ml-2 text-xs text-gray-500">
+        <span className="ml-2 text-xs text-muted-foreground">
           {t("setup.item.stepCount", { stepCount: setup.stepCount })}
         </span>
       </div>
 
       {/* C-13: 説明・レシピ・紐付け解除を常時表示(従来はアコーディオン展開時のみ)。 */}
-      <div className="border-t border-gray-100 px-4 py-3">
+      <div className="border-t border-border px-4 py-3">
         <div className="space-y-3">
           {setup.description && (
-            <p className="text-sm text-gray-600">{setup.description}</p>
+            <p className="text-sm text-muted-foreground">{setup.description}</p>
           )}
-          <div className="rounded bg-gray-50 px-3 py-2">
-            <p className="mb-1 text-xs text-gray-500">{t("setup.item.recipeHeading")}</p>
+          <div className="rounded bg-muted/40 px-3 py-2">
+            <p className="mb-1 text-xs text-muted-foreground">{t("setup.item.recipeHeading")}</p>
             {/* ★M24-05 §4.2: 共通部品 RecipeText を通す。
                 ★★fullView は固定 true である——DES-005 §5.6 項目10 が
                 「各セットプレイのレシピを全文〔複数行折返し〕表示」と定めており、
@@ -131,7 +131,7 @@ export function SetupAccordionItem({
             <RecipeText
               recipe={setup.defaultRecipe}
               fullView
-              className="break-words font-mono text-sm text-gray-800"
+              className="break-words font-mono text-sm text-foreground"
             />
           </div>
           {/* M19-03: 成立条件の表示(全 4 セル未検証なら要素自体が出ない)。
@@ -151,7 +151,7 @@ export function SetupAccordionItem({
           <div className="flex gap-2">
             <button
               type="button"
-              className="rounded border border-red-300 px-3 py-1 text-sm text-red-600 hover:bg-red-50 disabled:opacity-40"
+              className="rounded border border-destructive-border px-3 py-1 text-sm text-destructive hover:bg-destructive-subtle disabled:opacity-40"
               onClick={(e) => { e.stopPropagation(); setShowUnlinkConfirm(true); }}
               disabled={isDeleting}
             >
@@ -161,7 +161,7 @@ export function SetupAccordionItem({
             {comboId !== undefined && (
               <button
                 type="button"
-                className="rounded border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-50"
+                className="rounded border border-input px-3 py-1 text-sm text-foreground hover:bg-muted/40"
                 onClick={(e) => { e.stopPropagation(); setEditingResults((v) => !v); }}
                 data-testid="setup-result-edit-toggle"
                 aria-expanded={editingResults}
@@ -181,7 +181,7 @@ export function SetupAccordionItem({
             {onDelete && (
               <button
                 type="button"
-                className="ml-auto rounded border border-red-600 bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700 disabled:opacity-40"
+                className="ml-auto rounded border border-destructive bg-destructive px-3 py-1 text-sm text-destructive-foreground hover:bg-destructive/90 disabled:opacity-40"
                 onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(true); }}
                 disabled={isSoftDeleting}
                 data-testid="setup-soft-delete"
@@ -221,7 +221,7 @@ export function SetupAccordionItem({
               ★comboId を持たない面では出さない(どのコンボとの紐付けか決まらないため)。 */}
           {comboId !== undefined && (
             <label
-              className="flex items-start gap-2 rounded border border-slate-200 bg-slate-50 p-3 text-sm"
+              className="flex items-start gap-2 rounded border border-border bg-muted/40 p-3 text-sm"
               data-testid="setup-delete-unlink-also"
             >
               <Checkbox
@@ -232,7 +232,7 @@ export function SetupAccordionItem({
               />
               <span>
                 <span className="block">{t("setup.delete.unlinkAlsoLabel")}</span>
-                <span className="mt-1 block text-xs text-amber-700">
+                <span className="mt-1 block text-xs text-warning">
                   {t("setup.delete.unlinkAlsoWarning")}
                 </span>
               </span>
@@ -243,7 +243,7 @@ export function SetupAccordionItem({
             <AlertDialogCancel>{t("setup.delete.confirmCancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {t("setup.delete.confirmAction")}
             </AlertDialogAction>
@@ -263,7 +263,7 @@ export function SetupAccordionItem({
             <AlertDialogCancel>{t("setup.item.unlinkConfirmCancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleUnlinkConfirm}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {t("setup.item.unlinkConfirmAction")}
             </AlertDialogAction>

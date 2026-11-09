@@ -32,6 +32,24 @@ describe("collationLocale", () => {
   });
 });
 
+// M51-03: 中国語 ・韓国語は自分のコードで照合し、名前は英語名(指示書 §9.4-2 (a))。
+describe("M51-03 中国語 ・韓国語", () => {
+  it("collationLocale は対応する言語のコードを返す", () => {
+    expect(collationLocale("zh-CN")).toBe("zh-Hans");
+    expect(collationLocale("zh-Hant")).toBe("zh-Hant");
+    expect(collationLocale("ko-KR")).toBe("ko");
+    expect(collationLocale("fr")).toBe("ja");
+  });
+
+  it.each(["zh-Hans", "zh-Hant", "ko"])("%s ではキャラ名を英語名で出し、英語名で並べる", (lang) => {
+    expect(characterDisplayName({ nameJa: "リュウ", nameEn: "Ryu" }, lang)).toBe("Ryu");
+    expect(characterDisplayName({ nameJa: "リュウ", nameEn: " " }, lang)).toBe("リュウ");
+    const got = sortCharactersByLocale(ROSTER, lang).map((c) => characterDisplayName(c, lang));
+    expect(got).toEqual([...got].sort((a, b) => new Intl.Collator(lang).compare(a, b)));
+    expect(got[0]).toBe("C.Viper");
+  });
+});
+
 describe("sortCharactersByLocale", () => {
   // ★★並べ替えのキーは「画面に出している値」= name_ja 固定である(レビュー 高-5)。
   //   name_en を表示している画面が 1 つも無いため、name_en で並べると
@@ -42,8 +60,9 @@ describe("sortCharactersByLocale", () => {
     expect(kana).toEqual(["ガイル", "ケン", "ジュリ", "ダルシム", "リュウ"]);
   });
 
-  it("★★表示している値で並ぶ(ロケールでキーを変えない)", () => {
-    // 引数はキャラ一覧だけ。言語を受け取らないので、表示と並びがずれる余地が無い。
+  it("★★言語を渡さないときは、表示している値(name_ja)で並ぶ", () => {
+    // ★言語を渡さない呼び出しは日本語(name_ja ・ja の照合)。M24-07 から言語を受け取る形であり、
+    //   言語を渡したときの「表示と並びが同じ値」は下の M51-03 の節と characterDisplayName の対で見る。
     const got = sortCharactersByLocale(ROSTER).map((c) => c.nameJa);
     const expected = [...ROSTER]
       .map((c) => c.nameJa)

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import Header from "@/components/Header";
@@ -7,12 +8,13 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   PUNISH_GUARD_TYPE_BLOCK,
   PUNISH_GUARD_TYPE_JUST_PARRY,
-  PUNISH_GUARD_TYPE_LABELS,
+  punishGuardTypeLabel,
 } from "@/constants/punish";
 import { useResolvedCharacterId } from "@/features/combo/hooks/useResolvedCharacterId";
 import { usePunishList } from "@/features/punish/api";
 import { HiddenItemsPanel } from "@/features/punish/components/HiddenItemsPanel";
 import { PunishList } from "@/features/punish/components/PunishList";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 // 画面内タブ(マイリスト / 隠したもの管理)。ガード・ジャストパリィのタブとは別軸。
 const VIEW_LIST = "list";
@@ -31,6 +33,7 @@ function parseIdParam(raw: string | null): number | null {
 // 選択状態は URL クエリ(self/opp/guard/tab)に保持する(ブラウザストレージは使わない＝§10.X)。
 export default function PunishListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation();
 
   // ★★M31-01(P4M-015): 自キャラの既定値。
   //   逐語＝「確定反撃の自キャラはデフォルト、または、前回選択キャラを自動で出したい。
@@ -66,15 +69,15 @@ export default function PunishListPage() {
   const listQ = usePunishList(self, opp, guard);
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
       {/* ★M48-07(CHANGE-255 a): 広めのページ(wide)。長い技名が改行しにくいよう、旧 max-w-4xl から広げた。画面いっぱい(表のページ)ではない */}
       <div className="mx-auto max-w-7xl px-4 py-6" data-page-width="wide">
-        <PageTitle className="mb-4 text-xl font-semibold">確定反撃マイリスト</PageTitle>
+        <PageTitle className="mb-4 text-xl font-semibold">{t("punish.listPage.title")}</PageTitle>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-gray-600">自キャラ</span>
+            <span className="text-muted-foreground">{t("punish.page.self")}</span>
             <CharacterSelector
               selectedCharacterId={self}
               onChange={(id) => setParam("self", String(id))}
@@ -82,17 +85,17 @@ export default function PunishListPage() {
                  CharacterSelector は `placeholder !== undefined` を pick モードの判定に
                  使っており、外すとキャラが 1 体しか無い DB で自キャラ欄が無効化される。
                  ⇒ 表示文言としてではなく、モード指定として効いている。 */
-              placeholder="自キャラを選択"
-              ariaLabel="自キャラ"
+              placeholder={t("punish.page.selfPlaceholder")}
+              ariaLabel={t("punish.page.self")}
             />
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-gray-600">相手キャラ</span>
+            <span className="text-muted-foreground">{t("punish.page.opponent")}</span>
             <CharacterSelector
               selectedCharacterId={opp}
               onChange={(id) => setParam("opp", String(id))}
-              placeholder="すべての相手"
-              ariaLabel="相手キャラ"
+              placeholder={t("punish.listPage.allOpponents")}
+              ariaLabel={t("punish.page.opponent")}
             />
           </label>
           {/* 相手キャラ絞りは任意。CharacterSelector 自体は解除操作を持たないため、
@@ -101,9 +104,9 @@ export default function PunishListPage() {
             <button
               type="button"
               onClick={() => setParam("opp", null)}
-              className="rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-50"
+              className="rounded border border-input px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted/40"
             >
-              すべての相手
+              {t("punish.listPage.allOpponents")}
             </button>
           )}
         </div>
@@ -114,8 +117,8 @@ export default function PunishListPage() {
           className="mb-4"
         >
           <TabsList>
-            <TabsTrigger value={VIEW_LIST}>確定反撃マイリスト</TabsTrigger>
-            <TabsTrigger value={VIEW_HIDDEN}>隠したもの管理</TabsTrigger>
+            <TabsTrigger value={VIEW_LIST}>{t("punish.listPage.tabList")}</TabsTrigger>
+            <TabsTrigger value={VIEW_HIDDEN}>{t("punish.listPage.tabHidden")}</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -128,10 +131,10 @@ export default function PunishListPage() {
           >
             <TabsList>
               <TabsTrigger value={PUNISH_GUARD_TYPE_BLOCK}>
-                {PUNISH_GUARD_TYPE_LABELS[PUNISH_GUARD_TYPE_BLOCK]}
+                {punishGuardTypeLabel(PUNISH_GUARD_TYPE_BLOCK, t)}
               </TabsTrigger>
               <TabsTrigger value={PUNISH_GUARD_TYPE_JUST_PARRY}>
-                {PUNISH_GUARD_TYPE_LABELS[PUNISH_GUARD_TYPE_JUST_PARRY]}
+                {punishGuardTypeLabel(PUNISH_GUARD_TYPE_JUST_PARRY, t)}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -140,10 +143,10 @@ export default function PunishListPage() {
         {/* ★M31-01(P4M-015): 自キャラは既定で埋まるため「自キャラを選択すると…」の
             空状態は起きなくなった。⇒ 分岐ごと外す(残すと常に false の死んだ枝になる)。 */}
         {listQ.isLoading ? (
-          <p className="text-sm text-gray-500">読み込み中...</p>
+          <p className="text-sm text-muted-foreground">{t("punish.listPage.loading")}</p>
         ) : listQ.isError ? (
-          <p className="text-sm text-red-600">
-            取得に失敗しました: {listQ.error.message}
+          <p className="text-sm text-destructive">
+            {t("punish.listPage.loadFailed", { reason: apiErrorReason(listQ.error, t) })}
           </p>
         ) : listQ.data ? (
           view === VIEW_HIDDEN ? (

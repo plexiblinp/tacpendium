@@ -5,7 +5,7 @@ package debug
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	punishrepo "github.com/plexiblinp/tacpendium/internal/repository/punish"
 )
@@ -27,7 +27,7 @@ type seedLegacyPunishRequest struct {
 // (指示書 §9.4-1 (a))。⇒ その状態を E2E から作る口が要る。
 // ★hit_type を見ずに書く。SQL は採用の API と同じ repo.AddPunish を使う(行の形を揃える)。
 // ★本番ビルドには存在しない(routes_noop.go が何も登録しない)。
-func (h *Handler) SeedLegacyPunish(c echo.Context) error {
+func (h *Handler) SeedLegacyPunish(c *echo.Context) error {
 	var req seedLegacyPunishRequest
 	if err := c.Bind(&req); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid body")

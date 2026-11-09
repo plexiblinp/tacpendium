@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import "@/lib/i18n";
+
 import GamepadStatusBadge from "./GamepadStatusBadge";
 
 const PAD_ID = "Xbox One Game Controller (STANDARD GAMEPAD)";

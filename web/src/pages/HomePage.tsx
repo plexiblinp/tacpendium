@@ -23,10 +23,10 @@ export default function HomePage() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 pb-20">
-      <div className="bg-white border-b border-slate-200 px-4 py-6 text-center">
-        <h1 className="text-2xl font-bold text-blue-600">{t("app.title")}</h1>
-        <p className="text-sm text-slate-500 mt-1">{t("home.subtitle")}</p>
+    <main className="min-h-screen bg-muted/40 text-foreground pb-20">
+      <div className="bg-card text-card-foreground border-b border-border px-4 py-6 text-center">
+        <h1 className="text-2xl font-bold text-info">{t("app.title")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t("home.subtitle")}</p>
       </div>
 
       <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
@@ -45,7 +45,7 @@ export default function HomePage() {
               <Link
                 key={btn.to}
                 to={btn.to}
-                className="block bg-white border border-slate-200 rounded-lg px-4 py-4 text-center font-medium text-slate-800 hover:bg-blue-50 hover:border-blue-300 shadow-sm"
+                className="block bg-card border border-border rounded-lg px-4 py-4 text-center font-medium text-foreground hover:bg-info-subtle hover:border-info-border shadow-sm"
               >
                 {btn.label}
               </Link>
@@ -54,24 +54,24 @@ export default function HomePage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-slate-800 mb-3">
+          <h2 className="text-lg font-semibold text-foreground mb-3">
             {t("home.recentCombos")}
           </h2>
 
           {isLoading && (
-            <div className="bg-white border border-slate-200 rounded-lg px-4 py-6 text-center text-slate-500">
+            <div className="bg-card border border-border rounded-lg px-4 py-6 text-center text-muted-foreground">
               {t("common.loading")}
             </div>
           )}
 
           {isError && (
-            <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+            <div className="bg-destructive-subtle border border-destructive-border rounded-lg px-4 py-3 text-sm text-destructive">
               {t("home.recentCombosError")}
             </div>
           )}
 
           {data && data.items.length === 0 && (
-            <div className="bg-white border border-slate-200 rounded-lg px-4 py-6 text-center text-slate-500 text-sm">
+            <div className="bg-card border border-border rounded-lg px-4 py-6 text-center text-muted-foreground text-sm">
               {t("home.recentCombosEmpty")}
             </div>
           )}
@@ -82,23 +82,23 @@ export default function HomePage() {
                 <li key={combo.id}>
                   <Link
                     to={`/combos/${combo.id}`}
-                    className="block bg-white border border-slate-200 rounded-lg px-4 py-3 hover:bg-blue-50 hover:border-blue-300"
+                    className="block bg-card text-card-foreground border border-border rounded-lg px-4 py-3 hover:bg-info-subtle hover:border-info-border"
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="text-sm font-medium text-slate-800">
+                        <span className="text-sm font-medium text-foreground">
                           #{combo.id}
                         </span>
-                        <span className="ml-2 text-sm text-slate-600">
+                        <span className="ml-2 text-sm text-muted-foreground">
                           {combo.defaultRecipe || combo.starterMoveNameJa || combo.starterMoveCode}
                         </span>
                       </div>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-muted-foreground">
                         {new Date(combo.updatedAt).toLocaleDateString()}
                       </span>
                     </div>
                     {combo.damage != null && (
-                      <div className="text-xs text-slate-500 mt-1">
+                      <div className="text-xs text-muted-foreground mt-1">
                         {t("comboDetail.metadata.damage")}: {combo.damage}
                       </div>
                     )}

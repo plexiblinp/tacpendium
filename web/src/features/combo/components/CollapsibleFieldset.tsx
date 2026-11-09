@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -66,13 +67,17 @@ export function CollapsibleFieldset({
   contentClassName = "space-y-2",
   open: controlledOpen,
   onOpenChange,
-  openLabel = "隠す",
-  closedLabel = "表示",
+  openLabel,
+  closedLabel,
   summaryPlacement = "below",
   summaryClassName = "mt-1",
   className,
   ...rest
 }: Props) {
+  const { t } = useTranslation();
+  // ★M51-02a: 既定の語は locale から引く(ja は「隠す / 表示」のまま)。
+  const shownOpenLabel = openLabel ?? t("common.hide");
+  const shownClosedLabel = closedLabel ?? t("common.show");
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
@@ -91,7 +96,7 @@ export function CollapsibleFieldset({
   return (
     <section
       aria-labelledby={headingId}
-      className={cn("rounded-lg border border-gray-300 p-4", className)}
+      className={cn("rounded-lg border border-input p-4", className)}
       {...rest}
     >
       {inline ? (
@@ -116,13 +121,13 @@ export function CollapsibleFieldset({
           >
             <span
               id={toggleTextId}
-              className="text-xs font-normal text-gray-500"
+              className="text-xs font-normal text-muted-foreground"
             >
-              {open ? openLabel : closedLabel}
+              {open ? shownOpenLabel : shownClosedLabel}
             </span>
             <ChevronDown
               aria-hidden="true"
-              className={`h-4 w-4 shrink-0 text-gray-500 transition-transform ${open ? "rotate-180" : ""}`}
+              className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
             />
           </button>
         </div>
@@ -138,12 +143,12 @@ export function CollapsibleFieldset({
           >
             <span id={headingId}>{legend}</span>
             <span className="ml-2 flex shrink-0 items-center gap-1">
-              <span className="text-xs font-normal text-gray-500">
-                {open ? openLabel : closedLabel}
+              <span className="text-xs font-normal text-muted-foreground">
+                {open ? shownOpenLabel : shownClosedLabel}
               </span>
               <ChevronDown
                 aria-hidden="true"
-                className={`h-4 w-4 shrink-0 text-gray-500 transition-transform ${open ? "rotate-180" : ""}`}
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
               />
             </span>
           </button>

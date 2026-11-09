@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// M51-02a: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import i18n from "@/lib/i18n";
 import { MoveEditGrid } from "./MoveEditGrid";
 import type { Move } from "./types";
 
@@ -274,4 +277,164 @@ describe("MoveEditGrid", () => {
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(mockRush).not.toHaveBeenCalled();
   });
+});
+
+// ★M51-02a: 画面の文言は訳のキーから引く。ja は移す前の文言と 1 字も違わない ／ en は英語。
+describe("MoveEditGrid の文言(M51-02a)", () => {
+  afterEach(async () => {
+    mockUpdate.mockReset();
+    mockRush.mockReset();
+    await i18n.changeLanguage("ja");
+  });
+
+  type MutateOpts = { onSuccess?: (d?: unknown) => void; onError?: (e: Error) => void };
+
+  const CASES = [
+    {
+      lang: "ja",
+      sortCode: "コード で並び替え",
+      sortAerial: "空中 で並び替え",
+      actions: "操作",
+      save: "保存",
+      rush: "ラッシュ版",
+      rushTitle: "ラッシュ版を生成",
+      rushIneligible: "通常技・特殊技かつ非空中技のみ生成できます",
+      rushExistsTitle: "この技のラッシュ版は既に生成済みです",
+      detail: "詳細",
+      close: "閉じる",
+      notesTool: "備考(付記)",
+      clear: "並び替えをクリア",
+      empty: "技がありません。",
+      noChanges: "変更がありません。",
+      saved: "st_mp を保存しました。",
+      saveFailed: "保存に失敗しました: network down",
+      saveFailedApi: "保存に失敗しました: 値が不正です",
+      rushGenerated: "ラッシュ版 rush_st_mp を生成しました。",
+      rushExists: "この技のラッシュ版は既に存在します。",
+      rushFailed: "ラッシュ版生成に失敗しました: network down",
+      totalLabel: "全体",
+    },
+    {
+      lang: "en",
+      sortCode: "Sort by Code",
+      sortAerial: "Sort by Airborne",
+      actions: "Actions",
+      save: "Save",
+      rush: "Rush version",
+      rushTitle: "Generate rush version",
+      rushIneligible: "Only grounded normal and unique moves can have a rush version",
+      rushExistsTitle: "A rush version of this move has already been generated",
+      detail: "Detail",
+      close: "Close",
+      notesTool: "Notes (annotation)",
+      clear: "Clear sorting",
+      empty: "No moves.",
+      noChanges: "No changes.",
+      saved: "Saved st_mp.",
+      saveFailed: "Failed to save: network down",
+      saveFailedApi: "Failed to save: The request is invalid",
+      rushGenerated: "Generated rush version rush_st_mp.",
+      rushExists: "A rush version of this move already exists.",
+      rushFailed: "Failed to generate rush version: network down",
+      totalLabel: "Total",
+    },
+  ] as const;
+
+  for (const c of CASES) {
+    it(`${c.lang}: 列名 ・ボタン ・title ・詳細の欄`, async () => {
+      await i18n.changeLanguage(c.lang);
+      render(
+        <MoveEditGrid
+          characterId={7}
+          moves={[
+            makeMove({ id: 1, code: "st_mp" }),
+            makeMove({ id: 2, code: "throw_a", category: "throw" }),
+            makeMove({ id: 3, code: "st_hp" }),
+            makeMove({ id: 4, code: "rush_st_hp", category: "rush_variant", originalMoveId: 3 }),
+          ]}
+        />,
+      );
+      expect(screen.getByRole("button", { name: c.sortCode })).toBeDefined();
+      expect(screen.getByRole("button", { name: c.sortAerial })).toBeDefined();
+      expect(screen.getByText(c.actions)).toBeDefined();
+      expect(screen.getAllByLabelText(c.totalLabel).length).toBe(4);
+
+      const rowOf = (code: string) => within(screen.getByText(code).closest("tr") as HTMLElement);
+      expect(rowOf("st_mp").getByRole("button", { name: c.rush }).getAttribute("title")).toBe(
+        c.rushTitle,
+      );
+      expect(rowOf("throw_a").getByRole("button", { name: c.rush }).getAttribute("title")).toBe(
+        c.rushIneligible,
+      );
+      expect(rowOf("st_hp").getByRole("button", { name: c.rush }).getAttribute("title")).toBe(
+        c.rushExistsTitle,
+      );
+      expect(rowOf("st_mp").getByRole("button", { name: c.save })).toBeDefined();
+
+      fireEvent.click(rowOf("st_mp").getByRole("button", { name: c.detail }));
+      expect(screen.getByRole("button", { name: c.close })).toBeDefined();
+      expect(screen.getByLabelText(c.notesTool)).toBeDefined();
+
+      fireEvent.click(screen.getByRole("button", { name: c.sortCode }));
+      expect(screen.getByRole("button", { name: c.clear })).toBeDefined();
+    });
+
+    it(`${c.lang}: 保存の失敗の理由は API のコードから引く(訳文が無ければサーバの message)`, async () => {
+      await i18n.changeLanguage(c.lang);
+      render(<MoveEditGrid characterId={7} moves={[makeMove()]} />);
+      fireEvent.change(screen.getByLabelText(c.totalLabel), { target: { value: "99" } });
+      mockUpdate.mockImplementation((_v: unknown, o: MutateOpts) =>
+        o.onError?.(
+          new Error('HTTP 400: {"error":{"code":"invalid_request","message":"値が不正です"}}'),
+        ),
+      );
+      fireEvent.click(screen.getByRole("button", { name: c.save }));
+      expect(toast.error).toHaveBeenLastCalledWith(c.saveFailedApi);
+    });
+
+    it(`${c.lang}: 技が無いときの文言`, async () => {
+      await i18n.changeLanguage(c.lang);
+      render(<MoveEditGrid characterId={7} moves={[]} />);
+      expect(screen.getByText(c.empty)).toBeDefined();
+    });
+
+    it(`${c.lang}: 保存 ・ラッシュ版のトースト`, async () => {
+      await i18n.changeLanguage(c.lang);
+      render(<MoveEditGrid characterId={7} moves={[makeMove()]} />);
+
+      fireEvent.click(screen.getByRole("button", { name: c.save }));
+      expect(toast.info).toHaveBeenLastCalledWith(c.noChanges);
+
+      fireEvent.change(screen.getByLabelText(c.totalLabel), { target: { value: "99" } });
+      mockUpdate.mockImplementation(
+        (_v: unknown, o: MutateOpts) => o.onSuccess?.(),
+      );
+      fireEvent.click(screen.getByRole("button", { name: c.save }));
+      expect(toast.success).toHaveBeenLastCalledWith(c.saved);
+
+      mockUpdate.mockImplementation(
+        (_v: unknown, o: MutateOpts) => o.onError?.(new Error("network down")),
+      );
+      fireEvent.click(screen.getByRole("button", { name: c.save }));
+      expect(toast.error).toHaveBeenLastCalledWith(c.saveFailed);
+
+      mockRush.mockImplementation(
+        (_v: unknown, o: MutateOpts) => o.onSuccess?.({ code: "rush_st_mp" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: c.rush }));
+      expect(toast.success).toHaveBeenLastCalledWith(c.rushGenerated);
+
+      mockRush.mockImplementation(
+        (_v: unknown, o: MutateOpts) => o.onError?.(new Error('HTTP 409: {"error":{"code":"rush_variant_exists"}}')),
+      );
+      fireEvent.click(screen.getByRole("button", { name: c.rush }));
+      expect(toast.info).toHaveBeenLastCalledWith(c.rushExists);
+
+      mockRush.mockImplementation(
+        (_v: unknown, o: MutateOpts) => o.onError?.(new Error("network down")),
+      );
+      fireEvent.click(screen.getByRole("button", { name: c.rush }));
+      expect(toast.error).toHaveBeenLastCalledWith(c.rushFailed);
+    });
+  }
 });

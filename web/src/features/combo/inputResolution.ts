@@ -381,16 +381,16 @@ export function deriveSpecialFamilies(moves: Move[]): SpecialFamily[] {
 
 // ★★日本語の強度語を書くのはここ 1 か所だけである。下の 3 本はこの 1 本から組む。
 //   ⇒ 2 か所以上に書くと、片方だけ直って静かにずれる(SPECIAL_STRENGTH_TOKENS と同じ理由)。
-const STRENGTH_LABELS = "弱|中|強|OD";
+const STRENGTH_LABELS = "弱|中|強|OD"; // i18n-allow: 照合用(入力の解決)
 // 強度語と技名のあいだに入りうる区切り(中黒・半角中黒・空白)。
-const STRENGTH_SEPARATOR = "[・･\\s]*";
+const STRENGTH_SEPARATOR = "[・･\\s]*"; // i18n-allow: 照合用(入力の解決)
 // ★先頭に付く状態装飾。実データに在るのは全角 【…】 と半角 […] の 2 形だけである
 //   (実測・seed CSV 31 キャラ)。★ここに無い括弧は「落とさない」側へ落ちる(§4.4 の既定)。
 // ★★この定数にキャプチャグループを足さないこと —— 下の `"$1"` が装飾を戻す前提が静かにずれる。
 //   括弧で括る必要が出たら `(?:…)` を使う。
 // ★装飾の種類が増えたら specialFamilyLabel.roster.test.ts の「装飾始まりの special 行は
 //   157 行で、先頭は 【 と [ の 2 種だけである」が赤で知らせる(取りこぼしの床)。
-const LEADING_DECORATION = "【[^】]*】|\\[[^\\]]*\\]";
+const LEADING_DECORATION = "【[^】]*】|\\[[^\\]]*\\]"; // i18n-allow: 照合用(入力の解決)
 
 // 先頭の状態装飾の**直後**に来る強度語(例 "【ジャスト】弱ソニックブーム")。装飾は残す。
 const STRENGTH_AFTER_DECORATION = new RegExp(

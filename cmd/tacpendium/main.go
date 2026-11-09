@@ -25,45 +25,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/labstack/echo/v4"
-
 	tacpendium "github.com/plexiblinp/tacpendium"
-	authhandler "github.com/plexiblinp/tacpendium/internal/api/auth"
-	backuphandler "github.com/plexiblinp/tacpendium/internal/api/backup"
-	charhandler "github.com/plexiblinp/tacpendium/internal/api/character"
-	combohandler "github.com/plexiblinp/tacpendium/internal/api/combo"
-	comboiohandler "github.com/plexiblinp/tacpendium/internal/api/comboio"
-	confighandler "github.com/plexiblinp/tacpendium/internal/api/config"
-	debughandler "github.com/plexiblinp/tacpendium/internal/api/debug"
-	healthapi "github.com/plexiblinp/tacpendium/internal/api/health"
-	inputresolvehandler "github.com/plexiblinp/tacpendium/internal/api/inputresolve"
-	intakehandler "github.com/plexiblinp/tacpendium/internal/api/intake"
-	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
-	movehandler "github.com/plexiblinp/tacpendium/internal/api/move"
-	noticehandler "github.com/plexiblinp/tacpendium/internal/api/notice"
-	presethandler "github.com/plexiblinp/tacpendium/internal/api/preset"
-	punishhandler "github.com/plexiblinp/tacpendium/internal/api/punish"
-	setplayhandler "github.com/plexiblinp/tacpendium/internal/api/setplay"
-	setuphandler "github.com/plexiblinp/tacpendium/internal/api/setup"
-	staticapi "github.com/plexiblinp/tacpendium/internal/api/static"
-	taghandler "github.com/plexiblinp/tacpendium/internal/api/tag"
-	userhandler "github.com/plexiblinp/tacpendium/internal/api/user"
-	usersessionhandler "github.com/plexiblinp/tacpendium/internal/api/usersession"
 	"github.com/plexiblinp/tacpendium/internal/config"
 	"github.com/plexiblinp/tacpendium/internal/desktop"
 	"github.com/plexiblinp/tacpendium/internal/infra/datadir"
 	dbinfra "github.com/plexiblinp/tacpendium/internal/infra/db"
-	applog "github.com/plexiblinp/tacpendium/internal/infra/log"
 	"github.com/plexiblinp/tacpendium/internal/infra/migration"
 	"github.com/plexiblinp/tacpendium/internal/infra/netutil"
-	"github.com/plexiblinp/tacpendium/internal/infra/snapshot"
 	"github.com/plexiblinp/tacpendium/internal/model"
-	comborepo "github.com/plexiblinp/tacpendium/internal/repository/combo"
-	gamerepo "github.com/plexiblinp/tacpendium/internal/repository/game"
 	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
-	appupdatesvc "github.com/plexiblinp/tacpendium/internal/service/appupdate"
-	authsvc "github.com/plexiblinp/tacpendium/internal/service/auth"
-	backupsvc "github.com/plexiblinp/tacpendium/internal/service/backup"
 )
 
 // defaultConfigPath はアプリ実行ディレクトリ直下の設定ファイル名(SUPP-001 §5.8)。
@@ -210,7 +180,7 @@ func prepareDataDirWith(configPath string, cfg *config.Config, params datadir.Pa
 	// 告知は「実際に使っているデータディレクトリ」の直下へ置く。
 	if n, ok := datadir.NoticeFor(res); ok {
 		if writeErr := datadir.UpsertNotice(filepath.Dir(dbPath), n); writeErr != nil {
-			fmt.Fprintf(os.Stderr, "warn: 移行の告知を保存できませんでした: %v\n", writeErr)
+			fmt.Fprintf(os.Stderr, "warn: 移行の告知を保存できませんでした / could not save the migration notice: %v\n", writeErr)
 		}
 	}
 	return res, cfg, dbPath, nil
@@ -281,20 +251,9 @@ func run(boot bootState) (*restartRequest, error) {
 
 func runOnce(boot bootState, rs *restarter) error {
 	restarting := boot.restart != nil
-	// ★引数の検査を最初に置く(M34-02 段 2)。設定の読込より前で落とす。
-	if err := parseArgs(os.Args[1:]); err != nil {
-		return err
-	}
-
-	configPath := resolveConfigPath()
-	// ★致命エラーの本文へ載せるために控える(reportFatal が読む)。
-	configPathForReport = configPath
-	// ★Load より前に測る。Load は不在を飲み込んで既定値を返すため、後からは判らない。
-	configMissing := configFileMissing(configPath)
-	cfg, err := config.Load(configPath)
+	configPath, configMissing, cfg, err := loadStartupConfig()
 	if err != nil {
-		// ★設定ファイルを直せば直る失敗である。⇒ 目印を付けて reportFatal へ渡す。
-		return asConfigProblem(fmt.Errorf("load config: %w", err))
+		return err
 	}
 
 	// ★★M34-02 段 6: 二重起動の判別(M34-overview §4.4)。
@@ -313,51 +272,14 @@ func runOnce(boot bootState, rs *restarter) error {
 		}
 	}
 
-	// M28-01: 正式名リネームにともなう既定データディレクトリの移行。
-	// ★applog.Init より前に置く。ログ出力先が旧データディレクトリ配下の絶対パスで
-	// ありうるため、ロガーが旧を掴む前に済ませる必要がある。
-	// ⇒ この段ではログを出せないので、結果を受け取ってロガー初期化後に出す。
-	dataMigration, cfg, dbPath, err := prepareDataDir(configPath, cfg)
+	ctx := context.Background()
+	cfg, dbPath, err := initDataAndLogging(ctx, configPath, cfg, configMissing)
 	if err != nil {
 		return err
 	}
-
-	if err := applog.Init(&cfg.Logging); err != nil {
-		// ★level のタイポ・logging.file が空・出先を作れない、のいずれも
-		// [logging] を直せば起動できる。
-		return asConfigProblem(fmt.Errorf("init log: %w", err))
-	}
-	// ★M42-02: 案内付きの致命エラーの本文へ載せるため、ログの置き場を控える
-	// (applog.Init と同じ解決をする＝トレイの「ログフォルダを開く」ともずれない)。
-	logPathForReport = config.ResolveAppPath(cfg.Logging.File)
-
-	ctx := context.Background()
-	logDataDirMigration(ctx, dataMigration)
-
-	if configMissing {
-		slog.WarnContext(ctx, "config file not found; started with built-in defaults",
-			slog.String("path", configPath))
-	}
-
-	slog.InfoContext(ctx, "db path resolved", slog.String("path", dbPath))
-
-	// ★★M42-03: アプリ内リストアの再起動の周回なら、DB を開く前に選ばれたバックアップへ戻す
-	// (前の周回の defer で DB のプールは閉じている)。戻す前の DB は snapshots/pre-restore-* へ
-	// 退避される(VAL-B03)。★失敗しても DB は元のまま起動を続け、結果を画面に出す。
-	var lastRestore *backupsvc.Outcome
-	if restarting && boot.restart.restoreName != "" {
-		out := backupsvc.ApplyRestore(ctx, dbPath, boot.restart.restoreName, backupsvc.DefaultApplyDeps(inspectSchema))
-		lastRestore = &out
-	}
-
-	// ★M42-02: マイグレを当てる前にスキーマ版を判定し、未適用があるときだけ
-	// スナップショットを取ってから当てる。DB が新しい / dirty のときは当てずに案内する
-	// (startup_schema.go の prepareSchema)。
-	if err := prepareSchema(ctx, dbPath, defaultSchemaDeps()); err != nil {
-		// ロガーは初期化済みなのでログファイルにも記録する(レビュー指摘: 失敗時の
-		// 痕跡が標準エラー出力にしか残らない問題への対処)。
-		slog.ErrorContext(ctx, "migration failed", slog.String("err", err.Error()))
-		return fmt.Errorf("migration: %w", err)
+	lastRestore, err := prepareDatabase(ctx, boot, dbPath)
+	if err != nil {
+		return err
 	}
 
 	sqlDB, err := dbinfra.Open(dbPath)
@@ -376,307 +298,37 @@ func runOnce(boot bootState, rs *restarter) error {
 		return err
 	}
 
-	// L-04: ポート競合フォールバック。既定ポートが使用中なら次の空きポートを連番探索する
-	// (DES-002 §3.3)。先にリスナを確保してから bind アドレス・CORS Origin を実ポートで構築する。
-	host := determineBindHost(cfg.Server.Mode)
-	var listener net.Listener
-	var actualPort int
-	if restarting && boot.restart.port > 0 {
-		// ★M42-03: 再起動の周回は、直前と同じポートを少し待って取り直す(ポートが変わると
-		// ブラウザが迷子になる)。取れなければ通常の探索へ落とす。
-		var rerr error
-		listener, actualPort, rerr = listenForRestart(host, boot.restart.port, restartPortWait, restartPortInterval)
-		if rerr != nil {
-			slog.Warn("could not take the same port again after restart", slog.Int("port", boot.restart.port), slog.String("err", rerr.Error()))
-		}
+	listener, actualPort, err := listenForRound(boot, cfg, configPath, rs)
+	if err != nil {
+		return err
 	}
-	if listener == nil {
-		listener, actualPort, err = netutil.ListenAvailable(host, cfg.Server.Port, netutil.DefaultPortScanRange)
-		if err != nil {
-			return fmt.Errorf("listen: %w", err)
-		}
-	}
-	rs.setPort(actualPort)
-	if actualPort != cfg.Server.Port {
-		slog.Warn("configured port is in use; using fallback port",
-			slog.Int("configured_port", cfg.Server.Port),
-			slog.Int("actual_port", actualPort),
-		)
-		// ★M45-01: cfg を直接書いてよいのは、HTTP の待ち受けを始める前のこの区間だけである
-		// (configService も同じ構造体を握るが、まだ並行する読み書きが無い)。
-		cfg.Server.Port = actualPort
-		// 採用ポートを config.toml に記録(案内用途)。記録失敗は起動を妨げない。
-		// ディスク内容を起点に port のみ更新し、env override(ログレベル等)は焼き付けない。
-		// TACPENDIUM_PORT による一時上書き中(E2E 等)は、フォールバック先を config.toml に
-		// 書くと通常運用のポートを汚すため記録しない。
-		if _, portOverridden := os.LookupEnv(config.EnvPort); portOverridden {
-			slog.Warn("port came from env override; skip persisting fallback port")
-		} else if saveErr := config.PersistPort(configPath, actualPort); saveErr != nil {
-			slog.Warn("failed to persist fallback port to config", slog.String("err", saveErr.Error()))
-		}
-	}
-
 	bindAddr := determineBindAddr(cfg.Server.Mode, cfg.Server.Port)
-
-	allowedOrigins, err := buildAllowedOrigins(cfg.Server.Mode, cfg.Server.Port)
+	boundary, err := prepareHTTPBoundary(cfg, configPath, actualPort, bindAddr, svcs)
 	if err != nil {
-		// ★lan モードで LAN IP が見つからない場合。⇒ mode を local へ戻せば起動できる
-		// (メッセージ自身が既にそう案内している)。
-		return asConfigProblem(fmt.Errorf("build allowed origins: %w", err))
+		return err
 	}
 
-	slog.Info("server starting",
-		slog.String("version", healthapi.Version),
-		slog.String("mode", cfg.Server.Mode),
-		slog.String("addr", bindAddr),
-		slog.Int("port", actualPort),
-		slog.Any("allowed_origins", allowedOrigins),
-	)
-
-	// M7-06: lan モードではスマホ等 LAN 端末からのアクセス手順を起動時に案内する。
-	if cfg.Server.Mode == "lan" {
-		logLANAccessGuide(actualPort)
+	e := newHTTPEntry(boundary, svcs.userSessionService)
+	apiGroup, appUpdateSvc := registerAPIRoutes(e, svcs, boundary.authService, sqlDB, cfg, dbPath)
+	changeToken, closeChangeWatcher := openChangeWatcher(ctx, sqlDB)
+	// ★sqlDB の defer より後に登録する(先に閉じる)。借りた接続を返さないと sqlDB.Close がそれを閉じられない。
+	// ★この順を入れ替えても、どちらも周回の終わりまでに走るため今のテストは赤にならない。⇒ 動かさないこと。
+	defer closeChangeWatcher()
+	registerBackupAndDebugRoutes(apiGroup, sqlDB, dbPath, rs, lastRestore, changeToken)
+	if err := serveEmbeddedWeb(e, cfg, actualPort, restarting); err != nil {
+		return err
 	}
 
-	// ★M45-01: config サービスは wireServices の中で生成する(既定プリセット ID の読み口を各サービスへ
-	// 渡すため、各サービスより前に作る必要がある)。
-	configService := svcs.configService
-
-	// M22-01: 簡易パスワードの照合とセッション管理。[security] は config サービス経由で
-	// 読む(直接 cfg を読むと PUT /api/config の書き込みと競合する)。
-	authService := authsvc.NewService(configService)
-	// ★不整合な [security](password_enabled = true かつパスワード未設定)は
-	// 起動時に 1 度だけ警告する。設定はここでしか読まないため、これで検出しきる。
-	authService.WarnIfMisconfigured()
-
-	// M53-02: Host の許可リスト(DNS リバインディング対策)。CORS の許可 Origin と同じく起動時に確定する。
-	allowedHosts, err := buildAllowedHosts(cfg.Server.Mode, cfg.Server.AllowedHosts, configPath, netutil.ListPrivateIPv4)
-	if err != nil {
-		return asConfigProblem(fmt.Errorf("build allowed hosts: %w", err))
-	}
-	slog.Info("host allowlist",
-		slog.Any("exact", allowedHosts.Exact),
-		slog.Any("wildcard_suffixes", allowedHosts.Suffixes),
-	)
-
-	e := echo.New()
-	e.HideBanner = true
-	e.HidePort = true
-	// M53-02: Slowloris 等で接続を握られないよう、サーバのタイムアウトを入れる(値と根拠は http_entry.go)。
-	applyServerTimeouts(e.Server, defaultServerTimeouts)
-
-	// M53-02: 基本のセキュリティヘッダ。★先頭に置く(拒否 ・エラーの応答にも付ける)。
-	e.Use(mw.SecurityHeaders())
-	e.Use(mw.RequestID())
-	e.Use(mw.Logger())
-	// M53-02: 許可外の Host の要求を 403 で拒む。★Logger の後ろ(拒否がアクセスログに残る)・
-	// CORS の前(OPTIONS のプリフライトも拒む)。API ・静的ファイル ・SPA の戻し ・health の全経路に掛かる。
-	e.Use(mw.HostAllowlist(allowedHosts))
-	e.Use(mw.CORS(allowedOrigins))
-	// M42-06 / CHANGE-250: 他のサイトのページからの書き込み系の要求を 403 で拒む。
-	// ★CORS の後ろ(OPTIONS は CORS が 204 で先に返す)・認証の前(拒む要求を認証 ・ハンドラへ入れない)。
-	// ★password_enabled に関係なく掛ける。local ／ lan で構成を変えない(DES-002 §4.4)。
-	e.Use(mw.CrossOrigin())
-	// M22-01 §4.5-3: 認証は CORS の後ろに置く。CORS は OPTIONS を 204 で早期に返して
-	// next を呼ばないため、後ろなら プリフライトが 401 にならない。
-	// ★password_enabled = false のときは素通しであり、前段(SecurityHeaders → RequestID → Logger →
-	// HostAllowlist → CORS → CrossOrigin)の構成・順序は変わらない。
-	e.Use(mw.Auth(authService))
-	// M22-02 → M48-05: 選択中の利用者のセッション(Cookie tacpendium_user)を文脈へ載せる。
-	// ★認証の後ろに置く。未認証の要求はここまで来ない。
-	// ★ここでは止めない。利用者のスコープを持つハンドラだけが mw.RequireUserID で決め、
-	//   2 人以上でセッションが無い・無効なら 428 で拒む(1 人ならその 1 人＝今までどおり)。
-	e.Use(mw.UserContext(svcs.userSessionService))
-
-	e.GET("/api/health", healthapi.Handler)
-
-	// M1-03: コンボ CRUD ルート登録
-	apiGroup := e.Group("/api")
-	combohandler.RegisterRoutes(apiGroup, svcs.comboHandler)
-	// M1-04: プリセット読み取りルート登録
-	presethandler.RegisterRoutes(apiGroup, svcs.presetHandler)
-	// M1-06: 技マスタ読み取りルート登録
-	movehandler.RegisterRoutes(apiGroup, svcs.moveHandler)
-	// M3-01: タグ CRUD ルート登録
-	taghandler.RegisterRoutes(apiGroup, svcs.tagHandler)
-	// M22-02: 利用者の一覧・作成・改名(削除は作らない)
-	userhandler.RegisterRoutes(apiGroup, svcs.userHandler)
-	// M48-05: 誰として操作するかを選ぶ・読む(GET/PUT /api/session/user)
-	usersessionhandler.RegisterRoutes(apiGroup, usersessionhandler.NewHandler(svcs.userSessionService))
-	// M3-04: キャラクターマスタ読み取りルート登録
-	charhandler.RegisterRoutes(apiGroup, svcs.charHandler)
-	// M17-02: 段階2 解決表配信ルート登録(GET /api/characters/:characterId/command-index)
-	inputresolvehandler.RegisterRoutes(apiGroup, svcs.inputResolveHandler)
-	// M17-04: 「他から引っ越し」のルート登録(POST /api/intake/resolve, POST /api/intake/csv)
-	intakehandler.RegisterRoutes(apiGroup, svcs.intakeHandler)
-	// M18-02: 確定反撃サーチルート登録(GET /api/punish-finder, POST/DELETE /api/combo-punish-*)
-	punishhandler.RegisterRoutes(apiGroup, svcs.punishHandler)
-	// M13-01: コンボ CSV export/import ルート登録(GET /api/export/csv, POST /api/import/csv[/preview])
-	comboiohandler.RegisterRoutes(apiGroup, svcs.comboIOHandler)
-	// M4-01: セットプレイ CRUD ルート登録
-	setuphandler.RegisterRoutes(apiGroup, svcs.setupHandler)
-	setplayhandler.RegisterRoutes(apiGroup, svcs.setplayHandler)
-	// M6-01: 設定 API ルート登録(サービスの生成は echo 生成より前へ移した)
-	configHandler := confighandler.NewHandler(configService)
-	confighandler.RegisterRoutes(apiGroup, configHandler)
-	// M22-01: 認証 API ルート登録(ログイン・ログアウト・状態・パスワード設定)。
-	// ★4 本とも認証ミドルウェアの保護対象から外れている(internal/api/auth/routes.go)。
-	authhandler.RegisterRoutes(apiGroup, authhandler.NewHandler(authService))
-
-	// M28-01: データディレクトリ移行の告知(GET/POST /api/notices/data-migration[/ack])。
-	// ★/api グループ配下＝認証の保護対象。素通しの /api/health には載せない
-	// (lan モードで未認証の相手へ絶対パスを渡さないため)。
-	noticehandler.RegisterRoutes(apiGroup, noticehandler.NewHandler(filepath.Dir(dbPath)))
-
-	// M28-02c: ゲーム更新の告知(GET /api/notices/game-update, POST .../postpone)。
-	// ★件数は comborepo.Count を通す —— List と同じ WHERE 組み立てを共有するため、
-	//   「件数」と「専用画面に出る行」が別々の述語で決まる状態を作れない。
-	// ★延期の保存先は移行告知と同じ filepath.Dir(dbPath) 直下のファイルである
-	//   (マイグレもブラウザストレージ台帳も消費しない = CHANGE-162 §2.3)。
-	gameRepo := gamerepo.New(sqlDB)
-	noticehandler.RegisterGameUpdateRoutes(apiGroup, noticehandler.NewGameUpdateHandler(
-		filepath.Dir(dbPath),
-		func(c echo.Context) (int, error) {
-			affected := true
-			return svcs.comboRepo.Count(c.Request().Context(), comborepo.ListFilter{
-				AffectedByGameUpdate: &affected,
-			})
-		},
-		func(c echo.Context) (string, error) {
-			return gameRepo.CurrentDataVersion(c.Request().Context(), gamerepo.CodeSF6)
-		},
-	))
-
-	// M49-02 / CHANGE-261: 更新通知(GET /api/notices/app-update, POST .../check, .../collapse)。
-	// ★★アプリが初めて外へ出る通信である。問い合わせるのはサーバだけで、送るのは版の
-	//   問い合わせだけ(internal/service/appupdate)。起動時の 1 回は待ち受けの直前に裏で回す。
-	// ★「小さく表示する」(畳む)の保存先はゲーム更新の告知と同じ filepath.Dir(dbPath) 直下である。
-	appUpdateSvc := appupdatesvc.New(appupdatesvc.Options{
-		Endpoint:       updateCheckEndpoint(),
-		CurrentVersion: healthapi.Version,
-		Enabled:        cfg.UpdateCheck.Enabled,
-		Dir:            filepath.Dir(dbPath),
-	})
-	noticehandler.RegisterAppUpdateRoutes(apiGroup, noticehandler.NewAppUpdateHandler(appUpdateSvc))
-
-	// M42-06 / CHANGE-250: 前回の手動バックアップから DB が変わったかを知るための専用の接続。
-	// ★借りた接続を返さないと sqlDB.Close がそれを閉じられない(再起動の周回で DB ファイルを
-	// 差し替える前に閉じる必要がある)。⇒ sqlDB の defer より後に登録し、先に閉じる。
-	// ★作れなくても起動は止めない(比べずに毎回取る＝M42-03 までの挙動へ倒す。レビュー 低-2)。
-	var changeToken func(context.Context) (int64, error)
-	if changeWatcher, cwErr := dbinfra.NewChangeWatcher(ctx, sqlDB); cwErr != nil {
-		slog.WarnContext(ctx, "change watcher unavailable; manual backups will always be taken",
-			slog.String("err", cwErr.Error()))
-	} else {
-		changeToken = changeWatcher.Token
-		defer func() {
-			if closeErr := changeWatcher.Close(); closeErr != nil {
-				slog.WarnContext(ctx, "change watcher close", slog.String("err", closeErr.Error()))
-			}
-		}()
-	}
-
-	// M42-03: 手動バックアップとアプリ内リストア(GET/POST /api/backups, POST /api/backups/restore)。
-	// ★/api グループ配下＝認証の保護対象(置き場の絶対パスを返すため)。
-	backuphandler.RegisterRoutes(apiGroup, backuphandler.NewHandler(backupsvc.NewService(backupsvc.Deps{
-		DBPath:         dbPath,
-		Inspect:        inspectSchema,
-		TakeManual:     snapshot.TakeManual,
-		ListAll:        snapshot.ListAll,
-		Find:           snapshot.Find,
-		Verify:         snapshot.Verify,
-		RequestRestart: rs.RequestRestore,
-		BootID:         newBootID(),
-		LastRestore:    lastRestore,
-		ChangeToken:    changeToken,
-	})))
-
-	// M1-07: デバッグ API ルート登録(ビルドタグ debug 時のみ有効、本番は no-op)
-	debugHandler := debughandler.NewHandler(sqlDB, filepath.Dir(dbPath))
-	debughandler.RegisterRoutes(apiGroup, debugHandler)
-
-	// M7-06: フロント embed 時のみ SPA 静的配信(未知パス→index.html フォールバック)を
-	// 登録する。API ルート登録の後に登録し、catch-all より具体ルートを優先させる。
-	// 配布(-tags=embed_web)ビルドでのみ WebEmbedded=true。dev は Vite + proxy で
-	// フロントを配信するため登録しない(dev/embed の二系統両立)。
-	if tacpendium.WebEmbedded {
-		webFS, fsErr := tacpendium.WebFS()
-		if fsErr != nil {
-			return fmt.Errorf("web fs: %w", fsErr)
-		}
-		staticapi.Register(e, webFS)
-
-		// A-1: 起動時のユーザー向け案内を stdout にも出す(ログ level 非依存)。
-		// slog の file ログ(logLANAccessGuide / launchBrowser)は記録として維持しつつ、
-		// 利用者が exe のコンソールだけでアクセス URL を把握できるようにする(NFR303/304)。
-		var lanIPs []net.IP
-		if cfg.Server.Mode == "lan" {
-			lanIPs, _ = netutil.ListPrivateIPv4()
-		}
-		printStartupNotice(os.Stdout, cfg.Server.Mode, actualPort, lanIPs, trayResident())
-
-		// ★M42-03: 再起動の周回ではブラウザを開かない(利用者の窓は既に開いている)。
-		// ★M45-02: debug ビルドの E2E(embed 配信)も開かない。本番では常に開く
-		//   (browserLaunchSuppressed は非 debug ビルドで常に false)。
-		if !restarting && !browserLaunchSuppressed() {
-			launchBrowser(actualPort)
-		}
-	}
-
-	// L-04: 競合探索で確保済みのリスナを使う(Echo は e.Listener が非 nil なら新規生成しない)。
-	e.Listener = listener
-
-	// M49-02: 起動時の更新の確認を 1 回、裏で回す(★起動を待たせない。失敗はログにだけ残る)。
-	// ★周回の終わりで止める(アプリ内リストアの再起動の周回へ goroutine を漏らさない)。
-	updateCheckCtx, stopUpdateCheck := context.WithCancel(ctx)
-	defer stopUpdateCheck()
-	go appUpdateSvc.CheckOnStartup(updateCheckCtx)
-
-	// M34-02 段 3: 通知領域への常駐。★HTTP サーバを goroutine へ、トレイのメッセージ
-	// ループを main の goroutine で回す(RunTray はブロックし、メインスレッドを握る
-	// goroutine から呼ぶ契約である)。
-	// ★トレイの無い OS(Linux/macOS)では RunTray が ErrUnsupported を返し、従来どおり
-	// サーバの終了まで待つ形になる —— 致命エラーにしない(SUPP-001 §5.2 の注記)。
-	appURL := localAppURL(actualPort)
-	// ★「実際に読んでいる config.toml」の置き場を開く(2026-09-12 開発者要求)。
-	// ⇒ TACPENDIUM_CONFIG_PATH で差し替えている場合はそちら側になる。
-	// ★env が相対値のときも ResolveAppPath を通して絶対にする(ファイラは
-	// カレントディレクトリを共有しないため、相対のまま渡すと別の場所が開く)。
-	configDir := filepath.Dir(config.ResolveAppPath(configPath))
-	logDir := filepath.Dir(config.ResolveAppPath(cfg.Logging.File))
-	dbDir := filepath.Dir(dbPath)
-
-	// ★★M45-01 §1.2-6: Ctrl-C ・SIGTERM を受けたら、トレイの「終了」と同じ手順で止める
-	// (開発者決定 §9.4-2。signal.go)。⇒ runResident が返り、上の defer が DB を閉じる。
-	// ★捕捉はここ(待ち受けの直前)から始める。それより前の起動の途中では従来どおり既定の
-	// 即時終了である。★周回の終わりで捕捉をやめ、監視の goroutine も止める(再起動の周回へ漏らさない)。
-	sigs, stopSignals := notifyShutdownSignals()
-	defer stopSignals()
-	sigCtx, stopSignalWatch := context.WithCancel(ctx)
-	defer stopSignalWatch()
-
-	return runResident(e, bindAddr, appURL, desktopTray{}, notifyProblem, func(quit func()) desktop.TrayMenu {
-		// ★M42-03: アプリ内リストアの再起動は、トレイの「終了」と同じ quit で今の周回を抜ける。
-		rs.bind(quit)
-		// ★トレイの「終了」は再起動の要求を取り消してから抜ける(再起動せずに終わる)。
-		// ★M45-01: シグナルも同じ関数で止める(手順を 2 つに割らない)。
-		quitApp := func() {
-			rs.cancel()
-			quit()
-		}
-		go watchShutdownSignals(sigCtx, sigs, stopSignals, quitApp)
-		return buildTrayMenu(trayDeps{
-			AppURL:      appURL,
-			SettingsURL: settingsQRURL(actualPort),
-			ConfigDir:   configDir,
-			LogDir:      logDir,
-			DBDir:       dbDir,
-			OpenURL:     desktopOpenURL,
-			OpenFolder:  desktopOpenFolder,
-			Confirm:     desktop.Confirm,
-			Notify:      notifyProblem,
-			Quit:        quitApp,
-		})
+	return serveRound(ctx, roundServe{
+		e:            e,
+		listener:     listener,
+		bindAddr:     bindAddr,
+		actualPort:   actualPort,
+		appUpdateSvc: appUpdateSvc,
+		rs:           rs,
+		configPath:   configPath,
+		logFile:      cfg.Logging.File,
+		dbPath:       dbPath,
 	})
 }
 
@@ -772,24 +424,34 @@ func ensureDefaultPresetExists(ctx context.Context, repo presetrepo.Repository, 
 // ★★-H=windowsgui の配布ビルドでは標準出力の接続先が無く、本案内は誰にも見えない。
 // ⇒ それでも出し続けるのは、コンソールの在るビルド(開発 / Linux・macOS 配布)では
 // 従来どおり唯一の案内であるためである。
+//
+// ★日英併記(M51-01)。各行の日本語の後に英語の行を続ける(起動時はフロントの言語を読めない)。
 func printStartupNotice(w io.Writer, mode string, port int, lanIPs []net.IP, trayResident bool) {
 	fmt.Fprintln(w, "============================================================")
 	fmt.Fprintln(w, " Tacpendium が起動しました")
-	fmt.Fprintf(w, "  この PC からアクセス: http://localhost:%d/\n", port)
+	fmt.Fprintln(w, " Tacpendium has started")
+	fmt.Fprintf(w, "  この PC からアクセス / Open on this PC: http://localhost:%d/\n", port)
 	if mode == "lan" {
 		if len(lanIPs) > 0 {
 			fmt.Fprintln(w, "  スマホ等(同じ Wi-Fi の端末)からアクセス:")
+			fmt.Fprintln(w, "  Open from a phone or other device on the same Wi-Fi:")
 			for _, ip := range lanIPs {
 				fmt.Fprintf(w, "    http://%s:%d/\n", ip.String(), port)
 			}
 		} else {
 			fmt.Fprintln(w, "  ※LAN モードですが、この PC のネットワーク IP を検出できませんでした。")
 			fmt.Fprintln(w, "    ネットワーク接続を確認してください。")
+			fmt.Fprintln(w, "  * LAN mode is on, but no network IP address was found for this PC.")
+			fmt.Fprintln(w, "    Check the network connection.")
 		}
 		fmt.Fprintln(w, "  ※スマホから接続できない場合は、Windows ファイアウォール(プライベート)で")
 		fmt.Fprintln(w, "    このアプリの着信を許可してください。サードパーティ製のウイルス対策/")
 		fmt.Fprintln(w, "    セキュリティソフト(例: Norton)を使用している場合は、そちら側での許可が")
 		fmt.Fprintln(w, "    必要なことがあります。詳細は README.txt を参照してください。")
+		fmt.Fprintln(w, "  * If a phone cannot connect, allow incoming connections for this app in")
+		fmt.Fprintln(w, "    Windows Firewall (Private). If you use third-party antivirus or security")
+		fmt.Fprintln(w, "    software (e.g. Norton), you may need to allow it there as well.")
+		fmt.Fprintln(w, "    See README.txt for details.")
 	}
 	// ★★常駐化で文面が失効した(M34-02 段 6 / followup `startup-notice-text-stale-on-tray`)。
 	// 通知領域アイコンが在る OS では、閉じる窓はもう無い(-H=windowsgui では窓自体が
@@ -797,8 +459,10 @@ func printStartupNotice(w io.Writer, mode string, port int, lanIPs []net.IP, tra
 	// ★トレイの無い OS(Linux / macOS 配布)では従来どおりの案内が正しい。
 	if trayResident {
 		fmt.Fprintln(w, " 終了するには通知領域のアイコンを右クリックし、「終了」を選んでください。")
+		fmt.Fprintln(w, " To quit, right-click the notification-area icon and choose \"Quit\".")
 	} else {
 		fmt.Fprintln(w, " 終了するにはこのウィンドウを閉じてください。")
+		fmt.Fprintln(w, " To quit, close this window.")
 	}
 	fmt.Fprintln(w, "============================================================")
 }
@@ -894,10 +558,13 @@ func buildAllowedOrigins(mode string, port int) ([]string, error) {
 	}
 	ip, err := netutil.SelectPrimaryLANIP()
 	if err != nil {
+		// ★日英併記(M51-01)。起動時の MessageBox に出る(asConfigProblem)。
 		return nil, fmt.Errorf(
 			"LAN モードで起動できる IP が見つかりません。"+
 				"config.toml の [server].mode を \"local\" に変更するか、"+
-				"ネットワーク接続を確認してください: %w", err)
+				"ネットワーク接続を確認してください。"+
+				" / No IP address is available to start in LAN mode. "+
+				"Change [server].mode in config.toml to \"local\", or check the network connection: %w", err)
 	}
 	origins = append(origins, fmt.Sprintf("http://%s:%d", ip.String(), port))
 	return origins, nil

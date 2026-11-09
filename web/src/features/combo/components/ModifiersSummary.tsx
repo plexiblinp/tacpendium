@@ -23,6 +23,8 @@
 //
 // ★modifiers.type は要約に出さない。型はステップの主ラベル側(renderStepLabel)が
 //   user 語彙で描くものであり、ここへ内部コードで再掲すると語彙が 2 系統になる。
+import { useTranslation } from "react-i18next";
+
 import { MODIFIER_FLAGS } from "../labels";
 import type { Modifiers } from "../types";
 
@@ -37,22 +39,25 @@ interface Props {
  *   主ラベルが既に日本語で出している情報を内部コードで再掲しないためである。
  */
 export function ModifiersSummary({ modifiers }: Props) {
+  const { t } = useTranslation();
   if (!modifiers) return null;
+  // ★M51-02a: 表示語は locale から引く(labelKey)。未知のコードはそのまま出す(従来どおり)。
   const flagLabels =
-    modifiers.flags?.map(
-      (f) => MODIFIER_FLAGS.find((x) => x.value === f)?.label ?? f,
-    ) ?? [];
+    modifiers.flags?.map((f) => {
+      const known = MODIFIER_FLAGS.find((x) => x.value === f);
+      return known ? t(known.labelKey) : f;
+    }) ?? [];
   const hasNotes = !!modifiers.notes && modifiers.notes.length > 0;
 
   if (flagLabels.length === 0 && !hasNotes) return null;
 
   return (
     <span
-      className="flex items-center gap-1 text-xs text-gray-500"
+      className="flex items-center gap-1 text-xs text-muted-foreground"
       data-testid="modifiers-summary"
     >
       {flagLabels.map((l) => (
-        <span key={l} className="rounded bg-blue-50 px-1.5 py-0.5 text-blue-700">
+        <span key={l} className="rounded bg-info-subtle px-1.5 py-0.5 text-info">
           {l}
         </span>
       ))}

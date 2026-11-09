@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
+import { jaLabel } from "@/test/ja-label";
 import RecipeText, { MemoFirstLine } from "./RecipeText";
-import { RECIPE_EMPTY_LABEL } from "../recipeDisplay";
+import { RECIPE_EMPTY_LABEL_KEY } from "../recipeDisplay";
 
 const RECIPE = "ジャンプ強K > 立ち中P > 中昇龍拳";
 
@@ -86,12 +87,12 @@ describe("RecipeText 空のとき", () => {
 
   it.each(EMPTY_CASES)("$label は単一正典の文言を出す", ({ recipe }) => {
     render(<RecipeText recipe={recipe} fullView={false} />);
-    expect(screen.getByText(RECIPE_EMPTY_LABEL)).toBeTruthy();
+    expect(screen.getByText(jaLabel(RECIPE_EMPTY_LABEL_KEY))).toBeTruthy();
   });
 
   it("全文表示でも同じ文言になる(面・モードで文言が割れない)", () => {
     render(<RecipeText recipe="" fullView={true} />);
-    expect(screen.getByText(RECIPE_EMPTY_LABEL)).toBeTruthy();
+    expect(screen.getByText(jaLabel(RECIPE_EMPTY_LABEL_KEY))).toBeTruthy();
   });
 });
 
@@ -166,6 +167,21 @@ describe("RecipeText 修飾バッジ(M37-06 問い (ii))", () => {
     expect(screen.getByTestId("recipe-text").getAttribute("title")).toBe(
       RECIPE_WITH_FLAGS,
     );
+  });
+
+  // ★★M51-02c(§9.4-3 (b)): バッジの語は画面の言語。照合はサーバの日本語(serverText)のまま。
+  describe("英語の画面(M51-02c)", () => {
+    afterEach(async () => {
+      await i18n.changeLanguage("ja");
+    });
+
+    it("バッジは英語の語(modifier.flag.*)で出る。title はサーバの文字列のまま", async () => {
+      await i18n.changeLanguage("en");
+      render(<RecipeText recipe={RECIPE_WITH_FLAGS} fullView={false} />);
+      const badges = screen.getAllByTestId("recipe-modifier-badge");
+      expect(badges.map((b) => b.textContent)).toEqual(["Link", "No cancel"]);
+      expect(screen.getByTestId("recipe-text").getAttribute("title")).toBe(RECIPE_WITH_FLAGS);
+    });
   });
 
   // ★逆向き —— 未知の修飾はバッジにならず、素のまま画面に出ること。

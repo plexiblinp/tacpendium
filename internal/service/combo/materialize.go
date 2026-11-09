@@ -17,6 +17,7 @@ import (
 // Materialize は基底コンボから確定反撃(パニッシュカウンター版)を別コンボとして生成する。
 //
 // 処理順(§4.4): 基底読込 → 対象判定(§4.1) → FR301(§4.5) → ダメージ計算(§4.3) →
+// 生成物の検証(VAL-C19 ＝ damage の値域・M43-16 ／ VAL-C15 ＝ 本登録の必須・M31-01。エラーなら何も書かず 400) →
 // combos INSERT → 子テーブル複製 → combo_punishes INSERT を単一トランザクションで行う。
 // FR301 で既存が見つかった場合は生成せず既存 id を返す(AlreadyExisted=true)。
 // ★M48-03 Q6: その経路でも、基底のその相手技への採用を外し、既存の PC 版をその相手技へ
@@ -169,17 +170,26 @@ func (s *service) Materialize(ctx context.Context, input MaterializeInput) (*Mat
 	//   ここで明示的に分岐する(VAL-C15 は仮登録を完全スキップする・M27-02b)。
 	// ★位置は「tx の内側・INSERT の前」。VAL-C02 の判定と同じ場所へ揃えてある
 	//   (M24-11 / CHANGE-136)。判定と書き込みの間に隙を空けない。
-	// ★値域は見ない。空かどうかだけを見る(DES-006 §2.5 は不変)。
+	// ★VAL-C15 は値域を見ない。空かどうかだけを見る(DES-006 §2.5 は不変)。
+	//
+	// ★★M43-16(VAL-C19): ダメージの値域もここで当てる————————————————
+	// 本経路は damage をサーバが計算して書く(基底 ＋ 始動技 ÷ 5)。⇒ 基底が上限の近くなら
+	// 生成物が 99999 を超え、基底が範囲外(CSV から入った負の値など)ならそのまま複製される。
+	// 着手前は値域の検証を 1 つも通っていなかった(M43-16 §9.3-2。開発者が案 A＝止めて
+	// 400 を返す、を選んだ。切り詰めない——値を黙って変えない)。
+	// ★仮登録の生成物にも当てる(登録 ・更新の経路と同じ＝M43-16 §9.4-1 (a))。
+	// ★判定は登録 ・更新の経路と同じ 1 本(validation.ValidateDamageRange)を呼ぶ。
+	validation.ValidateDamageRange(&vres, &gen)
 	if !gen.IsDraft {
 		validation.ValidateRequiredForPublished(&vres, &gen)
-		if vres.HasError() {
-			// ここまで 1 行も書いていないためロールバックで閉じてよい。
-			// ★err へ代入しない——defer の二重ロールバックを避ける。
-			if rbErr := tx.Rollback(); rbErr != nil {
-				return nil, vres, fmt.Errorf("materialize rollback after validation: %w", rbErr)
-			}
-			return nil, vres, nil // ハンドラ側で 400 validation_failed
+	}
+	if vres.HasError() {
+		// ここまで 1 行も書いていないためロールバックで閉じてよい。
+		// ★err へ代入しない——defer の二重ロールバックを避ける。
+		if rbErr := tx.Rollback(); rbErr != nil {
+			return nil, vres, fmt.Errorf("materialize rollback after validation: %w", rbErr)
 		}
+		return nil, vres, nil // ハンドラ側で 400 validation_failed
 	}
 
 	// ★tx は上(重複探索の直前)で開いている。判定と登録を同じトランザクションに

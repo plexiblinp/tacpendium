@@ -128,10 +128,10 @@ export function RestoreBackupDialog({
         {step === "select" && (
           <div className="max-h-80 space-y-2 overflow-y-auto">
             {list.isLoading && (
-              <p className="text-sm text-gray-500">{t("settings.data.restoreDialog.loading")}</p>
+              <p className="text-sm text-muted-foreground">{t("settings.data.restoreDialog.loading")}</p>
             )}
             {list.isError && (
-              <p className="text-sm text-red-700" data-testid="restore-backup-load-failed">
+              <p className="text-sm text-destructive" data-testid="restore-backup-load-failed">
                 {t("settings.data.restoreDialog.loadFailed")}
               </p>
             )}
@@ -162,15 +162,15 @@ export function RestoreBackupDialog({
                     <span className="flex flex-col">
                       <span className="font-medium">
                         {formatBackupTime(b.takenAt, i18n.language)}
-                        <span className="ml-2 font-normal text-gray-600">
+                        <span className="ml-2 font-normal text-muted-foreground">
                           {t(`settings.data.restoreDialog.kind.${b.kind}`)}
                         </span>
                       </span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-muted-foreground">
                         {t("settings.data.restoreDialog.version", { version: b.schemaVersion })}
                       </span>
                       {!b.restorable && b.notRestorableReason && (
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs text-muted-foreground">
                           {t(`settings.data.restoreDialog.notRestorable.${b.notRestorableReason}`)}
                         </span>
                       )}
@@ -184,7 +184,7 @@ export function RestoreBackupDialog({
 
         {step === "confirm" && (
           <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="restore-backup-confirm">
-            <li className="font-medium text-yellow-800">
+            <li className="font-medium text-warning-subtle-foreground">
               {t("settings.data.restoreDialog.confirmLost", { when })}
             </li>
             <li>{t("settings.data.restoreDialog.confirmKept")}</li>
@@ -194,7 +194,7 @@ export function RestoreBackupDialog({
         )}
 
         {failedKey && (
-          <p className="text-sm text-red-700" data-testid="restore-backup-request-failed">
+          <p className="text-sm text-destructive" data-testid="restore-backup-request-failed">
             {t(failedKey)}
           </p>
         )}
@@ -221,7 +221,7 @@ export function RestoreBackupDialog({
                   setStep("select");
                 }}
                 data-testid="restore-backup-back"
-                className="inline-flex items-center justify-center rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded border border-input px-4 py-2 text-sm hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("settings.data.restoreDialog.back")}
               </button>
@@ -231,7 +231,7 @@ export function RestoreBackupDialog({
                 disabled={busy}
                 onClick={() => void execute()}
                 data-testid="restore-backup-execute"
-                className="inline-flex items-center justify-center rounded bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded bg-destructive px-4 py-2 text-sm text-destructive-foreground hover:bg-destructive/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("settings.data.restoreDialog.execute")}
               </button>

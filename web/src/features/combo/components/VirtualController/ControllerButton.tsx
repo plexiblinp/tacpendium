@@ -23,10 +23,10 @@ export type ButtonTone = "light" | "medium" | "heavy" | "od";
 export type ButtonSize = "default" | "move" | "system" | "chip";
 
 const TONE_STYLES: Record<ButtonTone, string> = {
-  light: "border-cyan-300 bg-cyan-100 text-cyan-800 hover:bg-cyan-200",
-  medium: "border-yellow-300 bg-yellow-100 text-yellow-800 hover:bg-yellow-200",
-  heavy: "border-red-300 bg-red-100 text-red-800 hover:bg-red-200",
-  od: "border-gray-400 bg-gray-200 text-gray-800 hover:bg-gray-300",
+  light: "border-strength-light-border bg-strength-light text-strength-light-foreground hover:bg-strength-light-hover",
+  medium: "border-strength-medium-border bg-strength-medium text-strength-medium-foreground hover:bg-strength-medium-hover",
+  heavy: "border-strength-heavy-border bg-strength-heavy text-strength-heavy-foreground hover:bg-strength-heavy-hover",
+  od: "border-strength-od-border bg-strength-od text-strength-od-foreground hover:bg-strength-od-hover",
 };
 
 interface Props {
@@ -76,15 +76,15 @@ export function ControllerButton({
           : "px-2 py-1.5 text-xs";
   const colorStyles =
     variant === "danger"
-      ? "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
+      ? "border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive/15"
       : tone
         ? TONE_STYLES[tone]
         : active
-          ? "border-blue-500 bg-blue-50 text-blue-800"
-          : "border-gray-300 bg-white text-gray-800 hover:bg-gray-100";
+          ? "border-info bg-info-subtle text-info-subtle-foreground"
+          : "border-input bg-card text-foreground hover:bg-muted";
   // 点灯(M21-03 §4.4): 既存の色分け(tone/active/danger)を潰さないよう ring で重ねる。
   // data-held は「押している間だけ点灯する」ことをテストから見るための属性(§5 (d))。
-  const heldStyles = held ? "ring-2 ring-offset-1 ring-emerald-500" : "";
+  const heldStyles = held ? "ring-2 ring-offset-1 ring-success" : "";
   return (
     <button
       type="button"

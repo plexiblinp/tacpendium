@@ -6,7 +6,9 @@ import { useTranslation } from "react-i18next";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { Move } from "@/features/moves/types";
 
-import { MODIFIER_NON_MOVE_TYPES } from "../labels";
+import type { Translate } from "@/lib/translate";
+
+import { MODIFIER_NON_MOVE_TYPES, UNKNOWN_STEP_LABEL_KEY } from "../labels";
 import type { AliasLookup } from "../moveLabel";
 import { NO_ALIAS } from "../moveLabel";
 import type { Step } from "../types";
@@ -93,8 +95,8 @@ export function StepRow(props: Props) {
       data-locked={locked ? "true" : undefined}
       className={`flex items-center gap-2 rounded border px-2 py-2 ${
         replacing
-          ? "border-amber-500 bg-amber-50 ring-2 ring-amber-300"
-          : "border-gray-200 bg-white"
+          ? "border-warning bg-warning-subtle ring-2 ring-warning"
+          : "border-border bg-card"
       } ${isDragging ? "opacity-40" : ""}`}
     >
       {locked ? (
@@ -103,7 +105,7 @@ export function StepRow(props: Props) {
           aria-label={t("comboEditor.stepList.lockedAria", { n: index + 1 })}
           title={t("comboEditor.stepList.lockedTitle")}
           data-testid="step-list-locked"
-          className="-ml-1 p-1 text-gray-500"
+          className="-ml-1 p-1 text-muted-foreground"
         >
           <Lock aria-hidden="true" className="h-4 w-4" />
         </span>
@@ -118,7 +120,7 @@ export function StepRow(props: Props) {
           data-testid="step-list-drag-handle"
           // ★touch-none: つまみの上だけは縦スクロールに使わない(スマホで掴めるようにする)。
           //   ★行の他の場所はスクロールのまま(開発者決定＝つまみだけで掴む)。
-          className="-ml-1 cursor-grab touch-none rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 active:cursor-grabbing"
+          className="-ml-1 cursor-grab touch-none rounded p-1 text-muted-foreground hover:bg-muted hover:text-muted-foreground active:cursor-grabbing"
         >
           <GripVertical aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -139,9 +141,9 @@ export function StepRowOverlay(
     <div
       aria-hidden="true"
       data-testid="step-list-drag-overlay"
-      className="pointer-events-none flex scale-[1.02] items-center gap-2 rounded border border-blue-300 bg-white px-2 py-2 opacity-95 shadow-lg"
+      className="pointer-events-none flex scale-[1.02] items-center gap-2 rounded border border-info-border bg-card px-2 py-2 opacity-95 shadow-lg"
     >
-      <span className="-ml-1 cursor-grabbing p-1 text-gray-500">
+      <span className="-ml-1 cursor-grabbing p-1 text-muted-foreground">
         <GripVertical aria-hidden="true" className="h-4 w-4" />
       </span>
       <StepRowBody
@@ -184,11 +186,11 @@ function StepRowBody({
     : { tabIndex: -1 };
   return (
     <>
-      <span className="w-6 text-right text-sm font-mono text-gray-500">
+      <span className="w-6 text-right text-sm font-mono text-muted-foreground">
         {index + 1}.
       </span>
-      <span className="flex-1 text-sm text-gray-900">
-        {label ?? renderStepLabel(step, movesById)}
+      <span className="flex-1 text-sm text-foreground">
+        {label ?? renderStepLabel(step, movesById, t)}
         <StepPresetAlias
           moveId={step.moveId}
           movesById={movesById}
@@ -203,7 +205,7 @@ function StepRowBody({
           onClick={onMoveUp}
           disabled={index === 0 || locked || moveUpBlocked}
           aria-label={t("comboEditor.stepList.moveUp")}
-          className="rounded px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-30"
+          className="rounded px-2 py-1 text-xs hover:bg-muted disabled:opacity-30"
         >
           ↑
         </button>
@@ -213,7 +215,7 @@ function StepRowBody({
           onClick={onMoveDown}
           disabled={index === total - 1 || locked}
           aria-label={t("comboEditor.stepList.moveDown")}
-          className="rounded px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-30"
+          className="rounded px-2 py-1 text-xs hover:bg-muted disabled:opacity-30"
         >
           ↓
         </button>
@@ -228,8 +230,8 @@ function StepRowBody({
             data-testid="step-list-replace"
             className={`flex items-center gap-0.5 rounded px-2 py-1 text-xs ${
               replacing
-                ? "bg-amber-500 text-white hover:bg-amber-600"
-                : "text-amber-700 hover:bg-amber-50"
+                ? "bg-warning text-warning-foreground hover:bg-warning/90"
+                : "text-warning hover:bg-warning-subtle"
             }`}
           >
             <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
@@ -243,7 +245,7 @@ function StepRowBody({
           aria-label={t("comboEditor.stepList.modifiersAria")}
           title={t("comboEditor.stepList.modifiersAria")}
           data-testid="step-list-modifiers"
-          className="flex items-center gap-0.5 rounded px-2 py-1 text-xs text-blue-600 hover:bg-blue-50"
+          className="flex items-center gap-0.5 rounded px-2 py-1 text-xs text-info hover:bg-info-subtle"
         >
           <StickyNote aria-hidden="true" className="h-3.5 w-3.5" />
           {t("comboEditor.stepList.modifiers")}
@@ -254,7 +256,7 @@ function StepRowBody({
             {...buttonProps}
             onClick={onDelete}
             aria-label={t("common.delete")}
-            className="rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+            className="rounded px-2 py-1 text-xs text-destructive hover:bg-destructive-subtle"
           >
             {t("common.delete")}
           </button>
@@ -264,7 +266,11 @@ function StepRowBody({
   );
 }
 
-function renderStepLabel(step: Step, movesById: Map<number, Move>): string {
+function renderStepLabel(
+  step: Step,
+  movesById: Map<number, Move>,
+  t: Translate,
+): string {
   if (step.moveId != null) {
     const m = movesById.get(step.moveId);
     if (m) {
@@ -273,11 +279,11 @@ function renderStepLabel(step: Step, movesById: Map<number, Move>): string {
     return `#${step.moveId}`;
   }
   if (step.modifiers?.type) {
-    const t = MODIFIER_NON_MOVE_TYPES.find(
+    const tp = MODIFIER_NON_MOVE_TYPES.find(
       (x) => x.value === step.modifiers?.type,
     );
     // M16-06(FB⑥): 未知 type の fallback で内部コードをそのまま露出させない(user 語彙へ)。
-    return t?.label ?? "(不明なステップ)";
+    return t(tp ? tp.labelKey : UNKNOWN_STEP_LABEL_KEY);
   }
-  return "(不明なステップ)";
+  return t(UNKNOWN_STEP_LABEL_KEY);
 }

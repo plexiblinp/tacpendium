@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
@@ -35,8 +35,7 @@ func doReqWithCtx(t *testing.T, h *Handler, ctx context.Context) *httptest.Respo
 	req := httptest.NewRequest(http.MethodGet, "/api/combos/5/setplay-suggestions", nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("comboId")
-	c.SetParamValues("5")
+	c.SetPathValues(echo.PathValues{{Name: "comboId", Value: "5"}})
 	if err := h.GetSuggestions(c); err != nil {
 		t.Fatalf("handler error: %v", err)
 	}

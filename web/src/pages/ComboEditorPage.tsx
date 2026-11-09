@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 
 import { useCombo } from "@/features/combo/api";
 import { ComboEditor } from "@/features/combo/components/ComboEditor";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 export function ComboEditorPage() {
   const { t } = useTranslation();
@@ -47,7 +48,7 @@ export function ComboEditorPage() {
         <h1 className="mb-4 text-xl font-semibold">
           {mode === "edit" ? t("comboEditor.titleEdit") : t("comboEditor.titleNew")}
         </h1>
-        <p className="text-sm text-gray-500">{t("comboEditor.loading")}</p>
+        <p className="text-sm text-muted-foreground">{t("comboEditor.loading")}</p>
       </main>
     );
   }
@@ -58,8 +59,8 @@ export function ComboEditorPage() {
         <h1 className="mb-4 text-xl font-semibold">
           {mode === "edit" ? t("comboEditor.titleEdit") : t("comboEditor.titleNew")}
         </h1>
-        <p className="text-sm text-red-600">
-          {t("comboEditor.loadError", { message: activeQ.error.message })}
+        <p className="text-sm text-destructive">
+          {t("comboEditor.loadError", { message: apiErrorReason(activeQ.error, t) })}
         </p>
       </main>
     );

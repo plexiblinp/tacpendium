@@ -66,7 +66,7 @@ export default function ComboSortDisplayRow({
             type="button"
             onClick={clearFilters.onClear}
             disabled={!clearFilters.hasActiveFilters}
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="border border-input rounded px-2 py-1 text-sm bg-card hover:bg-muted/40 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t("comboList.clearFilters")}
           </button>

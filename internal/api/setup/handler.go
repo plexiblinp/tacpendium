@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
@@ -32,7 +32,7 @@ func NewHandler(service setupsvc.Service) *Handler {
 // POST /api/combos/:comboId/setups
 // ===========================================================================
 
-func (h *Handler) CreateSetup(c echo.Context) error {
+func (h *Handler) CreateSetup(c *echo.Context) error {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_combo_id", "コンボ ID が不正です"))
@@ -75,7 +75,7 @@ func (h *Handler) CreateSetup(c echo.Context) error {
 // POST /api/combos/:comboId/setup-links
 // ===========================================================================
 
-func (h *Handler) CreateSetupLink(c echo.Context) error {
+func (h *Handler) CreateSetupLink(c *echo.Context) error {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_combo_id", "コンボ ID が不正です"))
@@ -105,7 +105,7 @@ func (h *Handler) CreateSetupLink(c echo.Context) error {
 // DELETE /api/combos/:comboId/setup-links/:setupId
 // ===========================================================================
 
-func (h *Handler) DeleteSetupLink(c echo.Context) error {
+func (h *Handler) DeleteSetupLink(c *echo.Context) error {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_combo_id", "コンボ ID が不正です"))
@@ -130,7 +130,7 @@ func (h *Handler) DeleteSetupLink(c echo.Context) error {
 // GET /api/setups?characterId=X
 // ===========================================================================
 
-func (h *Handler) ListSetups(c echo.Context) error {
+func (h *Handler) ListSetups(c *echo.Context) error {
 	v := c.QueryParam("characterId")
 	if v == "" {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_query_parameter", "characterId は必須です"))
@@ -167,7 +167,7 @@ func (h *Handler) ListSetups(c echo.Context) error {
 // GET /api/setups/:id
 // ===========================================================================
 
-func (h *Handler) GetSetup(c echo.Context) error {
+func (h *Handler) GetSetup(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "セットプレイ ID が不正です"))
@@ -188,7 +188,7 @@ func (h *Handler) GetSetup(c echo.Context) error {
 // PATCH /api/setups/:id
 // ===========================================================================
 
-func (h *Handler) UpdateSetup(c echo.Context) error {
+func (h *Handler) UpdateSetup(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "セットプレイ ID が不正です"))
@@ -223,7 +223,7 @@ func (h *Handler) UpdateSetup(c echo.Context) error {
 // DELETE /api/setups/:id
 // ===========================================================================
 
-func (h *Handler) DeleteSetup(c echo.Context) error {
+func (h *Handler) DeleteSetup(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", "セットプレイ ID が不正です"))
@@ -258,7 +258,7 @@ func (h *Handler) DeleteSetup(c echo.Context) error {
 // ===========================================================================
 
 // GetSetupCandidates は同一キャラ＋同一 knockdown_advantage の他コンボの setup を候補として返す。
-func (h *Handler) GetSetupCandidates(c echo.Context) error {
+func (h *Handler) GetSetupCandidates(c *echo.Context) error {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_combo_id", "コンボ ID が不正です"))
@@ -284,7 +284,7 @@ func (h *Handler) GetSetupCandidates(c echo.Context) error {
 // comboID が無いため characterId + knockdownAdvantage を直接受け取り、
 // 同一キャラ + 同一 knockdown_advantage の他コンボに紐付く setup を候補として返す。
 // knockdownAdvantage 未指定時は候補なし(空配列)を返す。
-func (h *Handler) GetSetupCandidatesByCharacter(c echo.Context) error {
+func (h *Handler) GetSetupCandidatesByCharacter(c *echo.Context) error {
 	cv := c.QueryParam("characterId")
 	cid, err := strconv.ParseInt(cv, 10, 64)
 	if err != nil || cid <= 0 {
@@ -335,7 +335,7 @@ func toSetupCandidatesResponse(candidates []*setupsvc.SetupResponse) SetupCandid
 // ヘルパ
 // ===========================================================================
 
-func parseIDParam(c echo.Context, name string) (int64, error) {
+func parseIDParam(c *echo.Context, name string) (int64, error) {
 	s := c.Param(name)
 	if s == "" {
 		return 0, errors.New("param is empty")

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -27,6 +28,7 @@ export function KnockdownAdvantageChangeModal({
   onConfirm,
   onOpenChange,
 }: Props) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<SetupCarryOptionsInput["mode"]>("carry_all");
   const [checkedIds, setCheckedIds] = useState<Set<number>>(
     () => new Set(linkedSetups.map((s) => s.id)),
@@ -56,11 +58,9 @@ export function KnockdownAdvantageChangeModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>セットプレイの引き継ぎ確認</DialogTitle>
+          <DialogTitle>{t("comboEditor.knockdownCarry.title")}</DialogTitle>
           <DialogDescription>
-            knockdown_advantage が変わるため、紐づくセットプレイ{" "}
-            {linkedSetups.length} 件が成立しなくなる可能性があります。
-            引き継ぎますか？
+            {t("comboEditor.knockdownCarry.description", { n: linkedSetups.length })}
           </DialogDescription>
         </DialogHeader>
 
@@ -71,20 +71,20 @@ export function KnockdownAdvantageChangeModal({
         >
           <label className="flex items-center gap-2 text-sm">
             <RadioGroupItem value="carry_all" />
-            すべて引き継ぐ
+            {t("comboEditor.knockdownCarry.carryAll")}
           </label>
           <label className="flex items-center gap-2 text-sm">
             <RadioGroupItem value="unlink_all" />
-            紐付けをすべて外す
+            {t("comboEditor.knockdownCarry.unlinkAll")}
           </label>
           <label className="flex items-center gap-2 text-sm">
             <RadioGroupItem value="individual" />
-            個別に選択
+            {t("comboEditor.knockdownCarry.individual")}
           </label>
         </RadioGroup>
 
         {mode === "individual" && (
-          <ul className="max-h-48 space-y-1 overflow-y-auto rounded border border-gray-200 p-2">
+          <ul className="max-h-48 space-y-1 overflow-y-auto rounded border border-border p-2">
             {linkedSetups.map((setup) => (
               <li key={setup.id}>
                 <label className="flex items-center gap-2 text-sm">
@@ -92,9 +92,9 @@ export function KnockdownAdvantageChangeModal({
                     checked={checkedIds.has(setup.id)}
                     onCheckedChange={() => handleToggle(setup.id)}
                   />
-                  <span>{setup.name ?? `セットプレイ #${setup.id}`}</span>
-                  <span className="text-xs text-gray-400">
-                    {setup.stepCount} ステップ
+                  <span>{setup.name ?? t("setup.candidate.fallbackName", { id: setup.id })}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("setup.item.stepCount", { stepCount: setup.stepCount })}
                   </span>
                 </label>
               </li>
@@ -105,17 +105,17 @@ export function KnockdownAdvantageChangeModal({
         <DialogFooter>
           <button
             type="button"
-            className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+            className="rounded border border-input px-3 py-1.5 text-sm text-foreground hover:bg-muted/40"
             onClick={() => onOpenChange(false)}
           >
-            キャンセル
+            {t("common.cancel")}
           </button>
           <button
             type="button"
-            className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+            className="rounded bg-info px-3 py-1.5 text-sm text-info-foreground hover:bg-info/90"
             onClick={handleConfirm}
           >
-            保存続行
+            {t("comboEditor.knockdownCarry.confirm")}
           </button>
         </DialogFooter>
       </DialogContent>

@@ -1,13 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import {
   MATERIALIZE_ATTENTION_TOAST_ID,
-  MATERIALIZE_JUST_PARRY_NOTICE,
   MATERIALIZE_RESULT_TOAST_ID,
 } from "@/constants/punish";
+// M51-02b: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import i18n from "@/lib/i18n";
 import { PunishList } from "./PunishList";
 import type {
   PunishList as PunishListData,
@@ -35,6 +36,11 @@ vi.mock("../api", () => ({
   useRemovePunish: () => ({ mutate: removePunish }),
   useMaterialize: () => ({ mutate: materialize, isPending: false }),
   useAddCuration: () => ({ mutate: addCuration, isPending: false }),
+}));
+
+// ★M51-02b: 相手キャラ名は画面の言語で出す(英語は nameEn)。キャラ一覧だけを差し替える。
+vi.mock("@/features/character/hooks/useCharacters", () => ({
+  useCharacters: () => ({ data: [{ id: 2, code: "ken", nameJa: "ケン", nameEn: "Ken" }] }),
 }));
 
 function renderList(list: PunishListData) {
@@ -497,7 +503,7 @@ function unclassifiedList(combos: PunishListComboNode[]): PunishListData {
   });
 }
 
-describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () => {
+describe("PunishList 区分不明セクションの分割(P4M-014。旧 ② 再利用可能 は M43-15 で消した)", () => {
   it("★通常・カウンター始動は ①(反撃に転用可能)へ入る", () => {
     renderList(
       unclassifiedList([
@@ -512,33 +518,33 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     expect(screen.queryByTestId("punish-unclassified-reusable")).toBeNull();
   });
 
-  // ★M43-12 以降、サーバは PC 系 4 値をすべてどちらかのタブへ入れる(drive_impact_punish_counter は
-  //   ガードのタブ)。⇒ 本テストはサーバと画面の版ずれで PC 系が第 3 セクションに来たときの受け皿を見る。
-  it("★パニッシュカウンター系(インパクト)は ②(再利用可能)へ入る", () => {
+  // ★M48-03(#10): ① は 0 件でも見出しを残す(① が消えて段がずれる形をなくした)。
+  it("★① は 0 件でも見出しと「該当するコンボはありません。」を出す", () => {
     renderList(
-      unclassifiedList([combo({ comboId: 103, hitType: "drive_impact_punish_counter" })]),
+      unclassifiedList([combo({ comboId: 102, hitType: "normal", hasMaterializedVersion: true })]),
     );
     fireEvent.click(screen.getByLabelText("expand"));
-
-    const section = screen.getByTestId("punish-unclassified-reusable");
-    expect(section.textContent).toContain("② 再利用可能なコンボ(1 件)");
-    // ★M48-03(#10): ① は 0 件でも見出しを残す(① が消えて段がずれる形をなくした)。
     const conv = screen.getByTestId("punish-unclassified-convertible");
     expect(conv.textContent).toContain("① 反撃に転用可能なコンボ(0 件)");
     expect(conv.textContent).toContain("該当するコンボはありません。");
   });
 
-  // ★★② は既にパニッシュカウンターである。⇒ 変換導線を出してはならない。
-  it("★② には「パニッシュカウンター版を作る」を出さない", () => {
+  // ★M43-15(§2.3 で期待を直した): 旧 ② 再利用可能 の枠を消した(開発者の決定)。サーバは PC 系 4 値をすべて
+  //   どちらかのタブへ入れる(M43-12)ため、第 3 セクションに PC 系は来ない。⇒ 仮に来ても再利用可能の枠は描かず、
+  //   PC 系の行には変換の導線を出さない(変換ボタンの出し分けの述語は今のまま)。解除は押せる。
+  it("★再利用可能の枠は描かない(PC 系の行が来ても ① に出て、変換の導線は出さず解除は押せる)", () => {
     renderList(
       unclassifiedList([combo({ comboId: 103, hitType: "drive_impact_punish_counter" })]),
     );
     fireEvent.click(screen.getByLabelText("expand"));
-    fireEvent.click(
-      within(screen.getByTestId("punish-unclassified-reusable")).getByLabelText("expand"),
-    );
 
+    expect(screen.queryByTestId("punish-unclassified-reusable")).toBeNull();
+    expect(screen.queryByText(/再利用可能/)).toBeNull();
+    const conv = screen.getByTestId("punish-unclassified-convertible");
+    fireEvent.click(within(conv).getByLabelText("expand"));
     expect(screen.queryByText(MATERIALIZE_BUTTON_RE)).toBeNull();
+    expect(within(conv).getByText("コンボ #103")).toBeTruthy();
+    expect(within(conv).getByRole("button", { name: /確定反撃の採用を解除/ })).toBeTruthy();
   });
 
   it("★① には「パニッシュカウンター版を作る」を出す", () => {
@@ -549,23 +555,6 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     );
 
     expect(screen.getByText(MATERIALIZE_BUTTON_RE)).toBeTruthy();
-  });
-
-  it("★同じ相手技に ① と ② のコンボが混ざっていたら両方に出る", () => {
-    renderList(
-      unclassifiedList([
-        combo({ comboId: 101, hitType: "normal" }),
-        combo({ comboId: 103, hitType: "drive_impact_punish_counter" }),
-      ]),
-    );
-    fireEvent.click(screen.getByLabelText("expand"));
-
-    expect(
-      screen.getByTestId("punish-unclassified-convertible").textContent,
-    ).toContain("① 反撃に転用可能なコンボ(1 件)");
-    expect(
-      screen.getByTestId("punish-unclassified-reusable").textContent,
-    ).toContain("② 再利用可能なコンボ(1 件)");
   });
 
   // ★★「そもそも出さない」——ただし黙って消さず、件数を述べる。
@@ -583,11 +572,13 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     ).toContain("① 反撃に転用可能なコンボ(1 件)");
     expect(
       screen.getByTestId("punish-unclassified-already-materialized").textContent,
-    ).toContain("③ パニッシュカウンター版を作成済みの元コンボ(1 件)");
+    ).toContain("② パニッシュカウンター版を作成済みの元コンボ(1 件)");
   });
 
-  // ★M48-03(#10・順＝①②③): 3 つを同じ段の見出しにそろえ、③ を末尾に置く。
-  it("★①・②・③ は同じ段の見出しで、この順に並ぶ", () => {
+  // ★M48-03(#10・順＝①②③): 同じ段の見出しにそろえ、作成済みの元コンボを末尾に置く。
+  // ★M43-15(§2.3 で期待を直した): 旧 ② 再利用可能 を消し、旧 ③ を ② に詰めた(開発者の決定＝レビュー 中)。
+  //   ⇒ 見出しは ① ・② の 2 つで、旧 ② の「再利用可能」は無い。
+  it("★① ・② は同じ段の見出しで、この順に並ぶ(再利用可能は無い)", () => {
     renderList(
       unclassifiedList([
         combo({ comboId: 101, hitType: "normal" }),
@@ -600,10 +591,9 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent ?? "");
-    expect(headings).toHaveLength(3);
+    expect(headings).toHaveLength(2);
     expect(headings[0]).toMatch(/^① /);
-    expect(headings[1]).toMatch(/^② /);
-    expect(headings[2]).toMatch(/^③ /);
+    expect(headings[1]).toMatch(/^② パニッシュカウンター版を作成済みの元コンボ/);
   });
 
   // ★★除外は「解除手段の剥奪」を意味してはならない（M31-01 レビュー 中）。
@@ -624,9 +614,9 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     expect(within(block).getByText(REPLACE_BUTTON_RE)).toBeTruthy();
   });
 
-  // ★M48-03(#10 追加・開発者決定＝案 1): ③ の置き換えは同じ materialize を呼ぶ。
+  // ★M48-03(#10 追加・開発者決定＝案 1): ②(旧 ③)の置き換えは同じ materialize を呼ぶ。
   //   FR301 の分岐(Q6)で既存の PC 版がこの相手技に採用され、元コンボの採用が外れる。
-  it("★③ の「PC 版に置き換える」は materialize を呼び、採用したことをトーストで伝える", () => {
+  it("★②(作成済みの元コンボ)の「PC 版に置き換える」は materialize を呼び、採用したことをトーストで伝える", () => {
     renderList(
       unclassifiedList([
         combo({ comboId: 102, hitType: "normal", hasMaterializedVersion: true }),
@@ -658,8 +648,8 @@ describe("PunishList 区分不明セクションの ①② 分割(P4M-014)", () 
     );
   });
 
-  // ★③ は 0 件なら出さない(ノイズにしない。① とは違い、作業の対象ではない)。
-  it("★外したものが無ければ ③ を出さない", () => {
+  // ★②(作成済みの元コンボ)は 0 件なら出さない(ノイズにしない。① とは違い、作業の対象ではない)。
+  it("★外したものが無ければ ②(作成済みの元コンボ)を出さない", () => {
     renderList(unclassifiedList([combo({ comboId: 101, hitType: "normal" })]));
     fireEvent.click(screen.getByLabelText("expand"));
 
@@ -738,7 +728,7 @@ describe("PunishList の変換はタブの種別で要求する(M43-09)", () => 
     );
   });
 
-  it("③ の置き換えもタブの種別で要求し、ジャストパリィだけ文言に種別が付く", () => {
+  it("②(作成済みの元コンボ)の置き換えもタブの種別で要求し、ジャストパリィだけ文言に種別が付く", () => {
     renderList(listOn("just_parry", "just_parry_punish_counter", { hasMaterializedVersion: true }));
     fireEvent.click(screen.getByLabelText("expand"));
     const block = screen.getByTestId("punish-unclassified-already-materialized");
@@ -770,7 +760,132 @@ describe("PunishList の変換はタブの種別で要求する(M43-09)", () => 
     );
     expect(toastSuccess).toHaveBeenCalledWith(
       "パニッシュカウンター版を作成しました",
-      expect.objectContaining({ description: MATERIALIZE_JUST_PARRY_NOTICE }),
+      expect.objectContaining({
+        description:
+          "ジャストパリィの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。",
+      }),
     );
+  });
+});
+
+// ★M51-02b: 画面の文言は locale から引く。英語を選ぶと日本語が残らない(技名＝データは除く)。
+describe("PunishList の英語表示(M51-02b)", () => {
+  const JA_CHARS = /[\u3040-\u30ff\u3400-\u9fff]/;
+  const DATA_NAMES = ["波動拳", "立ち弱P"];
+  const enList = () =>
+    baseList({
+      nodes: [
+        {
+          moveId: 20,
+          code: "fireball",
+          nameJa: "波動拳",
+          opponentCharacterId: 2,
+          opponentCharacterNameJa: "ケン",
+          combos: [combo({ materializedFromComboId: 5, note: "memo-x" })],
+        },
+      ],
+      unclassifiedNodes: [
+        {
+          moveId: 30,
+          code: "fireball",
+          nameJa: "波動拳",
+          opponentCharacterId: 2,
+          opponentCharacterNameJa: "ケン",
+          combos: [
+            combo({ comboId: 101, hitType: "normal" }),
+            combo({ comboId: 102, hitType: "normal", hasMaterializedVersion: true }),
+          ],
+        },
+      ],
+    });
+
+  function expandAll() {
+    // 本体の相手技 → 区分不明の節 → ① ・② の相手技。
+    fireEvent.click(screen.getAllByLabelText("expand")[0]);
+    fireEvent.click(screen.getAllByLabelText("expand")[0]);
+    for (const el of screen.queryAllByLabelText("expand")) fireEvent.click(el);
+  }
+
+  function visibleTexts(root: HTMLElement): string[] {
+    const attrs = [...root.querySelectorAll("[title],[placeholder],[aria-label]")].flatMap((el) =>
+      ["title", "placeholder", "aria-label"].map((a) => el.getAttribute(a) ?? ""),
+    );
+    return [root.textContent ?? "", ...attrs];
+  }
+
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 移す前と同じ文言で出る(改行を挟んだ文は空白 1 つに詰まる)", () => {
+    const { container } = renderList(enList());
+    expandAll();
+    const text = container.textContent ?? "";
+    for (const s of [
+      "コンボ 1件",
+      "コンボ #77",
+      "ダメージ 2800",
+      "5 ステップ",
+      "PC版(生成)",
+      "メモ: memo-x",
+      "区分を判定できない反撃(2 件)",
+      "これらのコンボはガード始動／ジャストパリィ始動のどちらか判定できない記録です。 扱いが分かれるため、下の ①・② に分けています。",
+      "① 反撃に転用可能なコンボ(1 件)",
+      "「パニッシュカウンター版を作る」で変換すると、別コンボとして生成され、上の一覧に出ます (生成後は元コンボと独立し、基底の変更には追従しません)。",
+      "② パニッシュカウンター版を作成済みの元コンボ(1 件)",
+      "PC 版への置き換えか、採用の解除ができます。「PC 版に置き換える」で、この相手技の確定反撃をパニッシュカウンター版へ置き換え、元コンボの採用を外します (登録済みの PC 版と同じ内容ならそれを採用し、同じでなければ新しく作ります。元コンボ自体は残ります)。",
+      "確定反撃の採用を解除",
+      "使わない",
+      "ケン",
+    ]) {
+      expect(text).toContain(s);
+    }
+  });
+
+  it("ja: 空状態の文はリンクを含めて移す前と同じ", () => {
+    const { container } = renderList(baseList({ nodes: [] }));
+    expect(container.textContent).toBe(
+      "まだ確定反撃が登録されていません。確定反撃サーチで採用するとここに出ます。",
+    );
+  });
+
+  it("en: 英語で出て、技名(データ)のほかに日本語が残らない ・キャラ名は nameEn", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = renderList(enList());
+    expandAll();
+    for (const s of visibleTexts(container)) {
+      let rest = s;
+      for (const name of DATA_NAMES) rest = rest.split(name).join("");
+      expect(rest).not.toMatch(JA_CHARS);
+    }
+    const text = container.textContent ?? "";
+    expect(text).toContain("Ken");
+    expect(text).toContain("Combo #77");
+    expect(text).toContain("PC version (generated)");
+    expect(text).toContain("Remove from punishes");
+    expect(screen.getAllByText("Your starter").length).toBeGreaterThan(0);
+  });
+
+  it("en: 空状態のリンクも英語の文の中に入る", async () => {
+    await i18n.changeLanguage("en");
+    renderList(baseList({ nodes: [] }));
+    const link = screen.getByText("punish search").closest("a");
+    expect(link?.getAttribute("href")).toBe("/punish/search");
+  });
+
+  it("en: 失敗のトーストは前置きが英語で、理由は API のコードから引く", async () => {
+    await i18n.changeLanguage("en");
+    renderList(enList());
+    expandAll();
+    fireEvent.click(screen.getAllByText("Remove from punishes")[0]);
+    const [, options] = removePunish.mock.calls[0];
+    act(() =>
+      options.onError(
+        new Error('HTTP 500: {"error":{"code":"internal_error","message":"内部エラー"}}'),
+      ),
+    );
+    const msg = toastError.mock.calls[0][0] as string;
+    expect(msg.startsWith("Failed to remove: ")).toBe(true);
+    expect(msg).not.toMatch(JA_CHARS);
   });
 });

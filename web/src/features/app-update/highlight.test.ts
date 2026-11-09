@@ -15,6 +15,13 @@ describe("pickAppUpdateHighlight", () => {
     expect(pickAppUpdateHighlight(both, "en-US")).toBe("English highlight");
   });
 
+  it("M51-03: 中国語 ・韓国語は英語の一言(サーバは日英の 2 つだけ＝§9.4-2 (a) と揃えた)", () => {
+    expect(pickAppUpdateHighlight(both, "zh-Hans")).toBe("English highlight");
+    expect(pickAppUpdateHighlight(both, "zh-Hant")).toBe("English highlight");
+    expect(pickAppUpdateHighlight(both, "ko")).toBe("English highlight");
+    expect(pickAppUpdateHighlight({ highlightJa: "日本語だけ" }, "ko")).toBe("日本語だけ");
+  });
+
   it("画面の言語の一言が無ければもう一方", () => {
     expect(pickAppUpdateHighlight({ highlightEn: "English only" }, "ja")).toBe(
       "English only",

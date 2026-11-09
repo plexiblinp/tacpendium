@@ -32,11 +32,11 @@ export default function ComboSortControls({
   return (
     <>
       <div>
-        <Label className="block text-xs text-slate-500 mb-1">
+        <Label className="block text-xs text-muted-foreground mb-1">
           {t("comboList.filter.sortBy")}
         </Label>
         <select
-          className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+          className="border border-input rounded px-2 py-1 text-sm bg-card"
           value={sort}
           onChange={(e) => onSortChange(e.target.value as SortField)}
         >
@@ -50,11 +50,11 @@ export default function ComboSortControls({
 
       {sort !== "default" && (
         <div>
-          <Label className="block text-xs text-slate-500 mb-1">
+          <Label className="block text-xs text-muted-foreground mb-1">
             {t("comboList.filter.order")}
           </Label>
           <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+            className="border border-input rounded px-2 py-1 text-sm bg-card"
             value={order}
             onChange={(e) => onOrderChange(e.target.value as SortOrder)}
           >

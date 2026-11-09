@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 
 import type { ValidationIssue } from "../types";
 import { DuplicateWarning } from "./DuplicateWarning";
@@ -43,5 +43,34 @@ describe("DuplicateWarning", () => {
     expect(screen.getByText("重複コンボの警告")).toBeTruthy();
     expect(screen.getByText("入力内容と同一のコンボが既に登録されています。重複は登録できません。")).toBeTruthy();
     expect(screen.getByText(/\[VAL-C02\]/)).toBeTruthy();
+  });
+});
+
+// M51-02a: ja は移す前の文言のまま、en は英語。
+describe("DuplicateWarning の言語(M51-02a)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 見出し・本文・閉じるが今の文言で出る", async () => {
+    await i18n.changeLanguage("ja");
+    renderWarning(baseIssue);
+    expect(screen.getByText("重複コンボの警告")).toBeTruthy();
+    expect(
+      screen.getByText("入力内容と同一のコンボが既に登録されています。重複は登録できません。"),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "閉じる" })).toBeTruthy();
+  });
+
+  it("en: 見出し・本文・閉じるが英語で出る", async () => {
+    await i18n.changeLanguage("en");
+    renderWarning(null);
+    expect(screen.getByText("Duplicate combo")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "A combo identical to this input is already registered. Duplicates cannot be saved.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 });

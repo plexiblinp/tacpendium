@@ -27,14 +27,14 @@ export function DeleteComboConfirm({ open, message, onOpenChange, onConfirm }: P
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-red-700">{t("common.delete")}</AlertDialogTitle>
+          <AlertDialogTitle className="text-destructive">{t("common.delete")}</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-red-600 hover:bg-red-700"
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {t("common.delete")}
           </AlertDialogAction>

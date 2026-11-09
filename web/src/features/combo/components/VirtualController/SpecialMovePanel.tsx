@@ -124,7 +124,7 @@ export function SpecialMovePanel({
 
   if (families.length === 0) {
     return (
-      <p className="rounded border border-dashed border-gray-300 p-3 text-center text-xs text-gray-500">
+      <p className="rounded border border-dashed border-input p-3 text-center text-xs text-muted-foreground">
         {t("controller.special.empty")}
       </p>
     );
@@ -160,7 +160,7 @@ export function SpecialMovePanel({
 
   return (
     <div
-      className="rounded border border-gray-300 bg-gray-50 p-2.5"
+      className="rounded border border-input bg-muted/40 p-2.5"
       // ★M37-02 段 1: 縦寸法の計測アンカー(描画には影響しない)。
       data-testid="recipe-special-panel"
     >
@@ -220,7 +220,7 @@ export function SpecialMovePanel({
         </div>
 
         {/* 右: 選択中ファミリーの 種類 / 強度 / OD 組合せ。 */}
-        <div className="w-full shrink-0 border-t border-gray-200 pt-2 sm:w-60 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
+        <div className="w-full shrink-0 border-t border-border pt-2 sm:w-60 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
           {/*
             ★★★技名は**ここで 1 回だけ**出す。
               着手前は見出しが `{{name}} の種類` / `{{name}} の強度` と技名を 2 回補間しており、
@@ -229,14 +229,14 @@ export function SpecialMovePanel({
               ⇒ 技名は 1 行に truncate し、見出しは静的な短ラベルにした。
           */}
           <p
-            className="truncate text-xs font-medium text-gray-700"
+            className="truncate text-xs font-medium text-foreground"
             title={selectedName}
             data-testid="recipe-special-selected-name"
           >
             {selectedLabel.official}
             {/* ★M44-04 追補: 技名の横に既定のプリセットの表記を小さく添える(1 行の truncate は維持)。 */}
             {selectedLabel.alias != null && (
-              <span className="ml-1 font-normal text-gray-500">
+              <span className="ml-1 font-normal text-muted-foreground">
                 {selectedLabel.alias}
               </span>
             )}
@@ -244,7 +244,7 @@ export function SpecialMovePanel({
 
           {selected.variants.length > 1 && (
             <div className="mt-1.5">
-              <p className="text-[0.7rem] leading-tight text-gray-500">
+              <p className="text-[0.7rem] leading-tight text-muted-foreground">
                 {t("controller.special.variantLabel")}
               </p>
               <div
@@ -267,7 +267,7 @@ export function SpecialMovePanel({
           )}
 
           <div className="mt-1.5">
-            <p className="text-[0.7rem] leading-tight text-gray-500">
+            <p className="text-[0.7rem] leading-tight text-muted-foreground">
               {t("controller.special.strengthLabel")}
             </p>
             {/*

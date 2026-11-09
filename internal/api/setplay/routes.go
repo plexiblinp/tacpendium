@@ -1,6 +1,6 @@
 package setplay
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // RegisterRoutes は echo.Group(通常 "/api")配下にセットプレイ提案ルートを登録する。
 // 既存の FR011 候補 API(setup ドメイン)とは別系統。

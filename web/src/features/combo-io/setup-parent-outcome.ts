@@ -16,11 +16,14 @@ import type { ComboPreviewRow, DupAction, SetupPreviewRow } from "./types";
 
 export type SetupParentOutcome = "ok" | "dup_skip" | "missing";
 
-/** 表示の記号(開発者選択 2026-09-26＝○ ／ × ／ 重複で飛ばす)。 */
-export const SETUP_PARENT_OUTCOME_LABELS: Record<SetupParentOutcome, string> = {
-  ok: "○",
-  dup_skip: "重複で飛ばす",
-  missing: "×",
+/**
+ * 表示の記号の i18n キー(開発者選択 2026-09-26＝○ ／ × ／ 重複で飛ばす)。
+ * ★M51-02b: 語は locale の importCsv.parentOutcome.* に移した。画面は `t(KEYS[outcome])`。
+ */
+export const SETUP_PARENT_OUTCOME_LABEL_KEYS: Record<SetupParentOutcome, `importCsv.parentOutcome.${SetupParentOutcome}`> = {
+  ok: "importCsv.parentOutcome.ok",
+  dup_skip: "importCsv.parentOutcome.dup_skip",
+  missing: "importCsv.parentOutcome.missing",
 };
 
 // Go の strconv.ParseInt(s, 10, 64) が通る形(符号付き 10 進)。

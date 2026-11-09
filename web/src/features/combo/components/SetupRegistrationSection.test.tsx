@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
+// M51-02a: エディタの部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import "@/lib/i18n";
 import { SetupRegistrationSection } from "./SetupRegistrationSection";
 import type { CreateSetupInput, SetupSummary } from "@/features/setup/types";
 

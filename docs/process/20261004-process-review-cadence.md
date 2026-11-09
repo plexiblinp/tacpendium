@@ -49,6 +49,7 @@
 | 7 | retrospective-digest | 機械化済み ・前提が消えた教訓 | `/retrospective-digest-update` |
 | 8 | `docs/` 直下 | 型に無い ・寿命を過ぎたファイル | `bash scripts/check-doc-inventory.sh` |
 | 9 | 条件つき保留 | 条件が満たされたのに残っている保留 | followup §J ・ボードの保留表 |
+| 10 | **CI の Actions の SHA**（`.github/workflows/*.yml` の `uses:`）【2026-11-02 追加・`D-1249`＝開発者が付け替えの手順に (b) を選んだ】 | 固定した SHA が上流の新しい版から遅れていないか。新しい版があれば、タグの参照の一覧（`ls-remote`）で今のタグの commit を確かめ、`uses:` の SHA とコメント（`# vX.Y.Z`）を同時に付け替える。`release.yml` 冒頭の出典のコメントも | followup `actions-sha-pin-maintenance` ・改善レーン 束 5 完了報告 §3.2 |
 
 **★5 ・7 ・9 は `no-periodic-lesson-lint-review` の中身である**（`IMPROVE-02` §5 が 1 回目＝`check-doc-inventory.sh` の例外表 28 件 ・ベースライン固定型の値 ・条件つき保留）。
 

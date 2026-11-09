@@ -36,13 +36,13 @@ export function SetupCandidateList({ parentComboId, candidates }: Props) {
     //   撤去した以上、0 件で何も出さないと画面から紐付けの面が丸ごと消え、
     //   利用者には「機能が無くなった」と読める。⇒ 空でも見出しと文言を出す。
     <div data-testid="setup-candidates">
-      <h3 className="mb-2 text-sm font-semibold text-slate-700">
+      <h3 className="mb-2 text-sm font-semibold text-foreground">
         {t("comboDetail.setups.candidatesHeading", {
           count: candidates.length,
         })}
       </h3>
       {candidates.length === 0 && (
-        <p className="text-sm text-slate-500" data-testid="setup-candidates-empty">
+        <p className="text-sm text-muted-foreground" data-testid="setup-candidates-empty">
           {t("comboDetail.setups.candidatesEmpty")}
         </p>
       )}
@@ -53,11 +53,11 @@ export function SetupCandidateList({ parentComboId, candidates }: Props) {
           return (
             <li
               key={setup.id}
-              className="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-sm"
+              className="flex items-center justify-between rounded border border-border px-3 py-2 text-sm"
             >
               <div>
                 <span className="font-medium">{displayName}</span>
-                <span className="ml-2 text-xs text-slate-500">
+                <span className="ml-2 text-xs text-muted-foreground">
                   {t("setup.candidate.stepCount", { stepCount: setup.stepCount })}
                 </span>
                 {/* ★M24-05 §4.2: 共通部品 RecipeText を通す(手書きの
@@ -69,12 +69,12 @@ export function SetupCandidateList({ parentComboId, candidates }: Props) {
                 <RecipeText
                   recipe={setup.defaultRecipe}
                   fullView={false}
-                  className="ml-2 inline-block max-w-[24rem] align-bottom text-xs text-slate-400"
+                  className="ml-2 inline-block max-w-[24rem] align-bottom text-xs text-muted-foreground"
                 />
               </div>
               <button
                 type="button"
-                className="rounded bg-blue-50 px-2 py-1 text-xs text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                className="rounded bg-info-subtle px-2 py-1 text-xs text-info hover:bg-info/15 disabled:opacity-50"
                 onClick={() => handleLink(setup.id)}
                 disabled={linkMutation.isPending}
               >

@@ -6,8 +6,8 @@
 // キャラ名・始動状況は常時出力(ヘッダ)のため選択項目には含めない。
 
 import {
-  GAUGE_AT_START_LABEL_JA,
-  GAUGE_CONSUMED_LABEL_JA,
+  GAUGE_AT_START_LABEL_KEYS,
+  GAUGE_CONSUMED_LABEL_KEYS,
 } from "@/features/combo/labels";
 
 export type ExportItemKey =
@@ -32,31 +32,34 @@ export type ExportItemKey =
 
 export interface ExportItem {
   key: ExportItemKey;
-  /** 出力・UI に用いる日本語ラベル(§3.3 で英語ロケール参照不要のため固定値)。 */
-  label: string;
+  /**
+   * 出力・UI に用いるラベルの i18n キー。
+   * ★M51-02b(§9.4-2): 書き出す時点の画面の言語で出す(ダイアログの項目名も出力の項目名も t で引く)。
+   */
+  labelKey: string;
 }
 
 // 出力順 = この配列順(詳細レイアウトの上から順・比較表の行順)。
 export const EXPORT_ITEMS: ExportItem[] = [
-  { key: "recipe", label: "レシピ" },
-  { key: "damage", label: "ダメージ" },
-  { key: "driveDamage", label: "ドライブダメージ" },
-  { key: "driveStart", label: GAUGE_AT_START_LABEL_JA.drive },
-  { key: "saStart", label: GAUGE_AT_START_LABEL_JA.sa },
+  { key: "recipe", labelKey: "exportDoc.item.recipe" },
+  { key: "damage", labelKey: "exportDoc.item.damage" },
+  { key: "driveDamage", labelKey: "exportDoc.item.driveDamage" },
+  { key: "driveStart", labelKey: GAUGE_AT_START_LABEL_KEYS.drive },
+  { key: "saStart", labelKey: GAUGE_AT_START_LABEL_KEYS.sa },
   // M16-06(A-1): 消費エクスポート項目。始動 2 項目の直後に対称配置。既定 ON(全項目 Set)。
-  { key: "driveConsumed", label: GAUGE_CONSUMED_LABEL_JA.drive },
-  { key: "saConsumed", label: GAUGE_CONSUMED_LABEL_JA.sa },
-  { key: "knockdownAdvantage", label: "有利フレーム" },
-  { key: "situation", label: "状況" },
-  { key: "customStates", label: "キャラ固有状態" },
-  { key: "oki", label: "起き攻め情報" },
-  { key: "setups", label: "セットプレイ" },
-  { key: "tags", label: "タグ" },
-  { key: "memo", label: "備考" },
+  { key: "driveConsumed", labelKey: GAUGE_CONSUMED_LABEL_KEYS.drive },
+  { key: "saConsumed", labelKey: GAUGE_CONSUMED_LABEL_KEYS.sa },
+  { key: "knockdownAdvantage", labelKey: "exportDoc.item.knockdownAdvantage" },
+  { key: "situation", labelKey: "exportDoc.item.situation" },
+  { key: "customStates", labelKey: "exportDoc.item.customStates" },
+  { key: "oki", labelKey: "exportDoc.item.oki" },
+  { key: "setups", labelKey: "exportDoc.item.setups" },
+  { key: "tags", labelKey: "exportDoc.item.tags" },
+  { key: "memo", labelKey: "exportDoc.item.memo" },
   // メディア 3 項目(M17-01)。文字列出力のみ(実体埋め込みなし・CHANGE-068 §2.3-k)。
-  { key: "link", label: "リンク" },
-  { key: "videoPath", label: "動画パス" },
-  { key: "imagePath", label: "画像パス" },
+  { key: "link", labelKey: "exportDoc.item.link" },
+  { key: "videoPath", labelKey: "exportDoc.item.videoPath" },
+  { key: "imagePath", labelKey: "exportDoc.item.imagePath" },
 ];
 
 export const ALL_EXPORT_ITEM_KEYS: ExportItemKey[] = EXPORT_ITEMS.map(

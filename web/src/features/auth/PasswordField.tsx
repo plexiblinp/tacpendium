@@ -101,7 +101,7 @@ export default function PasswordField({
           type="button"
           onClick={() => onMaskedChange(!masked)}
           disabled={disabled}
-          className="shrink-0 px-3 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50"
+          className="shrink-0 px-3 py-2 border border-input rounded text-sm hover:bg-muted/40 disabled:opacity-50"
           data-testid={`${testIdPrefix}-toggle`}
         >
           {masked ? t("auth.show") : t("auth.hide")}

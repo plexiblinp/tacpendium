@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	movehandler "github.com/plexiblinp/tacpendium/internal/api/move"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -42,14 +42,13 @@ func insertMove(t *testing.T, db *sql.DB, code, category string, isAerial bool) 
 }
 
 // doIDRequest は :id パスパラメタ付きのリクエストを実行する。
-func doIDRequest(method, body string, id int64, fn func(echo.Context) error) *httptest.ResponseRecorder {
+func doIDRequest(method, body string, id int64, fn func(*echo.Context) error) *httptest.ResponseRecorder {
 	e := echo.New()
 	req := httptest.NewRequest(method, "/", strings.NewReader(body))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("id")
-	c.SetParamValues(strconv.FormatInt(id, 10))
+	c.SetPathValues(echo.PathValues{{Name: "id", Value: strconv.FormatInt(id, 10)}})
 	_ = fn(c)
 	return rec
 }

@@ -108,20 +108,20 @@ export default function ComboTable({
   if (combos.length === 0) {
     if (emptyMessage) {
       return (
-        <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+        <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
           {emptyMessage}
         </div>
       );
     }
     if (hasActiveFilters) {
       return (
-        <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+        <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
           <p>{t("comboList.emptyFiltered")}</p>
           {onClearFilters && (
             <button
               type="button"
               onClick={onClearFilters}
-              className="mt-3 text-sm text-blue-600 hover:underline"
+              className="mt-3 text-sm text-info hover:underline"
             >
               {t("comboList.clearFilters")}
             </button>
@@ -130,12 +130,12 @@ export default function ComboTable({
       );
     }
     return (
-      <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+      <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
         <p>{t("comboList.empty")}</p>
         {newComboHref && (
           <Link
             to={newComboHref}
-            className="inline-block mt-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded shadow-sm"
+            className="inline-block mt-4 bg-info hover:bg-info/90 text-info-foreground text-sm font-medium px-4 py-2 rounded shadow-sm"
           >
             {t("comboList.emptyCta")}
           </Link>
@@ -193,10 +193,10 @@ export default function ComboTable({
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+    <div className="bg-card border border-border rounded-lg overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <TableRow className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             {isSelectMode && <TableHead className={`w-10 ${HEAD_CLASS}`}></TableHead>}
             <TableHead className={`w-10 ${HEAD_CLASS}`}></TableHead>
             {/* ★★M31-03(開発者確定 2026-09-09・案C): 列の並びは

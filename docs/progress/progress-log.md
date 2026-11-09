@@ -2157,3 +2157,268 @@
 - **`punish-tree-registration-auto-adopt`**：逐語＝「(a) 今回の形で十分なので閉じる」。⇒ 上の横断課題 (4) は解消した（閉じてよい）。
 - **取込は始動技の位置を問わない（横断課題 (2)）**：逐語＝「設計卓判断で良い」。違いが出る形（手で書き換えた CSV ・M43-13 より前の「始動技 ≠ 1 手目」のコンボ）を設計伝達レポート §2-1 に足した。裁定は設計卓。
 - **ブラウザの戻るで展開が戻らない（レビュー 低-3）**：逐語＝「問題ない」。followup にしない。
+
+### 20261019-release-support: v0.3.0（アルジュンの版）のリリース支援（2026-10-19〜20・完了）
+
+- **結果**：版 `0.3.0` ・確定 SHA `6830387b`（PR #385）。リリースノートの原稿 `docs/release-notes/v0.3.0.md` ・フィードバックのフォームへの導線 ・「最近の更新」を入れた。確定 SHA で全数緑（Go 70 ok ／ debug 71 ok ／ Vitest 3511 ／ E2E 487）。公開側へ同期して `Release 0.3.0` を push 済み。10-19 夜に公開リポの `PR checks` が Queued のまま走らず rc の手前で中断し、翌朝に緑を確かめて再開。rc `v0.3.0-rc.1`（Release 緑 ・Windows で起動 ・データ更新 ・アルジュン）→ **本番 `v0.3.0` を公開**（https://github.com/plexiblinp/tacpendium/releases/tag/v0.3.0 ・更新のお知らせ ・SHA-256 ・attestation 3 本とも緑）。
+- **報告**：完了報告 `docs/progress/20261019-release-support-completion-report.md`（再開の手順は §5）
+- **★横断課題**：runbook へ足す案 4 件（Mark of the Web と `Unblock-File` ／ `diff --cached --check` の突き合わせ ／ 新しいクローンの `gpg.ssh.allowedSignersFile` ／ `.ps1` の置き方）と、ノートンの判定待ちを説明書に書くかの判断。原稿は完了報告 §4。
+
+### M43-15: 確定反撃の改善の束——ツリーの照合でレーンを区別 ・手動確認レーンの戻り ・もう一方のタブの PC 版 ・② の撤去（2026-10-21）
+
+- **結果**：段 (ii) 全数緑（取り込み後 `e61fc5b`。Go ok 71 ・PASS 1996 ／ Vitest 3539 ／ E2E 491）。マイグレ消費 0 本 ・応答の形は不変。成立ツリーは始動技の id ＋ レシピの先頭の形（`comboLane`）で照合し、規則は画面の `recipeLeadLane` と共有のケース表で突き合わせる。もう一方のタブの未採用の PC 版は Go で載せない。手動確認レーンは `focusLane=manual` で戻る。マイリストの旧 ② を消し、見出しは ① ・②（旧 ③）。
+- **報告**：完了報告 `docs/progress/M43-15-completion-report.md` ／ レビュー `docs/progress/m43-15-review.md`（高 3 ／ 中 1 ／ 低 4・「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261021-m43-15-design-exceptions.md`
+- **★横断課題**：(1) 空中の始動技（jump のノードだけを持つ）は、移動を持たないレシピ（飛び込みコンボ）も jump のノードに出す＝指示書 §4.1 ・§9.1 と違う判断（開発者の決定）。設計伝達レポート §2-1 で設計卓の裁定待ち。(2) ③ を ② に詰めた（開発者の決定・同 §2-2）。(3) 開発者の手動確認（完了報告 §6 の 5 項目）は依頼中。
+
+#### M43-15 追記（2026-10-24・開発者の手動確認）
+
+- **開発者の手動確認（5 項目）は合格した**（逐語＝「1,2,4はOK」→「3と5もOKでした」）。⇒ 上の横断課題 (3) は解消した。残るのは (1) ・(2) の設計卓の裁定（設計伝達レポート §2-1 ・§2-2）。
+### M53-03: ログインの試行回数の制限 ／ アクセス元の IP を詐称させない（2026-10-21）
+
+- **結果**：`ExtractIPDirect` でアクセス元の IP を接続の相手から取る。照合の失敗を相手（IPv4 はアドレス ・IPv6 は /64）ごとに数え、5 回で 30 秒（明けた後の失敗ごとに 2 倍 ・上限 5 分）照合せずに 429 `too_many_attempts` ＋ `Retry-After`。ループバックは数えない。メモリだけ。画面は数え下げてボタンを押せなくする。マイグレ 0 ・新規依存 0。段 (ii) 緑（Go debug 72 ok ／ Go 71 ok ／ Vitest 3521 ／ E2E 488）。レビュー 高 3 ・中 2 ・低 5、「高」の不採用 0
+- **報告**：完了報告 `docs/progress/M53-03-completion-report.md` ／ レビュー `docs/progress/m53-03-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261021-m53-03-design-exceptions.md`
+- **★横断課題**：(1) 開発者の手動確認（§7.1-5）は未実施＝依頼中（Codespaces の転送での `remote_ip` を含む）。(2) ループバックの免除は転送 ・トンネル経由の相手にも及ぶ（決定 (a) の帰結。設計伝達レポート §4-2）。(3) `DES-002` §8.2 の 3「試行回数制限は作らない」が失効する（CHANGE 原稿 §6）。(4) 設計伝達レポート §2 に 2 件（IPv6 の /64 ・同時の照合の 429）
+
+#### M53-03 追記（2026-10-24・開発者の確認）
+
+- **手動確認 (1) は合格した**（逐語＝「待ちに関しては30秒までは想定通りでした」）。(2) ・(3) は未。
+- **手動確認 (4)＝Codespaces の転送の `remote_ip` は `127.0.0.1` だけ（37 件）**。⇒ その経路には回数制限が掛からない（上の横断課題 (2) の帰結が確定した）。開発者の決定＝「(a) のまま・注意書きを足す」。`.devcontainer/mobile-preview/README.md` に「Public にしない」を書き、`loginlimit/doc.go` の「未実測」を改めた。詳細は完了報告 §7.1 ・設計伝達レポート §4-2。
+- **手動確認 (2) ・(3) も合格した**（逐語＝「(2) 合格 (3) 合格 環境: iPhone Safari」）。⇒ 上の横断課題 (1)（手動確認が未実施）は解消した。
+### M53-04: データの置き場の権限（0700 ／ 0600）（2026-10-21）
+
+- **結果**：段 (ii) は全数緑（取り込み後・`bfc8a63`。Go 71 ok ／ debug 72 ok ／ Vitest 3511 ／ E2E 487）。マイグレの消費は 0 本。スキーマ ・API ・画面は不変。アプリが作るディレクトリ 0700 ・ファイル 0600（値の正本は新パッケージ `internal/infra/fsperm`）。SQLite の DB は作った直後に 0600 へ寄せる（-wal ・-shm は本体の mode を継ぐ）。起動のたびに既存のデータ ・ログ ・旧の既定ディレクトリと退避先を寄せる（失敗は警告して続ける ・停止時に戻さない）。新規と移行の経路の権限が一致。gosec の要判断 14 件は全部直した。
+- **報告**：完了報告 `docs/progress/M53-04-completion-report.md` ／ レビュー `docs/progress/m53-04-review.md`（高 4 ／ 中 3 ／ 低 4。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261021-m53-04-design-exceptions.md`
+- **★横断課題**：
+  - (1) **開発者の手動確認（Windows の配布物で起動 ・既存データが見える）が未了**（完了報告 §6）。
+  - (2) **旧の既定ディレクトリ ・退避先 `<旧名>.migrated-*` まで寄せた（レビュー 高-3 の取り込み）判断は、開発者の確認待ち**（設計伝達レポート §3-1 の #3）。
+  - (3) CHANGE が要るかは設計卓の判断（`DES-002` §6 ・§10。原稿は設計伝達レポート §6）。followup 3 件を閉じる候補（同 §4-2）。
+#### M53-04 追記（2026-10-24・開発者の確認）
+
+- **開発者の手動確認（Windows ・既存データ）は合格した**（`make build-windows` の exe。逐語＝「buildしローカルで動作確認できました」）。⇒ 上の横断課題 (1) は解消した。macOS は確かめていない（指示書の「確かめられる場合」）。
+- **旧の既定ディレクトリ ・退避先まで寄せた判断（横断課題 (2)）**：逐語＝「このままでよい (Recommended)」。⇒ 解消した。
+### M51-RESEARCH-01: 他言語対応の前の棚卸し（日本語のハードコード ・言語の仕組み ・データの名前 ・CJK の表示）（2026-10-23）
+
+- 結果：基準 `f9f3f6b`。`web/src` のテスト以外 395 本のうち 78 本に、ロケールの外の画面に出る日本語がある（974 ノード ・879 行）。ほかに `jaLabel` の経路が 9 ファイル 52 箇所。英語を選んで開いた実画面では、エディタで約 120 件 ・プリセット編集で約 210 件の日本語が残った。Go のテスト以外の日本語リテラルは 710 件で、API の `message` ・トレイ ・MessageBox は日本語固定。言語は保存されず、再読み込みで `ja` へ戻る。
+- 報告：[M51-RESEARCH-01-report.md](M51-RESEARCH-01-report.md)。コード ・テスト ・ロケール ・スクリプト ・`docs/design/` ・`followup-backlog.md` の変更なし。
+- 横断課題：`DES-002` §5.4（言語を設定ファイルへ保存 ・ブラウザの言語から推定 ・未対応は英語へ）が実装（保存なし ・`lng` / `fallbackLng` とも `ja`）と合わない。`DES-002` §5.4「ハードコードしない」と `DES-005` の「固定 ja」の境界（§5.13 ・§5.19）が食い違う。followup の `header-nav-links-not-i18n`（13 本 → HEAD は 11 本）・`sa-gauge-unit-suffix-split` ・`field-labels-start-side-mismatch` の記述が HEAD と合わない（報告 §7 ・§8）。
+### M53-RESEARCH-01: 依存ライブラリのサポート期限の棚卸し（Echo v4 の EOL を起点に）（2026-10-23）
+
+- 結果: 基準 commit `f9f3f6b`。Echo v4 → v5 の影響＝Echo を import するのは本番 61 ・テスト 41 ファイル、`echo.Context` 175 件（本番 154 ・テスト 21）、起動 ・停止 7 か所（`e.Listener` ・`e.Server` ・`Start` ・`Shutdown` ほか）、`NewHTTPError` 37 件（メッセージ無し 13）、`c.Response()` の 4 行、テストの `SetParamNames` ／ `SetParamValues` 28 行。Echo の `middleware` パッケージは 0 件。振る舞いの差 9 項目のうち E2E が覆わないのは 4 項目（`RealIP` の既定 ・タイムアウト ・シグナルと停止 ・ログ）。§1.1 の 3 つの事実は一次情報と一致。調査 2 の緊急度は高 4（Echo v4 ・react-router-dom 6 ・Go 1.26 ・pnpm 9）／ 中 20。
+- 報告: [M53-RESEARCH-01-report.md](M53-RESEARCH-01-report.md)。コード ・テスト ・スクリプト ・`docs/design/` ・`followup-backlog.md` の変更なし。
+- 横断課題: pnpm 10.x のサポートも 2027-04-30 まで（`M53-05` の上げる先）。react-router は 8 系が出ていて、公式に 6.x はサポート外（`react-router-v7-major-bump` の名前とずれる）。v5 は `x/crypto` に依存しない（`x-crypto-openpgp-permanent-vuln-finding` の (3) は v4 の事実）。`DES-002` §10.2 のタイムアウトの記述は v4 の事実。`github.com` ・`go.dev` は本セッションで取得できず、アーカイブの有無は確認不能（報告 §6）。
+### 20261021-improvement-lane-bundle-4: 改善レーン 束 4 — 検査と規約の文言の束（2026-10-21）
+
+- 結果: #1〜#16 を処理（直した 13 ・既に直っていた 2〔#6 (1) ・#12〕・据え置き 1〔#15＝consumer 0〕）。検査 4 本（`check-followup-backlog` に「閉じた」・`check-import-order` の案内の向き ・`check-go-test-count1` の [D] に製造 CLI 3 本と印 `# 悪い例` ・`check-md-emphasis` の描画の部品の版＝違えば exit 3）。`surfaceBuckets` の `context` を必須に（型検査が 12 か所を止めた）・seed のローダを 1 本に ・`ensure-web-deps` が古い `node_modules` を入れ直す。規則の文書＝playbook 3.4.1 ・依存 1.4.0 ・runbook 1.12.0 ・機械検査 1.6.0。テストの件数は変わらない（Vitest 3511）。
+- 報告: [20261021-improvement-lane-bundle-4-completion-report.md](20261021-improvement-lane-bundle-4-completion-report.md)。ブランチ `claude/improvement-lane-bundle-4`（起点 `9fa3186`）。
+- 横断課題: devContainer の markdown-it-py は 2.1.0（2026-10-22 開発者の実測。クラウドは 4.2.0。2.1.0 で同じツリーが 472 行＝devContainer の 447 行と同じ桁）。⇒ devContainer の既定モードは以後 exit 3（比較不能）を返す。そろえるかは `AGENTS.md` §6 の判断。#3 は悪い例がフェンスの外に在り、印を付けた行は 0。投入プロンプトの `pnpm typecheck` は存在せず `pnpm lint` で回した。
+### 20261022-emudhra-node-update: eMudhra の中間 CA の鍵の漏えいへの対応——Go 1.26.10 ・pip 等の実査 ・依存の点検 ・Node.js 22.23.4（作業 1 ・2 ・4 ・5）（2026-10-22・完了）
+
+- **結果**：Node の版の箇所はすべて 22 系。CI 5 か所を `node-version: 22.23.4` に固定し、devContainer の Dockerfile に公式の配布物で差し替える RUN（ハッシュは ARG に固定）を足し、mobile-preview と DEVELOPMENT.md を直した。クラウドで 22.23.4 を使って確かめた（install ・build ・typecheck:e2e ・Vitest 3511 ・E2E）。devContainer ・CI は未確認（開発者の再ビルド ／ PR の run）。
+- **報告**：完了報告 `docs/progress/20261022-emudhra-node-update-completion-report.md`
+- **★横断課題**：作業 1 ＝`toolchain go1.26.10`（Go のテスト 70 ／ debug 71 ok）。govulncheck はクラウドのプロキシが `vuln.go.dev` を 403 で止めるため未実行（CI で確かめる）。作業 2 ＝pip を使うのはクラウドの SessionStart フックだけ（pip 24.0）。作業 4 ＝未マージの 6 本に依存の変更は無い。devContainer のベースのイメージ `1-22-bookworm` は 2025-05 から更新されていない。原稿は完了報告 §5.7。
+- **依存の版の固定と選定理由（`AGENTS.md` §6・2026-10-22 開発者承認・凍結 `D-1193` の例外）**：markdown-it-py を 4.2.0 に固定（`check-md-emphasis.sh` の床が 4.2.0 で測られているため。apt の版は bookworm 2.1.0 ／ Ubuntu 24.04 3.0.0 で床と比べられない）。devContainer は **venv（`/opt/venv`）を採用**＝システムの Python を汚さず PEP 668 の保護を外さない（`--break-system-packages` は不採用）。どちらの環境も先に pip を 26.2.2 へ上げる（凍結の解除の条件）。D-1199 の B1（apt 先）は取り消し。詳細は完了報告 §8。
+- **除外の一覧に 1 行（2026-10-23・設計卓の裁定）**：CI の security-vuln の WAIT（vite 6.4.3 の `GHSA-587h-7wmj-h5pm`・開発サーバの問題）を `scripts/vuln-exclusions.tsv` で期限つきで容認（期限 2026-11-30。M53-05 の受理の後に vite 6.4.5 へ上げて外す）。手元の判定は WAIT → CAUTION（exit 0）。完了報告 §9。
+
+### M51-01: 言語の仕組み——保存 ・ブラウザからの推定 ・英語へのフォールバック ・`<html lang>` ・ハードコードの見張り ・エラーのコードから訳文 ・起動時の案内の日英併記（2026-10-24）
+
+- **結果**: 段 (ii) 緑（Go debug ok 73 ・FAIL 0 ／ Vitest 269 files ・3583 ／ E2E 495 passed ・✘ 0 ／ `make check-windows` 緑。最終のコード `9899cc5`）。マイグレ 0 ・新規依存 0 ・サーバの `message` の文面は不変。言語は localStorage `ui-language-v1`（台帳 #14）・`fallbackLng` = en。検査 `check-ui-japanese-literals.sh` の床 994 行 ・印 7 行。訳文 `errors.val` 8 ・`errors.api` 43（ja はサーバの文面と同じ）。
+- **報告**: 完了報告 `docs/progress/M51-01-completion-report.md` ／ レビュー `docs/progress/m51-01-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261024-m51-01-design-exceptions.md`
+- **★横断課題**: (1) 既定の言語がブラウザから決まるため、テストの環境を日本語に揃えた（Vitest の `setupFiles` ・Playwright の `locale: "ja-JP"`）。新しい spec ・テストで英語を見るときは `test.use({ locale })` か言語の切り替えが要る。(2) 訳さなかったコードの一覧と、画面ごとの request 関数への適用は、ハードコードを直すサブの材料（設計伝達レポート §1-2）。(3) 開発者の手動確認（§7.1-4）は 5 項目とも済み（2026-10-31。1〜4 は devContainer の dev、5 は Windows 11 の実機）。「高」の不採用 0 件。
+### M53-06: Echo v4 → v5 の移行（段 A＝今の振る舞いを外形のテストで固める → 段 B＝v5.4.2）（2026-10-24）
+
+- **結果**：`echo/v5` v5.4.2 へ。段 A（Echo に依らないテスト 8 本 ＋ E2E `m45-02` の確かめ）は v4 で緑 → 段 B で書き換えずに緑（取り込みで godoc 3 行だけ直した）。起動 ・停止は `echoServer`（`StartConfig` を包む ・`e.Start` を使わない ・`GracefulTimeout` 5 秒 ・ErrorLog は v4 の形）。notice の 500 は共通の形（§9.4-2 (b)）。`go mod tidy` で `x/crypto` ・`gommon` ・`fasttemplate` 等 5 本が外れた。Go 72 ／ debug 73 ok ・Vitest 3549 ・E2E 492（いずれも失敗 0）。マイグレの消費なし。
+- **報告**：完了報告 `docs/progress/M53-06-completion-report.md` ／ レビュー `docs/progress/m53-06-review.md`（高 4 ・中 4 ・低 6。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261024-m53-06-design-exceptions.md`
+- **★横断課題**：開発者の手動確認（§7.1-4。Windows の配布物）と govulncheck（`GO-2026-5932`。クラウドは `vuln.go.dev` が 403）が未実施。トレイの無い OS では SIGTERM で処理中の要求を待たずに終わる（v4 の今の振る舞いをそのまま保った。followup の候補＝設計伝達レポート §4-3）。
+### M53-05: pnpm 10 系 ・devContainer のベースのイメージ ・Codex CLI（2026-10-25）
+
+- **結果**：pnpm 9.13.0 → **10.34.8**（`packageManager` にハッシュ付き。lockfile の差分 0 行 ・`onlyBuiltDependencies: ["esbuild"]`）・ベースのイメージ `1-22-bookworm` → **`5-22-bookworm@sha256:6d80…7b9a`**（Node の上書きは残す ・同梱の pnpm 12.10.1 の bin 4 つを消す ・corepack の `--activate` を root と node の両方で）・Codex CLI 0.144.6 → **0.164.0**。段 (ii) は Go ・debug ・Vitest 3549 ・E2E 492 ですべて緑（Node v22.23.4）。マイグレ 0 ・新規依存 0。devContainer の再ビルドと PR の CI は開発者の手番（未実施）。
+- **報告**：完了報告 `docs/progress/M53-05-completion-report.md` ／ レビュー `docs/progress/m53-05-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261025-m53-05-design-exceptions.md`
+- **★横断課題**：(1) **pnpm 10 は `pnpm <script> -- <引数>` の `--` もスクリプトへ渡す**ため、`pnpm test -- --run` では vitest に `--run` が届かず watch へ入る（レビュー 高-1）。`Makefile` ・`pr-checks.yml` は `pnpm test --run` へ直した。指示書 ・起動キットの写しには旧い形が残る。(2) PR の CI の `security-vuln` は、zod の high（GHSA-mrhx-c7xc-m3w5。除外の一覧に無い。lockfile は不変で本サブ由来ではない）で赤になる見込み。(3) クラウドのセッションの `web/` の外の pnpm は環境の備え付けの 10.28.0 のまま（リポジトリから直せない）。「高」指摘の不採用 0 件。
+- **版の固定の変更（`AGENTS.md` §6）**：pnpm ・ベースのイメージは `D-1201` ・`D-1203`、Codex CLI は `D-1203` と本サブの Plan で開発者が承認した（10.34.8 ・0.164.0 は開発者の外部調査を受けて確定）。
+### M53-07: 凍結の解除の後の依存の更新（vite 6.4.5 ・除外の一覧の整理 ・公開リポの Dependabot の棚卸し）（2026-10-31）
+
+- **結果**：vite 6.4.3 → **6.4.5**（`web/package.json` の範囲も `^6.4.5`。間接は rollup 4.67.2 ・`@types/estree` 1.0.10 だけ）。`pnpm audit` 11 → 6 件（vite の 5 件が消えた ・増えた 0）。除外の一覧から `GHSA-587h` ・`GO-2026-5932` を外した。zod は **3 系に修正版が無く撤退条件 1** ⇒ `D-1229`＝B（zod の行は期限 2026-11-30 のまま理由を書き直す ・zod 4 は新しいサブ `M53-08`）。Go ・debug ok ・Vitest 3583 ・E2E 495（前後で同数 ・失敗 0）。マイグレ 0 ・新規依存 0。
+- **報告**：完了報告 `docs/progress/M53-07-completion-report.md` ／ レビュー `docs/progress/m53-07-review.md`（高 2 ・中 3 ・低 3。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261031-m53-07-design-exceptions.md`
+- **★横断課題**：(1) **zod 3 系にも勧告の振る舞い（配列の全要素の検証 ・issue の上限なし）がある**。「handleArrayResult はビルドに 0 件」は容認の根拠にならない（レビュー 高-2。D-1229 の文面と違う書き方＝設計伝達レポート §2-1）。容認の根拠は入力の経路だけ。(2) npm の監査 API と GitHub の DB は 1:1 でない（braces vfj7 は手元の `pnpm audit` に出ず、Dependabot と 2026-10-22 の CI には出た）。(3) 公開リポの Dependabot の 4 件（9969 ・f48p ・h7wr ・cxf3）は echo/v4（修正 4.16.1）。v0.3.0 だけが当たり、main は echo/v5 v5.4.2 で同じ修正が入っている（次のリリースで消える見込み）。(4) PR の CI（[plexiblinp/combomgr#406](https://github.com/plexiblinp/combomgr/pull/406)）は緑＝`security-vuln` の govulncheck は finding 0 件（GO-2026-5932 は出ない）・vfj7 は CI でも「一覧に在るが出ていない」・`pr-checks` も緑（2026-10-31・開発者が確認）。
+### M53-08: zod 3 → 4（GHSA-mrhx-c7xc-m3w5 を塞ぐ）（2026-10-31）
+
+- **結果**：zod 3.25.76 → **4.6.7**（lockfile は zod だけ ・`@hookform/resolvers` 5.9.1 のまま）。除外の一覧から `GHSA-mrhx-c7xc-m3w5` を外した（`pnpm audit` high 1 → 0）。振る舞いの表 91 行は zod 3 で緑にしてから上げ、89 行は zod 3 と逐語で同じ（既定の文言は `web/src/lib/zod-messages.ts` の `customError` で zod 3 のものへ戻す ・必須 2 欄に `nonoptional` ・整数は `Number.isInteger`）。**+Infinity の 2 行だけ zod 4 の振る舞いへ**（撤退条件 §9.3-2 で開発者が受け入れた）。非推奨の `{ message }` は 0 件（§9.4-1＝`{ error }` へ）。Go ・debug ok ・Vitest 3694 ・E2E 495（着手前 495）。マイグレ 0 ・新規依存 0。
+- **報告**：完了報告 `docs/progress/M53-08-completion-report.md` ／ レビュー `docs/progress/m53-08-review.md`（高 3 ・中 3 ・低 1 ・質問 1。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261031-m53-08-design-exceptions.md`
+- **★横断課題**：(1) **zod 4 の object は optional なキーが無いとき refine を走らせない**（「optional ＋ refine で必須」は黙って素通りになる）。(2) 文言の設定はグローバル（入口＝`main.tsx` ・Vitest の setupFiles）で、今後の zod のスキーマすべてに効く。指示書 §4.2 ・Plan の「`{ error }` を明示して保つ」と手段が違う（設計伝達レポート §2-2）。(3) `useTagFormDialog.ts:57-58` は `06-validation.md` と `TagManagementPage.tsx` が行番号で引いている（先頭へ行を足すと失効する）。(4) PR の checks（`security-vuln` ・`pr-checks` を含む）は全て緑（2026-11-01・開発者が確認）。画面の目視も想定どおり。(5) **ダメージの上限 99999 は FE の zod だけにある既存の値**で、`DES-006` ・サーバ ・CSV ・DB には上限が無い。開発者の指摘＝SF6 の体力は 9000〜11000。設計卓へ連絡した（設計伝達レポート §4-7・`combo-damage-upper-bound-unspecified`）。
+### M51-02a: 日本語のハードコードを直す①（エディタ系 ＋ 共通部品）（2026-10-31）
+
+- **結果**：コンボの新規 ・編集 ・セットプレイ編集 ・ゲームパッド ・キーボード ・技の編集 ・プリセット ・11〜15 画面の共通定数の直書きを訳のキーへ（`ja.json` ＋500 キー ・既存の ja の値の変更 0）。`check-ui-japanese-literals.sh` の床 994 → **470**（印 7 → 28 ＝照合用 21）。エラーは `ja` ＝サーバの文面（値が空文字のキー）・`en` ＝汎用の訳文 ・値を埋め込む `VAL-*` は値を差し込む。キャラ名は `useCharacterName` が言語に追随。参照キーの検査 `referenced-keys.test.ts` を新設。Go ・debug ok ・Vitest 3705 ・E2E 500（取り込み後）。マイグレ 0 ・新規依存 0 ・API ・Go の変更 0。開発者の手動確認（§7.1-4）は未実施。
+- **報告**：完了報告 `docs/progress/M51-02a-completion-report.md` ／ レビュー `docs/progress/m51-02a-review.md`（高 1 ・中 5 ・低 7。「高」の不採用 0 件 ・低-5 を不採用）／ 設計伝達レポート `docs/handover/design-reports/20261031-m51-02a-design-exceptions.md`
+- **★横断課題**：(1) **技の編集の保存の失敗の文面が日本語でも変わった**（生の HTTP 本文 → サーバの message）と、**キーボードの割当の保存値（台帳 #9）の形を変えた**（テンキー ・不明なキー）の 2 件は設計卓の裁定待ち（設計伝達レポート §2）。(2) `ja-label.ts` を import する本番ファイルは 21 本（値 9 ・型だけ 12）。消す本は型の移し先も決めること。(3) 値が空文字のロケールのキーは「サーバの文面を出す」の印である（`returnEmptyString: true` を `lib/i18n.ts` に明記）。空文字のキーを「訳し忘れ」と読んで埋めないこと。
+### M51-02b: 日本語のハードコードを直す②（確定反撃 ・取込 ・書き出し）（2026-11-02）
+
+- **結果**：確定反撃 2 画面 ・`constants/punish.ts` ・取込（CSV）・他から引っ越し ・書き出し（PDF ・画像 ・クリップボード ・ダイアログ）の直書きを訳のキーへ（`ja.json` ＋276 キー ・既存の ja の値の変更 0）。`check-ui-japanese-literals.sh` の床 470 → **27**（残りはすべて 02c）・印 28 → 43。**プロンプトは日本語のまま**（`features/intake/prompt-body.ja.txt`。§9.4-1 (b)）・**書き出しは書き出す時点の画面の言語**（§9.4-2 (a)。CSV はサーバ生成で不変）。失敗の表示は共通関数 `apiErrorReason`（開発者の選択 (A)）。Go ・debug ok 73 ・Vitest 3868 ・E2E 504（取り込み後 ・失敗 0）。マイグレ 0 ・新規依存 0 ・API ・Go の変更 0。開発者の手動確認（§7.1-4）は済み（2026-11-02・問題なし。「取り込める例」は日本語のままで確定）。
+- **報告**：完了報告 `docs/progress/M51-02b-completion-report.md` ／ レビュー `docs/progress/m51-02b-review.md`（高 3 ・中 6 ・低 4。「高」の不採用 0 件 ・低-1〜3 を申し送り）／ 設計伝達レポート `docs/handover/design-reports/20261102-m51-02b-design-exceptions.md`
+- **★横断課題**：(1) **失敗の表示の日本語が変わった**（生の `HTTP 400: {json}` → サーバの文面）と、**flag 型のキャラ固有状態の名前が共有の関数で言語に従うようになり詳細 ・比較（02c の画面）の en にも及ぶ**（ja は不変）の 2 件は設計卓の裁定待ち（設計伝達レポート §2）。(2) **英語の見張りの E2E は単独で緑でも全数で赤になりうる**（他の spec のデータが同じ画面に出る）。データを出す要素は `data-i18n-data` で名乗らせて除く（`web/e2e/support/no-japanese.ts`。02c も使える）。(3) `check-ui-japanese-literals.sh` は `.txt` を見ない（`?raw` で移すと床をすり抜ける。注記に明記）。(4) 確定反撃の画面のレシピにはサーバが組む非技ステップの語（「生ラッシュ」）が英語でも日本語で出る（範囲外。followup 候補）。
+### M52-09: Go の波 5——`cmd/tacpendium` の `runOnce` を分ける ＋ ミドルウェアの並び順を本物の組み立てで固める（2026-11-02）
+
+- **結果**：段 0 で本物の `runOnce` を通すテスト 14 本（外形 9 ・並び順 5）を先に置き、段 1 で 5 ファイル 11 関数へ分けた。`runOnce` 32/403 → **12/79**、`main.go` 929 → 574 行。段 0 のテストは書き換えずに緑、識別子の多重集合の差は分割で 0。段 (ii) は Go debug EXIT=0（ok 73）・Vitest 3818 passed ・E2E 500 passed ・check-windows EXIT=0。ミドルウェアの並びは `DES-002` §4.4 と一致。消費マイグレ 0 ・CHANGE 0。Windows の手動確認（§7.1-6）は開発者が実施して 6 点とも通過（2026-11-02）
+- **報告**：完了報告 `docs/progress/M52-09-completion-report.md` ／ レビュー `docs/progress/m52-09-review.md`（高 3 ・中 3 ・低 4。「高」の不採用 0 件 ・低-1 ・低-2 を不採用）／ 設計伝達レポート `docs/handover/design-reports/20261102-m52-09-design-exceptions.md`
+- **★横断課題**：(1) **`scripts/generate-code-facts.sh` が `/api/health` を `main.go` から拾う**。`routes.go` へ移ったため、次の code-facts の再生成でその行が黙って消える（再生成の前に直す＝設計伝達レポート §4-2）。(2) **空の `TACPENDIUM_PORT` も上書き中と見なされ、フォールバック先を記録しない**（今の振る舞いとして固定。`M52-10` か記録だけ＝同 §4-3）。(3) 並び順のテストは隣どうし 7 組のうち 4 組を検出し、応答から見分けられない 3 組が残る（followup の閉じ方＝同 §4-1）。(4) IPv4 だけの先客は Linux では再現しない（`M52-10` の赤 → 緑は Windows か `netutil` の単体で）
+
+### M50-RESEARCH-01: ダークモードの前の棚卸し（色の指定の出どころ ・テーマの仕組み ・コントラスト）（2026-11-02）
+
+- 結果：基準 `15d52a5`。`web/src` のテスト以外 401 ファイルで、トークン経由の色 154 件（27 ファイル。うち 16 は `components/ui/`）、生の Tailwind の色 1,905 件（161 ファイル ・148 種類）、`dark:` 0 件、`#hex` 33 箇所（書き出しの文書 17 ・タグの色のパレット 12 ほか）。SVG ・Canvas ・画像は 0 件。書き出し（PDF ・PNG）は色を自前で持つ。実画面で `<html>` に `dark` を付けても、7 画面 786 要素で変化は 0 件。明るい配色で AA を下回るのは主に `text-slate-400` ・`text-gray-400` と、選ばれていないタブ（4.34）。
+- 報告：[M50-RESEARCH-01-report.md](M50-RESEARCH-01-report.md)。コード ・テスト ・ロケール ・スクリプト ・`docs/design/` ・`followup-backlog.md` の変更なし。
+- 横断課題：`index.css` の `.dark` のブロックは、出力される CSS に出ない（Tailwind の出力にも Vite の配信にも無い。`content` に `dark` が 0 件）。`body` ・`*` の基底のスタイル（`bg-background` ・`text-foreground` ・`border-border`）が無く、枠の既定色は preflight の `#e5e7eb`。followup `destructive-token-bypassed-in-delete-buttons` の「2 箇所」は今は 7 箇所で、`PresetDeleteConfirmDialog.tsx:63` は 72 行へずれている（設計卓の転記待ち）。
+### 20261101-tray-taskbar-created-fix: 通知領域のアイコンがエクスプローラーの再起動で戻らない不具合を直す（2026-11-02・完了）
+
+- **結果**：トレイ用ウィンドウを `HWND_MESSAGE` のメッセージ専用から見えないトップレベル（`WS_EX_TOOLWINDOW` ・親 0）へ変え、ブロードキャストの `TaskbarCreated` が届くようにした（`internal/desktop/tray_windows.go` だけ）。ソースを読むテスト `tray_source_test.go` を新設（赤 → 緑 ・陽性対照 6 ・陰性対照 1）。`go test` ・`-tags=debug` ・`make check-windows` は緑。Windows の実機の確認は開発者が実施し「動作問題なし」（完了報告 §5.2）
+- **報告**：完了報告 `docs/progress/20261101-tray-taskbar-created-fix-completion-report.md` ／ レビュー `docs/progress/20261101-tray-taskbar-created-fix-review.md`（高 0 ・中 0 ・低 6。低-1〜4 を採用しテストを強めた ・低-5 ・6 は記録のみ）
+- **★横断課題**：トップレベルになったので `WM_CLOSE` ・`WM_QUERYENDSESSION` ・`WM_ENDSESSION` が届くようになった（`DefWindowProc` に任せるので挙動は変わらないが、`taskkill`（/F なし）で穏やかに止まるようになる）。followup の原稿は完了報告 §4
+### 20261102-improvement-lane-bundle-5: 改善レーン 束 5 — vitest の上げ ・Actions の SHA 固定 ・依存の方針の古い注記（2026-11-02）
+
+- 結果: vitest 4.1.11 → 4.1.12（範囲 `^4.1.12`。`pnpm audit` の @vitest/mocker 2 件〔qxg6 ・xp26〕が消えた＝moderate 5 → 3）／ 外部の `uses:` 35 行（5 本）を各タグが指す commit の 40 桁 SHA ＋ `# vX.Y.Z` へ ／ `rules-dependency-policy.md` 1.4.1（Dependabot の注記を 2026-10-31 の実測へ ・`E-844`）。Go ・debug ok ・Vitest 3818（前と同じ）・E2E 500。新規依存 0 ・`web/src` ・`internal/` の変更 0。
+- 報告: [20261102-improvement-lane-bundle-5-completion-report.md](20261102-improvement-lane-bundle-5-completion-report.md) ／ レビュー [20261102-improvement-lane-bundle-5-review.md](20261102-improvement-lane-bundle-5-review.md)（高 0 ・中 1 ・低 4。すべて採用）。ブランチ `claude/improvement-lane-bundle-5`（起点 `15d52a5`）。
+- 横断課題: 浮いたタグが最新を指さないものが 2 つ（`pnpm/action-setup` v6 → v6.0.10〔v6.1.0 あり〕・`anchore/sbom-action` v0 → v0.24.0〔v0.24.3 あり〕）。固定した SHA は自動では進まない＝付け替えの手順の原稿は報告 §9。`release.yml` はタグでしか走らない＝次のリリースで確かめる。PR の CI はすべて緑（2026-11-02 開発者が確認）。
+### M43-16: コンボのダメージの範囲（0〜99999）をサーバ ・CSV の取り込みにも揃える（2026-11-02）
+
+- **結果**：`VAL-C19`（`damage` は 0〜99999 の整数 ・ERROR ・空は見ない ・**仮登録にも当てる**）を作成 ・識別キーを変える PUT ・PATCH ・昇格 ・**確定反撃のパニッシュカウンター版の生成**（撤退条件 §9.3-2 に当たった経路。案 A＝止めて 400）に、CSV の取り込みの `damage` 列にも `VAL-C19`（ERROR）を入れた。値域の正本は `model.MinComboDamage` ・`MaxComboDamage`、画面は `web/src/constants/combo-damage.ts` の写し（一致は Go のテスト）。画面の振る舞いは不変。Go ・debug ok 73 ・Vitest 3871 ・E2E 504（main〔`M51-02b` ほか〕の取り込み後 ・2026-11-03 ・失敗 0。取り込み前は Vitest 3821 ・E2E 500）。マイグレ 0 ・新規依存 0。開発者の手動確認（§7.1-4）は 2026-11-02 にすべて想定どおり。
+- **報告**：完了報告 `docs/progress/M43-16-completion-report.md` ／ レビュー `docs/progress/m43-16-review.md`（高 1 ・中 1 ・低 4。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261102-m43-16-design-exceptions.md`
+- **★横断課題**：(1) **値域の検証を足すときは「サーバが値を計算して書く経路」も数える**（materialize の「基底 ＋ 始動技 ÷ 5」が入力の経路の数え方では抜けていた。経路は列へ書く SQL の呼び元から引く）。(2) `check-code-doc-refs.sh` の ALLOW 表に `VAL-C19` を足した。`DES-006` に行が入ったら外す。`VAL-C17` ・`C18` の行は `DES-006` に行があるのに残っている（設計伝達レポート §4-2）。(3) 範囲外の既存の行は書き換えていない。`damage` を送らない PATCH では止まらない（設計伝達レポート §4-1）。 (4) **編集画面の数値欄で `-` だけの入力は「未入力」として保存される**（仮登録はダメージ空で保存できる。本サブの差分の外 ・着手前から。開発者の手動確認で報告 ・開発者が「課題として残す」を選んだ＝設計伝達レポート §4-4）。
+### M52-10: 待ち受けと停止の振る舞いを直す——片方のファミリーだけの先客 ・SIGTERM で処理中を待つ ・空の `TACPENDIUM_PORT`（2026-11-03）
+
+- **結果**：`netutil.ListenAvailable` が各ポートで本番の待ち受けが確かめない側のファミリー（LAN＝`tcp4 0.0.0.0` ／ ローカル＝`tcp6 [::1]`〔開発者の決定で追加〕）を先に試しに開いて閉じ、アドレス使用中なら次のポートへ移る（IPv6 で待ち受ける形は不変＝`D-1228`）。`runResident` は quit の後に `srv.Shutdown` の完了（最大 5 秒）を待つ＝トレイの無い OS でも処理中の要求を待つ。`config.PortFromEnv` に一本化し、空 ・空白 ・数値でない `TACPENDIUM_PORT` は未設定と同じ（§9.4-1 (a)）。`WM_ENDSESSION` は扱わない（§9.4-2 (a)）。3 件ともテスト先行で直す前に赤を見た（期待を改めたテスト 2 本）。Go ・debug ok 73 ・Vitest 3871 ・E2E 504 ・`make check-windows`（取り込み後 ・失敗 0）。マイグレ 0 ・新規依存 0。**【同日追記】開発者の Windows の手動確認で、bind の確かめが特定のアドレスだけ（VS Code のポート転送 ・`[::1]` だけ）・排他で握る先客を見逃すと分かり、案 A（`127.0.0.1` ・`[::1]` へ 200ms でつないで確かめる）を足した（2 回目のレビュー 高 1 ・中 2 ・低 4 をすべて採用＝往復 2 回）。最終の段 (ii)：Go ・debug ok 73 ・Vitest 3871 ・E2E 504 ・`make check-windows`（失敗 0）。直した後の Windows の再確認はすべて OK（先客 6 形を避けて画面が出た ・起動 0.43 秒）。**
+- **報告**：完了報告 `docs/progress/M52-10-completion-report.md` ／ レビュー `docs/progress/m52-10-review.md`（高 2 ・中 4 ・低 8。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261103-m52-10-design-exceptions.md`
+- **★横断課題**：(1) **`[::1]` の先客の自動テスト 2 本は、このコンテナに IPv6 が無く skip した**（Windows の手動確認では動作を観測。CI で走ったかの確認は設計伝達レポート §4-1）。LAN モードで loopback 以外の特定のアドレスだけを握る先客（Windows）は残る＝followup の原稿 `port-probe-misses-lan-ip-only-occupant`（設計伝達レポート §4-3）。(2) 確かめと本番の bind の間の隙は残る（§4-2）。Windows の `WSAEACCES`（除外範囲 ・`SO_EXCLUSIVEADDRUSE`）は先客と見なさない＝排他で握る先客は着手前と同じく見逃す（レビュー 中-1 ・§4-3）。(3) `DES-002` §3.1 の「トレイの無い OS は SIGTERM で処理中を待たない」は失効した（CHANGE は設計卓）。
+### M51-02c: 日本語のハードコードを直す③（残りの画面 ・共通ヘッダ ・言語の切り替え ・ウィザード ・組み込みプリセットの名前）（2026-11-03）
+
+- **結果**：印の無い行の床 27 → 0（以後 1 行でも増えたら赤。印の床 43 は不変）。共通ヘッダに言語メニュー（アイコンから開く＝§9.4-2 (b)）・組み込みプリセットの名前は言語で切り替え（`presetDisplayName`。ja は DB の名前）・ウィザードの Step 4 は未初期化のときだけ英語なら SRK（§9.4-1 (a)）・修飾フラグのバッジは画面の言語（§9.4-3 (b)）・`lib/ja-label.ts` を消した。ロケール 28 キー追加 ・削除 3 ・既存の値の変更 0。Go ・debug ok 73 ・Vitest 3930 ・E2E 509（取り込み後 `2cd3321` ・失敗 0）。マイグレ 0 ・新規依存 0 ・Go の変更 0。
+- **報告**：完了報告 `docs/progress/M51-02c-completion-report.md` ／ レビュー `docs/progress/m51-02c-review.md`（高 5 ・中 3 ・低 6。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261103-m51-02c-design-exceptions.md`
+- **★横断課題**：(1) **範囲外の追加 1 件＝システムタグ（マイコンボの状態）の名前を画面の言語で出した＝開発者が追認した（2026-11-03）**（設計伝達レポート §2-1。`DES-005` への明文化は設計卓）。(2) 設計書 4 行（DES-004:224 ・DES-003:1026 ・DES-005:623 ・:644）が撤去した `ja-label.ts` ・`OKI_*_LABELS` を名指している（同 §1-7）。(3) i18n の解決関数に日本語固定の既定の引数があると、英語化の取りこぼしが型検査にも E2E にも見えない（本サブで必須にして 2 件見つけた）。(4) `M51-03` で言語を足すときに触る箇所の全数は設計伝達レポート §4-1。開発者の手動確認（§7.1-3）は 2026-11-03 に (a)〜(e) すべて問題なし。
+### M50-01: ダークモードの仕組み（テーマの切り替え ・保存 ・意味の色 ・土台の色）（2026-11-04）
+
+- **結果**：`.dark` を `@layer base` の外へ出して出力に残した（着手前は Tailwind 3 が `content` に無いクラスとして外していた＝出力 0 件）。`body` ・`*` の土台の色。意味の色（土台 ＋ `overlay` ・状態の 5 群 ・別名 `provisional` ／ `final` ・強度色 4 色）を明るい ・暗いの両方で AA（55 組 ・最小 4.57）。テーマの状態 `light` ／ `dark` ／ `system`（既定）・保存 `ui-theme-v1`（台帳 #15）・描画の前の適用＝`public/theme-init.js`（CSP のため別ファイル）。設定画面の 3 択 ・共通ヘッダの反転（仮置き）。生の色 → 意味の色の対応表 `web/src/lib/theme-color-map.ts`（147 種類 ・行き先の無いクラス 0 件をテストで保つ）。**ゲートで閉じてある**（リリースのビルドは明るい色に固定＝§9.4-1 (a)。開くのは開発サーバと E2E のビルド）。Go ・debug ok 73 ・Vitest 4083 ・E2E 513（取り込み後 `1e6c770` ・失敗 0）。マイグレ 0 ・新規依存 0 ・Go の変更 0。
+- **報告**：完了報告 `docs/progress/M50-01-completion-report.md` ／ レビュー `docs/progress/m50-01-review.md`（高 3 ・中 2 ・低 8。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261104-m50-01-design-exceptions.md`
+- **★横断課題**：(1) **§2 の裁定 2 件**＝E2E のビルドでゲートを開いた（`Makefile` の `e2e-build` に `VITE_THEME_SWITCH=1`。M50 の最後のサブで外す）／ 明るい配色で `destructive` ・`secondary` ・`input` の値を変えた（設計伝達レポート §2）。(2) 開発者の手動確認（§7.1-4）は未実施＝**【同日追記】2026-11-04 に (a)〜(e) すべて OK。共通ヘッダの反転（太陽 ／ 三日月）は残す。§2-2 の値の変化も (d) で OK**。(3) 後のサブは地と文字を同じ要素で同時に替えること（暗い配色で白地に白になる）。群ごとの残りの件数は設計伝達レポート §4-4（全体 1,857）。(4) `check-browser-storage-keys.sh` は `web/public/` を見ない＝followup の原稿 `browser-storage-check-misses-web-public`（同 §4-2）。
+### M52-13: Go の波 8——`config` の `(*service).Update` を分ける（2026-11-04）
+
+- **結果**：`Update` を `service.go` の中で 4 つの非公開の関数へ分けた（§9.4-1 (b)）。複雑度 / 行数 33 / 126 → 7 / 40（最大は `applyUpdateRequest` 17 / 44）。段 0 の golden `TestConfigUpdateGolden`（39 ケース）は分ける前の実装で作り、段 1 の後も書き換えずに差 0。呼ぶ順の入れ替え 4 通りはすべて赤。関数のカバレッジ 83.3% → 100%。公開の関数の差 0 ・識別子の多重集合（分割による）の差 0。Go ・debug ok 73 ・Vitest 3930 ・E2E 509（取り込みの後 ・失敗 0）。マイグレ 0 ・新規依存 0 ・`internal/service/config/` の外の差分 0。
+- **報告**：完了報告 `docs/progress/M52-13-completion-report.md` ／ レビュー `docs/progress/m52-13-review.md`（高 0 ・中 1 ・低 3。すべて採用。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261104-m52-13-design-exceptions.md`
+- **★横断課題**：(1) **golden は toml の decode の文言と OS の誤りの文言を凍結している**＝`BurntSushi/toml` や Go の版上げで、振る舞いが変わらなくても赤になりうる（常設の golden の表の行の原稿は設計伝達レポート §1-3。表へ足すのは設計卓）。(2) `UpdateRequest` に新しいセクションが足されたとき、またはファイルが 800 行を超えたときに `update.go` を切り出す目安（同 §3-1）。
+### M52-12: Go の波 7——`punishfinder` の `(*service).Scan` を分ける（2026-11-04）
+
+- **結果**：`Scan` を新しいファイル `scan.go` へ移し（§9.4-1 (a)＝開発者が製造の評価を聞いて選んだ。設計卓の推しは (b)）、7 つの非公開関数へ分けた。複雑度 ／ 行数 42 ／ 206 → 6 ／ 31（最大は `buildStarters` 17 ／ 40 で変更なし。切り出した中の最大は `classifyOpponentMove` 14 ／ 50）。段 0 の `TestScanGolden`（21 通り。期待値は分ける前の実装で作った）の差 0 ・`go doc -all` の差 0 ・`--dump` の差 0。`Scan` の関数カバレッジ 89.2% → 100%。Go ・debug ok 73 ・Vitest 3930 ・E2E 509（取り込み後 `7b12614` ・失敗 0）。マイグレ 0 ・新規依存 0 ・`internal/service/punishfinder/` の外の差分 0。
+- **報告**：完了報告 `docs/progress/M52-12-completion-report.md` ／ レビュー `docs/progress/m52-12-review.md`（高 2 ・中 2 ・低 4。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261104-m52-12-design-exceptions.md`
+- **★横断課題**：(1) **JP 除外の判定が damage NULL ・飛び道具の判定より後にある**ため、damage が NULL の `drive_reversal` はジャストパリィのタブでも手動確認レーンに出る（M31-04 の注記と食い違う可能性。直さずに golden で固定した。seed にその行があるかは未確認＝設計伝達レポート §4-1）。(2) `M52-overview` §6 の常設の golden の表に `TestScanGolden` の行を足す（原稿は設計伝達レポート §1-3）。(3) 分割で関数をまたいだコメントの「冒頭」のような相対の指し方は失効する（レビュー 高-1。注記の走査の語に足す候補）。
+### M52-11: Go の波 6——`api/combo` の `(*Handler).List` を分ける（2026-11-04）
+
+- **結果**：`List` を新しいファイル `internal/api/combo/list_handler.go` へ移して（§9.4-1 (a)・開発者が将来の観点の評価を受けて選んだ）、手順ごとの非公開関数 8 本へ分けた。複雑度と行数は 41 ／ 193 から 6 ／ 36 になり、最大は `parseListKeyFilters` の 11 ／ 55。`handler.go` は 695 → 495 行。段 0 の golden `TestListGolden`（54 行。状態 ・本文 ・呼んだ順 ・`ListFilter` ・ログ）は差 0 だった。識別子の多重集合 ・`List` の文字列リテラル ・公開の API も不変（`go doc` の差はパッケージ注記 1 行）。`List` のカバレッジは 77.2 → 100%。Go ・debug ok 73 ・Vitest 3930 ・E2E 509（取り込み後 `1c0631b` ・失敗 0）。マイグレ 0 ・新規依存 0 ・CHANGE 0。
+- **報告**：完了報告 `docs/progress/M52-11-completion-report.md` ／ レビュー `docs/progress/m52-11-review.md`（高 0 ・中 2 ・低 3。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261104-m52-11-design-exceptions.md`
+- **★横断課題**：(1) **常設の golden の表（`M52-overview` §6）へ `TestListGolden` の行を足す**（原稿は設計伝達レポート §1-1）。`ListFilter` ・`ComboResponse` のフィールドを足すサブで赤になる。(2) 段 0 で固定した怪しい振る舞い 5 件（`limit` ・`offset` の不正値を黙って無視する ・`only_deleted` は小文字の `"true"` だけを見る 等。設計伝達レポート §4-1）。(3) `api/combo` の公開ハンドラに godoc が無い（パッケージ全体の既存の欠け。§4-2）。
+### M51-03: 中国語（簡体 ・繁体）・韓国語に対応する（2026-11-05）
+
+- **結果**：言語を 5 つ（`ja` ・`en` ・`zh-Hans` ・`zh-Hant` ・`ko`。§9.4-1 (a)）にした。`normalizeLanguage` を対応表で書き直した（`zh-TW` ・`HK` ・`MO` → 繁体、ほかの `zh*` → 簡体、`ko*` → ko）。ヘッダ ・設定 ・ウィザードの選択肢は `LANGUAGE_META` から作る。3 言語のロケールは各 1,931 キーで、空文字 0。`ja` で空文字の 49 キーも訳文を持つ。入れたのは新しい道具 `scripts/locale-merge.mjs`。中国語 ・韓国語のキャラ名 ・キャラ固有状態 ・アプリ更新の一言は英語（§9.4-2 (a)）、初回の既定は SRK（§9.4-3 (a)）。CJK のフォントの並びは `index.css` と書き出しに置いた（同梱 0）。見張りは、5 言語のキー一致 ・差し込み ・部品と、かなの混入（ロケール ・E2E）。Go ・debug ok 73 ・Vitest 4174 ・E2E 520（取り込み後 `4cea046` ・失敗 0）。マイグレ 0 ・新規依存 0 ・Go ・API の変更 0。
+- **報告**：完了報告 `docs/progress/M51-03-completion-report.md` ／ レビュー `docs/progress/m51-03-review.md`（高 3 ・中 3 ・低 6。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261105-m51-03-design-exceptions.md`
+- **★横断課題**：(1) **UI のキーを足すたびに、3 言語の訳文が要る**（キー一致が赤になる。中国語 ・韓国語のロケールは `scripts/locale-merge.mjs` を通す＝設計伝達レポート §4-1）。(2) 開発者の手動確認（§7.1-3。とくに (c) 字形の目視）は未実施。(3) ヘッダのバッジ `SC` ／ `TC` ／ `KO` は開発者の確認待ち（レビュー 中-1）。
+### M51-03 追補: 手動確認の結果 ・「確定反撃」の訳語の統一（2026-11-05）
+
+- **結果**：開発者の手動確認（§7.1-3）の結果は (a)(b)(d) が問題なし、(c) は目視（Rendered Fonts は未確認）。(a) で韓国語のナビ「Punish 검색」の英語混じりを指摘された。「確定反撃」を ko「확정 반격」・zh「确定反击」／「確定反擊」に、Punish Counter を ko「Punish Counter」・zh「惩罚反击」／「懲罰反擊」にそろえた（45 キー。`scripts/locale-merge.mjs --replace`）。Vitest 4174 ・E2E（m51-03）7 は失敗 0。ja ・en ・コードの変更 0。
+- **報告**：完了報告 `docs/progress/M51-03-completion-report.md` §8 ・§8.1 ／ 設計伝達レポート `docs/handover/design-reports/20261105-m51-03-design-exceptions.md` §3-1 ・§4-1
+- **★横断課題**：SF6 の用語の訳語の表が無いため、キーを足すたびに訳語がばらつきうる（設計伝達レポート §4-1 `cjk-game-term-glossary`）。開発者は中国語 ・韓国語の訳文の正しさを評価しないため、その旨を README ・マニュアルに書く要あり（同 `cjk-translation-not-evaluated-notice`）。
+### M51-03 追補: ヘッダのバッジの確定（2026-11-05）
+
+- **結果**：ヘッダの言語のバッジ `JA` ／ `EN` ／ `SC` ／ `TC` ／ `KO`（レビュー 中-1 で開発者の確認待ちだったもの）を、開発者が「このままで OK」と確定した。コードの変更 0。
+- **報告**：完了報告 `docs/progress/M51-03-completion-report.md` §0 ・§9 ／ レビュー `docs/progress/m51-03-review.md` の取り込み結果 ／ 設計伝達レポート `docs/handover/design-reports/20261105-m51-03-design-exceptions.md` §1-2 ・§4-1
+- **★横断課題**：なし（followup 候補 `header-language-badge-ascii` は閉じてよい）。
+### M50-02: ダークモードの画面の置き換え 1——コンボ（2026-11-05）
+
+- **結果**：コンボの群（`features/combo` 544 ・`features/mycombo` 53 ・ページ 7 本 119＝`D-1263`）の生の色のクラス 716 件を意味の色へ置き換えて 0 件にした（全体 1,858 → 1,142）。対応表の `overrides` に仮登録の印 3 か所（`provisional`。本登録の印は `success` のまま）・hover の段が消える 8 か所（注記 `hover-same-step`）・選ばれたピルの枠を足した。既定の行き先 ・`index.css` ・`tailwind.config.js` は不変。置き換え済みの群の見張り `theme-recolored-scope.test.ts`（`RECOLORED_SCOPE` に足すだけで広がる）・暗い配色の E2E `m50-02-combo-dark.spec.ts`。台帳 #15 に `CHANGE-290`。Go ・debug ok 73 ・Vitest 4088 ・E2E 517（取り込み後 `2639505` ・失敗 0）。マイグレ 0 ・新規依存 0 ・CHANGE 0。
+- **報告**：完了報告 `docs/progress/M50-02-completion-report.md` ／ レビュー `docs/progress/m50-02-review.md`（高 3 ・中 3 ・低 6。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261105-m50-02-design-exceptions.md`
+- **★横断課題**：(1) **`components/SearchableSelect` は暗い配色で選んだ値が白地に白で読めない**（一覧のキャラ選択等。`M50-05` の担当）⇒ `M50-05` をゲートを開けるサブより先に置く必要がある。(2) `theme-color-map.test.ts` の「1,000 件超」の下限は次の群の置き換えで割れる（下げる。陽性対照は見張りのテストに足した）。(3) 開発者の手動確認（§7.1-4）は写真を渡して結果待ち。
+### M52-15: seedgen の波 2——`cmd/seedgen` の `run` を分ける（CLI の通しのテストを先に）（2026-11-05）
+
+- **結果**：段 0 で CLI の通しのテスト `TestRunGolden`（61 ケース。一時ディレクトリで `run` を呼び、誤り ・標準出力 ・書き出したファイルの sha256 を凍結）と `TestMainExitGolden`（6 ケース。子プロセスで `main` の終了コード ・使い方の全文）を足し、入力は第一波 9 キャラの CSV を `46e5654` から `cmd/seedgen/testdata/` へ写して凍結した（prod は変えていない＝§9.4-2 (a)）。`run` のカバレッジ 0.0% → 96.8%（単独 98.7%）。呼ぶ順の入れ替え 9 通りはすべて赤。段 1 で `run` を `main.go` の中で 8 つの非公開関数へ分けた（§9.4-1 (b)＝開発者が製造の評価を聞いて選んだ。設計卓の推しと同じ）。複雑度 ／ 行数 39 ／ 158 → 12 ／ 57（切り出した中の最大は `validate` 16 ／ 32）。golden の差 0 ・`go doc -all` の差 0 ・`--dump` の分割による差 0。Go ・debug ok 73 ・Vitest 4083 ・E2E 513（失敗 0）。マイグレ 0 ・新規依存 0 ・CHANGE 0 ・`cmd/seedgen/` の外の prod の差分 0。
+- **報告**：完了報告 `docs/progress/M52-15-completion-report.md` ／ レビュー `docs/progress/m52-15-review.md`（高 2 ・中 2 ・低 5。採用 8 ・不採用 1〔低-3〕。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261105-m52-15-design-exceptions.md`
+- **★横断課題**：(1) **`M52-overview` §6 の常設の golden の表へ `TestRunGolden` ・`TestMainExitGolden` の行を足す**（原稿は設計伝達レポート §1-3）。`internal/seedgen` の生成規則 ・ヘッダの文言を変えるサブ（`M43` のデータの追従を含む）と Go の版上げでも赤になる。(2) 範囲の外の `outDirFor` のコメント 1 行を直した逸脱（レビュー 高-1。設計伝達レポート §2-1 で裁定を求める）。(3) 段 0 で固定した怪しい振る舞い 6 件（部分書き込み ・位置引数の黙殺 等）と `writeOrCheck` ⇄ `runAliases` の重複（同 §4-1 ・§4-2）。
+### M52-14: seedgen の波 1——`internal/seedgen` の `resolveCharacter` を分ける（2026-11-05）
+
+- **結果**：`resolveCharacter` を新しいファイル `internal/seedgen/resolve_character.go` へ移し（§9.4-1 (a)）、手順ごとの非公開の関数 ・メソッド 8 本と型 `charResolver` に分けた。複雑度 ／ 行数は 44 ／ 219 → 5 ／ 45（最大の複雑度は `resolveLayerARow` の 10）。段 0 の golden `TestResolveCharacterGolden`（30 ケース。**入力も `testdata/` へ写して凍結**＝`46e5654` の jamie ・lily の CSV ＋ 合成の 27 行）は分ける前の実装で作り、差 0。既存の `TestGolden_*` 17 本は現役の CSV のまま（§9.4-2 (a)）。`go doc -all` の差 0 ・`--dump` の差 0。関数カバレッジ 93.0% → 100%（golden だけで 78.9% → 100%）。Go ・debug ok 73 ・Vitest 4083 ・E2E 513（取り込み後 `2531181` ・失敗 0）。マイグレ 0 ・新規依存 0 ・`internal/seedgen/` の外の差分 0。
+- **報告**：完了報告 `docs/progress/M52-14-completion-report.md` ／ レビュー `docs/progress/m52-14-review.md`（高 0 ・中 3 ・低 4。不採用は低-3 の 1 件。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261105-m52-14-design-exceptions.md`
+- **★横断課題**：(1) `M52-overview` §6 の常設の golden の表に `TestResolveCharacterGolden` の行を足す（原稿は設計伝達レポート §1-3。データの追従では赤にならず、表記の規則 ・結果の型のフィールド ・固定表の jamie ／ lily の行で赤になる）。(2) `docs/design/04-notation-spec.md:881` へ `resolve_character.go` を書き足すかは設計卓が決める（同 §1-5）。(3) `sortResolved` が `sort.Slice`（安定でない）で並べる＝followup の原稿 `seedgen-sort-slice-unstable-ties`（同 §4-1）。(4) `gocyclo` の `go install` は自動判定で止められた＝同じ規則の計測器を scratchpad に書いた（ソースは完了報告の付録 A）。
+### M51-03 追補: PR の CI の是正——secret-scan の抑制に中国語 ・韓国語のロケールを足す（2026-11-06）
+
+- **結果**：PR #429 の「Security - secrets」（betterleaks 1.8.1）が、3 言語のロケールのキー名が Password で終わる文言に `generic-password` で 14 件当たり赤だった（ko 6 ・zh-Hans 4 ・zh-Hant 4）。`.github/betterleaks.toml` の抑制 3 番（i18n の文言）のパスへ `zh-Hans.json` ・`zh-Hant.json` ・`ko.json` を足した（パス ＋ 規則のまま）。手元の走査で 14 件 → 0 件。`web/src/` の差分 0。
+- **報告**：完了報告 `docs/progress/M51-03-completion-report.md` §11 ／ 設計伝達レポート `docs/handover/design-reports/20261105-m51-03-design-exceptions.md` §4-1 ・§5
+- **★横断課題**：言語を足すときは本抑制のパスにも足す（followup 候補 `locale-keys-need-three-translations` に書き足した）。
+### 20261106-improvement-lane-bundle-6: 改善レーン 束 6 — `git switch -c claude/<名前>` の単一形 ・検査の小物 3 つ（2026-11-06）
+
+- 結果: 新フック `.claude/hooks/git-switch-guard.sh`（`git switch -c claude/<名前>` だけを `main` ・`master` ・detached の上 ・マージ ・rebase の途中なし ・名前が未使用のときに通す。自己検査 12 ／ 65）・`.claude/settings.json` の deny から `Bash(git switch:*)` を外した（`checkout` は deny のまま。deny 69 件）・製造 CLI 5 本の入口を「問わずに作って報告」へ ・`remote-ops.md` §6.1.1 v1.8.0 ・`AGENTS.md` §7 ・§10 ・`session-start.sh` の案内 ・`.codex/hooks.json` に登録（`.codex/rules` は `switch` を forbidden のまま）。`check-ui-japanese-literals.sh` にハングル（床 0 ／ 印 43 不変）・`check-browser-storage-keys.sh` が `web/public/*.js` を走査（`theme-init.js` を `DIRECT_ALLOW` へ。`ui-theme-v1` が入った）・`check-enum-sync.sh` の `BASELINE_SCATTER` 29 → 23。Go ok 72 ・debug ok 73 ・Vitest 4179 ・E2E 524。新規依存 0 ・`web/src` ・`web/public` ・`internal/` ・`cmd/` の変更 0。
+- 報告: [20261106-improvement-lane-bundle-6-completion-report.md](20261106-improvement-lane-bundle-6-completion-report.md) ／ レビュー [20261106-improvement-lane-bundle-6-review.md](20261106-improvement-lane-bundle-6-review.md)（高 1 ・中 3 ・低 5。すべて採用＝高-1 はフックの対象の取り方を「引用符 ・バックスラッシュを剥がしてから語の `git` と `switch` の両方」へ広げた）。ブランチ `claude/improvement-lane-bundle-6`（起点 `cb6b931`）。
+- 横断課題: `check-public-snapshot.sh` が本束の前から赤（`tacpendium-comboauction` の gitlink が未判定 ・`8e7de83`）。フックの既知の穴（字を組み立てる形 ・スクリプトファイルの中身）と既知の誤検出（`git` と `switch` を同じコマンドに含むもの＝コミットは `-F`）は `remote-ops.md` §6.1.1。followup の原稿 6 件は報告 §9。
+
+### M50-03: ダークモードの画面の置き換え 2——確定反撃 ・セットプレイ ・起き攻め ＋ 濃い地の色（2026-11-06）
+
+- **結果**: 新しい色 `surface-strong`（明るい slate-700 ／ 暗い slate-200 ・AA 10.34 ／ 14.48）を足し、対応表の濃い地の段（地 2 ・枠 3）の既定の行き先を替えた ／ `M50-02` の群の戻し 2 ファイル ／ 群の生の色 433 → 0（全体 1,139 → 706）／ 仮登録のトグルを琥珀（試し）。段 (ii) Go EXIT=0 ・Vitest 4,182 passed ・E2E 528 passed。消費マイグレ 0
+- **報告**: 完了報告 `docs/progress/M50-03-completion-report.md` ／ レビュー `docs/progress/m50-03-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261106-m50-03-design-exceptions.md`
+- **★横断課題**: 手動確認は 2026-11-06 に受領（問題なし ・トグルは琥珀を採用）。群の外の報告 7 件（`InfoMark` のポップオーバー ・ユーザー選択画面ほか）の割付は設計伝達レポート §4-1 ／ `check-public-snapshot.sh` が着手時点から赤だった `tacpendium-comboauction`（別プロジェクトの混入）は開発者の判断で DENY ・`.gitignore` へ（`28043bd`）。追跡から外す `git rm --cached` は開発者の手番
+
+### M50-04: ダークモードの画面の置き換え 3——入力面（ゲームパッド ・キーボード）・プリセット ・タグ（2026-11-06）
+
+- **結果**: 群の生の色 297 → 0（全体 706 → 409）・見張りに群 7 項目 ・下限 500 → 400 ／ 対応表の `overrides` 4 行（hover の差が消える所 3 ・選ばれた色の見本の枠 1）／ タグの利用者の色は不変 ／ 暗い配色の E2E 6 本。段 (ii) Go EXIT=0 ・Vitest 4,182 passed ・E2E 534 passed。消費マイグレ 0
+- **報告**: 完了報告 `docs/progress/M50-04-completion-report.md` ／ レビュー `docs/progress/m50-04-review.md`（高 0 ・中 1 ・低 8。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261106-m50-04-design-exceptions.md`
+- **★横断課題**: `M50-05` と並列 ＝ `theme-color-map.test.ts` の下限（400 ・本サブの後で 409）と `overrides` の同じ鍵（`border-gray-400` ・`border-slate-900` ・`text-amber-900`）は、後にマージする側が解く ／ プリセット編集のキャラ選択（`components/SearchableSelect`）は白いまま（`M50-05`）／ 開発者の手動確認は 2026-11-07 に受領（(a)(b) 問題なし）
+
+### M50-05: ダークモードの画面の置き換え 4——設定 ・ウィザード ・認証ほか残りの群と共通の部品（2026-11-06）
+
+- **結果**: 群の生の色 406 → 1（QR の白い地＝例外。全体 706 → 301）／ `SearchableSelect` ・`InfoMark` ・`UserSelectScreen` を直した（地と文字を同じ要素の組に）／ 対応表の overrides 9 か所 ・ALLOWED_RAW 1 件と注記 2 つ（`popover-text` ・`disabled-same-step`）・見張りに群 ・下限 500 → 200 ／ `theme-init.js` のコメント 1 文 ／ 暗い配色の E2E 7 本。段 (ii) Go EXIT=0 ・Vitest 4,182 passed ・E2E 535 passed（取り込みの後）。マイグレ消費なし
+- **報告**: 完了報告 `docs/progress/M50-05-completion-report.md` ／ レビュー `docs/progress/m50-05-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261106-m50-05-design-exceptions.md`
+- **★横断課題**: 開発者の手動確認は 2026-11-07 に受領（(a)(b) とも問題なし）。`M50-06` の材料（残る生の色の全数）は設計伝達レポート §4-1。台帳 `web/CLAUDE.md` §1 #15 の古い記述は followup の候補（同 §4-3）。main（`M50-04`）を 2026-11-07 に取り込んだ（`D-1278`。衝突 4 ファイル ・5 塊は開発者の許可で両方を残して解いた ・マージ `b758cf7d`）。取り込み後の残りは 4 件、下限は `> 0`（開発者決定）、E2E 541 passed（`M50-04` の spec 6 本を含む）
+
+### M50-06: ダークモードのゲートを開ける——配色の切り替えをリリースのビルドに出す ・見張りを全体へ（2026-11-07）
+
+- **結果**: ゲート（`theme.ts` の判定 ・`vite.config.ts` の `apply` ・`e2e-build` の印）を撤去し、リリースのビルドでも 3 択 ・ヘッダの反転 ・`theme-init.js` が出る ／ 見張りを `web/src` 全体へ（`ALLOWED_RAW` は対応表のファイル全体 ＋ QR の印つき 1 か所）・生の色 4 → 1 ／ 別名 `final` を削除 ／ 全画面の暗い配色の見回り E2E 52 本 ＋ embed のリリースのビルドの確かめ 2 本。段 (ii) Go EXIT=0 ・Vitest 4,180 passed ・E2E 595 passed ・`make build` の `index.html` にタグ ・リリース系の検査 EXIT=0。消費マイグレ 0
+- **報告**: 完了報告 `docs/progress/M50-06-completion-report.md` ／ レビュー `docs/progress/m50-06-review.md`（高 2 ・中 3 ・低 3。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261107-m50-06-design-exceptions.md`
+- **★横断課題**: 計画への明示の承認はプロセスの再起動で抜けた（§9.4 の回答は受領。2026-11-07 に事後承認を受けた）／ 開発者の手動確認は 2026-11-07 に受領（写真 ＋ 目視で問題なし）／ CHANGE（`DES-005` §8.1 ・§4.1 ・§5.16 ・名前の一覧）と台帳 #15 の番号は設計卓の受理の手番
+
+### M52-16: TS の波 1（先導）——`SetplaySuggestionSection.tsx` を分ける ＋ 行のカバレッジの道具（2026-11-07）
+
+- **結果**: 段 0 の golden（40 シナリオ ・ja ＋ en ・キーボード。期待値は分ける前の実装）を置き、部品をフック 3 ・部品 5 ファイル ・純粋関数 1 へ分けた（`scc` 156 / 1,019 → 25 / 152。関数 ・部品の最大 135 行 ・自身 20）。golden 差 0 ・識別子 ／ testid ／ ロケールのキー ／ className の多重集合 差 0。Vitest 302 / 4,235 ・E2E 595 passed ・Go 全数 緑。開発の依存 `@vitest/coverage-v8` 4.1.12 を追加（開発者の承認。選定理由＝vitest 4.1.12 の peer と同じ版の公式の v8 カバレッジ。MIT ・新しく入るのは MIT ／ BSD-3-Clause ／ ISC の 14 パッケージ ・CI は `--coverage` を付けない）。台帳 #15 に `CHANGE-293`。マイグレ 0
+- **報告**: 完了報告 `docs/progress/M52-16-completion-report.md` ／ レビュー `docs/progress/m52-16-review.md`（高 1 ・中 2 ・低 5。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261107-m52-16-design-exceptions.md`
+- **★横断課題**: 後の TS のサブ 5 本が写す型（golden の形 ・言語 ・キーボード ・数え方 ・カバレッジの取り方）は設計伝達レポート §4-1。指示書 §3.1 の「`DES-005` §5.21」は誤り（正しくは §5.6 項目 12＝同 §4-2）。`M52-RESEARCH-02` の報告は開発者の指示で本ブランチへ取り込んでいない
+### M52-RESEARCH-02: TS の波の前の棚卸し（5 本 ＋ `PunishTree.tsx`）（2026-11-07）
+
+- 結果：基準 `611c253`。TS の prod で Complexity 60 超 または Lines 600 超は 13 本で RESEARCH-01 と同じ顔ぶれ。`ComboEditor.tsx` 198 / 1,699 → 242 / 1,899 ・`PunishTree.tsx` 50 / 636 → 97 / 862（両方の条件に入った）。6 本の中の 50 行超の関数 ・部品は 21 個（最大は `ComboEditor` の本体 1,423 行）。Vitest は 20 ファイル ・623 本（実行して緑）・E2E は全 122 本。生の色は 6 本とも 0。行のカバレッジは数えていない（道具を足していない）。
+- 報告：[M52-RESEARCH-02-report.md](M52-RESEARCH-02-report.md)。コード ・テスト ・ロケール ・スクリプト ・`docs/design/` ・`followup-backlog.md` の変更なし。
+- 横断課題：`ComboEditor` の Vitest 3 本は `ComboEditorBasicFields` ・`RecipeBuilder` ほかを `vi.mock` で差し替えている（RESEARCH-01 は差し替えを区別せずに数えていた）。本物の `ComboEditorBasicFields` を描画する Vitest は 1 ファイルだけ。クローンが shallow（最古 2026-10-20）で `90765f7` が無く、`90765f7` → 10-21 の変更のコミットは確認不能（完了報告の diff stat で `M43-09`〜`M43-15` を参考に並べた）。
+
+### M52-17: TS の波 2——`ComboEditorBasicFields.tsx` を分ける（2026-11-08）
+
+- **結果**: 段 0 の golden（51 シナリオ ・ja ＋ en 4 ・キーボードの順送り 9 ・節の絞り込み ・検証とクランプ。期待値は分ける前の実装）を置き、部品を節の部品 4 ファイル ・欄の行 1 ・フック 4 ・手続き 1 ・型と表 2 へ分けた（`scc` 97 / 1,650 → 8 / 190。関数 ・部品の最大 130 行 ・自身 9）。golden 差 0 ・識別子 ／ className ／ testid ／ ロケールのキーの多重集合 差 0。入口のパスと export は不変。Vitest 303 / 4,287 ・E2E 595 passed ・Go 全数 緑（取り込みの後にも回した）。依存 0 ・マイグレ 0 ・CHANGE 0
+- **報告**: 完了報告 `docs/progress/M52-17-completion-report.md` ／ レビュー `docs/progress/m52-17-review.md`（高 1 ・中 3 ・低 4。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261108-m52-17-design-exceptions.md`
+- **★横断課題**: `M52-overview` §5.2 の型に足すこと（落ち着かせ方に 1 フレームの待ち ・制御部品の包み ・Portal ・ロケールのキーの式）は設計伝達レポート §4-1。`M52-18`（`ComboEditor`）は同じ `useFieldSequence` を通るため 1 フレームの待ちが要る見込み。`BasicInfoSection.tsx` が 603 行で「Lines 600 超」の表に入れ替わりで入る（同 §4-2）。`docs/design/testid-convention.md` 90〜94 行の置き場の列は設計卓が直す（同 §1-3）
+### M52-21: TS の波 6——`PunishTree.tsx` を分ける（2026-11-08）
+
+- **結果**: 段 0 の golden（48 シナリオ ・ja ＋ en ・キーボード。期待値は分ける前の実装）を置き、部品をフック 2 ・部品 5 ファイル ・純粋関数 1 ・型 1 へ分けた（`scc` 97 / 862 → 4 / 137。関数 ・部品の最大 132 行 ・自身 15）。golden は段 1 の後も差 0。className ・`t("…")` ・属性 ・識別子の多重集合も差 0。Vitest 303 / 4,284 ・E2E 595 passed ・Go EXIT=0。CHANGE ・マイグレ ・依存の消費なし
+- **報告**: 完了報告 `docs/progress/M52-21-completion-report.md` ／ レビュー `docs/progress/m52-21-review.md`（高 0 ・中 2 ・低 7。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261108-m52-21-design-exceptions.md`
+- **★横断課題**: `M52-overview` §6 の常設の golden の行の原稿と、`DES-005` 696 行（「`PunishTree.tsx` に同居」がファイル名の単位で失効）は設計伝達レポート §1-2 ・§1-3。段 0 で固定した怪しい振る舞い 2 件（戻り先のフォーカスが開閉を見ない ・pruning ほかの失敗が画面に出ない）は同 §1-4 ・§4-2（followup の候補）。注記の走査に「部品名だけの言及」を足す提案は同 §4-1。開発者の手動確認は 2026-11-08 に受領（問題なし）
+### M52-19: TS の波 4——`PhysicalInputProvider.tsx` を分ける（2026-11-08）
+
+- **結果**: 段 0 の golden（31 シナリオ。キーボードの打鍵の列 ・ゲームパッドのフレームの列〔本物の `useGamepadPolling` 2 本を含む〕・前置きのタイマー ・コマンドモード ・モーダル中の抑止。期待値は分ける前の実装）を置き、同じ `features/physical-input/` の新しいファイル 13 本へ分けた（`scc` 126 / 1,028 → 3 / 213。関数 ・部品の最大 146 行 ・自身 11）。golden ・`--dump` ・export 14 個の型の差 0。Vitest 303 ・4,267 本 ／ E2E 595 passed ／ `make test-go-debug` EXIT=0。マイグレ ・CHANGE ・依存の消費なし。
+- **報告**: 完了報告 `docs/progress/M52-19-completion-report.md` ／ レビュー `docs/progress/m52-19-review.md`（高 2 ・中 1 ・低 4。全件採用 ・「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261108-m52-19-design-exceptions.md`
+- **★横断課題**: `M52-overview` §5.2 の型に足すこと（DOM を描かない部品の golden ・`useId` を入れない ・偽のタイマーの下の落ち着かせ方 ・import 順の検査はコミット後に回し直す ・効果の順を保つ ・ref の契約）は設計伝達レポート §4-1。指示書 §3.1 の「`DES-005` §5.7」は物理入力の節ではない（正しくは §6.4.2〜§6.5.1＝同 §1-4）。`useGamepadPolling` の切断の通知の後に `snapshot` が戻らない件は followup の候補（同 §4-3）。
+### M52-20: TS の波 5——`SetupEditorPage.tsx` を分ける（2026-11-08）
+
+- **結果**: 段 0 の golden（49 シナリオ。差し替えは `fetch` だけで子の部品 ・i18n ・離脱ガード ・`BrowserRouter` は本物。ja ＋ en ・キーボード。期待値は分ける前の実装）を置き、ページをフック 6 本 ・部品 5 本へ分けた（置き場＝開発者が選んだ新しいファイル。`scc` 98 / 650 → 11 / 156。関数 ・部品の最大 143 行 ・自身 18）。golden 差 0 ・識別子 ／ className ／ testid ／ `t("…")` の多重集合 差 0 ・既存の 4 本は不変 ・分けた 12 ファイルの分岐 156/156。Vitest 304 / 4,291 ・E2E 595 passed ・Go 全数 緑。依存 ・マイグレ ・CHANGE 0
+- **報告**: 完了報告 `docs/progress/M52-20-completion-report.md` ／ レビュー `docs/progress/m52-20-review.md`（高 1 ・中 3 ・低 4。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261108-m52-20-design-exceptions.md`
+- **★横断課題**: TS の波の型（`M52-overview` §5.2）に足すこと 6 点（golden の後片づけを `try/finally` ・離脱ガードの画面は `BrowserRouter` と `history.*` の同期の記録 ほか）は設計伝達レポート §4-1 ／ 常設の golden の行の原稿は同 §1-2（子の部品を本物で描くため、`SetupRecipeEditor` ・`VirtualController` ・2 つのダイアログを変えるサブでも赤になりうる）／ 設計書の 3 行（`testid-convention.md:83-84` ・`05-screen-design.md:1380`）は同 §1-3 ／ 固定した怪しい振る舞い 2 件（保存の 404 ・500 のトーストが「通信エラー」・重複のリンクで離脱の確認）は同 §4-2 ／ 開発者の手動確認（ショートカットの保存 ・離脱ガード ・ゴミ箱の復元 ・競合の読み込み直し ・重複 ・コピー ・言語）は 2026-11-08 に受領（問題なし）
+
+### 改善レーン: secret scan の配布物の取得に間隔つきの再試行を足す（2026-11-08・`D-1295`）
+
+- **結果**: `.github/workflows/secret-scan.yml` で betterleaks を取る curl 2 本を `--retry 10 --retry-delay 15 --retry-all-errors --retry-max-time 180 --connect-timeout 30 --max-time 60` にそろえた。最悪で約 8 分なので、`timeout-minutes: 10` の内に収まる。版 ・チェックサム ・2 段の照合は不変で、他の workflow に外の配布物を curl ・wget で取る段は無い。YAML の読み込み ・`bash -n` は緑。CI での取得の確認は PR の run で行う
+- **報告**: `docs/progress/20261108-secret-scan-download-retry-report.md`
+
+### M52-18: TS の波 3——`ComboEditor.tsx` を分ける（2026-11-08）
+
+- **結果**: 段 0 の golden（75 シナリオ。差し替えは `fetch` と記録の口〔toast ・`scrollTo` ・`reload`〕だけで、子の部品 ・i18n ・離脱ガード ・物理入力 ・`BrowserRouter` は本物。ja ＋ en ・キーボードの割当からの通し。期待値は分ける前の実装）を置き、部品をフック 9 本 ・保存の流れ 5 本 ・純粋な関数 4 本 ・定数 1 本 ・区画 6 本へ分けた（置き場＝開発者が選んだ新しいファイル。`scc` 242 / 1,899 → 3 / 199。関数 ・部品の最大 145 行 ・自身 23）。golden 差 0 ・識別子 ／ className ／ testid ／ `t("…")` の多重集合 差 0 ・既存の 3 本は不変 ・分岐 388/409（未通過 21 腕は前後で同じ）。Vitest 308 / 4,500 ・E2E 595 passed ・Go 全数 緑。依存 ・マイグレ ・CHANGE 0
+- **報告**: 完了報告 `docs/progress/M52-18-completion-report.md` ／ レビュー `docs/progress/m52-18-review.md`（高 2 ・中 2 ・低 4。「高」の不採用 0 件）／ 設計伝達レポート `docs/handover/design-reports/20261108-m52-18-design-exceptions.md`
+- **★横断課題**: TS の波の型（`M52-overview` §5.2）に足すこと 6 点（CSS で隠した区画の中身を書かない ・「fetch だけ」の文言 ・物理入力の通しは本物の時計 ・デバウンスの待ち ・門と後段が重なる入力 ・`create…(ctx, flow)` と `satisfies`）は設計伝達レポート §4-1 ／ 常設の golden の行の原稿は同 §1-2 ／ 期待値 6.6 MB の扱いは同 §4-2 ／ 設計書の `<pkg>/<file>` の行は無し ／ 開発者の手動確認（保存の行の余白 ・見た目 ・タブの移動 ・物理入力 ・ブラウザの戻る）は 2026-11-08 に受領（問題なし）
+### 調査: ジャストパリィのタブで外す技に damage が NULL のものが seed にあるか（2026-11-08・M52-12 設計伝達レポート §4-1）
+
+- **結果**: `justParryExcludedCodes` は `drive_reversal` の 1 つだけ。seed（全 up を当てた DB）の 32 キャラ 32 行はすべて damage＝500 で NULL は 0 件 ⇒ **今の seed では起きない**。CSV に `drive_reversal` の行は無く（手書きの分。M43-08 は `generate_m4308.go:71` に 500 を固定）、CSV で damage が空欄の行は 3 行（いずれも `special`）。「手動確認レーンにも出さない」の文は `scan.go:209` の注記にあり、`constants.go` の注記は b 分岐に触れていない。直すかどうかは設計卓
+- **報告**: `docs/progress/20261108-punish-jp-exclusion-seed-check-report.md`

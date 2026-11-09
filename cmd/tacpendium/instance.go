@@ -17,8 +17,8 @@ import (
 // 「ダブルクリックしてから画面が出るまで」がそのぶん伸びる。
 const healthProbeTimeout = 700 * time.Millisecond
 
-// notifyTitleAlreadyRunning は既存インスタンスの画面を開けなかったときの表題。
-const notifyTitleAlreadyRunning = "Tacpendium は既に起動しています"
+// notifyTitleAlreadyRunning は既存インスタンスの画面を開けなかったときの表題(日英併記＝M51-01)。
+const notifyTitleAlreadyRunning = "Tacpendium は既に起動しています / Tacpendium is already running"
 
 // detectRunningInstance は「同じアプリが既にそのポートで動いているか」を確かめ、
 // 動いていればその画面の URL を返す(M34-02 段 6 / M34-overview §4.4)。
@@ -93,6 +93,6 @@ func tacpendiumRespondsAt(ctx context.Context, client *http.Client, baseURL stri
 // 「ダブルクリックしても何も起きない」になる)。
 func openExistingInstance(url string) {
 	if err := desktopOpenURL(url); err != nil {
-		notifyProblem(notifyTitleAlreadyRunning, fmt.Errorf("%s を開けませんでした: %w", url, err))
+		notifyProblem(notifyTitleAlreadyRunning, fmt.Errorf("%s を開けませんでした / Could not open %s: %w", url, url, err))
 	}
 }

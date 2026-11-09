@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 )
 
 // lockFileName は旧ディレクトリ直下に置く移行ロック。
@@ -39,7 +41,7 @@ func acquireLock(oldDir string) (release func(), held bool, err error) {
 	path := filepath.Join(oldDir, lockFileName)
 
 	for attempt := 0; attempt < 2; attempt++ {
-		f, openErr := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		f, openErr := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fsperm.File)
 		if openErr == nil {
 			host, _ := os.Hostname()
 			body, _ := json.Marshal(lockInfo{PID: os.Getpid(), Host: host, StartedAt: now})

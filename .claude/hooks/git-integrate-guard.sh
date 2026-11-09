@@ -54,11 +54,11 @@ decide() {
     return 0
   fi
   if [ "$br" = "main" ] || [ "$br" = "master" ]; then
-    echo "現在のブランチが $br です。main 上では取り込み系(fetch / pull / merge)を打てません。作業ブランチへは開発者が切り替えてください。"
+    echo "現在のブランチが $br です。main 上では取り込み系(fetch / pull / merge)を打てません。claude/ ブランチが無いなら先に単独で「git switch -c claude/<名前>」を打つ(remote-ops.md §6.1.1)。それ以外の作業ブランチへは開発者が切り替えてください。"
     return 1
   fi
   if [ "$br" = "HEAD" ]; then
-    echo "detached HEAD(ブランチに居ない状態)です。取り込み系(fetch / pull / merge)は打てません。作業ブランチへは開発者が切り替えてください。"
+    echo "detached HEAD(ブランチに居ない状態)です。取り込み系(fetch / pull / merge)は打てません。claude/ ブランチが無いなら先に単独で「git switch -c claude/<名前>」を打つ(remote-ops.md §6.1.1)。それ以外の作業ブランチへは開発者が切り替えてください。"
     return 1
   fi
   if merge_in_progress; then

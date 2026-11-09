@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import i18n from "@/lib/i18n";
 
 import { InfoMark } from "./InfoMark";
 
@@ -45,5 +47,20 @@ describe("InfoMark", () => {
     );
     await user.click(screen.getByTestId("info-mark-demo"));
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+// M51-02a: 既定の aria-label は言語に従う(ja は移す前の文言のまま)。
+describe("InfoMark の言語(M51-02a)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("en: 既定の aria-label が英語になる", async () => {
+    await i18n.changeLanguage("en");
+    render(<InfoMark topic="demo" text={TEXT} />);
+    expect(screen.getByTestId("info-mark-demo").getAttribute("aria-label")).toBe(
+      "Show explanation",
+    );
   });
 });

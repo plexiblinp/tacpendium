@@ -5,6 +5,7 @@
 // ★中断できる／やり直せる（§4.3-2・§4.3-3）。全部を埋めないと使えない形にしない。
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   Dialog,
@@ -79,6 +80,7 @@ export default function GamepadCalibrationDialog({
   onSave,
   onRemove,
 }: GamepadCalibrationDialogProps) {
+  const { t } = useTranslation();
   const [state, setState] = useState<CalibrationState | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   // 1 回の押下で複数の対象を埋めてしまわないよう、記録後は一旦離すまで受け付けない。
@@ -142,13 +144,13 @@ export default function GamepadCalibrationDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent data-testid="recipe-gamepad-dialog">
           <DialogHeader>
-            <DialogTitle>コントローラ設定</DialogTitle>
+            <DialogTitle>{t("gamepad.calibration.title")}</DialogTitle>
             {/* ★idle（正常な初期状態）と disconnected（障害）を同じ文言にしない（指示書 §4.4-4）。
                 バッジ側と同じ区別をここでも保つ。 */}
             <DialogDescription data-status={status}>
               {status === "disconnected"
-                ? "コントローラを認識していません。接続を確認してください。"
-                : "まだコントローラの入力を受け取っていません。コントローラのボタンをどれか 1 度押してください。"}
+                ? t("gamepad.calibration.disconnected")
+                : t("gamepad.calibration.idle")}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
@@ -176,25 +178,25 @@ export default function GamepadCalibrationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto" data-testid="recipe-gamepad-dialog">
         <DialogHeader>
-          <DialogTitle>コントローラ設定</DialogTitle>
-          <DialogDescription>
-            案内された入力を 1 度ずつ押してください。途中でやめても、ここまでの内容は保存できます。
-          </DialogDescription>
+          <DialogTitle>{t("gamepad.calibration.title")}</DialogTitle>
+          <DialogDescription>{t("gamepad.calibration.description")}</DialogDescription>
         </DialogHeader>
 
         {/* 進捗 */}
         <div>
-          <p className="mb-1 text-xs text-gray-600">
+          <p className="mb-1 text-xs text-muted-foreground">
             {progress.current} / {progress.total}
             {progress.requiredRemaining > 0 && (
-              <span className="ml-2 text-amber-600">
-                必須の残り {progress.requiredRemaining} 件
+              <span className="ml-2 text-warning">
+                {t("gamepad.calibration.requiredRemaining", {
+                  n: progress.requiredRemaining,
+                })}
               </span>
             )}
           </p>
-          <div className="h-2 w-full rounded-full bg-gray-200">
+          <div className="h-2 w-full rounded-full bg-secondary">
             <div
-              className="h-2 rounded-full bg-blue-600 transition-all"
+              className="h-2 rounded-full bg-info transition-all"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -203,31 +205,35 @@ export default function GamepadCalibrationDialog({
         {/* 二重割当の警告（§4.3-7）*/}
         {state.conflict !== null && (
           <div
-            className="rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+            className="rounded border border-warning-border bg-warning-subtle p-3 text-sm"
             data-testid="recipe-gamepad-conflict"
           >
-            <p className="font-medium text-amber-900">
-              その入力は「{calibrationTargetLabel(state.conflict.existing)}」に割り当て済みです
+            <p className="font-medium text-warning-subtle-foreground">
+              {t("gamepad.calibration.conflictTitle", {
+                target: calibrationTargetLabel(state.conflict.existing, t),
+              })}
             </p>
-            <p className="mt-1 text-xs text-amber-800">
-              上書きすると「{calibrationTargetLabel(state.conflict.existing)}」の割当は外れます。
+            <p className="mt-1 text-xs text-warning-subtle-foreground">
+              {t("gamepad.calibration.conflictBody", {
+                target: calibrationTargetLabel(state.conflict.existing, t),
+              })}
             </p>
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 onClick={() => setState(confirmOverwrite(state))}
-                className="rounded bg-amber-600 px-2 py-1 text-xs font-medium text-white hover:bg-amber-700"
+                className="rounded bg-warning px-2 py-1 text-xs font-medium text-warning-foreground hover:bg-warning/90"
                 data-testid="recipe-gamepad-conflict-confirm"
               >
-                上書きする
+                {t("gamepad.calibration.overwrite")}
               </button>
               <button
                 type="button"
                 onClick={() => setState(cancelConflict(state))}
-                className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+                className="rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
                 data-testid="recipe-gamepad-conflict-cancel"
               >
-                やめる
+                {t("gamepad.calibration.cancelConflict")}
               </button>
             </div>
           </div>
@@ -236,27 +242,32 @@ export default function GamepadCalibrationDialog({
         {/* ★取り直したあと案内へ戻ったときの通知。何を直したかが分かるようにする。 */}
         {state.lastRetaken !== undefined && (
           <p
-            className="rounded border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800"
+            className="rounded border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-subtle-foreground"
             data-testid="recipe-gamepad-retaken-notice"
           >
-            「{calibrationTargetLabel(state.lastRetaken)}」を取り直しました。
+            {t("gamepad.calibration.retakenNotice", {
+              target: calibrationTargetLabel(state.lastRetaken, t),
+            })}
           </p>
         )}
 
         {/* 案内 */}
         {target !== null ? (
           <div
-            className="rounded border border-gray-200 bg-gray-50 p-4 text-center"
+            className="rounded border border-border bg-muted/40 p-4 text-center"
             data-testid={`recipe-gamepad-step-${calibrationTargetSlug(target)}`}
           >
-            <p className="text-xs text-gray-500">
-              {isRequiredTarget(target) ? "必須" : "任意（無い機体は飛ばしてください）"}
+            <p className="text-xs text-muted-foreground">
+              {isRequiredTarget(target)
+                ? t("gamepad.calibration.required")
+                : t("gamepad.calibration.optional")}
             </p>
             <p className="mt-1 text-lg font-medium">
-              {calibrationTargetLabel(target)}
+              {calibrationTargetLabel(target, t)}
             </p>
-            <p className="mt-1 text-xs text-gray-600">
-              に対応する入力を 1 度押してください
+            {/* ★対象名と案内は別の段落である（ja は「〈対象〉に対応する入力を…」と続けて読む）。 */}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("gamepad.calibration.pressPrompt")}
             </p>
             <button
               type="button"
@@ -264,31 +275,35 @@ export default function GamepadCalibrationDialog({
                 setState(skipCurrent(state));
                 awaitingReleaseRef.current = true;
               }}
-              className="mt-3 rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+              className="mt-3 rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
               data-testid="recipe-gamepad-skip"
             >
-              この入力を飛ばす
+              {t("gamepad.calibration.skip")}
             </button>
           </div>
         ) : (
           <p
-            className="rounded border border-emerald-200 bg-emerald-50 p-4 text-center text-sm text-emerald-800"
+            className="rounded border border-success-border bg-success-subtle p-4 text-center text-sm text-success-subtle-foreground"
             data-testid="recipe-gamepad-finished"
           >
             {/* ★1 件取り直しただけで「すべての案内が終わりました」と出るのは不自然であるため
                 mode で出し分ける（2026-08-13 実機確認の指摘）。 */}
             {state.mode === "single"
-              ? `「${calibrationTargetLabel(state.order[0])}」を取り直しました。保存してください。`
+              ? t("gamepad.calibration.finishedSingle", {
+                  target: calibrationTargetLabel(state.order[0], t),
+                })
               : state.mode === "partial"
-                ? "マクロボタンの登録が終わりました。保存してください。"
-                : "すべての案内が終わりました。保存してください。"}
+                ? t("gamepad.calibration.finishedPartial")
+                : t("gamepad.calibration.finishedAll")}
           </p>
         )}
 
         {/* 登録済み一覧とやり直し（§4.3-3）*/}
         {assigned.length > 0 && (
           <div>
-            <p className="mb-1 text-xs font-medium text-gray-600">登録済み</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">
+              {t("gamepad.calibration.assignedHeading")}
+            </p>
             <ul className="max-h-40 space-y-1 overflow-y-auto">
               {assigned.map((item) => {
                 const binding = bindingOf(state.profile, item);
@@ -298,18 +313,18 @@ export default function GamepadCalibrationDialog({
                     className="flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="truncate">
-                      {calibrationTargetLabel(item)}
-                      <span className="ml-2 text-gray-500">
-                        {binding ? describeBinding(binding) : ""}
+                      {calibrationTargetLabel(item, t)}
+                      <span className="ml-2 text-muted-foreground">
+                        {binding ? describeBinding(binding, t) : ""}
                       </span>
                     </span>
                     <button
                       type="button"
                       onClick={() => handleRetake(item)}
-                      className="shrink-0 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-medium hover:bg-gray-100"
+                      className="shrink-0 rounded border border-input bg-card px-1.5 py-0.5 font-medium hover:bg-muted"
                       data-testid={`recipe-gamepad-retake-${calibrationTargetSlug(item)}`}
                     >
-                      取り直す
+                      {t("gamepad.calibration.retake")}
                     </button>
                   </li>
                 );
@@ -319,8 +334,8 @@ export default function GamepadCalibrationDialog({
         )}
 
         {saveFailed && (
-          <p className="text-xs text-red-600" data-testid="recipe-gamepad-save-failed">
-            保存できませんでした。ブラウザの設定で保存が制限されている可能性があります（この画面を開いている間は使えます）。
+          <p className="text-xs text-destructive" data-testid="recipe-gamepad-save-failed">
+            {t("gamepad.calibration.saveFailed")}
           </p>
         )}
 
@@ -333,10 +348,10 @@ export default function GamepadCalibrationDialog({
                 setState(startCalibration(state.profile, false));
                 awaitingReleaseRef.current = true;
               }}
-              className="mr-auto rounded border border-gray-300 bg-white px-3 py-1 text-sm font-medium hover:bg-gray-100"
+              className="mr-auto rounded border border-input bg-card px-3 py-1 text-sm font-medium hover:bg-muted"
               data-testid="recipe-gamepad-recalibrate-all"
             >
-              すべて登録し直す
+              {t("gamepad.calibration.recalibrateAll")}
             </button>
           )}
           {/* 登録済みのときだけ出す。既定のままなら消すものが無い。 */}
@@ -345,33 +360,33 @@ export default function GamepadCalibrationDialog({
               type="button"
               onClick={() => {
                 // 誤操作で登録が飛ぶため確認を挟む。
-                if (!window.confirm("この機体の設定を初期化しますか？")) {
+                if (!window.confirm(t("gamepad.calibration.resetConfirm"))) {
                   return;
                 }
                 onRemove();
                 onOpenChange(false);
               }}
-              className="rounded border border-red-300 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
+              className="rounded border border-destructive-border bg-card px-3 py-1 text-sm font-medium text-destructive hover:bg-destructive-subtle"
               data-testid="recipe-gamepad-reset"
             >
-              初期化
+              {t("gamepad.calibration.reset")}
             </button>
           )}
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded border border-gray-300 bg-white px-3 py-1 text-sm font-medium hover:bg-gray-100"
+            className="rounded border border-input bg-card px-3 py-1 text-sm font-medium hover:bg-muted"
             data-testid="recipe-gamepad-abort"
           >
-            保存せずに閉じる
+            {t("gamepad.calibration.abort")}
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="rounded bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded bg-info px-3 py-1 text-sm font-medium text-info-foreground hover:bg-info/90"
             data-testid="recipe-gamepad-save"
           >
-            ここまでを保存
+            {t("gamepad.calibration.save")}
           </button>
         </div>
       </DialogContent>

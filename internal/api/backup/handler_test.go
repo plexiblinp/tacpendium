@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	backuphandler "github.com/plexiblinp/tacpendium/internal/api/backup"
 	"github.com/plexiblinp/tacpendium/internal/infra/snapshot"

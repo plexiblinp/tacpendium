@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
@@ -20,7 +20,7 @@ import (
 
 // Restore は論理削除されたセットプレイを復元する(M23-02 §4.2)。
 // 成功後に再取得して 200 で返すのはコンボ側の Restore と同型。
-func (h *Handler) Restore(c echo.Context) error {
+func (h *Handler) Restore(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -62,7 +62,7 @@ func (h *Handler) Restore(c echo.Context) error {
 // ★details に参照元コンボを載せる。画面はこれを列挙しない(D-485＝専用の表示は
 // 作らない)。★M23-07 §4.3 が画面での列挙と紐付け解除の導線を作り、D-485 を
 // 上書きした。画面はこの details だけを使い、解除のための追加取得を行わない。
-func (h *Handler) PermanentDelete(c echo.Context) error {
+func (h *Handler) PermanentDelete(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))

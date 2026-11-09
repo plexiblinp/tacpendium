@@ -1,6 +1,8 @@
 // 確定反撃サーチ(M18-02)の列挙定数。バックエンド internal/model/punish.go と 1:1 で同期する
 // (CLAUDE.md §4。新規値追加時は両側を同時更新すること)。走査規則の数値(DASH_MIN_SLACK /
 // JUMP_SLACK 等)は BE 算出のため FE には持たせない(規則を FE に二重実装しない・DES-002 §4.2)。
+import { type LabelKeyMap, type Translate } from "@/lib/translate";
+
 import { type HitType } from "./combo-list";
 
 // verdict: combo_punish_starters.verdict の許容値。
@@ -15,6 +17,11 @@ export const PUNISH_GUARD_TYPE_JUST_PARRY = "just_parry";
 export const PUNISH_LANE_GROUND = "ground";
 export const PUNISH_LANE_DASH = "dash";
 export const PUNISH_LANE_JUMP = "jump";
+/** レーンの内部値(M43-15。レシピの先頭の形からレーンを決める `recipeLeadLane` の戻り値)。 */
+export type PunishLane =
+  | typeof PUNISH_LANE_GROUND
+  | typeof PUNISH_LANE_DASH
+  | typeof PUNISH_LANE_JUMP;
 
 // reason: 手動確認レーンへ落ちた理由。
 export const PUNISH_REASON_DISTANCE_DEPENDENT = "distance_dependent";
@@ -22,19 +29,35 @@ export const PUNISH_REASON_DATA_MISSING = "data_missing";
 export const PUNISH_REASON_UNKNOWN_DAMAGE = "unknown_damage";
 export const PUNISH_REASON_ZERO_RECOVERY = "zero_recovery";
 
-// 表示ラベル(日本語)。「ジャストパリィ」は略さない(規約)。
-export const PUNISH_GUARD_TYPE_LABELS: Record<string, string> = {
-  [PUNISH_GUARD_TYPE_BLOCK]: "ガード",
-  [PUNISH_GUARD_TYPE_JUST_PARRY]: "ジャストパリィ",
+// 表示ラベル(i18n キー。M51-02b で日本語の直書きから locale へ移した)。「ジャストパリィ」は略さない(規約)。
+export const PUNISH_GUARD_TYPE_LABEL_KEYS: LabelKeyMap = {
+  [PUNISH_GUARD_TYPE_BLOCK]: "punish.guardType.block",
+  [PUNISH_GUARD_TYPE_JUST_PARRY]: "punish.guardType.just_parry",
 };
+
+// labelOr は表のキーを引き、表に無い値は内部値をそのまま返す(未知の値を隠さない)。
+function labelOr(keys: LabelKeyMap, value: string, t: Translate): string {
+  const key = keys[value];
+  return key !== undefined ? t(key) : value;
+}
+
+/** ガード種別(タブ)の表示名。未知の値は内部値のまま。 */
+export function punishGuardTypeLabel(guardType: string, t: Translate): string {
+  return labelOr(PUNISH_GUARD_TYPE_LABEL_KEYS, guardType, t);
+}
 
 // レーン表示名: 「その場」(密着で出す)/「前方ステップ」(前進して出す)/「ジャンプ経由」。
 // 内部値(ground/dash/jump)は不変で、表示のみドメイン語に合わせる(2026-07-24 開発者確定)。
-export const PUNISH_LANE_LABELS: Record<string, string> = {
-  [PUNISH_LANE_GROUND]: "その場",
-  [PUNISH_LANE_DASH]: "前方ステップ",
-  [PUNISH_LANE_JUMP]: "ジャンプ経由",
+export const PUNISH_LANE_LABEL_KEYS: LabelKeyMap = {
+  [PUNISH_LANE_GROUND]: "punish.lane.ground",
+  [PUNISH_LANE_DASH]: "punish.lane.dash",
+  [PUNISH_LANE_JUMP]: "punish.lane.jump",
 };
+
+/** レーンの表示名。未知の値は内部値のまま。 */
+export function punishLaneLabel(lane: string, t: Translate): string {
+  return labelOr(PUNISH_LANE_LABEL_KEYS, lane, t);
+}
 
 // ★★M24-07(SM-133)の帰属ラベル。相手の技と自分の技が同じ形で並び、太さの差しか
 //   手掛かりが無かったことへの対処である。
@@ -44,21 +67,23 @@ export const PUNISH_LANE_LABELS: Record<string, string> = {
 //     共通部品 PunishAttributionBadge へ寄せる(E-76)。
 //   ★語は「自分の始動技」に寄せた——PunishTree の第 2 階層も StarterNode(始動技)であり、
 //     「自分の技」より何を指すかが狭くて正確である。
-export const PUNISH_ATTRIBUTION_OPPONENT_MOVE_LABEL = "相手の技";
-export const PUNISH_ATTRIBUTION_OWN_STARTER_LABEL = "自分の始動技";
+export const PUNISH_ATTRIBUTION_OPPONENT_MOVE_LABEL_KEY = "punish.attribution.opponentMove";
+export const PUNISH_ATTRIBUTION_OWN_STARTER_LABEL_KEY = "punish.attribution.ownStarter";
 
-export const PUNISH_REASON_LABELS: Record<string, string> = {
-  [PUNISH_REASON_DISTANCE_DEPENDENT]: "距離依存",
-  [PUNISH_REASON_DATA_MISSING]: "データ不足",
-  [PUNISH_REASON_UNKNOWN_DAMAGE]: "ダメージ不明",
-  [PUNISH_REASON_ZERO_RECOVERY]: "硬直データ不定",
+export const PUNISH_REASON_LABEL_KEYS: LabelKeyMap = {
+  [PUNISH_REASON_DISTANCE_DEPENDENT]: "punish.reason.distance_dependent",
+  [PUNISH_REASON_DATA_MISSING]: "punish.reason.data_missing",
+  [PUNISH_REASON_UNKNOWN_DAMAGE]: "punish.reason.unknown_damage",
+  [PUNISH_REASON_ZERO_RECOVERY]: "punish.reason.zero_recovery",
 };
 
-// verdict 表示名: 採用/不採用。内部値 unreachable は不変(不採用＝必ずしも到達不能とは限らないため表示のみ変更)。
-export const PUNISH_VERDICT_LABELS: Record<string, string> = {
-  [PUNISH_VERDICT_ADOPTED]: "採用",
-  [PUNISH_VERDICT_UNREACHABLE]: "不採用",
-};
+/** 手動確認レーンへ落ちた理由の表示名。未知の理由コードは内部値のまま。 */
+export function punishReasonLabel(reasonCode: string, t: Translate): string {
+  return labelOr(PUNISH_REASON_LABEL_KEYS, reasonCode, t);
+}
+
+// ★M51-02c: verdict の表示名のキー表(PUNISH_VERDICT_LABEL_KEYS)を撤去した。本番の読み手が 0 だった
+//   (M51-02b の着手前から。画面は採否をボタン ・レーンで示し、verdict の語を引かない)。
 
 // ===== materialize(パニッシュカウンター版の生成・M18-03b) =====
 
@@ -141,8 +166,7 @@ export function isAdoptablePunishHitType(
 }
 
 // ★M43-10: 「登録して採用」で区分がパニッシュカウンター版でないときに、コンボを作る前に出す文言。
-export const PUNISH_REGISTRATION_REQUIRES_PC_MESSAGE =
-  "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。区分をパニッシュカウンターにしてから保存してください";
+export const PUNISH_REGISTRATION_REQUIRES_PC_MESSAGE_KEY = "punish.registrationRequiresPc";
 
 // ★M43-10: 探す画面のコンボの行に出す採用のボタンの種類(指示書 §4.1)。
 //   - adopt         : タブと一致するパニッシュカウンター版・未採用 →「確定反撃に採用」
@@ -173,85 +197,84 @@ export function punishAdoptButton(
 }
 
 // adopted_other の文言。もう一方のタブの PC 版ならそのタブ名を、それ以外は「通常版」を添える。
-export function punishAdoptedOtherLabel(hitType: string | undefined): string {
+export function punishAdoptedOtherLabel(hitType: string | undefined, t: Translate): string {
   const otherTab = Object.keys(PUNISH_HIT_TYPES_BY_GUARD).find(
     (guard) =>
       hitType !== undefined &&
       (punishHitTypesForGuard(guard) as string[]).includes(hitType),
   );
   const note =
-    otherTab !== undefined ? PUNISH_GUARD_TYPE_LABELS[otherTab] : "通常版";
-  return `確定反撃に採用済み（${note}）`;
+    otherTab !== undefined
+      ? punishGuardTypeLabel(otherTab, t)
+      : t("punish.adoptedOtherNormal");
+  return t("punish.adoptedOther", { note });
 }
 
 // 生成元バッジのラベル(§4.8-2)。内部値(materializedFromComboId が非 NULL)と表示ラベルを分離する(L-7)。
-export const MATERIALIZED_BADGE_LABEL = "PC版(生成)";
+export const MATERIALIZED_BADGE_LABEL_KEY = "punish.materialize.badge";
 
 // MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL は BE の combosvc.MaterializeDamageJustParryManual(M43-09)。
 export const MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL = "just_parry_manual";
 // MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL は BE の combosvc.MaterializeDamageDriveImpactManual(M43-12)。
 export const MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL = "drive_impact_manual";
 
-// MATERIALIZE_DAMAGE_SKIP_LABELS は加算しなかった理由コード → 表示文言(§4.3)。
+// MATERIALIZE_DAMAGE_SKIP_LABEL_KEYS は加算しなかった理由コード → 表示文言の i18n キー(§4.3)。
 // BE の combosvc.MaterializeDamage* と 1:1 で同期する
 // (CLAUDE.md §4。silent に 0 加算せず理由を出す)。
-export const MATERIALIZE_DAMAGE_SKIP_LABELS: Record<string, string> = {
-  base_damage_null: "基底コンボにダメージが未入力のため、加算していません",
-  starter_move_not_set: "始動技が未設定のため、加算していません",
-  starter_move_damage_null: "始動技のダメージが未設定のため、加算していません",
-  starter_move_not_pc_scaled:
-    "Super Arts／Critical Arts は補正対象外のため、加算していません",
+export const MATERIALIZE_DAMAGE_SKIP_LABEL_KEYS: LabelKeyMap = {
+  base_damage_null: "punish.materialize.skip.base_damage_null",
+  starter_move_not_set: "punish.materialize.skip.starter_move_not_set",
+  starter_move_damage_null: "punish.materialize.skip.starter_move_damage_null",
+  starter_move_not_pc_scaled: "punish.materialize.skip.starter_move_not_pc_scaled",
   // M43-09: ジャストパリィの生成は計算しない(D-1143)。
   // ★画面のトーストはこの行を使わず、materializeDamageDescription が先に
-  //   MATERIALIZE_JUST_PARRY_NOTICE を返す。本行は BE の理由コードとの 1:1 の同期のために置く。
-  [MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL]: "ジャストパリィの確定反撃は、ダメージを自動で計算しません",
-  // M43-12: インパクト始動の生成も計算しない(Plan §9.4-3 (a))。トーストは MATERIALIZE_DRIVE_IMPACT_NOTICE。
-  [MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL]: "インパクトの確定反撃は、ダメージを自動で計算しません",
+  //   MATERIALIZE_JUST_PARRY_NOTICE_KEY を返す。本行は BE の理由コードとの 1:1 の同期のために置く。
+  [MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL]: "punish.materialize.skip.just_parry_manual",
+  // M43-12: インパクト始動の生成も計算しない(Plan §9.4-3 (a))。トーストは MATERIALIZE_DRIVE_IMPACT_NOTICE_KEY。
+  [MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL]: "punish.materialize.skip.drive_impact_manual",
 };
 
 // ジャストパリィの生成(M43-09)はダメージを計算せず、生成元の値をそのまま写す(D-1143)。
 // ★印は付けない(開発者の Plan の回答＝説明文で伝える)。⇒ 生成後のトーストとボタンの title で伝える。
-export const MATERIALIZE_JUST_PARRY_NOTICE =
-  "ジャストパリィの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。";
+export const MATERIALIZE_JUST_PARRY_NOTICE_KEY = "punish.materialize.justParryNotice";
 
 // インパクト始動の生成(M43-12)も同じくダメージを計算せず、生成元の値をそのまま写す。
-export const MATERIALIZE_DRIVE_IMPACT_NOTICE =
-  "インパクトの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。";
+export const MATERIALIZE_DRIVE_IMPACT_NOTICE_KEY = "punish.materialize.driveImpactNotice";
 
 // 変換ボタンの文言(M43-09 §4.2)。★ジャストパリィだけ種別を付ける(開発者の Plan の回答)。
 //   ガードの文言は M43-09 より前のまま。
-export function materializeButtonLabel(guardType: string): string {
+export function materializeButtonLabel(guardType: string, t: Translate): string {
   return guardType === PUNISH_GUARD_TYPE_JUST_PARRY
-    ? "パニッシュカウンター版を作る（ジャストパリィ）"
-    : "パニッシュカウンター版を作る";
+    ? t("punish.materialize.buttonJustParry")
+    : t("punish.materialize.button");
 }
 
-// ③「PC 版が既にある」行の置き換えボタンの文言(M43-09)。上と同じくジャストパリィだけ種別を付ける。
-export function materializeReplaceButtonLabel(guardType: string): string {
+// ②(M48-03 では ③。M43-15 で詰めた)「PC 版が既にある」行の置き換えボタンの文言(M43-09)。上と同じくジャストパリィだけ種別を付ける。
+export function materializeReplaceButtonLabel(guardType: string, t: Translate): string {
   return guardType === PUNISH_GUARD_TYPE_JUST_PARRY
-    ? "PC 版に置き換える（ジャストパリィ）"
-    : "PC 版に置き換える";
+    ? t("punish.materialize.replaceButtonJustParry")
+    : t("punish.materialize.replaceButton");
 }
 
 // 変換ボタンの title(M43-09)。ジャストパリィのときだけ、計算しないことを添える。
 // ★M43-12: 始動技がドライブインパクトなら、タブによらずインパクトの PC 版として作り、計算しないことを添える。
 export function materializeButtonTitle(
   guardType: string,
+  t: Translate,
   driveImpactStarter = false,
 ): string | undefined {
   if (driveImpactStarter) {
-    return "インパクトのパニッシュカウンターとして作ります。ダメージは自動で計算せず、生成元の値を写します";
+    return t("punish.materialize.titleDriveImpact");
   }
   return guardType === PUNISH_GUARD_TYPE_JUST_PARRY
-    ? "ジャストパリィのパニッシュカウンターとして作ります。ダメージは自動で計算せず、生成元の値を写します"
+    ? t("punish.materialize.titleJustParry")
     : undefined;
 }
 
 // 多段技の初段ダメージを moves から判別できないため、ガードの生成では結果にかかわらず常に伝える。
 // ★M43-09: ジャストパリィの生成(理由コード just_parry_manual)・M43-12: インパクト始動の生成(drive_impact_manual)には付けない——計算していない値の
 //   誤差の注記は誤読させるため(materializeDamageDescription)。
-export const MATERIALIZE_DAMAGE_ESTIMATE_NOTICE =
-  "生成したダメージは、始動技が多段の場合に実測と異なる可能性があります。生成後に実測値へ調整してください。";
+export const MATERIALIZE_DAMAGE_ESTIMATE_NOTICE_KEY = "punish.materialize.estimateNotice";
 
 // 長文の生成結果は利用者が読み終えるまで残し、明示的に閉じられるようにする。
 // 通常の短い toast には波及させないため、materialize 新規生成時だけ使用する。
@@ -278,37 +301,41 @@ export function materializeResultToastBehavior(
   } as const;
 }
 
-export const PUNISH_SEARCH_LOCK_REASON =
-  "確定反撃サーチからの登録では変更不可";
+export const PUNISH_SEARCH_LOCK_REASON_KEY = "punish.searchLockReason";
 
 // materializeExistingDescription は FR301(既存の PC 版と一致)のトーストの説明文(M48-03 Q6)。
 // 既存の PC 版をその相手技へ新しく採用したときは、採用したことを伝える。
-export function materializeExistingDescription(adoptedExisting: boolean): string {
+export function materializeExistingDescription(adoptedExisting: boolean, t: Translate): string {
   return adoptedExisting
-    ? "登録済みのパニッシュカウンター版を、この相手技の確定反撃に採用しました"
-    : "登録済みのパニッシュカウンター版を開けます";
+    ? t("punish.materialize.existingAdopted")
+    : t("punish.materialize.existingOpen");
 }
 
+// ★M51-02b: 文は 1 キーずつ持ち、概算の注記(文 1 つ)と理由(文 1 つ)だけを補間で差し込む。
 export function materializeDamageDescription(
   damageAdded: boolean,
-  damageSkipReason?: string,
+  damageSkipReason: string | undefined,
+  t: Translate,
 ): string {
   // ★M43-09: ジャストパリィは計算しない。多段の概算の注記(ESTIMATE_NOTICE)は計算した値の話なので付けない。
   if (damageSkipReason === MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL) {
-    return MATERIALIZE_JUST_PARRY_NOTICE;
+    return t(MATERIALIZE_JUST_PARRY_NOTICE_KEY);
   }
   // ★M43-12: インパクト始動も計算しない。同じ理由で概算の注記を付けない。
   if (damageSkipReason === MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL) {
-    return MATERIALIZE_DRIVE_IMPACT_NOTICE;
+    return t(MATERIALIZE_DRIVE_IMPACT_NOTICE_KEY);
   }
+  const notice = t(MATERIALIZE_DAMAGE_ESTIMATE_NOTICE_KEY);
   if (damageAdded) {
-    return `通常版の合計ダメージに、始動技ダメージの20%を加えて登録しました。${MATERIALIZE_DAMAGE_ESTIMATE_NOTICE}`;
+    return t("punish.materialize.damageAdded", { notice });
   }
   if (damageSkipReason) {
+    const skipKey = MATERIALIZE_DAMAGE_SKIP_LABEL_KEYS[damageSkipReason];
     const skip =
-      MATERIALIZE_DAMAGE_SKIP_LABELS[damageSkipReason] ??
-      `ダメージ加算は行われませんでした（未対応の理由コード: ${damageSkipReason}）`;
-    return `${skip}。PC版のダメージは元の値で登録しました。${MATERIALIZE_DAMAGE_ESTIMATE_NOTICE}`;
+      skipKey !== undefined
+        ? t(skipKey)
+        : t("punish.materialize.unknownSkip", { code: damageSkipReason });
+    return t("punish.materialize.skipped", { skip, notice });
   }
-  return `カウンター版からの変換のため、PC版のダメージは元の値で登録しました。${MATERIALIZE_DAMAGE_ESTIMATE_NOTICE}`;
+  return t("punish.materialize.counterConverted", { notice });
 }

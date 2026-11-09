@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useComboRecipe } from "../api";
 import { usePresets } from "@/features/preset/api";
 import { BUILTIN_PRESET_CODES } from "@/features/preset/types";
+import { apiErrorReason } from "@/lib/api-error-message";
 import { useRecipeFullView } from "../hooks/useRecipeFullView";
 import PresetSwitcher from "./PresetSwitcher";
 import RecipeText, { MemoFirstLine } from "./RecipeText";
@@ -48,7 +49,7 @@ export default function ComboDetailRecipe({
   const recipeQuery = useComboRecipe(comboId, selectedPresetId);
 
   return (
-    <section className="bg-white border border-slate-200 rounded-lg p-4">
+    <section className="bg-card border border-border rounded-lg p-4">
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h2 className="text-lg font-semibold">
           {t("comboDetail.recipe.heading")}
@@ -66,17 +67,14 @@ export default function ComboDetailRecipe({
       </div>
 
       {recipeQuery.isLoading && (
-        <p className="text-slate-500 text-sm">
+        <p className="text-muted-foreground text-sm">
           {t("comboDetail.recipe.loading")}
         </p>
       )}
       {recipeQuery.isError && (
-        <p className="text-red-600 text-sm">
+        <p className="text-destructive text-sm">
           {t("common.error", {
-            message:
-              recipeQuery.error instanceof Error
-                ? recipeQuery.error.message
-                : String(recipeQuery.error),
+            message: apiErrorReason(recipeQuery.error, t),
           })}
         </p>
       )}
@@ -91,7 +89,7 @@ export default function ComboDetailRecipe({
           />
         </>
       )}
-      <p className="text-xs text-slate-400 mt-2">
+      <p className="text-xs text-muted-foreground mt-2">
         {t("comboDetail.recipe.fallbackHint")}
       </p>
     </section>

@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 )
 
 // appUpdateNoticeFileName は更新通知の「小さく表示する」(畳む)を残すファイル(M49-02)。
@@ -38,7 +40,7 @@ func appUpdateNoticePath(dir string) string {
 // WriteAppUpdateNotice は dir 直下へ畳んだ記録を保存する。
 // ★書き方は .game-update-notice.json と同じ tmp → rename である。
 func WriteAppUpdateNotice(dir string, n AppUpdateNotice) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fsperm.MkdirAll(dir); err != nil {
 		return fmt.Errorf("datadir: mkdir %q: %w", dir, err)
 	}
 	data, err := json.MarshalIndent(n, "", "  ")
@@ -47,7 +49,7 @@ func WriteAppUpdateNotice(dir string, n AppUpdateNotice) error {
 	}
 	path := appUpdateNoticePath(dir)
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, fsperm.File); err != nil {
 		return fmt.Errorf("datadir: write app update notice: %w", err)
 	}
 	if err := os.Rename(tmp, path); err != nil {

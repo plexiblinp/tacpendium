@@ -4,7 +4,6 @@
 //   DES-004(内部表現仕様)の領域であり、サーバ側 internal/service/notation/ が正典である
 //   (契約 F-1 の凍結パッケージ)。ここで文字列を組み立て直したり、綴りを直したりしない。
 
-import { jaLabel } from "@/lib/ja-label";
 import { MODIFIER_FLAGS } from "./labels";
 
 // ステップの区切り。
@@ -31,11 +30,9 @@ export const RECIPE_STEP_CONNECTOR = " > ";
 //     ゴミ箱詳細の側は**起きていない失敗を主張していた**。
 //   ⇒ キーを 1 本(`comboCommon.recipeEmpty`)へ寄せ、`trash.detail.recipeUnavailable`
 //     は参照 0 になったため ja / en の両方から削除した。
-//   ★i18n を通る面は `t(RECIPE_EMPTY_LABEL_KEY)` を使う(RecipeText)。本定数は
-//     i18n を通らない面(エディタ側)向けの日本語の写しであり、源泉は同じ ja.json
-//     である——語を 2 か所に書いていない(E-76・constants/oki.ts と同じ流儀)。
+//   ★画面は `t(RECIPE_EMPTY_LABEL_KEY)` を使う(RecipeText ・M51-02a からはエディタ側も)。
+//   ★M51-02c: 日本語の写し RECIPE_EMPTY_LABEL を撤去した(本番の読み手が 0)。
 export const RECIPE_EMPTY_LABEL_KEY = "comboCommon.recipeEmpty";
-export const RECIPE_EMPTY_LABEL = jaLabel(RECIPE_EMPTY_LABEL_KEY);
 
 // エディタの空状態(「まだステップが無い」)。**上の「表示すべきレシピが無い」とは
 // 別の意味**であり、1 本へ畳んでいない(M24-07 の実測。followup は「4 種を 1 本へ」と
@@ -47,14 +44,17 @@ export const RECIPE_EMPTY_LABEL = jaLabel(RECIPE_EMPTY_LABEL_KEY);
 //   ★★文面から鉤括弧のボタン名を落としてある——**RecipeBuilder のボタンは「追加」だが
 //     SetupRecipeEditor のボタンは「ステップ追加」であり、ボタン名を引用すると
 //     片方の画面で嘘になる。** ⇒ 「技を選んで追加してください。」とした。
-//   ★★エディタ 2 面は `t()` を通さない。`RECIPE_EMPTY_LABEL` と同じく
+//   ★★【M51-02a で失効】以下はエディタ 2 面が `t()` を通さなかった時点の記述である。
+//     **M51-02a で RecipeBuilder ・SetupRecipeEditor とも `t(RECIPE_STEPS_EMPTY_KEY)` へ移した**
+//     (部品の中の直書きも同時に移したので、下の「割れ」は起きない)。
+//     旧記述: エディタ 2 面は `t()` を通さない。`RECIPE_EMPTY_LABEL` と同じく
 //     `jaLabel` 経由の日本語固定である。
 //     **理由は「その部品の中で揃えるため」であって「エディタは i18n を通さない設計だから」ではない**
 //     ——`RecipeBuilder` / `SetupRecipeEditor` は legend「レシピ」・「追加」/「ステップ追加」・
 //     「全技から選ぶ」を日本語で直書きしており、
 //     空レシピ(`RECIPE_EMPTY_LABEL`)も日本語固定である。⇒ ここだけ `t()` にすると
 //     **同じ部品の中で空レシピは日本語・空ステップは英語**になり、かえって割れる。
-//   ★★【M43-11・2026-10-18】ステップ一覧の行のボタン(つまみ ・↑↓ ・技変更 ・補足 ・削除)・
+//   ★★（M51-02a で解消）【M43-11・2026-10-18】ステップ一覧の行のボタン(つまみ ・↑↓ ・技変更 ・補足 ・削除)・
 //     技変更中の目印 ・見出し「補足ボタンについて」(旧「編集ボタンについて」)は `t()` を通す
 //     ようにした(`comboEditor.stepList.*`)。⇒ 英語の画面では、行のボタンは英語、本ファイルの
 //     空の文面と上の直書きは日本語のまま、という混在が残る。本定数は M43-11 では変えていない。
@@ -67,10 +67,10 @@ export const RECIPE_EMPTY_LABEL = jaLabel(RECIPE_EMPTY_LABEL_KEY);
 //     (英語表示で "Quick input (buttons)" / "Common moves" 等が出る)。
 //     ⇒ 「エディタは i18n を通さない面である」と読まないこと。**通していないのは
 //     この 2 部品が自分で描く文字列だけ**である。
-//     ★根本解決は 2 部品の直書きも i18n 化することだが、それは語彙の統一ではなく
+//     ★（M51-02a で解消＝2 部品の直書きも i18n 化した）根本解決は 2 部品の直書きも i18n 化することだが、それは語彙の統一ではなく
 //     i18n 化であり `M29-01` の射程外。横断課題として progress-log へ残してある。
 export const RECIPE_STEPS_EMPTY_KEY = "comboCommon.recipeStepsEmpty";
-export const RECIPE_STEPS_EMPTY_LABEL = jaLabel(RECIPE_STEPS_EMPTY_KEY);
+// ★M51-02c: 日本語の写し RECIPE_STEPS_EMPTY_LABEL を撤去した(M51-02a で本番の読み手が 0 になっていた)。
 
 // メモ 1 行目の既定の省略閾値(M24-03 §9.2 の裁量として製造が置いた値)。
 //
@@ -133,10 +133,27 @@ export interface RecipeStepParts {
  *
  * ★★★選択肢 14 値だけでなく、選択肢から外した 3 値(MODIFIER_FLAGS_RETIRED)も含む
  *   —— 既存行はそれらを持っており、バッジにならないと「片方だけ見た目が違う」が残る。
+ * ★★M51-02a: 照合するのは serverText(Go の flagText と同じ日本語)である。画面の言語の
+ *   訳文(labelKey)では照合しない —— サーバのレシピ文字列は言語に依らず日本語で来る。
  */
 const KNOWN_FLAG_LABELS: ReadonlySet<string> = new Set(
-  MODIFIER_FLAGS.map((f) => f.label),
+  MODIFIER_FLAGS.map((f) => f.serverText),
 );
+
+// ★★M51-02c(開発者の決定＝指示書 §9.4-3 (b)): バッジの**表示の語**は、照合した serverText から
+//   labelKey を引き直して画面の言語で出す(フロントだけ。サーバ ・API は変えない)。
+//   ★照合は従来どおり serverText(上の KNOWN_FLAG_LABELS)。変わるのは描画の語だけである。
+//   ★バッジにできない面(title 属性のホバー ・書き出し ・コピー ・確定反撃のレシピの素の文字列)は
+//     サーバの文字列のまま(日本語)。非技ステップの語(生ラッシュ等)も素の文字列に混ざるため範囲外
+//     (followup `recipe-japanese-in-en` の ③ の残り)。
+const FLAG_LABEL_KEY_BY_SERVER_TEXT: ReadonlyMap<string, string> = new Map(
+  MODIFIER_FLAGS.map((f) => [f.serverText, f.labelKey]),
+);
+
+/** flagLabelKey は serverText(サーバのレシピ文字列の `{…}` の中身)から表示の語のキーを返す。未知は null。 */
+export function flagLabelKey(serverText: string): string | null {
+  return FLAG_LABEL_KEY_BY_SERVER_TEXT.get(serverText) ?? null;
+}
 
 /** 波括弧 1 組。★入れ子は取らない(表示語に `{` は現れない)。 */
 const BRACED = /\{([^{}]*)\}/g;

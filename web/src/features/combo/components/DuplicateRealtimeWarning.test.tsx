@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { jaLabel } from "@/test/ja-label";
 import type { DuplicateInfo } from "../hooks/useCheckDuplicate";
 import { DuplicateRealtimeWarning, buildDuplicateLabel } from "./DuplicateRealtimeWarning";
 
@@ -89,7 +90,7 @@ describe("DuplicateRealtimeWarning", () => {
 
 describe("buildDuplicateLabel", () => {
   it("キャラ名・始動技名・状況ラベルを正しく解決する", () => {
-    const label = buildDuplicateLabel(makeDuplicate(), MOVES, "リュウ");
+    const label = buildDuplicateLabel(makeDuplicate(), MOVES, "リュウ", jaLabel);
     expect(label.character).toBe("リュウ");
     expect(label.starter).toBe("立ち強P");
     expect(label.hitType).toBe("通常");
@@ -99,17 +100,17 @@ describe("buildDuplicateLabel", () => {
   });
 
   it("始動技が moves に存在しない場合は 技#id フォールバックになる", () => {
-    const label = buildDuplicateLabel(makeDuplicate({ starterMoveId: 999 }), MOVES, "リュウ");
+    const label = buildDuplicateLabel(makeDuplicate({ starterMoveId: 999 }), MOVES, "リュウ", jaLabel);
     expect(label.starter).toBe("技#999");
   });
 
   it("starterMoveId が null なら '-' を返す", () => {
-    const label = buildDuplicateLabel(makeDuplicate({ starterMoveId: null }), MOVES, "リュウ");
+    const label = buildDuplicateLabel(makeDuplicate({ starterMoveId: null }), MOVES, "リュウ", jaLabel);
     expect(label.starter).toBe("-");
   });
 
   it("未知のキャラID はキャラ#id フォールバックになる", () => {
-    const label = buildDuplicateLabel(makeDuplicate({ characterId: 99 }), MOVES, "");
+    const label = buildDuplicateLabel(makeDuplicate({ characterId: 99 }), MOVES, "", jaLabel);
     expect(label.character).toBe("キャラ#99");
   });
 });

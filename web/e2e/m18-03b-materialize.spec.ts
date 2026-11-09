@@ -7,8 +7,8 @@ import { seedLegacyPunish } from "./support/legacy-punish";
 //    上の一覧(punish_counter タブ=guard block)に生成元バッジ付きで出る→第3セクションから消える。
 // B: FR301 同じ変換をもう一度→生成されず既存 id を返す(件数不変)。
 // C: 編集経路の引き継ぎ(§4.6) 採用済みコンボの識別キーを変更して編集→マイリストから消えない。
-// E: ★M48-03(#10 追加・Q6) 2 つの相手技に採用した通常版の片方で変換→もう片方は ③ に残る→
-//    ③ の「PC 版に置き換える」で既存の PC 版がその相手技に採用され、元の採用が外れる。
+// E: ★M48-03(#10 追加・Q6) 2 つの相手技に採用した通常版の片方で変換→もう片方は ②(作成済みの元コンボ。
+//    M48-03 では ③・M43-15 で詰めた)に残る→ ② の「PC 版に置き換える」で既存の PC 版がその相手技に採用され、元の採用が外れる。
 // D: 既存機能の非回帰は既存 spec 群(combo-crud / combo-csv-io 等)が同一スイートでカバーする。
 //    ここでは materialize 後もコンボ CRUD(作成→取得)が壊れていないことを軽くスモークする。
 //
@@ -271,7 +271,7 @@ test.describe("M18-03b materialize", () => {
     expect(ids, "旧コンボ id は残らない").not.toContain(oldId);
   });
 
-  test("E: ③ の「PC 版に置き換える」で既存の PC 版がもう一方の相手技にも採用される(M48-03)", async ({
+  test("E: ②(作成済みの元コンボ)の「PC 版に置き換える」で既存の PC 版がもう一方の相手技にも採用される(M48-03)", async ({
     page,
   }) => {
     const request = page.request;
@@ -294,7 +294,7 @@ test.describe("M18-03b materialize", () => {
       for (const opp of [oppA, oppB]) {
         await seedLegacyPunish(request, { comboId: base, opponentMoveId: opp.id });
       }
-      // A で変換 → PC 版が A に採用され、基底の A への採用だけが外れる(B には基底が残る＝③)。
+      // A で変換 → PC 版が A に採用され、基底の A への採用だけが外れる(B には基底が残る＝②)。
       const matRes = await request.post(`/api/combos/${base}/materialize`, {
         data: { opponentMoveId: oppA.id },
       });
@@ -305,9 +305,10 @@ test.describe("M18-03b materialize", () => {
       await page.getByText(/区分を判定できない反撃/).click();
       const third = page.getByTestId("punish-unclassified-already-materialized");
       await expect(third.getByRole("heading", { level: 3 })).toContainText(
-        "③ パニッシュカウンター版を作成済みの元コンボ",
+        // ★M43-15: 旧 ② 再利用可能 を消し、③ を ② に詰めた(開発者の決定)。
+        "② パニッシュカウンター版を作成済みの元コンボ",
       );
-      // ③ の中の相手技(B)を開き、基底の行で置き換える。
+      // ②(作成済みの元コンボ)の中の相手技(B)を開き、基底の行で置き換える。
       const expanders = third.getByLabel("expand");
       while ((await expanders.count()) > 0) await expanders.first().click();
       const baseRow = third.locator("li", { hasText: `コンボ #${base}` }).last();

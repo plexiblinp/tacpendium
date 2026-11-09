@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/config"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -50,7 +50,7 @@ type HostAllowlistConfig struct {
 //   - 大文字小文字を区別しない。IP は正規形で比べる。
 //   - 空の Host ・括弧の無い生の IPv6 ・数字でないポート ・末尾のドットは拒む。
 //
-// ★main.go は e.Use で全経路に掛ける(API ・静的ファイル ・SPA の戻し ・/api/health)。
+// ★cmd/tacpendium/http_chain.go は e.Use で全経路に掛ける(API ・静的ファイル ・SPA の戻し ・/api/health)。
 // ★CORS より前に置く(OPTIONS のプリフライトも拒む)。Logger より後に置く(拒否がアクセスログに残る)。
 // ★拒んだ要求は next へ入らない。
 func HostAllowlist(cfg HostAllowlistConfig) echo.MiddlewareFunc {
@@ -63,7 +63,7 @@ func HostAllowlist(cfg HostAllowlistConfig) echo.MiddlewareFunc {
 		suffixes = append(suffixes, "."+s)
 	}
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			req := c.Request()
 			if hostAllowed(req.Host, exact, suffixes) {
 				return next(c)

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // firstUserID は migrations が入れる既定の利用者('default')。消させない。
@@ -21,7 +21,7 @@ const firstUserID = 1
 // あわせて「選んでいた利用者が DB から消えた」(リストアの後)状態を作るのにも使う。
 // ★本番ビルドには存在しない(routes_noop.go が何も登録しない)。
 // ★既定の利用者(id=1)は消させない。他の spec の前提(1 人)が崩れるため。
-func (h *Handler) DeleteUser(c echo.Context) error {
+func (h *Handler) DeleteUser(c *echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid id")

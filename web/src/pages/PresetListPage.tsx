@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import Header from "@/components/Header";
@@ -13,6 +14,7 @@ import {
 import PresetCopyDialog from "@/features/preset/components/PresetCopyDialog";
 import PresetDeleteConfirmDialog from "@/features/preset/components/PresetDeleteConfirmDialog";
 import PresetListTable from "@/features/preset/components/PresetListTable";
+import { presetDisplayName } from "@/features/preset/displayName";
 import { useCurrentUser } from "@/features/user/CurrentUserProvider";
 import { useUsers } from "@/features/user/useUsers";
 import { presetErrorMessage } from "@/features/preset/errorMessage";
@@ -25,6 +27,7 @@ import { PRESET_TOTAL_LIMIT, type Preset } from "@/features/preset/types";
  * リンクは disabled だった。
  */
 export default function PresetListPage() {
+  const { t } = useTranslation();
   const presetsQuery = usePresets();
   const configQuery = useConfig();
   // ★FR013 後半: 他の利用者が作ったプリセットは「見えるが編集できない」。
@@ -55,10 +58,10 @@ export default function PresetListPage() {
       {
         onSuccess: (created) => {
           setCopyBase(null);
-          toast.success(`「${created.name}」を作成しました`);
+          toast.success(t("preset.list.toast.created", { name: presetDisplayName(created, t) }));
         },
         onError: (err) =>
-          setCopyError(presetErrorMessage(err, "プリセットの作成に失敗しました")),
+          setCopyError(presetErrorMessage(err, t("preset.list.error.createFailed"))),
       },
     );
   };
@@ -67,11 +70,11 @@ export default function PresetListPage() {
     if (!deleting) return;
     deleteMutation.mutate(deleting.id, {
       onSuccess: () => {
-        toast.success(`「${deleting.name}」を削除しました`);
+        toast.success(t("preset.list.toast.deleted", { name: presetDisplayName(deleting, t) }));
         setDeleting(null);
       },
       onError: (err) =>
-        toast.error(presetErrorMessage(err, "プリセットの削除に失敗しました")),
+        toast.error(presetErrorMessage(err, t("preset.list.error.deleteFailed"))),
     });
   };
 
@@ -79,38 +82,39 @@ export default function PresetListPage() {
     updateConfig.mutate(
       { defaults: { presetId: preset.id } },
       {
-        onSuccess: () => toast.success(`「${preset.name}」を既定にしました`),
-        onError: () => toast.error("既定プリセットの変更に失敗しました"),
+        onSuccess: () => toast.success(t("preset.list.toast.madeDefault", { name: presetDisplayName(preset, t) })),
+        onError: () => toast.error(t("preset.list.toast.setDefaultFailed")),
       },
     );
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
       <div className="mx-auto max-w-5xl px-4 py-6" data-page-width="fixed">
         <div className="mb-4 flex items-center justify-between">
-          <PageTitle className="text-lg font-bold text-slate-800">プリセット管理</PageTitle>
+          <PageTitle className="text-lg font-bold text-foreground">
+            {t("preset.list.title")}
+          </PageTitle>
           {/* ★M44-05: 見出しが sr-only になっても右寄せを保つ(ml-auto)。 */}
-          <span className="ml-auto text-xs text-slate-500" data-testid="preset-count">
-            {presets.length} / {PRESET_TOTAL_LIMIT} 件
+          <span className="ml-auto text-xs text-muted-foreground" data-testid="preset-count">
+            {t("preset.list.count", { n: presets.length, limit: PRESET_TOTAL_LIMIT })}
           </span>
         </div>
 
         {presetsQuery.isLoading && (
-          <p className="text-sm text-slate-500">読み込み中...</p>
+          <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
         )}
         {presetsQuery.isError && (
-          <p className="text-sm text-red-600">プリセット一覧の取得に失敗しました。</p>
+          <p className="text-sm text-destructive">{t("preset.list.loadFailed")}</p>
         )}
 
         {limitReached && (
           <p
-            className="mb-4 rounded border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800"
+            className="mb-4 rounded border border-warning-border bg-warning-subtle p-3 text-sm text-warning-subtle-foreground"
             data-testid="preset-limit-notice"
           >
-            プリセットは全体で {PRESET_TOTAL_LIMIT} 件までです。新しく作るには、
-            不要なカスタムプリセットを削除してください。
+            {t("preset.list.limitNotice", { limit: PRESET_TOTAL_LIMIT })}
           </p>
         )}
 

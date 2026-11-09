@@ -10,6 +10,8 @@
 //   区別できない（`E-84` の同型）。
 // ★本コンポーネントは表示だけを持つ。解決は recipeInputResolution が済ませてある。
 
+import { useTranslation } from "react-i18next";
+
 import type { Move } from "@/features/moves/types";
 
 import { logicalButtonLabel } from "../logicalButtons";
@@ -21,7 +23,7 @@ import type {
   HeldInput,
   ShortcutState,
 } from "@/features/physical-input/PhysicalInputProvider";
-import { ACTION_LABEL, SHORTCUT_FOLLOW_UP_HINT } from "../shortcut";
+import { actionLabel, shortcutFollowUpHint } from "../shortcut";
 import type { PhysicalInputActionKind } from "../shortcut";
 import type {
   MotionReadoutEntry,
@@ -30,52 +32,61 @@ import type {
   ReadoutEntry,
 } from "@/features/physical-input/usePhysicalRecipeInput";
 
-// 解決できなかった理由の説明。★「なぜ入らなかったか」が分かる語で書く。
-const UNRESOLVED_LABEL: Record<UnresolvedReason, string> = {
-  od_not_supported:
-    "同じ種類のボタン 2 つ（OD）は、物理コントローラからは入れられません。必殺技タブから選んでください",
-  mixed_strength: "強度の違うボタンの同時押しは技を特定できません",
-  too_many_buttons: "3 つ以上の同時押しは技を特定できません",
-  unknown_combination: "この組み合わせに対応する操作がありません",
-  move_not_found: "このキャラクターに該当する技がありません",
-  rush_not_available_in_air: "ラッシュ版は空中では出せません",
+// 解決できなかった理由の説明（i18n のキー＝`gamepad.unresolved.*`）。
+// ★「なぜ入らなかったか」が分かる語で書く。
+const UNRESOLVED_LABEL_KEY: Record<UnresolvedReason, string> = {
+  od_not_supported: "gamepad.unresolved.od_not_supported",
+  mixed_strength: "gamepad.unresolved.mixed_strength",
+  too_many_buttons: "gamepad.unresolved.too_many_buttons",
+  unknown_combination: "gamepad.unresolved.unknown_combination",
+  move_not_found: "gamepad.unresolved.move_not_found",
+  rush_not_available_in_air: "gamepad.unresolved.rush_not_available_in_air",
 };
 
-// ショートカット操作が効かなかった理由（M21-04 §4.5-3）。★黙って何も起きない形にしない。
-// ★操作名（`ACTION_LABEL`）と連結して 1 文にする。
-const ACTION_OUTCOME_LABEL: Record<PhysicalInputActionOutcome, string> = {
-  done: "しました",
-  no_target: "する対象がありません",
-  unavailable: "はこの面では行えません",
-  blocked: "できる状態ではありません",
+// ショートカット操作の結果（M21-04 §4.5-3）。★黙って何も起きない形にしない。
+// ★★M51-02a: 旧版は「操作名 ＋ 結果の助詞句」を連結して 1 文にしていた。語順は言語で変わるため、
+//   **操作 × 結果ごとに 1 キー**（`gamepad.actionResult.<操作>.<結果>`）を持つ形へ改めた。
+// ★成功時の修飾だけは「修飾しました」ではなく「修飾の編集を開きました」である——
+//   「修飾しました」だと**何かが適用された**と読まれるが、実際に起きるのは既存の編集ダイアログを
+//   開いたことだけである（値を決めるのは利用者＝`DES-003` §3.5）。この区別は ja.json の値が持つ。
+const ACTION_RESULT_KEY: Record<
+  PhysicalInputActionKind,
+  Record<PhysicalInputActionOutcome, string>
+> = {
+  delete: {
+    done: "gamepad.actionResult.delete.done",
+    no_target: "gamepad.actionResult.delete.no_target",
+    unavailable: "gamepad.actionResult.delete.unavailable",
+    blocked: "gamepad.actionResult.delete.blocked",
+  },
+  save: {
+    done: "gamepad.actionResult.save.done",
+    no_target: "gamepad.actionResult.save.no_target",
+    unavailable: "gamepad.actionResult.save.unavailable",
+    blocked: "gamepad.actionResult.save.blocked",
+  },
+  modifier: {
+    done: "gamepad.actionResult.modifier.done",
+    no_target: "gamepad.actionResult.modifier.no_target",
+    unavailable: "gamepad.actionResult.modifier.unavailable",
+    blocked: "gamepad.actionResult.modifier.blocked",
+  },
+  command_mode: {
+    done: "gamepad.actionResult.command_mode.done",
+    no_target: "gamepad.actionResult.command_mode.no_target",
+    unavailable: "gamepad.actionResult.command_mode.unavailable",
+    blocked: "gamepad.actionResult.command_mode.blocked",
+  },
 };
 
-// ★成功時だけは連結では正確にならない操作がある。
-//   修飾は「修飾しました」だと**何かが適用された**と読まれるが、実際に起きるのは
-//   既存の編集ダイアログを開いたことだけである（値を決めるのは利用者＝`DES-003` §3.5）。
-const ACTION_DONE_LABEL: Partial<Record<PhysicalInputActionKind, string>> = {
-  modifier: "修飾の編集を開きました",
-};
-
-function actionResultText(result: PhysicalInputActionResult): string {
-  if (result.outcome === "done") {
-    return (
-      ACTION_DONE_LABEL[result.action] ??
-      `${ACTION_LABEL[result.action]}${ACTION_OUTCOME_LABEL.done}`
-    );
-  }
-  return `${ACTION_LABEL[result.action]}${ACTION_OUTCOME_LABEL[result.outcome]}`;
-}
-
-// コマンド技入力モードで解決できなかった理由（M21-06 §4.2-7）。
+// コマンド技入力モードで解決できなかった理由（M21-06 §4.2-7。キー＝`gamepad.motionUnresolved.*`）。
 // ★「なぜ入らなかったか」が分かる語で書く。★文言は「物理入力」で書く（`DES-005` §6.4.3）。
-const MOTION_UNRESOLVED_LABEL: Record<MotionUnresolvedReason, string> = {
-  ambiguous:
-    "同じコマンドの技が複数あるため 1 つに決められません（必殺技タブから選んでください）",
-  no_match: "この方向の並びに一致するコマンドがありません",
-  abandoned: "モードを抜けたため確定していません",
-  // ★利用者の入力ミスではなくデータの不整合である。「一致しない」と書くと嘘になる。
-  move_not_found: "コマンドは判別できましたが、このキャラクターに該当する技がありません",
+// ★move_not_found は利用者の入力ミスではなくデータの不整合である。「一致しない」と書くと嘘になる。
+const MOTION_UNRESOLVED_LABEL_KEY: Record<MotionUnresolvedReason, string> = {
+  ambiguous: "gamepad.motionUnresolved.ambiguous",
+  no_match: "gamepad.motionUnresolved.no_match",
+  abandoned: "gamepad.motionUnresolved.abandoned",
+  move_not_found: "gamepad.motionUnresolved.move_not_found",
 };
 
 interface Props {
@@ -117,47 +128,53 @@ export default function GamepadRecipeReadout({
   commandModeAvailable,
   motionReadout,
 }: Props) {
+  const { t } = useTranslation();
   const heldDirection = numpadFromDirection(held.direction);
+  // ★方向とボタンをつなぐ「 ＋ 」も locale が持つ（ja は全角の ＋ ・en は半角の +）。
+  const plus = t("gamepad.readout.inputSeparator");
+  const buttonLabel = (button: Parameters<typeof logicalButtonLabel>[0]) =>
+    logicalButtonLabel(button, t);
+  const followUpHint = shortcutFollowUpHint(t);
 
   return (
     <div
-      className="space-y-1.5 rounded border border-gray-300 bg-white p-2 text-xs"
+      className="space-y-1.5 rounded border border-input bg-card p-2 text-xs"
       data-testid="recipe-gamepad-readout"
     >
       {/* (1) いま押されている入力 */}
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="font-medium text-gray-700">押している入力</span>
+        <span className="font-medium text-foreground">{t("gamepad.readout.heldHeading")}</span>
         <span
-          className="font-mono text-gray-900"
+          className="font-mono text-foreground"
           data-testid="recipe-gamepad-readout-held"
         >
           {heldDirection}
           {held.buttons.length > 0
-            ? ` ＋ ${held.buttons.map(logicalButtonLabel).join(" ＋ ")}`
+            ? `${plus}${held.buttons.map(buttonLabel).join(plus)}`
             : ""}
         </span>
         {!active && (
           <span
-            className="text-gray-500"
+            className="text-muted-foreground"
             data-testid="recipe-gamepad-readout-inactive"
           >
-            （この面は受付中ではありません）
+            {t("gamepad.readout.inactive")}
           </span>
         )}
       </div>
 
       {/* (2) 確定したステップ */}
       <div data-testid="recipe-gamepad-readout-resolved">
-        <span className="font-medium text-gray-700">確定したステップ</span>
+        <span className="font-medium text-foreground">{t("gamepad.readout.resolvedHeading")}</span>
         {resolvedEntries.length === 0 ? (
-          <span className="ml-2 text-gray-400">まだありません</span>
+          <span className="ml-2 text-muted-foreground">{t("gamepad.readout.resolvedEmpty")}</span>
         ) : (
           <ol className="mt-0.5 space-y-0.5">
             {resolvedEntries.map((entry) => {
               const resolution = entry.resolution;
               if (resolution.status !== "resolved") return null;
               return (
-                <li key={entry.key} className="font-mono text-gray-900">
+                <li key={entry.key} className="font-mono text-foreground">
                   {moveLabel(
                     moves,
                     resolution.step.moveId,
@@ -173,14 +190,14 @@ export default function GamepadRecipeReadout({
       {/* (4) ショートカット（前置き ＋ 後続）。★前置き中であることを出さないと、利用者からは
               「前置きを押したあとの入力が消えた」ように見える（M21-04 §4.2′-5 / §4.5-1′） */}
       <div data-testid="recipe-gamepad-readout-shortcut">
-        <span className="font-medium text-gray-700">ショートカット</span>
+        <span className="font-medium text-foreground">{t("gamepad.readout.shortcutHeading")}</span>
         {shortcut.active ? (
-          <span className="ml-2 font-medium text-blue-700">
-            前置き中 — 続けて {SHORTCUT_FOLLOW_UP_HINT}
+          <span className="ml-2 font-medium text-info">
+            {t("gamepad.readout.shortcutActive", { hint: followUpHint })}
           </span>
         ) : shortcut.available ? (
-          <span className="ml-2 text-gray-500">
-            前置きボタンを押すと {SHORTCUT_FOLLOW_UP_HINT}
+          <span className="ml-2 text-muted-foreground">
+            {t("gamepad.readout.shortcutAvailable", { hint: followUpHint })}
           </span>
         ) : (
           /* ★「割り当てられるボタンが無い」ことを失敗ではなく状態として出す（§4.4-3）。
@@ -189,21 +206,21 @@ export default function GamepadRecipeReadout({
                区画ごと消すと §4.4-3 の要件を破る（落とすのは説明であって状態ではない）。
                ⇒ 指示書 §2.3 の基準「*状態が変わらない*案内文」に忠実な形である。 */
           <span
-            className="ml-2 text-gray-500"
+            className="ml-2 text-muted-foreground"
             /* ★★M37-02 レビュー 中-4 の是正: 短縮で失われたのは「案内文」ではなく
                  **復旧手順**（どうすれば使えるようになるか）であった。⇒ 消さずに
                  `title` へ逃がす。縦は 1px も増えない。 */
-            title="コントローラ設定で「ショートカット前置き」を登録すると使えます"
+            title={t("gamepad.readout.shortcutUnregisteredTitle")}
           >
-            未登録
+            {t("gamepad.readout.shortcutUnregistered")}
           </span>
         )}
         {lastAction !== null && (
           <span
-            className="ml-2 text-gray-900"
+            className="ml-2 text-foreground"
             data-testid="recipe-gamepad-readout-action"
           >
-            — {actionResultText(lastAction)}
+            — {t(ACTION_RESULT_KEY[lastAction.action][lastAction.outcome])}
           </span>
         )}
       </div>
@@ -211,33 +228,35 @@ export default function GamepadRecipeReadout({
       {/* (5) コマンド技入力モード（M21-06 §4.1-6）。★溜まっている列を出さないと、利用者は
               何が溜まっているか分からない。★モードは時間で切れないため、表示も勝手に消えない */}
       <div data-testid="recipe-gamepad-readout-command">
-        <span className="font-medium text-gray-700">コマンド技入力</span>
+        <span className="font-medium text-foreground">{t("gamepad.readout.commandHeading")}</span>
         {!commandModeAvailable ? (
           /* ★「索引を取得できていない」ことを失敗ではなく状態として出す（§4.6-6）。
              ★★M37-02（B11）: 「このキャラクターの」を落として 1 行に収まる長さにした。
                **状態そのものは残す**（上の §4.4-3 と同じ理由）。 */
           <span
-            className="ml-2 text-gray-500"
-            title="このキャラクターのコマンド表を取得できていないため使えません"
+            className="ml-2 text-muted-foreground"
+            title={t("gamepad.readout.commandUnavailableTitle")}
           >
-            コマンド表を取得できていないため使えません
+            {t("gamepad.readout.commandUnavailable")}
           </span>
         ) : commandMode.active ? (
-          <span className="ml-2 font-medium text-blue-700">
-            入力中 —{" "}
+          <span className="ml-2 font-medium text-info">
+            {t("gamepad.readout.commandActivePrefix")}{" "}
             <span
               className="font-mono"
               data-testid="recipe-gamepad-readout-command-directions"
             >
               {commandMode.directions.length === 0
-                ? "（方向を入力してください）"
+                ? t("gamepad.readout.commandNoDirectionsYet")
                 : commandMode.directions.join("")}
             </span>{" "}
-            ＋ 攻撃ボタンで確定
+            {t("gamepad.readout.commandActiveSuffix")}
           </span>
         ) : (
-          <span className="ml-2 text-gray-500">
-            {ACTION_LABEL.command_mode}の操作で切り替えます
+          <span className="ml-2 text-muted-foreground">
+            {t("gamepad.readout.commandToggleHint", {
+              action: actionLabel("command_mode", t),
+            })}
           </span>
         )}
         {motionReadout.length > 0 && (
@@ -247,14 +266,16 @@ export default function GamepadRecipeReadout({
                 key={entry.key}
                 className={
                   entry.resolution.status === "resolved"
-                    ? "text-gray-900"
-                    : "text-amber-800"
+                    ? "text-foreground"
+                    : "text-warning-subtle-foreground"
                 }
               >
                 <span className="font-mono">
-                  {entry.directions === "" ? "（方向なし）" : entry.directions}
+                  {entry.directions === ""
+                    ? t("gamepad.readout.motionNoDirections")
+                    : entry.directions}
                   {entry.button !== null
-                    ? ` ＋ ${logicalButtonLabel(entry.button)}`
+                    ? `${plus}${buttonLabel(entry.button)}`
                     : ""}
                 </span>
                 <span className="ml-1">
@@ -262,7 +283,7 @@ export default function GamepadRecipeReadout({
                     ? `— ${entry.moveLabel ?? entry.resolution.moveCode}`
                     : /* ★理由は必ず出す。モードを抜けて捨てた列も `abandoned` として
                          同じ経路で出る（§4.1-7・`E-84`） */
-                      `— ${MOTION_UNRESOLVED_LABEL[entry.resolution.reason]}`}
+                      `— ${t(MOTION_UNRESOLVED_LABEL_KEY[entry.resolution.reason])}`}
                 </span>
               </li>
             ))}
@@ -272,26 +293,26 @@ export default function GamepadRecipeReadout({
 
       {/* (3) 解決できなかった入力。★黙って捨てない（§4.3-3） */}
       <div data-testid="recipe-gamepad-readout-unresolved">
-        <span className="font-medium text-gray-700">
-          解決できなかった入力
+        <span className="font-medium text-foreground">
+          {t("gamepad.readout.unresolvedHeading")}
         </span>
         {unresolvedEntries.length === 0 ? (
-          <span className="ml-2 text-gray-400">ありません</span>
+          <span className="ml-2 text-muted-foreground">{t("gamepad.readout.unresolvedEmpty")}</span>
         ) : (
           <ol className="mt-0.5 space-y-0.5">
             {unresolvedEntries.map((entry) => {
               const resolution = entry.resolution;
               if (resolution.status !== "unresolved") return null;
               return (
-                <li key={entry.key} className="text-amber-800">
+                <li key={entry.key} className="text-warning-subtle-foreground">
                   <span className="font-mono">
                     {resolution.direction}
                     {resolution.buttons.length > 0
-                      ? ` ＋ ${resolution.buttons.map(logicalButtonLabel).join(" ＋ ")}`
+                      ? `${plus}${resolution.buttons.map(buttonLabel).join(plus)}`
                       : ""}
                   </span>
                   <span className="ml-1">
-                    — {UNRESOLVED_LABEL[resolution.reason]}
+                    — {t(UNRESOLVED_LABEL_KEY[resolution.reason])}
                   </span>
                 </li>
               );

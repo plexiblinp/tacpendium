@@ -10,11 +10,11 @@ export default function Step01Welcome({ onNext }: Props) {
   return (
     <div className="text-center">
       <h2 className="text-2xl font-bold mb-4">{t("wizard.step1.title")}</h2>
-      <p className="text-gray-600 mb-8">{t("wizard.step1.description")}</p>
+      <p className="text-muted-foreground mb-8">{t("wizard.step1.description")}</p>
       <button
         type="button"
         onClick={onNext}
-        className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+        className="px-6 py-2 bg-info text-info-foreground rounded hover:bg-info/90"
       >
         {t("wizard.next")}
       </button>

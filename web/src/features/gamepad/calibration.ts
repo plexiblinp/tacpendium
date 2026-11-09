@@ -3,6 +3,8 @@
 // 開発者はアケコンを所有せず Firefox も未計測である。⇒ 我々が持っていない機体で動くための
 // 唯一の手段がこれである（D-328）。すべて純粋関数で、副作用層から状態を差し替えて使う。
 
+import type { Translate } from "@/lib/translate";
+
 import { isSameBinding } from "./normalize";
 import {
   CALIBRATION_ORDER,
@@ -293,11 +295,14 @@ export function assignedTargets(
   );
 }
 
-/** バインディングの人間可読表現（UI の確認表示用）。 */
-export function describeBinding(binding: PhysicalBinding): string {
+/** バインディングの人間可読表現（UI の確認表示用。画面の `t` を渡す）。 */
+export function describeBinding(binding: PhysicalBinding, t: Translate): string {
   return binding.kind === "button"
-    ? `ボタン ${binding.index}`
-    : `軸 ${binding.index} ${binding.sign > 0 ? "+" : "-"}`;
+    ? t("gamepad.binding.button", { index: binding.index })
+    : t("gamepad.binding.axis", {
+        index: binding.index,
+        sign: binding.sign > 0 ? "+" : "-",
+      });
 }
 
 export { isDirectionCardinal };

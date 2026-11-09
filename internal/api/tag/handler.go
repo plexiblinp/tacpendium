@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -33,7 +33,7 @@ func NewHandler(service tagsvc.Service) *Handler {
 //   - category: カテゴリ絞り込み(任意)
 //   - include_usage: true の場合 usageCount フィールドを付与
 //   - character_id: 正の整数の場合、usageCount を当該キャラのコンボのみで集計(E-3、任意)
-func (h *Handler) List(c echo.Context) error {
+func (h *Handler) List(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -64,7 +64,7 @@ func (h *Handler) List(c echo.Context) error {
 // ===========================================================================
 
 // Get は単一タグを返す。
-func (h *Handler) Get(c echo.Context) error {
+func (h *Handler) Get(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -91,7 +91,7 @@ func (h *Handler) Get(c echo.Context) error {
 // ===========================================================================
 
 // Create は新規タグを作成する。
-func (h *Handler) Create(c echo.Context) error {
+func (h *Handler) Create(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -122,7 +122,7 @@ func (h *Handler) Create(c echo.Context) error {
 // ===========================================================================
 
 // Update はタグを部分更新する。
-func (h *Handler) Update(c echo.Context) error {
+func (h *Handler) Update(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -162,7 +162,7 @@ func (h *Handler) Update(c echo.Context) error {
 // Delete はタグを削除する。
 // クエリパラメータ:
 //   - force: true の場合、使用中タグも強制削除する(VAL-T03)
-func (h *Handler) Delete(c echo.Context) error {
+func (h *Handler) Delete(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -201,7 +201,7 @@ func (h *Handler) Delete(c echo.Context) error {
 // ヘルパ
 // ===========================================================================
 
-func parseID(c echo.Context, param string) (int64, error) {
+func parseID(c *echo.Context, param string) (int64, error) {
 	raw := c.Param(param)
 	id, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || id <= 0 {

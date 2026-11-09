@@ -194,7 +194,8 @@ describe("VerifiedConditionsField", () => {
       );
       const fieldset = container.querySelector("fieldset")!;
       expect(fieldset.className).toContain("rounded-lg");
-      expect(fieldset.className).toContain("border-gray-300");
+      // M50-03: 旧 border-gray-300 → border-input(対応表どおり。同ページの他 fieldset も同じ行き先へ寄る)。
+      expect(fieldset.className).toContain("border-input");
       // セルの構造は variant に依らず同じ。
       expect(screen.getAllByRole("checkbox")).toHaveLength(4);
     });

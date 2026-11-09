@@ -150,11 +150,16 @@ func Migrate(p Params) Result {
 	if held {
 		res.Status = StatusBlocked
 		res.Reason = ReasonLockHeld
-		res.Err = errors.New("datadir: 別のプロセスがデータ移行中です")
+		// ★日英併記(M51-01)。Err は起動時の MessageBox に、Message は標準エラーに出る
+		// (StatusBlocked は NoticeFor の対象外＝告知の API には載らない)。
+		res.Err = errors.New("datadir: 別のプロセスがデータ移行中です / another process is migrating the data")
+		lockPath := filepath.Join(p.OldDir, lockFileName)
 		res.Message = fmt.Sprintf(
 			"別のプロセスがデータ移行中です。終わるまで待ってから起動し直してください。"+
-				"移行が中断したまま残っている場合は %s を削除してください",
-			filepath.Join(p.OldDir, lockFileName))
+				"移行が中断したまま残っている場合は %s を削除してください\n\n"+
+				"Another process is migrating the data. Wait until it finishes, then start the app again. "+
+				"If a migration was interrupted and left behind, delete %s",
+			lockPath, lockPath)
 		return res
 	}
 	defer release()

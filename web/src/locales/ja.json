@@ -23,7 +23,12 @@
     "unknown": "不明",
     "notImplementedYet": "まだ実装されていません",
     "characterSearchPlaceholder": "キャラクターを検索",
-    "characterNotFound": "キャラクターが見つかりません"
+    "characterNotFound": "キャラクターが見つかりません",
+    "showInfo": "説明を表示",
+    "hide": "隠す",
+    "show": "表示",
+    "close": "閉じる",
+    "save": "保存"
   },
   "auth": {
     "show": "表示",
@@ -38,6 +43,10 @@
       "submitting": "確認しています...",
       "failed": "パスワードが違います。",
       "forgotLink": "パスワードが分からないとき"
+    },
+    "tooManyAttempts": {
+      "wait": "試行が続いたため、しばらく待ってからやり直してください（あと {{seconds}} 秒）。",
+      "unknown": "試行が続いたため、しばらく待ってからやり直してください。"
     },
     "forgot": {
       "intro": "パスワードは、アプリの中からは元に戻せません。",
@@ -223,7 +232,8 @@
       "setupInCornerShort": "画面端",
       "resetColumns": "既定に戻す",
       "columnsChangedFromDefault": "既定から変更しています（{{columns}}）",
-      "starterMeaty": "持続当て（始動技）"
+      "starterMeaty": "持続当て（始動技）",
+      "columnsSeparator": "・"
     },
     "sort": {
       "default": "始動状況順",
@@ -264,7 +274,8 @@
         "asc": "始動技 ID 小",
         "desc": "始動技 ID 大"
       }
-    }
+    },
+    "selectComboAria": "コンボ #{{id}} を選択"
   },
   "comboDetail": {
     "title": "コンボ詳細",
@@ -299,7 +310,8 @@
       "videoPath": "動画パス",
       "imagePath": "画像パス",
       "createdAt": "作成日時",
-      "updatedAt": "更新日時"
+      "updatedAt": "更新日時",
+      "tagsHeading": "タグ"
     },
     "positionMassUnit": "マス",
     "driveDamageDirection": {
@@ -321,7 +333,8 @@
       "heading": "紐づくセットプレイ",
       "placeholder": "紐付くセットプレイはありません",
       "candidatesHeading": "転用可能なセットプレイ候補（{{count}} 件）",
-      "candidatesEmpty": "候補はありません"
+      "candidatesEmpty": "候補はありません",
+      "add": "セットプレイ追加"
     },
     "notFound": "指定されたコンボが見つかりません",
     "deleteConfirm": "このコンボを削除しますか?(論理削除されます)",
@@ -421,13 +434,222 @@
         "end": "{{n}} 番目を {{to}} 番目の位置へ動かしました",
         "cancel": "{{n}} 番目の並べ替えを取り消しました"
       }
+    },
+    "gaugeField": {
+      "withNote": "{{label}}({{note}})",
+      "note": {
+        "startDrive": "0〜6.0本",
+        "startSa": "0〜3本",
+        "consumedSa": "0〜6本"
+      }
+    },
+    "tab": {
+      "basic": "基本情報",
+      "customStates": "キャラ固有状態",
+      "recipe": "レシピ",
+      "oki": "起き攻め",
+      "links": "リンク・メディア"
+    },
+    "duplicateWarning": {
+      "title": "重複コンボの警告",
+      "body": "入力内容と同一のコンボが既に登録されています。重複は登録できません。"
+    },
+    "tabNav": {
+      "prev": "前",
+      "prevTo": "前: {{tab}}",
+      "next": "次",
+      "nextTo": "次: {{tab}}",
+      "groupAria": "タブの移動"
+    },
+    "saveBlockedEmptyRecipe": "レシピを 1 つ以上入力してください(仮登録でも必要です)。",
+    "inputTabsAria": "コンボ入力の切り替え",
+    "saving": "保存中...",
+    "toast": {
+      "invalidInput": "入力内容に誤りがあります。",
+      "saved": "保存しました",
+      "savedWithWarning": "保存しました(警告あり)。",
+      "saveFailed": "保存できませんでした。",
+      "networkError": "通信エラーが発生しました。",
+      "setupsCarried": "紐づくセットプレイ {{n}} 件を引き継ぎました。必要に応じて内容を確認してください。",
+      "punishRegisteredWithStarter": "「{{opponent}}」への確定反撃を登録しました(始動技: {{starter}})",
+      "punishRegistered": "「{{opponent}}」への確定反撃を登録しました",
+      "punishComboSaved": "「{{opponent}}」向けのコンボを保存しました。確定反撃への採用は探す画面で行えます",
+      "setupLinkFailed": "コンボは作成されましたが、既存セットプレイの紐付けに失敗しました。詳細画面から再度紐付けてください。",
+      "punishCharacterMismatch": "コンボは保存されましたが、キャラクターが検索条件と異なるため確定反撃には登録しませんでした。",
+      "punishLinkFailed": "コンボは保存されましたが、確定反撃の紐づけに失敗しました。コンボ詳細から内容を確認してください。"
+    },
+    "navigateTarget": {
+      "next": "次の画面",
+      "list": "一覧",
+      "detail": "詳細画面",
+      "origin": "元の画面"
+    },
+    "warningDialog": {
+      "title": "保存完了 — 警告があります",
+      "body": "警告を確認した上で{{target}}へ移動しますか?",
+      "stay": "このページに留まる",
+      "proceed": "続行（{{target}}へ移動）"
+    },
+    "fieldLabel": {
+      "damage": "ダメージ",
+      "driveDamage": "ドライブダメージ",
+      "knockdownAdvantage": "有利フレーム",
+      "memo": "メモ",
+      "link": "リンク",
+      "videoPath": "動画パス",
+      "imagePath": "画像パス",
+      "characterId": "キャラクター",
+      "starterMoveId": "始動技",
+      "steps": "レシピ",
+      "position": "始動位置",
+      "startPositionMass": "始動位置(マス数)",
+      "carryDistanceMass": "運び量",
+      "opponentStance": "相手の状態",
+      "hitType": "ヒット種別",
+      "opponentSize": "相手の大きさ",
+      "setups": "セットプレイ"
+    },
+    "section": {
+      "basic": "基本情報",
+      "customStates": "キャラ固有状態",
+      "oki": "起き攻め",
+      "memo": "マイコンボ・タグ・メモ",
+      "links": "リンク・メディア"
+    },
+    "startStateNote": "この節の値はコンボ開始時の状態を表します。",
+    "field": {
+      "damage": "ダメージ",
+      "knockdownAdvantage": "有利フレーム",
+      "position": "始動位置",
+      "opponentStance": "相手の状態",
+      "hitType": "ヒット種別",
+      "opponentSize": "相手の大きさ",
+      "carryDistance": "運び量",
+      "driveDamage": "ドライブダメージ(-6.0〜6.0)",
+      "myCombo": "マイコンボ",
+      "tags": "タグ",
+      "memo": "メモ",
+      "link": "リンク",
+      "videoPath": "動画パス",
+      "imagePath": "画像パス"
+    },
+    "inputMode": {
+      "label": "入力方式",
+      "band": "通常入力",
+      "percent": "パーセンテージ",
+      "mass": "マス目"
+    },
+    "aria": {
+      "positionMode": "始動位置の入力方式",
+      "positionMassHelp": "トレーニングモードのマス目の説明",
+      "position": "始動位置",
+      "positionMass": "始動位置(トレーニングモードのマス目)",
+      "positionPercent": "始動位置(パーセンテージ)",
+      "opponentSizeHelp": "相手の大きさの説明",
+      "carryMode": "運び量の入力方式",
+      "carryMass": "運び量(トレーニングモードのマス目)",
+      "carryPercent": "運び量(パーセンテージ)",
+      "driveDamageHelp": "ドライブダメージの説明",
+      "okiAttack": "起き攻め: {{attack}}"
+    },
+    "placeholder": {
+      "memo": "このコンボに関するメモ(任意)",
+      "link": "解説ページ等の URL(任意・http/https のみリンク化)",
+      "videoPath": "動画ファイルの相対パス(任意・表示のみ)",
+      "imagePath": "画像ファイルの相対パス(任意・表示のみ)"
+    },
+    "customStateField": {
+      "withRange": "{{label}}({{min}}〜{{max}})",
+      "delta": "{{label}}: {{value}}"
+    },
+    "okiField": {
+      "multiSelect": "複数選択可",
+      "unsetTitle": "「起き攻めを調べた」を外しますか?",
+      "unsetDescription": "起き攻めにチェックが付いています。外すと「まだ調べていない」扱いになり、詳細画面でもそう表示されます。チェックはそのまま残ります。",
+      "unsetConfirm": "未検証に戻す"
+    },
+    "characterFieldEditFixed": "編集モードでは変更不可",
+    "draftToggle": {
+      "head": "仮登録として保存",
+      "note": "重複コンボの登録等を許容",
+      "label": "{{head}}({{note}})",
+      "noteWrapped": "({{note}})",
+      "legend": "仮登録モード"
+    },
+    "massPercent": {
+      "ofMax": "/ {{max}} マス"
+    },
+    "characterChange": {
+      "title": "確認: キャラクターを変更すると入力内容が破棄されます",
+      "description": "レシピ・始動技・束ねたセットプレイは選択キャラクターの技で構成されるため、 キャラクターを変更すると現在の入力内容は引き継げません。変更しますか?",
+      "confirm": "変更して入力を破棄"
+    },
+    "putConfirm": {
+      "title": "確認: コンボの再登録になります",
+      "description": "この編集はコンボの再登録となります（古いコンボはゴミ箱へ移動）。続行しますか?",
+      "confirm": "再登録する"
+    },
+    "knockdownCarry": {
+      "title": "セットプレイの引き継ぎ確認",
+      "description": "knockdown_advantage が変わるため、紐づくセットプレイ {{n}} 件が成立しなくなる可能性があります。 引き継ぎますか？",
+      "carryAll": "すべて引き継ぐ",
+      "unlinkAll": "紐付けをすべて外す",
+      "individual": "個別に選択",
+      "confirm": "保存続行"
+    },
+    "setupSection": {
+      "legend": "このコンボに紐づくセットプレイ",
+      "pendingLinked": "紐付け予定の既存セットプレイ",
+      "unlink": "取消",
+      "add": "+ セットプレイを追加",
+      "linkExisting": "既存のセットプレイを紐付け"
+    },
+    "setupSelector": {
+      "title": "既存セットプレイから紐付け",
+      "description": "既存のセットプレイを選択して紐付けます",
+      "empty": "同一有利フレームの紐付け候補がありません"
+    },
+    "setupRow": {
+      "title": "セットプレイ {{n}}",
+      "name": "名前",
+      "namePlaceholder": "セットプレイ名",
+      "nameRequired": "セットプレイ名は必須です",
+      "description": "説明",
+      "descriptionPlaceholder": "説明（省略可）"
+    },
+    "recipeBuilder": {
+      "legend": "レシピ",
+      "collapse": "1 行",
+      "expand": "全文",
+      "pulldownClose": "▼ 全技一覧を閉じる",
+      "pulldownOpen": "▶ 全技一覧から選ぶ",
+      "pulldownHint": "ボタンで入れられない細かい技名はこちら",
+      "categoryFilter": "区分で絞り込み:",
+      "categoryAll": "すべて",
+      "movesLoading": "技を読み込み中...",
+      "modifiersHeading": "補足:",
+      "notesPlaceholder": "ステップメモ(任意)",
+      "notesOver": "{{n}} 文字 — 50文字超です",
+      "add": "追加"
+    },
+    "formError": {
+      "min": "{{min}}以上の値を入力してください",
+      "max": "{{max}}以下の値を入力してください",
+      "stepsRequired": "レシピを 1 ステップ以上入力してください",
+      "requiredPublished": "本登録では入力が必要です"
     }
   },
   "myCombo": {
     "comboCount": "{{count}}件",
     "nav": "マイコンボ",
     "statusColumn": "ステータス",
-    "emptyStatus": "この状態のコンボはありません"
+    "emptyStatus": "この状態のコンボはありません",
+    "status": {
+      "in_use": "使用中",
+      "practicing": "練習中",
+      "reduced": "頻度低下"
+    },
+    "statusRemove": "マイコンボから外す"
   },
   "compare": {
     "title": "コンボ比較",
@@ -460,7 +682,8 @@
       "imagePath": "画像パス"
     },
     "maxItems": "最大比較上限に達しています（最大 {{max}} 件）",
-    "openDetail": "詳細を開く"
+    "openDetail": "詳細を開く",
+    "addComboCharacterLabel": "キャラクター:"
   },
   "controller": {
     "direction": {
@@ -687,6 +910,13 @@
       "language": "言語",
       "languageJa": "日本語",
       "languageEn": "English",
+      "languageZhHans": "简体中文",
+      "languageZhHant": "繁體中文",
+      "languageKo": "한국어",
+      "theme": "配色",
+      "themeLight": "明るい",
+      "themeDark": "暗い",
+      "themeSystem": "OS の設定に従う",
       "defaultCharacter": "デフォルト表示キャラクター",
       "defaultPreset": "デフォルトプリセット",
       "save": "保存",
@@ -898,6 +1128,7 @@
       "VAL-C11": "起き攻めのドライブラッシュ設定が不整合です({{row}}行目)",
       "VAL-C13": "ドライブダメージが範囲外です({{row}}行目)",
       "VAL-C15": "{{col}}は本登録では必須です({{row}}行目)",
+      "VAL-C19": "ダメージが範囲外です({{row}}行目)",
       "VAL-T02": "タグ名が空です({{row}}行目・このタグは取り込みません)",
       "VAL-S06": "セットプレイ名が空です({{row}}行目)"
     },
@@ -1115,7 +1346,9 @@
     "starterMeaty": {
       "yes": "はい",
       "no": "いいえ"
-    }
+    },
+    "unspecified": "不問",
+    "legacyUnspecified": "(未指定)"
   },
   "fieldRequirement": {
     "required": "必須",
@@ -1304,9 +1537,6 @@
     },
     "heading": "ゴミ箱",
     "loading": "読み込み中...",
-    "common": {
-      "unknownError": "不明なエラー"
-    },
     "bulk": {
       "selectedCount": "{{count}} 件選択中",
       "restoreSelected": "選択を復元",
@@ -1315,7 +1545,8 @@
       "failed": "{{count}} 件失敗: {{labels}}",
       "failedSeparator": " / ",
       "failedHeading": "{{count}} 件失敗",
-      "blockingCombos": "掴んでいるコンボ: {{labels}}"
+      "blockingCombos": "掴んでいるコンボ: {{labels}}",
+      "reasonSeparator": "："
     },
     "detail": {
       "backToTrash": "ゴミ箱へ戻る",
@@ -1367,6 +1598,29 @@
       "unlinkConfirmBody": "このセットプレイの紐付けを解除しますか？",
       "unlinkConfirmCancel": "キャンセル",
       "unlinkConfirmAction": "解除"
+    },
+    "basicInfo": {
+      "legend": "基本情報",
+      "character": "キャラクター",
+      "characterUnselected": "未選択",
+      "name": "名前",
+      "required": "必須",
+      "namePlaceholder": "セットプレイ名",
+      "nameRequired": "セットプレイ名は必須です",
+      "description": "説明",
+      "optional": "(任意)",
+      "descriptionPlaceholder": "セットプレイの説明"
+    },
+    "recipeEditor": {
+      "legend": "レシピ",
+      "pulldownClose": "▼ 全技一覧を閉じる",
+      "pulldownOpen": "▶ 全技一覧から選ぶ",
+      "pulldownHint": "ボタンで入れられない細かい技名はこちら",
+      "categoryFilter": "区分で絞り込み:",
+      "categoryAll": "すべて",
+      "movesLoading": "技を読み込み中...",
+      "addStep": "ステップ追加",
+      "moveFallback": "技 #{{id}}"
     }
   },
   "comboCommon": {
@@ -1381,5 +1635,875 @@
     "recipeEmpty": "（レシピなし）",
     "recipeStepsEmpty": "まだステップがありません。技を選んで追加してください。",
     "moveFallback": "技#{{id}}"
+  },
+  "errors": {
+    "val": {
+      "VAL-C03": "始動技がレシピ 1 ステップ目の technique と一致しません",
+      "VAL-C09": "レシピが空です。少なくとも 1 ステップ必要です",
+      "VAL-C17": "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。パニッシュカウンター版を作ってから採用してください",
+      "VAL-C18": "確定反撃に採用されています。採用を外してから区分を変えてください",
+      "VAL-S02": "レシピは 1 ステップ以上必要です",
+      "VAL-S04": "同一レシピのセットプレイが既にこのコンボに紐付いています",
+      "VAL-S05": "親コンボ ID は必須です（セットプレイは親コンボに紐付く形でのみ作成可能）",
+      "VAL-S06": "セットプレイ名は必須です",
+      "VAL-C01": "",
+      "VAL-C02": "",
+      "VAL-C04": "",
+      "VAL-C05": "",
+      "VAL-C08": "",
+      "VAL-C10": "",
+      "VAL-C11": "",
+      "VAL-C12": "",
+      "VAL-C13": "",
+      "VAL-C14": "",
+      "VAL-C15": "",
+      "VAL-C19": "",
+      "VAL-RANGE": "",
+      "VAL-S01": "",
+      "VAL-S03": "",
+      "VAL-S07": ""
+    },
+    "api": {
+      "alias_move_not_found": "このプリセットに存在しない技のエイリアスは編集できません",
+      "alias_text_empty": "エイリアスは空にできません",
+      "backup_failed": "バックアップを保存できませんでした",
+      "backup_list_failed": "バックアップの一覧を読めませんでした",
+      "backup_not_found": "指定のバックアップが見つかりません",
+      "backup_not_restorable": "このバックアップには戻せません",
+      "backup_unreadable": "このバックアップは読めないため戻せません",
+      "builtin_protected": "組み込みプリセットは編集・削除できません。コピーしてカスタムプリセットを作成してください",
+      "cross_origin_rejected": "他のサイトのページからの書き込みは受け付けません",
+      "current_user_required": "操作する利用者を選んでください",
+      "duplicate_setup": "同一レシピのセットプレイが既にこのコンボに紐付いています",
+      "empty_combos": "取込対象のコンボがありません",
+      "empty_steps": "ステップの無いコンボは取り込めません",
+      "forbidden": "他のユーザーが作成したプリセットは編集・削除できません",
+      "hit_type_not_materializable": "このコンボはすでにパニッシュカウンター版のため、生成対象外です",
+      "host_not_allowed": "このアドレス(名前)で開くことは許可されていません。PC では localhost か 127.0.0.1 で、LAN モードのスマホからは起動時に案内された LAN の IP で開いてください。別の名前で開く必要があるときは、アプリを終了してから config.toml の [server] allowed_hosts にその名前を書き、起動し直してください",
+      "invalid_base_preset": "コピー元には組み込みプリセットを指定してください",
+      "invalid_character_code": "characterCode は必須です",
+      "invalid_combo_id": "コンボ ID が不正です",
+      "invalid_setup_carry_mode": "不正なセットプレイ引き継ぎモードです",
+      "invalid_setup_id": "セットプレイ ID が不正です",
+      "invalid_setup_result": "受け身種別または検証結果の値が不正です",
+      "invalid_tag_id": "存在しないタグ ID が tagIds に含まれています",
+      "knockdown_advantage_required": "有利フレーム未入力のため提案できません",
+      "missing_setup_carry_options": "knockdown_advantage 変更時はセットプレイ引き継ぎオプションが必要です",
+      "no_update_to_collapse": "知らせる新しい版がありません",
+      "preset_in_use_by_config": "既定のプリセットに設定されているため削除できません。設定で別のプリセットを選んでから削除してください",
+      "preset_name_duplicate": "同名のプリセットが既に存在します",
+      "preset_name_empty": "プリセット名は必須です",
+      "restore_in_progress": "リストアのため再起動しています",
+      "restore_request_failed": "リストアを始められませんでした",
+      "rush_variant_exists": "この技のラッシュ版は既に存在します",
+      "setup_in_use": "このセットプレイは使用中のコンボに紐づいているため、完全に削除できません",
+      "setup_link_not_found": "コンボとセットプレイの紐付けが見つかりません",
+      "setup_not_in_trash": "完全削除の前にセットプレイをゴミ箱へ入れてください",
+      "tag_in_use": "このタグは使用中です。確認の上削除してください",
+      "tag_name_duplicate": "同名のタグが既に存在します",
+      "tag_name_empty": "タグ名は必須です",
+      "unresolved_step": "未解決のステップが含まれています",
+      "update_check_disabled": "更新の確認はオフになっています",
+      "user_name_duplicate": "同じ名前の利用者が既にいます",
+      "user_name_empty": "利用者名を入力してください",
+      "user_not_found": "対象の利用者が見つかりません",
+      "internal_error": "",
+      "not_found": "",
+      "invalid_id": "",
+      "invalid_request": "",
+      "invalid_query": "",
+      "invalid_query_parameter": "",
+      "invalid_query_param": "",
+      "invalid_character_id": "",
+      "invalid_game_id": "",
+      "database_busy": "",
+      "version_conflict": "",
+      "validation_failed": "",
+      "invalid_body": "",
+      "invalid_guard_type": "",
+      "invalid_verdict": "",
+      "combo_not_in_trash": ""
+    },
+    "valDetail": {
+      "VAL-C02": {
+        "duplicate": ""
+      },
+      "VAL-C04": {
+        "current": ""
+      },
+      "VAL-C05": {
+        "current": ""
+      },
+      "VAL-C10": {
+        "current": ""
+      },
+      "VAL-C13": {
+        "current": ""
+      },
+      "VAL-C19": {
+        "current": ""
+      },
+      "VAL-RANGE": {
+        "current": ""
+      },
+      "VAL-C08": {
+        "notFound": ""
+      },
+      "VAL-C12": {
+        "originNotFound": "",
+        "noOrigin": ""
+      },
+      "VAL-C11": {
+        "missingNoGauge": ""
+      },
+      "VAL-S03": {
+        "notFound": ""
+      },
+      "VAL-C14": {
+        "count": ""
+      },
+      "VAL-S07": {
+        "count": ""
+      }
+    },
+    "field": {
+      "damage": "ダメージ",
+      "knockdownAdvantage": "有利フレーム",
+      "startPositionMass": "始動位置",
+      "carryDistanceMass": "運び量"
+    }
+  },
+  "modifier": {
+    "flag": {
+      "delay": "ディレイ",
+      "link": "目押し",
+      "first_hit_cancel": "一段目キャンセル",
+      "no_cancel": "ノーキャン",
+      "late_cancel": "遅らせキャンセル",
+      "low_jump": "低空",
+      "juggle_high": "高め当て",
+      "juggle_low": "低め当て",
+      "whiff": "空振り",
+      "meaty": "持続当て",
+      "cross_under": "裏回り",
+      "just": "ジャスト",
+      "neutral_jump": "垂直ジャンプ中",
+      "forward_jump": "前ジャンプ中",
+      "od_lm": "OD(弱中)",
+      "od_mh": "OD(中強)",
+      "od_lh": "OD(弱強)"
+    },
+    "type": {
+      "parry_drive_rush": "生ラッシュ",
+      "cancel_drive_rush": "キャンセルドライブラッシュ"
+    },
+    "nonMoveGroup": "技以外（ドライブラッシュ）",
+    "moveSelectPlaceholder": "技・ドライブラッシュを選択",
+    "unknownStep": "(不明なステップ)",
+    "editor": {
+      "title": "ステップ編集: {{step}}",
+      "helpAria": "modifier の説明",
+      "description": "ステップの修飾情報を編集します",
+      "flagsHeading": "補足(入力のコツ・状況、複数選択可)",
+      "notesLabel": "メモ",
+      "notesHint": "(50文字以内目安)",
+      "notesOver": "{{n}} 文字 — 50文字超です"
+    }
+  },
+  "moveCategory": {
+    "normal": "通常技",
+    "unique": "特殊技",
+    "target_combo": "ターゲットコンボ",
+    "throw": "投げ",
+    "special": "必殺技",
+    "super_art": "SA",
+    "critical_art": "クリティカルアーツ",
+    "system": "システム",
+    "drive_impact": "ドライブインパクト",
+    "rush_variant": "ラッシュ版"
+  },
+  "moveWarning": {
+    "total_null": "total 未算出",
+    "extra_throw": "3 件目以降の投げ"
+  },
+  "customState": {
+    "intLabel": "{{name}}：{{phrase}}",
+    "phrase": {
+      "stock": {
+        "startMin": "始動時に必要な最低のストック数",
+        "end": "終了時のストック数",
+        "delta": "ストック増減"
+      },
+      "option": {
+        "startMin": "始動時",
+        "end": "終了時",
+        "delta": "変化"
+      }
+    }
+  },
+  "navigationGuard": {
+    "title": "保存していない変更があります",
+    "description": "このページを離れると、入力した内容は保存されません。 入力内容はどこにも保存されないため、戻ってきても復元されません。",
+    "stay": "このページに留まる",
+    "leave": "保存せずに離れる"
+  },
+  "moves": {
+    "loading": "読み込み中…",
+    "editPage": {
+      "title": "技マスタ編集",
+      "description": "取込済みの技を手動修正します(total・各フレーム・属性・空中判定・notes 付記の編集、ラッシュ版の生成)。",
+      "characterPlaceholder": "キャラクターを選択",
+      "characterAriaLabel": "キャラクター選択"
+    },
+    "editGrid": {
+      "column": {
+        "code": "コード",
+        "category": "分類",
+        "nameJa": "表示名",
+        "total": "全体",
+        "startup": "発生",
+        "active": "持続",
+        "onHit": "ヒット",
+        "onBlock": "ガード",
+        "recovery": "硬直",
+        "isAerial": "空中",
+        "actions": "操作"
+      },
+      "sortBy": "{{label}} で並び替え",
+      "clearSort": "並び替えをクリア",
+      "empty": "技がありません。",
+      "rush": "ラッシュ版",
+      "rushTitle": {
+        "exists": "この技のラッシュ版は既に生成済みです",
+        "aerialDirty": "空中設定を変更したら先に保存してください",
+        "generate": "ラッシュ版を生成",
+        "ineligible": "通常技・特殊技かつ非空中技のみ生成できます"
+      },
+      "notesTool": "備考(付記)",
+      "notesOriginal": "備考(原文・表示のみ):",
+      "toast": {
+        "noChanges": "変更がありません。",
+        "saved": "{{code}} を保存しました。",
+        "saveFailed": "保存に失敗しました: {{message}}",
+        "rushGenerated": "ラッシュ版 {{code}} を生成しました。",
+        "rushExists": "この技のラッシュ版は既に存在します。",
+        "rushFailed": "ラッシュ版生成に失敗しました: {{message}}"
+      }
+    }
+  },
+  "preset": {
+    "nameLabel": "プリセット名",
+    "list": {
+      "title": "プリセット管理",
+      "count": "{{n}} / {{limit}} 件",
+      "loadFailed": "プリセット一覧の取得に失敗しました。",
+      "limitNotice": "プリセットは全体で {{limit}} 件までです。新しく作るには、 不要なカスタムプリセットを削除してください。",
+      "toast": {
+        "created": "「{{name}}」を作成しました",
+        "deleted": "「{{name}}」を削除しました",
+        "madeDefault": "「{{name}}」を既定にしました",
+        "setDefaultFailed": "既定プリセットの変更に失敗しました"
+      },
+      "error": {
+        "createFailed": "プリセットの作成に失敗しました",
+        "deleteFailed": "プリセットの削除に失敗しました"
+      }
+    },
+    "table": {
+      "inUse": "使用中",
+      "use": "使用する",
+      "builtinHeading": "組み込みプリセット（{{n}}）",
+      "builtinNote": "組み込みプリセットは編集・削除できません。変更したい場合はコピーしてカスタムプリセットを作成してください。",
+      "limitReachedHint": "プリセットは全体で {{limit}} 件までです。不要なカスタムプリセットを削除してください",
+      "customHeading": "カスタムプリセット（{{n}}）",
+      "customEmpty": "カスタムプリセットはまだありません。組み込みプリセットの「コピー」から作れます。",
+      "base": "ベース: {{code}}"
+    },
+    "deleteDialog": {
+      "title": "プリセットを削除",
+      "titleDefault": "既定のプリセットです",
+      "body": "プリセット <strong>「<name/>」</strong> を削除しますか?",
+      "bodyDefault": "<strong>「<name/>」</strong> は既定のプリセットに設定されているため削除できません。 設定画面で別のプリセットを既定にしてから削除してください。",
+      "aliasesNote": "このプリセットのエイリアスもすべて削除されます。元に戻せません。",
+      "deleting": "削除中..."
+    },
+    "copyDialog": {
+      "title": "カスタムプリセットを作成",
+      "body": "<name/> をコピーして、自分用のプリセットを作ります。 エイリアスはすべてコピーされ、作成後に自由に編集できます。",
+      "defaultName": "{{name}} のコピー",
+      "create": "作成"
+    },
+    "aliasEditor": {
+      "empty": "このキャラクターのエイリアスはありません。",
+      "colMove": "技",
+      "colAlias": "このプリセットでの表記",
+      "inputAria": "{{move}} の表記"
+    },
+    "edit": {
+      "title": "プリセット編集",
+      "notFound": "プリセットが見つかりません。",
+      "backToPresetList": "プリセット一覧へ戻る",
+      "backToList": "一覧へ戻る",
+      "readOnlyNotice": "組み込みプリセットは編集できません。変更したい場合は一覧から 「コピー」でカスタムプリセットを作ってください。",
+      "rebuild": "レシピキャッシュを再構築",
+      "rebuilding": "再構築中…",
+      "rebuildHint": "表記を直した後、レシピの表示が古いままのときに使います。",
+      "toast": {
+        "rebuilt": "このプリセットのレシピキャッシュを再構築しました",
+        "rebuildFailed": "レシピキャッシュの再構築に失敗しました",
+        "saved": "プリセットを保存しました"
+      },
+      "error": {
+        "saveFailed": "プリセットの保存に失敗しました"
+      },
+      "baseLabel": "ベースプリセット",
+      "baseNote": "ベースプリセット・連結子・未定義時のフォールバック挙動・技の追加削除は変更できません。",
+      "characterLabel": "キャラクター",
+      "characterAria": "編集するキャラクター",
+      "dirtyCount": "未保存の変更 {{n}} 件",
+      "saving": "保存中...",
+      "aliasesLoading": "エイリアスを読み込み中...",
+      "aliasesFailed": "エイリアスの取得に失敗しました。"
+    },
+    "builtin": {
+      "official_ja_move": {
+        "name": ""
+      },
+      "numeric": {
+        "name": ""
+      },
+      "srk": {
+        "name": ""
+      }
+    }
+  },
+  "gamepad": {
+    "target": {
+      "up": "上",
+      "down": "下",
+      "left": "左",
+      "right": "右",
+      "light_punch": "弱パンチ",
+      "medium_punch": "中パンチ",
+      "heavy_punch": "強パンチ",
+      "light_kick": "弱キック",
+      "medium_kick": "中キック",
+      "heavy_kick": "強キック",
+      "drive_impact": "ドライブインパクト",
+      "drive_parry": "ドライブパリィ",
+      "throw": "投げ",
+      "shortcut_prefix": "ショートカット前置き"
+    },
+    "action": {
+      "delete": "削除",
+      "save": "保存",
+      "modifier": "修飾",
+      "command_mode": "コマンド技入力"
+    },
+    "shortcutHint": {
+      "item": "{{button}}={{action}}",
+      "separator": " / "
+    },
+    "binding": {
+      "button": "ボタン {{index}}",
+      "axis": "軸 {{index}} {{sign}}"
+    },
+    "readout": {
+      "inputSeparator": " ＋ ",
+      "heldHeading": "押している入力",
+      "inactive": "（この面は受付中ではありません）",
+      "resolvedHeading": "確定したステップ",
+      "resolvedEmpty": "まだありません",
+      "shortcutHeading": "ショートカット",
+      "shortcutActive": "前置き中 — 続けて {{hint}}",
+      "shortcutAvailable": "前置きボタンを押すと {{hint}}",
+      "shortcutUnregistered": "未登録",
+      "shortcutUnregisteredTitle": "コントローラ設定で「ショートカット前置き」を登録すると使えます",
+      "commandHeading": "コマンド技入力",
+      "commandUnavailable": "コマンド表を取得できていないため使えません",
+      "commandUnavailableTitle": "このキャラクターのコマンド表を取得できていないため使えません",
+      "commandActivePrefix": "入力中 —",
+      "commandNoDirectionsYet": "（方向を入力してください）",
+      "commandActiveSuffix": "＋ 攻撃ボタンで確定",
+      "commandToggleHint": "{{action}}の操作で切り替えます",
+      "motionNoDirections": "（方向なし）",
+      "unresolvedHeading": "解決できなかった入力",
+      "unresolvedEmpty": "ありません"
+    },
+    "unresolved": {
+      "od_not_supported": "同じ種類のボタン 2 つ（OD）は、物理コントローラからは入れられません。必殺技タブから選んでください",
+      "mixed_strength": "強度の違うボタンの同時押しは技を特定できません",
+      "too_many_buttons": "3 つ以上の同時押しは技を特定できません",
+      "unknown_combination": "この組み合わせに対応する操作がありません",
+      "move_not_found": "このキャラクターに該当する技がありません",
+      "rush_not_available_in_air": "ラッシュ版は空中では出せません"
+    },
+    "motionUnresolved": {
+      "ambiguous": "同じコマンドの技が複数あるため 1 つに決められません（必殺技タブから選んでください）",
+      "no_match": "この方向の並びに一致するコマンドがありません",
+      "abandoned": "モードを抜けたため確定していません",
+      "move_not_found": "コマンドは判別できましたが、このキャラクターに該当する技がありません"
+    },
+    "actionResult": {
+      "delete": {
+        "done": "削除しました",
+        "no_target": "削除する対象がありません",
+        "unavailable": "削除はこの面では行えません",
+        "blocked": "削除できる状態ではありません"
+      },
+      "save": {
+        "done": "保存しました",
+        "no_target": "保存する対象がありません",
+        "unavailable": "保存はこの面では行えません",
+        "blocked": "保存できる状態ではありません"
+      },
+      "modifier": {
+        "done": "修飾の編集を開きました",
+        "no_target": "修飾する対象がありません",
+        "unavailable": "修飾はこの面では行えません",
+        "blocked": "修飾できる状態ではありません"
+      },
+      "command_mode": {
+        "done": "コマンド技入力しました",
+        "no_target": "コマンド技入力する対象がありません",
+        "unavailable": "コマンド技入力はこの面では行えません",
+        "blocked": "コマンド技入力できる状態ではありません"
+      }
+    },
+    "calibration": {
+      "title": "コントローラ設定",
+      "disconnected": "コントローラを認識していません。接続を確認してください。",
+      "idle": "まだコントローラの入力を受け取っていません。コントローラのボタンをどれか 1 度押してください。",
+      "description": "案内された入力を 1 度ずつ押してください。途中でやめても、ここまでの内容は保存できます。",
+      "requiredRemaining": "必須の残り {{n}} 件",
+      "conflictTitle": "その入力は「{{target}}」に割り当て済みです",
+      "conflictBody": "上書きすると「{{target}}」の割当は外れます。",
+      "overwrite": "上書きする",
+      "cancelConflict": "やめる",
+      "retakenNotice": "「{{target}}」を取り直しました。",
+      "required": "必須",
+      "optional": "任意（無い機体は飛ばしてください）",
+      "pressPrompt": "に対応する入力を 1 度押してください",
+      "skip": "この入力を飛ばす",
+      "finishedSingle": "「{{target}}」を取り直しました。保存してください。",
+      "finishedPartial": "マクロボタンの登録が終わりました。保存してください。",
+      "finishedAll": "すべての案内が終わりました。保存してください。",
+      "assignedHeading": "登録済み",
+      "retake": "取り直す",
+      "saveFailed": "保存できませんでした。ブラウザの設定で保存が制限されている可能性があります（この画面を開いている間は使えます）。",
+      "recalibrateAll": "すべて登録し直す",
+      "resetConfirm": "この機体の設定を初期化しますか？",
+      "reset": "初期化",
+      "abort": "保存せずに閉じる",
+      "save": "ここまでを保存"
+    },
+    "notice": {
+      "point1": "素早く入力すると、別々のつもりの入力が 1 ステップにまとまることがあります。",
+      "point2": "ゆっくり正確に入力してください。",
+      "point3": "これは不具合ではなく、入力を取りこぼさないための意図的な設定です。",
+      "open": "注意",
+      "toggle": "物理入力の注意",
+      "closeAria": "物理入力の注意を閉じる"
+    },
+    "status": {
+      "connected": "認識中: {{name}}",
+      "fallbackName": "コントローラ",
+      "disconnected": "コントローラを認識していません",
+      "idle": "コントローラのボタンを 1 度押してください",
+      "sourceDefault": "（標準配置）",
+      "sourceNone": "（未設定）",
+      "ownerActive": "パッド入力: この面で受付中",
+      "ownerOther": "パッド入力: 他の面が受付中"
+    }
+  },
+  "keyboard": {
+    "targetKind": {
+      "action": "操作（技は出ません）",
+      "move": "技"
+    },
+    "exclusion": {
+      "function_key": "ファンクションキーは、ブラウザや OS が先に使うため登録できません（別のキーを押してください）",
+      "os_key": "Windows キー / Command キーは、OS が先に使うため登録できません（別のキーを押してください）",
+      "modifier_key": "Ctrl / Alt / Shift などの修飾キー単体は登録できません（別のキーを押してください）",
+      "navigation_key": "Tab / Esc は画面の操作（フォーカス移動・ダイアログを閉じる）に使うため登録できません",
+      "activation_key": "Enter は画面上のボタンの実行に使うため登録できません（別のキーを押してください）",
+      "system_key": "このキーは OS やブラウザの専用キーのため登録できません（別のキーを押してください）",
+      "modified_chord": "Ctrl / Alt / Command を押しながらのキーは、ブラウザの操作と重なるため登録できません"
+    },
+    "keyLabel": {
+      "numpad": "テンキー{{key}}",
+      "unknown": "(不明なキー)"
+    },
+    "dialog": {
+      "title": "キーボード設定",
+      "description": "案内されたキーを 1 つずつ押してください。キーボードは既定の割当を持たないため、 ここで登録したキーだけが使えます。途中でやめても、ここまでの内容は保存できます。",
+      "rejected": "「{{key}}」は登録できません",
+      "conflictTitle": "「{{key}}」は「{{target}}」に割り当て済みです",
+      "conflictBody": "上書きすると「{{target}}」の割当は外れます。",
+      "overwrite": "上書きする",
+      "cancel": "やめる",
+      "retakenNotice": "「{{target}}」を取り直しました。",
+      "stepHeading": "{{requirement}} ／ {{kind}}",
+      "required": "必須",
+      "optional": "任意（使わないなら飛ばせます）",
+      "pressPrompt": "に割り当てるキーを 1 度押してください",
+      "skip": "このキーは飛ばす",
+      "finished": "案内は以上です。「保存する」で確定してください。",
+      "assignedHeading": "登録した内容",
+      "unassigned": "未登録",
+      "retake": "取り直す",
+      "saveFailed": "保存できませんでした（ブラウザの保存領域が使えない可能性があります）。 この画面を閉じるまでは、いまの設定のまま入力できます。",
+      "save": "保存する",
+      "clearAll": "すべて消す"
+    },
+    "status": {
+      "ready": "キーボード入力: 使えます",
+      "unregistered": "キーボード入力: 登録すると使えます",
+      "configure": "キーボード設定",
+      "register": "キーを登録する"
+    }
+  },
+  "exportDoc": {
+    "item": {
+      "recipe": "レシピ",
+      "damage": "ダメージ",
+      "driveDamage": "ドライブダメージ",
+      "knockdownAdvantage": "有利フレーム",
+      "situation": "状況",
+      "customStates": "キャラ固有状態",
+      "oki": "起き攻め情報",
+      "setups": "セットプレイ",
+      "tags": "タグ",
+      "memo": "備考",
+      "link": "リンク",
+      "videoPath": "動画パス",
+      "imagePath": "画像パス"
+    },
+    "characterFallback": "キャラ#{{id}}",
+    "title": "{{name}} #{{id}}",
+    "titleDraft": "{{name}} #{{id}}(下書き)",
+    "comboHeading": "コンボ",
+    "headerWithSubtitle": "{{title}}（{{subtitle}}）",
+    "overflowNote": "※ 一部が用紙に収まりきらないため、縮小せず原寸で出力しました。",
+    "rangeLabel": "コンボ {{start}}–{{end}} / 全 {{total}}",
+    "pageFooter": "{{page}} / {{pages}}",
+    "pageFooterWithRange": "{{range}}　{{page}} / {{pages}}",
+    "empty": "出力対象がありません",
+    "formatSeparator": "・"
+  },
+  "punish": {
+    "guardType": {
+      "block": "ガード",
+      "just_parry": "ジャストパリィ"
+    },
+    "lane": {
+      "ground": "その場",
+      "dash": "前方ステップ",
+      "jump": "ジャンプ経由"
+    },
+    "attribution": {
+      "opponentMove": "相手の技",
+      "ownStarter": "自分の始動技"
+    },
+    "reason": {
+      "distance_dependent": "距離依存",
+      "data_missing": "データ不足",
+      "unknown_damage": "ダメージ不明",
+      "zero_recovery": "硬直データ不定"
+    },
+    "registrationRequiresPc": "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。区分をパニッシュカウンターにしてから保存してください",
+    "searchLockReason": "確定反撃サーチからの登録では変更不可",
+    "adoptedOther": "確定反撃に採用済み（{{note}}）",
+    "adoptedOtherNormal": "通常版",
+    "materialize": {
+      "badge": "PC版(生成)",
+      "skip": {
+        "base_damage_null": "基底コンボにダメージが未入力のため、加算していません",
+        "starter_move_not_set": "始動技が未設定のため、加算していません",
+        "starter_move_damage_null": "始動技のダメージが未設定のため、加算していません",
+        "starter_move_not_pc_scaled": "Super Arts／Critical Arts は補正対象外のため、加算していません",
+        "just_parry_manual": "ジャストパリィの確定反撃は、ダメージを自動で計算しません",
+        "drive_impact_manual": "インパクトの確定反撃は、ダメージを自動で計算しません"
+      },
+      "justParryNotice": "ジャストパリィの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。",
+      "driveImpactNotice": "インパクトの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。",
+      "button": "パニッシュカウンター版を作る",
+      "buttonJustParry": "パニッシュカウンター版を作る（ジャストパリィ）",
+      "replaceButton": "PC 版に置き換える",
+      "replaceButtonJustParry": "PC 版に置き換える（ジャストパリィ）",
+      "titleDriveImpact": "インパクトのパニッシュカウンターとして作ります。ダメージは自動で計算せず、生成元の値を写します",
+      "titleJustParry": "ジャストパリィのパニッシュカウンターとして作ります。ダメージは自動で計算せず、生成元の値を写します",
+      "estimateNotice": "生成したダメージは、始動技が多段の場合に実測と異なる可能性があります。生成後に実測値へ調整してください。",
+      "existingAdopted": "登録済みのパニッシュカウンター版を、この相手技の確定反撃に採用しました",
+      "existingOpen": "登録済みのパニッシュカウンター版を開けます",
+      "damageAdded": "通常版の合計ダメージに、始動技ダメージの20%を加えて登録しました。{{notice}}",
+      "skipped": "{{skip}}。PC版のダメージは元の値で登録しました。{{notice}}",
+      "unknownSkip": "ダメージ加算は行われませんでした（未対応の理由コード: {{code}}）",
+      "counterConverted": "カウンター版からの変換のため、PC版のダメージは元の値で登録しました。{{notice}}",
+      "failed": "パニッシュカウンター版の生成に失敗しました",
+      "failedWithReason": "パニッシュカウンター版の生成に失敗しました: {{reason}}",
+      "adoptFailed": "確定反撃に採用できませんでした",
+      "adoptFailedWithReason": "確定反撃に採用できませんでした: {{reason}}"
+    },
+    "toast": {
+      "alreadyRegistered": "この確定反撃は既に登録されています",
+      "open": "開く",
+      "materialized": "パニッシュカウンター版を作成しました",
+      "adopted": "確定反撃に採用しました",
+      "pruned": "確定反撃のない技として隠しました",
+      "prunedDesc": "確定反撃マイリストの「隠したもの管理」から再表示できます",
+      "curated": "使わない反撃として隠しました",
+      "curatedDesc": "「隠したもの管理」の「使わない反撃」から再表示できます",
+      "hideFailed": "非表示に失敗しました: {{reason}}",
+      "unadopted": "確定反撃の採用を解除しました",
+      "removeFailed": "解除に失敗しました: {{reason}}",
+      "restored": "再表示しました"
+    },
+    "row": {
+      "comboNumber": "コンボ #{{id}}",
+      "damage": "ダメージ {{n}}",
+      "steps": "{{n}} ステップ",
+      "comboCount": "コンボ {{n}}件"
+    },
+    "tree": {
+      "justRegistered": "今登録しました",
+      "dismissJustRegistered": "今登録しましたの印を消す",
+      "pcCreated": "PC 版を作成済み",
+      "adopt": "確定反撃に採用",
+      "adopted": "確定反撃に採用済み",
+      "hideCombo": "このコンボを今だけ隠す",
+      "hideStarter": "この始動技を今だけ隠す",
+      "hideTitle": "この端末のみ・画面更新で戻ります",
+      "hideNow": "今だけ隠す",
+      "startup": "発生 {{n}}F",
+      "slack": "残り猶予 {{n}}F",
+      "verdictAdopt": "採用",
+      "verdictReject": "不採用として記録",
+      "rejectNote": "不採用理由(任意)",
+      "materializedGroup": "変換済み ({{n}} 件)",
+      "registerNew": "このコンボを新規登録する",
+      "candidates": "反撃候補",
+      "hiddenSummary": "今だけ隠しているもの: 始動技 {{starters}} 件・コンボ {{combos}} 件",
+      "restoreAll": "すべて再表示",
+      "noCandidates": "候補が見つかりませんでした。タブや相手キャラを変えてお試しください。",
+      "advantage": "有利 +{{n}}F",
+      "pruneNote": "隠す理由(任意)",
+      "pruneButton": "確定反撃のない技なので隠す",
+      "manualHeading": "自動判定できない相手技",
+      "registerAndAdopt": "登録して採用",
+      "registeredHeading": "登録済みの確定反撃",
+      "starterPrefix": "始動"
+    },
+    "list": {
+      "memo": "メモ: {{note}}",
+      "hideNote": "隠す理由(任意)",
+      "unused": "使わない",
+      "unadopt": "確定反撃の採用を解除",
+      "emptyTab": "このタブに該当する確定反撃はありません。",
+      "emptyAll": "まだ確定反撃が登録されていません。",
+      "unclassifiedHeading": "区分を判定できない反撃({{n}} 件)",
+      "unclassifiedDesc": "これらのコンボはガード始動／ジャストパリィ始動のどちらか判定できない記録です。 扱いが分かれるため、下の ①・② に分けています。",
+      "convertibleHeading": "① 反撃に転用可能なコンボ({{n}} 件)",
+      "convertibleDesc": "<b>「パニッシュカウンター版を作る」</b>で変換すると、別コンボとして生成され、上の一覧に出ます (生成後は元コンボと独立し、基底の変更には追従しません)。",
+      "noneInSection": "該当するコンボはありません。",
+      "materializedHeading": "② パニッシュカウンター版を作成済みの元コンボ({{n}} 件)",
+      "materializedDesc": "PC 版への置き換えか、採用の解除ができます。<b>「PC 版に置き換える」</b>で、この相手技の確定反撃をパニッシュカウンター版へ置き換え、元コンボの採用を外します (登録済みの PC 版と同じ内容ならそれを採用し、同じでなければ新しく作ります。元コンボ自体は残ります)。",
+      "emptyHint": "<a>確定反撃サーチ</a>で採用するとここに出ます。"
+    },
+    "hidden": {
+      "pruningHeading": "確定反撃のない技",
+      "pruningDesc": "この相手技には確定反撃がないとして、探す画面から隠したものです。",
+      "pruningEmpty": "隠している相手技はありません。",
+      "reason": "理由: {{note}}",
+      "restore": "解除して再表示",
+      "curationHeading": "使わない反撃",
+      "curationDesc": "この反撃は使わないとして、マイリストから隠したものです。",
+      "curationEmpty": "隠している反撃はありません。"
+    },
+    "page": {
+      "self": "自キャラ",
+      "selfPlaceholder": "自キャラを選択",
+      "opponent": "相手キャラ"
+    },
+    "search": {
+      "title": "確定反撃サーチ",
+      "introHeading": "はじめに: この機能の前提と限界(お読みください)",
+      "introDistance": "<b>距離は判定していません。</b>フレーム上は届いても、実際の間合いでは届かないことがあります。実戦で確かめ、採用/不採用を記録してください。",
+      "introData": "<b>フレームデータに基づく候補です。</b>データが未整備の技は「自動判定できない相手技」に回ります(消さずに残します)。",
+      "opponentPlaceholder": "相手キャラを選択",
+      "selectOpponent": "相手キャラを選択すると、確定反撃の候補を走査します。",
+      "scanning": "走査中...",
+      "scanFailed": "走査に失敗しました: {{reason}}"
+    },
+    "listPage": {
+      "title": "確定反撃マイリスト",
+      "allOpponents": "すべての相手",
+      "tabList": "確定反撃マイリスト",
+      "tabHidden": "隠したもの管理",
+      "loading": "読み込み中...",
+      "loadFailed": "取得に失敗しました: {{reason}}"
+    }
+  },
+  "importCsv": {
+    "title": "取込(CSV)",
+    "intro": "コンボ CSV(または zip)を読み込み、プレビューで確認してから取り込みます。 書き出した zip をそのままコンボ CSV 欄に指定すると自動展開します。 セットプレイ CSV はコンボ CSV に添付して同時に取り込めます。",
+    "comboFileLabel": "コンボ CSV / zip(必須)",
+    "setupFileLabel": "セットプレイ CSV(コンボ CSV に添付・任意)",
+    "setupFileHint": "コンボ CSV を選ぶと添付できます(セットプレイのみの取込はできません)。",
+    "preview": "プレビュー",
+    "previewPending": "解析中…",
+    "previewNeedsFile": "コンボ CSV(または zip)を選択するとプレビューできます。",
+    "previewFailed": "プレビューに失敗しました: {{reason}}",
+    "comboFileError": "コンボ CSV を取り込めません: {{reason}}",
+    "setupFileError": "セットプレイ CSV を取り込めません: {{reason}}",
+    "selectionSummary": "{{total}} 行中 {{selected}} 行を取込対象に選択中 (OK {{ok}} / 警告 {{warning}} / エラー {{error}})",
+    "selectAll": "全選択",
+    "deselectAll": "全解除",
+    "commit": "取込実行",
+    "commitPending": "取込中…",
+    "draftExcluded": "仮登録の {{n}} 行を取込対象から除外しました(仮登録は取り込みません)。",
+    "commitProgress": "取込中… 完了までお待ちください。",
+    "dupLegend": "重複時の動作",
+    "dupLabel": "重複時:",
+    "dupSkip": "スキップ(既定)",
+    "dupSetupsOnly": "セットプレイのみ取込",
+    "colSelect": "選択",
+    "colCharacter": "キャラ",
+    "colStarter": "始動技",
+    "colSteps": "ステップ",
+    "colDraft": "仮登録",
+    "colIssues": "要確認 / エラー",
+    "colParent": "親コンボ",
+    "colName": "名称",
+    "colParentOutcome": "親解決",
+    "colKind": "種別",
+    "colRow": "行",
+    "colResult": "結果",
+    "colReason": "理由",
+    "rowCheckbox": "{{row}}行目を取込対象にする",
+    "draftNotImported": "仮登録のため取込対象外",
+    "duplicateLabel": "既存コンボ(ID {{id}})と重複",
+    "duplicateRaw": "既存コンボ(ID {{id}})と重複({{code}})",
+    "emptyTitle": "取り込めるコンボ行がありません(0 件)。",
+    "emptyHint": "ファイルが空か、見出し行だけの可能性があります。",
+    "setupsHeading": "セットプレイ({{n}} 件・選択コンボに紐づいて取込)",
+    "commitFailed": "取込に失敗しました: {{reason}}",
+    "reportTitle": "取込結果",
+    "reportSummary": "成功 {{success}} / スキップ {{skipped}} / 失敗 {{failed}}",
+    "kindCombo": "コンボ",
+    "kindSetup": "セットプレイ",
+    "statusCreated": "取込",
+    "statusFailed": "失敗",
+    "statusSkipped": "スキップ",
+    "toastDone": "取込完了: 成功 {{success}} 件 / スキップ {{skipped}} 件 / エラー {{failed}} 件",
+    "parentOutcome": {
+      "ok": "○",
+      "dup_skip": "重複で飛ばす",
+      "missing": "×"
+    },
+    "confirm": {
+      "title": "コンボを取り込みます",
+      "body": "{{n}} 件のコンボを取り込みます。この操作は取り消せません。",
+      "bodyWithDrafts": "{{n}} 件のコンボを取り込みます。仮登録の {{drafts}} 件は取り込みません。この操作は取り消せません。",
+      "action": "取り込む"
+    }
+  },
+  "intake": {
+    "title": "他から引っ越し(他のアプリ・メモ・表計算から)",
+    "intro": "自分の形式で記録したコンボを取り込むための補助画面です。 ① キャラとコンボのメモを入力して「プロンプトをコピー」で得たプロンプトをお使いの AI に貼り、メモを正規化してもらいます(メモは AI 側で貼り付けても構いません)。 ② その出力(表)をここに貼って「照合」すると、技コードへの厳密照合を行います。 引けなかった行は下の一覧で技を指定するか、取り込まない行は「除外」してから、既存の取込動線へ進みます。",
+    "step1Heading": "1. キャラとコンボを入力し、プロンプトをコピー",
+    "characterLabel": "キャラクター",
+    "characterPlaceholder": "選択してください",
+    "noMoves": "このキャラの技データはまだ投入されていません。照合しても全行が未解決になります(壊れません)。",
+    "memoLabel": "あなたのコンボのメモ",
+    "memoPlaceholder": "自分の書き方のままで構いません。1 コンボ 1 行がおすすめです。\n例: 中足ラッシュ > 強P > 引き強P > 強昇竜",
+    "memoHint": "ここに入力するとコピーするプロンプトへ一緒に入ります(この欄は保存されません)。 空のままコピーして、あとで AI 側に貼り付けても構いません。",
+    "rulesLabel": "あなた独自のルール(任意)",
+    "rulesPlaceholder": "例: 「屈中P」は「しゃがみ中P」のこと / 「弱昇竜」は「昇竜拳(弱)」のこと",
+    "rulesHint": "あなたの別名・書き方のクセを書くと、コピーするプロンプトへ一緒に渡します(この端末に保存されます)。 コピーしたプロンプトはそのまま使わなくても構いません。一部を整えたり、ここにルールを足したりして使ってください。",
+    "tips": {
+      "summary": "うまく取り込めないとき: メモの書き方のコツ(3 つ)",
+      "expand": "回数表記を展開する: 「2弱P×2〜3」のような回数つき表記は、 「2弱P > 2弱P > 2弱P」のように 1 回ずつに展開してください。",
+      "boundary": "コンボの切れ目を明示する: 1 コンボ 1 行にする・行頭に番号を付けるなどして、 切れ目が分かるようにしてください。",
+      "branch": "分岐を行単位に戻す: 1 本の始動から複数の締めに枝分かれする書き方は、 分岐ごとに独立した行へ戻してください。",
+      "branchExample": "【分岐している例（そのままだと取り込みにくい）】\n中足ラッシュ\n- 強P > 強波掌撃 > 中竜巻\n- 強P > 引き強P > 強昇竜\n- 強P > 引き強P > 強K > 強P > 強昇竜 > SA3\n- [端が近いと] 強P > 引き強P > 中昇竜 > SA3\n\n【行単位に戻した例（取り込みやすい）】\n- 中足ラッシュ > 強P > 強波掌撃 > 中竜巻\n- 中足ラッシュ > 強P > 引き強P > 強昇竜\n- 中足ラッシュ > 強P > 引き強P > 強K > 強P > 強昇竜 > SA3\n- [端が近いと] 中足ラッシュ > 強P > 引き強P > 中昇竜 > SA3"
+    },
+    "copyPrompt": "プロンプトをコピー",
+    "selectCharacterFirst": "先にキャラクターを選択してください。",
+    "tryOtherAi": "1 つの AI サービスで上手くいかない場合は、別の AI サービスでも試してください。 出力の安定度は AI やコンボの書き方によって変わります(特定のサービスに限りません)。",
+    "toastCopied": "プロンプトをコピーしました。お使いの AI に貼り付けてください。",
+    "toastCopyFailed": "クリップボードへのコピーに失敗しました。",
+    "step2Heading": "2. AI の出力(表)を貼り付けて照合",
+    "pastePlaceholder": "AI が出力した表(Markdown のパイプ表)をそのまま貼り付けてください",
+    "format": {
+      "summary": "貼り付けがうまくいかないとき: 取り込める形式の例",
+      "rule": "各行が「1 行 = 1 ステップ」で、行の先頭がコンボ番号(半角数字)、列は パイプ <code>|</code> 区切り(タブ区切りでも取り込めます)の形なら取り込めます。<strong>各行が改行で分かれていること</strong>が重要です。",
+      "collapse": "一部の AI は、画面では表に見えても<strong>コピーすると 1 行に潰れて改行が消える</strong>ことがあります。 その状態では取り込めません。もう一度コピーし直す・「プレーンなパイプ表で出して」と AI に頼む・ 貼り付け後に各行が改行されているか確認する、のいずれかを試してください。",
+      "exampleTitle": "取り込める例(この形):",
+      "resultTitle": "この例から入るコンボ({{n}} 本):",
+      "comboLine": "コンボ #{{n}}: <steps/>",
+      "note": "※「<ex1/>」の行はトークンが <code>?</code>(ラッシュは語彙で表せない)のため、 照合後は「未解決」で表示されます。下の一覧の「技(move_code)」で <ex2/> を選ぶと解決します (使わない場合は「除外」でも構いません)。それ以外の行は自動で解決します。"
+    },
+    "resolve": "照合",
+    "resolvePending": "照合中…",
+    "resolveFailed": "照合に失敗しました: {{reason}}",
+    "resultAria": "照合結果",
+    "step3Heading": "3. 照合結果を確認・解決",
+    "resultSummary": "全 {{total}} ステップ / 解決  {{resolved}} / 未解決 {{unresolved}}",
+    "noMovesResult": "このキャラは技データ未投入(またはキャラ不明)です。全行が未解決として表示されます。",
+    "comboHeading": "コンボ #{{n}}",
+    "colRawText": "元の表記",
+    "colTokens": "トークン列",
+    "colNameCandidate": "技名候補",
+    "colConfidence": "確信度",
+    "colStatus": "状態",
+    "colMove": "技(move_code)",
+    "colExclude": "除外",
+    "badgeExcluded": "除外",
+    "viaAlias": "別名で解決",
+    "viaToken": "トークンで解決",
+    "viaManual": "手動で解決",
+    "unresolvedWithCandidates": "未解決(候補 {{n}} 件)",
+    "unresolvedNoCandidates": "未解決(候補なし)",
+    "selectMoveAria": "ステップ {{n}} の技を指定",
+    "unresolvedOption": "(未解決)",
+    "candidatesGroup": "候補({{n}} 件)",
+    "allMovesGroup": "すべての技",
+    "excludeAria": "ステップ {{n}} を取込から除外",
+    "moveOption": "{{name}}（{{category}}） — {{code}}",
+    "excludedNote": "除外した行はこのコンボのレシピから外れます(元の表記より手数が減ります)。取り込む内容を確認してください。",
+    "proceed": "取込プレビューへ進む",
+    "proceedPending": "生成中…",
+    "unresolvedBlock": "未解決の {{n}} 行を「技の指定」で解決するか「除外」にすると、取込プレビューへ進めます。",
+    "buildCsvFailed": "CSV の生成に失敗しました: {{reason}}",
+    "noTargets": "取込対象のコンボがありません。",
+    "hint": {
+      "ambiguous": "候補が {{n}} 件あり、1 件に絞れませんでした。下の「候補」から選んでください。",
+      "noMatch": "一致する技が見つかりませんでした。技名を確かめて「すべての技」から選んでください。"
+    }
+  },
+  "header": {
+    "nav": {
+      "combos": "コンボ一覧",
+      "mycombo": "マイコンボ",
+      "compare": "コンボ比較",
+      "punishSearch": "確定反撃サーチ",
+      "punishList": "確定反撃マイリスト",
+      "tags": "タグ管理",
+      "import": "取込",
+      "importHelper": "他から引っ越し",
+      "presets": "プリセット管理",
+      "trash": "ゴミ箱",
+      "settings": "設定"
+    },
+    "openMenu": "メニューを開く",
+    "menuTitle": "メニュー",
+    "language": {
+      "button": "言語を切り替える(現在: {{current}})"
+    },
+    "theme": {
+      "toLight": "明るい配色にする",
+      "toDark": "暗い配色にする"
+    }
   }
 }

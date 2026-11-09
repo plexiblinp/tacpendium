@@ -1,0 +1,1546 @@
+[
+  {
+    "name": "default-first-wave-then-check",
+    "steps": [
+      {
+        "args": [],
+        "err": null,
+        "stdout": "wrote internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql\nwrote internal/seedgen/testdata/000026_seed_moves_first_wave.down.sql\n投入 moves 合計 = 752 / 索引キャラ数 = 9 / 索引非搭載(記録)= 276 / drop 移動move = 0\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-check"
+        ],
+        "err": null,
+        "stdout": "OK: 生成物は既存ファイルと一致\n投入 moves 合計 = 752 / 索引キャラ数 = 9 / 索引非搭載(記録)= 276 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "internal/seedgen/testdata/000026_seed_moves_first_wave.down.sql",
+        "size": 39568,
+        "sha256": "9556c6941e255a5037dcacf43427eaba7263739c06c8c395ede1fc6607899622",
+        "head": "-- 000026_seed_moves_first_wave.down.sql\n-- M14-03b: 第一波キャラの moves + official_ja_move alias + recovery を投入する。\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql",
+        "size": 146087,
+        "sha256": "1f9242cad4e428155f985973083085ad3e5cf552a1cf2e9768e42891aa0c887c",
+        "head": "-- 000026_seed_moves_first_wave.up.sql\n-- M14-03b: 第一波キャラの moves + official_ja_move alias + recovery を投入する。\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "default-first-wave-no-out-dir",
+    "steps": [
+      {
+        "args": [],
+        "err": "write internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql: open internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "default-check-missing-files",
+    "steps": [
+      {
+        "args": [
+          "-check"
+        ],
+        "err": "生成物と既存ファイルに差分あり。★000026_seed_moves_first_wave は凍結 golden であり、理由を特定せずに上書きしてはならない(M20-03 §2.2 / SUPP-001 §5.5)。CSV 正本か変換規則が変わったということなので、どちらが変わったかを特定してから TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ -run TestGolden_ で更新すること",
+        "stdout": "DIFF: internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql は生成物と一致しません\nDIFF: internal/seedgen/testdata/000026_seed_moves_first_wave.down.sql は生成物と一致しません\n",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "default-check-with-index-report",
+    "steps": [
+      {
+        "args": [],
+        "err": null,
+        "stdout": "wrote internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql\nwrote internal/seedgen/testdata/000026_seed_moves_first_wave.down.sql\n投入 moves 合計 = 752 / 索引キャラ数 = 9 / 索引非搭載(記録)= 276 / drop 移動move = 0\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-check",
+          "-index-report",
+          "idx.md"
+        ],
+        "err": null,
+        "stdout": "OK: 生成物は既存ファイルと一致\n投入 moves 合計 = 752 / 索引キャラ数 = 9 / 索引非搭載(記録)= 276 / drop 移動move = 0\nwrote index report idx.md\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "idx.md",
+        "size": 173,
+        "sha256": "24d9a8e5d30f53b2f3419b19f7e6cdc56b5517e645c69651fa6e0e1af0556f26",
+        "content": "# M14-03b command 索引ダンプ(seedgen 生成)\n\n非派生技のみ索引化。1:N は id 昇順(Lookup は先頭を返す)。\n\n## 索引非搭載 276 件\n\n- derived: 276\n"
+      },
+      {
+        "path": "internal/seedgen/testdata/000026_seed_moves_first_wave.down.sql",
+        "size": 39568,
+        "sha256": "9556c6941e255a5037dcacf43427eaba7263739c06c8c395ede1fc6607899622",
+        "head": "-- 000026_seed_moves_first_wave.down.sql\n-- M14-03b: 第一波キャラの moves + official_ja_move alias + recovery を投入する。\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql",
+        "size": 146087,
+        "sha256": "1f9242cad4e428155f985973083085ad3e5cf552a1cf2e9768e42891aa0c887c",
+        "head": "-- 000026_seed_moves_first_wave.up.sql\n-- M14-03b: 第一波キャラの moves + official_ja_move alias + recovery を投入する。\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-chars-trim-and-check",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken, juri",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_data_seed_moves_wip.up.sql\nwrote migrations/000099_data_seed_moves_wip.down.sql\n投入 moves 合計 = 153 / 索引キャラ数 = 2 / 索引非搭載(記録)= 55 / drop 移動move = 0\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-check",
+          "-chars",
+          "ken, juri",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden"
+        ],
+        "err": null,
+        "stdout": "OK: 生成物は既存ファイルと一致\n投入 moves 合計 = 153 / 索引キャラ数 = 2 / 索引非搭載(記録)= 55 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_moves_wip.down.sql",
+        "size": 8091,
+        "sha256": "d78cef672507742694cb63893f0dda7256adb747a61422cd88dba5545e01b462",
+        "head": "-- 000099_data_seed_moves_wip.down.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 28803,
+        "sha256": "d3ed3517b3ad804df62c6503a63bcecae4e053fa1cb63bfbda9c7c1de30a2369",
+        "head": "-- 000099_data_seed_moves_wip.up.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-chars-empty-note",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "mai",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_data_seed_moves_wip.up.sql\nwrote migrations/000099_data_seed_moves_wip.down.sql\n投入 moves 合計 = 96 / 索引キャラ数 = 1 / 索引非搭載(記録)= 46 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_moves_wip.down.sql",
+        "size": 5698,
+        "sha256": "5b4da6c08e1c2a81bbffe7725b5ba6908e85936dda172a948dbcd5c4876a1b05",
+        "head": "-- 000099_data_seed_moves_wip.down.sql\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n-- 移動 system move は CSV に無い(seed の投入元は 000004_data_seed_moves)。\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 18919,
+        "sha256": "5607033142983b1abb5eafa5cac6c3937a8605743d104cac3712b9bb8e1f567a",
+        "head": "-- 000099_data_seed_moves_wip.up.sql\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n-- 移動 system move は CSV に無い(seed の投入元は 000004_data_seed_moves)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-check-diff-unpinned",
+    "steps": [
+      {
+        "args": [
+          "-check",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden"
+        ],
+        "err": "生成物と既存ファイルに差分あり。000099_data_seed_moves_wip は未固定(作業中のサブのもの)なので、-check を外して出し直してよい。★出し直してよいのは未固定のものだけである。終えたら完了報告の前に sha256 を internal/migrationpin/applied.sha256 へ足すこと(レビューで直すときは、行を外し・出し直し・もう一度足す)",
+        "stdout": "DIFF: migrations/000099_data_seed_moves_wip.up.sql は生成物と一致しません\nDIFF: migrations/000099_data_seed_moves_wip.down.sql は生成物と一致しません\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 6,
+        "sha256": "44ea8ede9025c26663124ceeefca2a35e40e5021cd116e436d368e2deae3355e",
+        "head": "stale\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-check-diff-down-only",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_data_seed_moves_wip.up.sql\nwrote migrations/000099_data_seed_moves_wip.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-check",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "other note"
+        ],
+        "err": "生成物と既存ファイルに差分あり。000099_data_seed_moves_wip は未固定(作業中のサブのもの)なので、-check を外して出し直してよい。★出し直してよいのは未固定のものだけである。終えたら完了報告の前に sha256 を internal/migrationpin/applied.sha256 へ足すこと(レビューで直すときは、行を外し・出し直し・もう一度足す)",
+        "stdout": "DIFF: migrations/000099_data_seed_moves_wip.up.sql は生成物と一致しません\nDIFF: migrations/000099_data_seed_moves_wip.down.sql は生成物と一致しません\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_moves_wip.down.sql",
+        "size": 4591,
+        "sha256": "62d18bb683aa4a9e7adcce36059d5420e6be793e6a34ce2600a59fb424247e5c",
+        "head": "-- 000099_data_seed_moves_wip.down.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 15205,
+        "sha256": "188222f598ecfe9bd2e5dc0fef560bb5c1d5fd77e20bfbdf1892a9b72b2c26fe",
+        "head": "-- 000099_data_seed_moves_wip.up.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-frozen-stem-goes-to-golden-dir",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000030_seed_moves_ryu",
+          "-note",
+          "x"
+        ],
+        "err": null,
+        "stdout": "wrote internal/seedgen/testdata/000030_seed_moves_ryu.up.sql\nwrote internal/seedgen/testdata/000030_seed_moves_ryu.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "internal/seedgen/testdata/000030_seed_moves_ryu.down.sql",
+        "size": 4574,
+        "sha256": "03efb6ca1e8f9b13e032d52c08e77d42cb61d4e797809db2289d41c59f7fa83f",
+        "head": "-- 000030_seed_moves_ryu.down.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "internal/seedgen/testdata/000030_seed_moves_ryu.up.sql",
+        "size": 15158,
+        "sha256": "7e32c7eb65bae5b454a33995fce779aa75a9e0102044c6b4cbb4c46d0e51f006",
+        "head": "-- 000030_seed_moves_ryu.up.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-frozen-stem-check-diff",
+    "steps": [
+      {
+        "args": [
+          "-check",
+          "-chars",
+          "ken",
+          "-out",
+          "000030_seed_moves_ryu",
+          "-note",
+          "x"
+        ],
+        "err": "生成物と既存ファイルに差分あり。★000030_seed_moves_ryu は凍結 golden であり、理由を特定せずに上書きしてはならない(M20-03 §2.2 / SUPP-001 §5.5)。CSV 正本か変換規則が変わったということなので、どちらが変わったかを特定してから TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ -run TestGolden_ で更新すること",
+        "stdout": "DIFF: internal/seedgen/testdata/000030_seed_moves_ryu.up.sql は生成物と一致しません\nDIFF: internal/seedgen/testdata/000030_seed_moves_ryu.down.sql は生成物と一致しません\n",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "moves-frozen-stem-explicit-migrations",
+    "steps": [
+      {
+        "args": [
+          "-migrations",
+          "custom",
+          "-chars",
+          "ken",
+          "-out",
+          "000030_seed_moves_ryu",
+          "-note",
+          "x"
+        ],
+        "err": null,
+        "stdout": "wrote custom/000030_seed_moves_ryu.up.sql\nwrote custom/000030_seed_moves_ryu.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "custom/000030_seed_moves_ryu.down.sql",
+        "size": 4574,
+        "sha256": "03efb6ca1e8f9b13e032d52c08e77d42cb61d4e797809db2289d41c59f7fa83f",
+        "head": "-- 000030_seed_moves_ryu.down.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "custom/000030_seed_moves_ryu.up.sql",
+        "size": 15158,
+        "sha256": "7e32c7eb65bae5b454a33995fce779aa75a9e0102044c6b4cbb4c46d0e51f006",
+        "head": "-- 000030_seed_moves_ryu.up.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-frozen-non-pre2003-stem",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000084_seed_moves_fourth_wave",
+          "-note",
+          "x"
+        ],
+        "err": null,
+        "stdout": "wrote internal/seedgen/testdata/000084_seed_moves_fourth_wave.up.sql\nwrote internal/seedgen/testdata/000084_seed_moves_fourth_wave.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "internal/seedgen/testdata/000084_seed_moves_fourth_wave.down.sql",
+        "size": 4582,
+        "sha256": "ae5caf87058f6ab9707d145c6aa10e484e4909a37064fb4732990be08d52869b",
+        "head": "-- 000084_seed_moves_fourth_wave.down.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "internal/seedgen/testdata/000084_seed_moves_fourth_wave.up.sql",
+        "size": 15196,
+        "sha256": "8d186ddf3bfdbabf6c20ccedbb60059db60be46f73f6febbfbd4e3ceaea94215",
+        "head": "-- 000084_seed_moves_fourth_wave.up.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-explicit-default-migrations-value",
+    "steps": [
+      {
+        "args": [
+          "-migrations",
+          "migrations",
+          "-chars",
+          "ken",
+          "-out",
+          "000026_seed_moves_first_wave",
+          "-note",
+          "x"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000026_seed_moves_first_wave.up.sql\nwrote migrations/000026_seed_moves_first_wave.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000026_seed_moves_first_wave.down.sql",
+        "size": 4581,
+        "sha256": "83c77d90109497065b4915e08a32256e44c3d0879ae3b819af58120b491f2505",
+        "head": "-- 000026_seed_moves_first_wave.down.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000026_seed_moves_first_wave.up.sql",
+        "size": 15165,
+        "sha256": "58a02c6e8258a6a242f653c51ba59df8e6e4872136776f90618e59cc35db5d69",
+        "head": "-- 000026_seed_moves_first_wave.up.sql\n-- x\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-index-report",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden",
+          "-index-report",
+          "idx.md"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_data_seed_moves_wip.up.sql\nwrote migrations/000099_data_seed_moves_wip.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\nwrote index report idx.md\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "idx.md",
+        "size": 171,
+        "sha256": "076daea0240c51618252f82d46b0baa0e42b1f469058ca6819519ea187e2e8d1",
+        "content": "# M14-03b command 索引ダンプ(seedgen 生成)\n\n非派生技のみ索引化。1:N は id 昇順(Lookup は先頭を返す)。\n\n## 索引非搭載 30 件\n\n- derived: 30\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_moves_wip.down.sql",
+        "size": 4591,
+        "sha256": "62d18bb683aa4a9e7adcce36059d5420e6be793e6a34ce2600a59fb424247e5c",
+        "head": "-- 000099_data_seed_moves_wip.down.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 15205,
+        "sha256": "188222f598ecfe9bd2e5dc0fef560bb5c1d5fd77e20bfbdf1892a9b72b2c26fe",
+        "head": "-- 000099_data_seed_moves_wip.up.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-index-report-unwritable",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden",
+          "-index-report",
+          "nodir/idx.md"
+        ],
+        "err": "write index report nodir/idx.md: open nodir/idx.md: no such file or directory",
+        "stdout": "wrote migrations/000099_data_seed_moves_wip.up.sql\nwrote migrations/000099_data_seed_moves_wip.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_moves_wip.down.sql",
+        "size": 4591,
+        "sha256": "62d18bb683aa4a9e7adcce36059d5420e6be793e6a34ce2600a59fb424247e5c",
+        "head": "-- 000099_data_seed_moves_wip.down.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 15205,
+        "sha256": "188222f598ecfe9bd2e5dc0fef560bb5c1d5fd77e20bfbdf1892a9b72b2c26fe",
+        "head": "-- 000099_data_seed_moves_wip.up.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "moves-up-unwritable",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden"
+        ],
+        "err": "write migrations/000099_data_seed_moves_wip.up.sql: open migrations/000099_data_seed_moves_wip.up.sql: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "moves-down-unwritable",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "M52-15 golden"
+        ],
+        "err": "write migrations/000099_data_seed_moves_wip.down.sql: open migrations/000099_data_seed_moves_wip.down.sql: is a directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 15205,
+        "sha256": "188222f598ecfe9bd2e5dc0fef560bb5c1d5fd77e20bfbdf1892a9b72b2c26fe",
+        "head": "-- 000099_data_seed_moves_wip.up.sql\n-- M52-15 golden\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "derived-backfill",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "derived-backfill",
+          "-chars",
+          "ken,juri,kimberly",
+          "-out",
+          "000099_backfill_wip",
+          "-note",
+          "n"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_backfill_wip.up.sql\nwrote migrations/000099_backfill_wip.down.sql\nbackfill 対象 code 合計 = 95 / 対象キャラ数 = 3\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-check",
+          "-mode",
+          "derived-backfill",
+          "-chars",
+          "ken,juri,kimberly",
+          "-out",
+          "000099_backfill_wip",
+          "-note",
+          "n"
+        ],
+        "err": null,
+        "stdout": "OK: 生成物は既存ファイルと一致\nbackfill 対象 code 合計 = 95 / 対象キャラ数 = 3\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_backfill_wip.down.sql",
+        "size": 3421,
+        "sha256": "8f89716bf7371f02a7cf81403e41fb43b3c93f63fbb812e4a637a3b4d3cf5763",
+        "head": "-- 000099_backfill_wip.down.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_backfill_wip.up.sql",
+        "size": 3452,
+        "sha256": "ae68957c618d5e292315b6678aa258d7b924e4ce8ad720e79b2e29986a4972e5",
+        "head": "-- 000099_backfill_wip.up.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "move-commands",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "move-commands",
+          "-chars",
+          "ken,juri",
+          "-out",
+          "000099_move_commands_wip",
+          "-note",
+          "n"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_move_commands_wip.up.sql\nwrote migrations/000099_move_commands_wip.down.sql\n索引投入 合計 = 98 / 索引キャラ数 = 2 / 索引非搭載(記録)= 55 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_move_commands_wip.down.sql",
+        "size": 3072,
+        "sha256": "3be0a8ab0cefc0d687aa05fbd9777642104d89d915548813a2b6f6f03e5491df",
+        "head": "-- 000099_move_commands_wip.down.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_move_commands_wip.up.sql",
+        "size": 5836,
+        "sha256": "bd1352a1c0c1ef8100142ebf8d9e2f41426aa04c898bd647b51ffce15a70572e",
+        "head": "-- 000099_move_commands_wip.up.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "game-version",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "game-version",
+          "-chars",
+          "ken,juri",
+          "-out",
+          "000099_mark_wip",
+          "-note",
+          "n",
+          "-index-report",
+          "idx.md"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_mark_wip.up.sql\nwrote migrations/000099_mark_wip.down.sql\n投入 moves 合計 = 0 / 索引キャラ数 = 0 / 索引非搭載(記録)= 0 / drop 移動move = 0\nwrote index report idx.md\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "idx.md",
+        "size": 157,
+        "sha256": "19f8451349832782bb46b806992f597e8b45eb802660b59e96c72e54a684027f",
+        "content": "# M14-03b command 索引ダンプ(seedgen 生成)\n\n非派生技のみ索引化。1:N は id 昇順(Lookup は先頭を返す)。\n\n## 索引非搭載 0 件\n\n\n"
+      },
+      {
+        "path": "migrations/000099_mark_wip.down.sql",
+        "size": 260,
+        "sha256": "727182d9e9e7ee1ae363fb1739acb30a9bd2281e8982bfcf18b1c08c443f9315",
+        "head": "-- 000099_mark_wip.down.sql\n-- n\n-- 本ファイルは cmd/seedgen -mode game-version が character_data/*.csv から\n"
+      },
+      {
+        "path": "migrations/000099_mark_wip.up.sql",
+        "size": 258,
+        "sha256": "4e4dab6923b902b73868cfff5d0643a75348d8908f59dbdbfcb616e3943b4144",
+        "head": "-- 000099_mark_wip.up.sql\n-- n\n-- 本ファイルは cmd/seedgen -mode game-version が character_data/*.csv から\n"
+      }
+    ]
+  },
+  {
+    "name": "aliases-numeric-movement-report-and-check",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "numeric",
+          "-chars",
+          "ken,juri,mai",
+          "-movement-chars",
+          "ken, mai",
+          "-out",
+          "000099_aliases_wip",
+          "-note",
+          "n",
+          "-alias-report",
+          "alias.md"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_aliases_wip.up.sql\nwrote migrations/000099_aliases_wip.down.sql\npreset=numeric 投入(キャラ別)= 212 / 移動系 = 9 code x 2 キャラ / 投入しない = 37\n  層別: B=54 A=116 C-rush=42 C-noinput=0\nwrote alias report alias.md\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-check",
+          "-mode",
+          "aliases",
+          "-preset",
+          "numeric",
+          "-chars",
+          "ken,juri,mai",
+          "-movement-chars",
+          "ken, mai",
+          "-out",
+          "000099_aliases_wip",
+          "-note",
+          "n"
+        ],
+        "err": null,
+        "stdout": "OK: 生成物は既存ファイルと一致\npreset=numeric 投入(キャラ別)= 212 / 移動系 = 9 code x 2 キャラ / 投入しない = 37\n  層別: B=54 A=116 C-rush=42 C-noinput=0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "alias.md",
+        "size": 7995,
+        "sha256": "4b7a14d9b4c6fe076618132f05659103de17a9779192e6fa44f5fea6a95e060e",
+        "content": "# preset_aliases 生成レポート(numeric)\n\n## 層別の投入行数\n\n| 層 | 行数 |\n|---|---|\n| C-1 移動系(9 code x 全キャラ) | SQL 1 文(キャラ列挙なし) |\n| B | 54 |\n| A | 116 |\n| C-rush | 42 |\n| C-noinput | 0 |\n| **キャラ別 合計** | **212** |\n| **うち SQL へ出した行** | **212** |\n\n## 投入しない行 37 件\n\n| 理由 | 件数 |\n|---|---|\n| derived | 0 |\n| derived-no-command | 0 |\n| no-command | 0 |\n| index-skip | 0 |\n| rush-no-original | 0 |\n| rush-original-unfilled | 0 |\n| collision | 37 |\n\n### collision(37 件)\n\n| character | move_code | category | name_ja | 補足 |\n|---|---|---|---|---|\n| juri | `fuha_ankensatsu` | special | [風破]暗剣殺 | 表記 \"236MK\" が ankensatsu, fuha_ankensatsu と衝突(残る側: ankensatsu) |\n| juri | `fuha_go_ohsatsu` | special | [風破]五黄殺 | 表記 \"236HK\" が fuha_go_ohsatsu, go_ohsatsu と衝突(残る側: go_ohsatsu) |\n| juri | `fuha_sa1_sakkai_fuhazan` | super_art | [風破]SA1 殺界風破斬 | 表記 \"236236K (SA1)\" が fuha_sa1_sakkai_fuhazan, sa1_sakkai_fuhazan と衝突(残る側: sa1_sakkai_fuhazan) |\n| juri | `fuha_saihasho` | special | [風破]歳破衝 | 表記 \"236LK\" が fuha_saihasho, saihasho と衝突(残る側: saihasho) |\n| juri | `shiren_sen` | special | 死連閃 | 表記 \"K\" が shiren_sen, shiren_sen_od と衝突(残る側: shiren_sen_od) |\n| ken | `gorai_axe_kick` | special | 轟雷落とし | 表記 \"6MK\" が gorai_axe_kick, gorai_axe_kick_od と衝突(残る側: gorai_axe_kick_od) |\n| ken | `kasai_thrust_kick_during_od_gorai_axe_kick` | special | 火砕蹴(OD轟雷落とし派生) | 表記 \"6K\" が kasai_thrust_kick, kasai_thrust_kick_during_od_gorai_axe_kick, kasai_thrust_kick_during_od_senka_snap_kick と衝突(残る側: kasai_thrust_kick) |\n| ken | `kasai_thrust_kick_during_od_senka_snap_kick` | special | 火砕蹴(OD閃火脚派生) | 表記 \"6K\" が kasai_thrust_kick, kasai_thrust_kick_during_od_gorai_axe_kick, kasai_thrust_kick_during_od_senka_snap_kick と衝突(残る側: kasai_thrust_kick) |\n| ken | `kazekama_shin_kick` | special | 風鎌蹴り | 表記 \"6LK\" が kazekama_shin_kick, kazekama_shin_kick_od と衝突(残る側: kazekama_shin_kick_od) |\n| ken | `senka_snap_kick` | special | 閃火脚 | 表記 \"6HK\" が senka_snap_kick, senka_snap_kick_od と衝突(残る側: senka_snap_kick_od) |\n| mai | `flame_heavy_hishou_ryuuenjin` | special | [焔版]強飛翔龍炎陣 | 表記 \"623HK\" が flame_heavy_hishou_ryuuenjin, hishou_ryuuenjin_heavy と衝突(残る側: hishou_ryuuenjin_heavy) |\n| mai | `flame_heavy_hissatsu_shinobi_bachi` | special | [焔版]強必殺忍蜂 | 表記 \"236HK\" が flame_heavy_hissatsu_shinobi_bachi, hissatsu_shinobi_bachi_heavy と衝突(残る側: hissatsu_shinobi_bachi_heavy) |\n| mai | `flame_heavy_kachousen` | special | [焔版]強花蝶扇 | 表記 \"236HP\" が flame_heavy_kachousen, kachousen_heavy と衝突(残る側: kachousen_heavy) |\n| mai | `flame_heavy_kachousen_holding` | special | [焔版]強花蝶扇（ホールド） | 表記 \"236HP(hold)\" が flame_heavy_kachousen_holding, kachousen_holding_heavy と衝突(残る側: kachousen_holding_heavy) |\n| mai | `flame_heavy_ryuuenbu` | special | [焔版]強龍炎舞 | 表記 \"214HP\" が flame_heavy_ryuuenbu, ryuuenbu_heavy と衝突(残る側: ryuuenbu_heavy) |\n| mai | `flame_light_hishou_ryuuenjin` | special | [焔版]弱飛翔龍炎陣 | 表記 \"623LK\" が flame_light_hishou_ryuuenjin, hishou_ryuuenjin_light と衝突(残る側: hishou_ryuuenjin_light) |\n| mai | `flame_light_hissatsu_shinobi_bachi` | special | [焔版]弱必殺忍蜂 | 表記 \"236LK\" が flame_light_hissatsu_shinobi_bachi, hissatsu_shinobi_bachi_light と衝突(残る側: hissatsu_shinobi_bachi_light) |\n| mai | `flame_light_kachousen` | special | [焔版]弱花蝶扇 | 表記 \"236LP\" が flame_light_kachousen, kachousen_light と衝突(残る側: kachousen_light) |\n| mai | `flame_light_kachousen_holding` | special | [焔版]弱花蝶扇（ホールド） | 表記 \"236LP(hold)\" が flame_light_kachousen_holding, kachousen_holding_light と衝突(残る側: kachousen_holding_light) |\n| mai | `flame_light_ryuuenbu` | special | [焔版]弱龍炎舞 | 表記 \"214LP\" が flame_light_ryuuenbu, ryuuenbu_light と衝突(残る側: ryuuenbu_light) |\n| mai | `flame_medium_hishou_ryuuenjin` | special | [焔版]中飛翔龍炎陣 | 表記 \"623MK\" が flame_medium_hishou_ryuuenjin, hishou_ryuuenjin_medium と衝突(残る側: hishou_ryuuenjin_medium) |\n| mai | `flame_medium_hissatsu_shinobi_bachi` | special | [焔版]中必殺忍蜂 | 表記 \"236MK\" が flame_medium_hissatsu_shinobi_bachi, hissatsu_shinobi_bachi_medium と衝突(残る側: hissatsu_shinobi_bachi_medium) |\n| mai | `flame_medium_kachousen` | special | [焔版]中花蝶扇 | 表記 \"236MP\" が flame_medium_kachousen, kachousen_medium と衝突(残る側: kachousen_medium) |\n| mai | `flame_medium_kachousen_holding` | special | [焔版]中花蝶扇（ホールド） | 表記 \"236MP(hold)\" が flame_medium_kachousen_holding, kachousen_holding_medium と衝突(残る側: kachousen_holding_medium) |\n| mai | `flame_medium_ryuuenbu` | special | [焔版]中龍炎舞 | 表記 \"214MP\" が flame_medium_ryuuenbu, ryuuenbu_medium と衝突(残る側: ryuuenbu_medium) |\n| mai | `flame_midare_kachousen` | special | [焔版]乱れ花蝶扇 | 表記 \"6P\" が flame_midare_kachousen, midare_kachousen と衝突(残る側: midare_kachousen) |\n| mai | `flame_musasabi_no_mai` | special | [焔版]ムササビの舞 | 表記 \"214P\" が flame_musasabi_no_mai, musasabi_no_mai と衝突(残る側: musasabi_no_mai) |\n| mai | `flame_od_hishou_ryuuenjin` | special | [焔版]OD飛翔龍炎陣 | 表記 \"623K+K\" が flame_od_hishou_ryuuenjin, hishou_ryuuenjin_od と衝突(残る側: hishou_ryuuenjin_od) |\n| mai | `flame_od_hissatsu_shinobi_bachi` | special | [焔版]OD必殺忍蜂 | 表記 \"236K+K\" が flame_od_hissatsu_shinobi_bachi, hissatsu_shinobi_bachi_od と衝突(残る側: hissatsu_shinobi_bachi_od) |\n| mai | `flame_od_kachousen` | special | [焔版]OD花蝶扇 | 表記 \"236P+P\" が flame_od_kachousen, kachousen_od と衝突(残る側: kachousen_od) |\n| mai | `flame_od_kachousen_holding` | special | [焔版]OD花蝶扇（ホールド） | 表記 \"236P+P(hold)\" が flame_od_kachousen_holding, kachousen_holding_od と衝突(残る側: kachousen_holding_od) |\n| mai | `flame_od_musasabi_no_mai` | special | [焔版]ODムササビの舞 | 表記 \"214P+P\" が flame_od_musasabi_no_mai, flame_od_ryuuenbu, musasabi_no_mai_od, ryuuenbu_od と衝突(残る側: ryuuenbu_od) |\n| mai | `flame_od_ryuuenbu` | special | [焔版]OD龍炎舞 | 表記 \"214P+P\" が flame_od_musasabi_no_mai, flame_od_ryuuenbu, musasabi_no_mai_od, ryuuenbu_od と衝突(残る側: ryuuenbu_od) |\n| mai | `flame_sa1_kagerou_no_mai` | super_art | [焔版]SA1 陽炎の舞 | 表記 \"236236P (SA1)\" が flame_sa1_kagerou_no_mai, sa1_kagerou_no_mai と衝突(残る側: sa1_kagerou_no_mai) |\n| mai | `flame_sa2_air_chou_hissatsu_shinobi_bachi` | super_art | [焔版]SA2 空中超必殺忍蜂 | 表記 \"j.236236K (SA2)\" が flame_sa2_air_chou_hissatsu_shinobi_bachi, sa2_air_chou_hissatsu_shinobi_bachi と衝突(残る側: sa2_air_chou_hissatsu_shinobi_bachi) |\n| mai | `flame_sa2_chou_hissatsu_shinobi_bachi` | super_art | [焔版]SA2 超必殺忍蜂 | 表記 \"236236K (SA2)\" が flame_sa2_chou_hissatsu_shinobi_bachi, sa2_chou_hissatsu_shinobi_bachi と衝突(残る側: sa2_chou_hissatsu_shinobi_bachi) |\n| mai | `musasabi_no_mai_od` | special | ODムササビの舞 | 表記 \"214P+P\" が flame_od_musasabi_no_mai, flame_od_ryuuenbu, musasabi_no_mai_od, ryuuenbu_od と衝突(残る側: ryuuenbu_od) |\n\n## ★SA 注記が付かなかった super_art / critical_art 0 件\n\nなし(全行で move_code から SA/CA 番号を機械抽出できた)。\n\n## 層 B が優先されて捨てた層 A の値 36 件(★黙って捨てない)\n\nうち**情報が減る行 = 0 件**(層 A にあって層 B に無い情報を持つ)。\n\n"
+      },
+      {
+        "path": "migrations/000099_aliases_wip.down.sql",
+        "size": 7177,
+        "sha256": "04a2cc96e51a7a0bd2c998ec7da88f6e81b857ba0de7c57d66dae4c1c3fbf5bf",
+        "head": "-- 000099_aliases_wip.down.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_aliases_wip.up.sql",
+        "size": 14466,
+        "sha256": "a8603763d579c745856c71c2c13825d64fc7fa09a03ed5f8344bbd8c6b751e04",
+        "head": "-- 000099_aliases_wip.up.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "aliases-srk-noinput-only",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "srk",
+          "-noinput-only",
+          "-chars",
+          "kimberly,juri",
+          "-out",
+          "000099_aliases_wip",
+          "-note",
+          "n"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_aliases_wip.up.sql\nwrote migrations/000099_aliases_wip.down.sql\npreset=srk ★層 C-3 のみ投入 = 2 行(解決した全層 = 152 / 投入しない = 16)\n  層別: B=36 A=83 C-rush=31 C-noinput=2\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_aliases_wip.down.sql",
+        "size": 1202,
+        "sha256": "81c4918b669398cdac17be5b23cc7938201d15c000403294500d114e89f403c7",
+        "head": "-- 000099_aliases_wip.down.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "migrations/000099_aliases_wip.up.sql",
+        "size": 1581,
+        "sha256": "48b4f64abee61ad7ab41c538831b50c67e7186e8c7754cf5ea3cdfcc9fbd42e4",
+        "head": "-- 000099_aliases_wip.up.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "aliases-frozen-pre4808-explicit-migrations",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "numeric",
+          "-chars",
+          "ken",
+          "-out",
+          "000090_seed_aliases_numeric_fourth_wave",
+          "-note",
+          "n",
+          "-migrations",
+          "custom"
+        ],
+        "err": null,
+        "stdout": "wrote custom/000090_seed_aliases_numeric_fourth_wave.up.sql\nwrote custom/000090_seed_aliases_numeric_fourth_wave.down.sql\npreset=numeric 投入(キャラ別)= 60 / 移動系 = 9 code x 1 キャラ / 投入しない = 20\n  層別: B=18 A=30 C-rush=12 C-noinput=0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "custom/000090_seed_aliases_numeric_fourth_wave.down.sql",
+        "size": 3090,
+        "sha256": "9c0567d5a66dcc47d68116a8b62d4329a07a1cb3c303937071e90ddd8cc2ec77",
+        "head": "-- 000090_seed_aliases_numeric_fourth_wave.down.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "custom/000090_seed_aliases_numeric_fourth_wave.up.sql",
+        "size": 5586,
+        "sha256": "9eeb5ba1d98d365c822e3b889e1040c914dd2eebcfb6eabce2c181be1072cfb0",
+        "head": "-- 000090_seed_aliases_numeric_fourth_wave.up.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "aliases-frozen-stem-goes-to-golden-dir",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "srk",
+          "-chars",
+          "ken",
+          "-out",
+          "000073_m20_seed_aliases_srk",
+          "-note",
+          "n"
+        ],
+        "err": null,
+        "stdout": "wrote internal/seedgen/testdata/000073_m20_seed_aliases_srk.up.sql\nwrote internal/seedgen/testdata/000073_m20_seed_aliases_srk.down.sql\npreset=srk 投入(キャラ別)= 60 / 移動系 = 9 code x 1 キャラ / 投入しない = 20\n  層別: B=18 A=30 C-rush=12 C-noinput=0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "internal/seedgen/testdata/000073_m20_seed_aliases_srk.down.sql",
+        "size": 3066,
+        "sha256": "5f6d6cd2fbe2a8b0c2a17d49991734692766e8ddc685b654f16788412613f5b3",
+        "head": "-- 000073_m20_seed_aliases_srk.down.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      },
+      {
+        "path": "internal/seedgen/testdata/000073_m20_seed_aliases_srk.up.sql",
+        "size": 5553,
+        "sha256": "ee06be4f7b097931159f12ed6d9da30b223961a500bfd86a542651f3baf21765",
+        "head": "-- 000073_m20_seed_aliases_srk.up.sql\n-- n\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n"
+      }
+    ]
+  },
+  {
+    "name": "aliases-unknown-preset",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "bogus",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_aliases_wip"
+        ],
+        "err": "不明な -preset \"bogus\"(numeric / srk のいずれか)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "aliases-unknown-preset-and-missing-csv",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "bogus",
+          "-chars",
+          "nosuch",
+          "-out",
+          "000099_aliases_wip"
+        ],
+        "err": "open character_data/nosuch.csv: open character_data/nosuch.csv: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "aliases-pinned-refused",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "numeric",
+          "-chars",
+          "ken",
+          "-out",
+          "000012_data_preset_aliases_derived_priority"
+        ],
+        "err": "000012_data_preset_aliases_derived_priority.up.sql は固定済み(internal/migrationpin/applied.sha256 に載っている＝適用済み)のため書かない。★固定済みのマイグレは書き換えない。直すなら新しい連番のマイグレで。自分のマイグレを固定し忘れていないか(完了報告の前に internal/migrationpin/applied.sha256 へ sha256 を足す。レビューで未マージの自分のマイグレを直すときは、行を外し・出し直し・もう一度足す)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "pinned-refused",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken",
+          "-out",
+          "000012_data_preset_aliases_derived_priority",
+          "-note",
+          "n"
+        ],
+        "err": "000012_data_preset_aliases_derived_priority.up.sql は固定済み(internal/migrationpin/applied.sha256 に載っている＝適用済み)のため書かない。★固定済みのマイグレは書き換えない。直すなら新しい連番のマイグレで。自分のマイグレを固定し忘れていないか(完了報告の前に internal/migrationpin/applied.sha256 へ sha256 を足す。レビューで未マージの自分のマイグレを直すときは、行を外し・出し直し・もう一度足す)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "pinned-check-diff",
+    "steps": [
+      {
+        "args": [
+          "-check",
+          "-chars",
+          "ken",
+          "-out",
+          "000012_data_preset_aliases_derived_priority",
+          "-note",
+          "n"
+        ],
+        "err": "生成物と既存ファイルに差分あり。★000012_data_preset_aliases_derived_priority は固定済み(internal/migrationpin/applied.sha256 に載っている＝適用済み)であり、出し直してはならない。今の CSV ・規則と食い違うのは正常である。★固定済みのマイグレは書き換えない。直すなら新しい連番のマイグレで。自分のマイグレを固定し忘れていないか(完了報告の前に internal/migrationpin/applied.sha256 へ sha256 を足す。レビューで未マージの自分のマイグレを直すときは、行を外し・出し直し・もう一度足す)",
+        "stdout": "DIFF: migrations/000012_data_preset_aliases_derived_priority.up.sql は生成物と一致しません\nDIFF: migrations/000012_data_preset_aliases_derived_priority.down.sql は生成物と一致しません\n",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "pinned-refused-before-missing-csv",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "nosuch",
+          "-out",
+          "000012_data_preset_aliases_derived_priority"
+        ],
+        "err": "000012_data_preset_aliases_derived_priority.up.sql は固定済み(internal/migrationpin/applied.sha256 に載っている＝適用済み)のため書かない。★固定済みのマイグレは書き換えない。直すなら新しい連番のマイグレで。自分のマイグレを固定し忘れていないか(完了報告の前に internal/migrationpin/applied.sha256 へ sha256 を足す。レビューで未マージの自分のマイグレを直すときは、行を外し・出し直し・もう一度足す)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "pinned-check-missing-csv",
+    "steps": [
+      {
+        "args": [
+          "-check",
+          "-chars",
+          "nosuch",
+          "-out",
+          "000012_data_preset_aliases_derived_priority"
+        ],
+        "err": "open character_data/nosuch.csv: open character_data/nosuch.csv: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "missing-csv",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken,nosuch",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "open character_data/nosuch.csv: open character_data/nosuch.csv: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "data-dir-empty",
+    "steps": [
+      {
+        "args": [
+          "-data",
+          "empty",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "open empty/ken.csv: open empty/ken.csv: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "data-dir-explicit",
+    "steps": [
+      {
+        "args": [
+          "-data",
+          "in",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_data_seed_moves_wip.up.sql\nwrote migrations/000099_data_seed_moves_wip.down.sql\n投入 moves 合計 = 80 / 索引キャラ数 = 1 / 索引非搭載(記録)= 30 / drop 移動move = 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_moves_wip.down.sql",
+        "size": 4574,
+        "sha256": "119ed150b3f1ff73b6c1e40e0a5270e67882889511455c5ebcc7ee8b202612ad",
+        "head": "-- 000099_data_seed_moves_wip.down.sql\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n-- 移動 system move は CSV に無い(seed の投入元は 000004_data_seed_moves)。\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_moves_wip.up.sql",
+        "size": 15188,
+        "sha256": "7d6cc131bb7c485c729a394ab2b0d5dcb670012563177fcf68cb1eb74e654bf8",
+        "head": "-- 000099_data_seed_moves_wip.up.sql\n-- 本ファイルは cmd/seedgen が character_data/*.csv から生成した成果物(手編集しない)。\n-- 移動 system move は CSV に無い(seed の投入元は 000004_data_seed_moves)。\n"
+      }
+    ]
+  },
+  {
+    "name": "broken-csv",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "broken",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "character_data/broken.csv: read header: record on line 1: wrong number of fields",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/broken.csv",
+        "size": 27,
+        "sha256": "164cd97c32c936504c9ee2e3ec76fc041f3ea379805b8defe016b3d2894be09a",
+        "content": "not,a,valid,header\n1,2,3,4\n"
+      }
+    ]
+  },
+  {
+    "name": "missing-csv-default-first-wave",
+    "steps": [
+      {
+        "args": [],
+        "err": "open character_data/lily.csv: open character_data/lily.csv: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "generate-invalid-moves",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "badcat",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "seedgen validation failed (1 issue(s)); no SQL generated:\n  - badcat/standing_light_punch: unknown category \"bogus\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/badcat.csv",
+        "size": 408,
+        "sha256": "b2b0152e50f9d0ef4184907010e771cf99d377f76a6d8e5ae42774c50b27769d",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup\nbadcat,standing_light_punch,bogus,立ち弱P,4,3,7,13,4,-1,300,false,false,false,,,,p_l,,,standalone,9,false,,\n"
+      }
+    ]
+  },
+  {
+    "name": "generate-invalid-default-header-stem",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "badcat",
+          "-out",
+          "000026_seed_moves_first_wave",
+          "-migrations",
+          "migrations"
+        ],
+        "err": "seedgen validation failed (1 issue(s)); no SQL generated:\n  - badcat/standing_light_punch: unknown category \"bogus\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/badcat.csv",
+        "size": 408,
+        "sha256": "b2b0152e50f9d0ef4184907010e771cf99d377f76a6d8e5ae42774c50b27769d",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup\nbadcat,standing_light_punch,bogus,立ち弱P,4,3,7,13,4,-1,300,false,false,false,,,,p_l,,,standalone,9,false,,\n"
+      }
+    ]
+  },
+  {
+    "name": "generate-invalid-derived-backfill",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "derived-backfill",
+          "-chars",
+          "badcat",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "seedgen validation failed (1 issue(s)); no SQL generated:\n  - badcat/standing_light_punch: unknown category \"bogus\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/badcat.csv",
+        "size": 408,
+        "sha256": "b2b0152e50f9d0ef4184907010e771cf99d377f76a6d8e5ae42774c50b27769d",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup\nbadcat,standing_light_punch,bogus,立ち弱P,4,3,7,13,4,-1,300,false,false,false,,,,p_l,,,standalone,9,false,,\n"
+      }
+    ]
+  },
+  {
+    "name": "generate-invalid-move-commands",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "move-commands",
+          "-chars",
+          "badcat",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "seedgen validation failed (1 issue(s)); no SQL generated:\n  - badcat/standing_light_punch: unknown category \"bogus\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/badcat.csv",
+        "size": 408,
+        "sha256": "b2b0152e50f9d0ef4184907010e771cf99d377f76a6d8e5ae42774c50b27769d",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup\nbadcat,standing_light_punch,bogus,立ち弱P,4,3,7,13,4,-1,300,false,false,false,,,,p_l,,,standalone,9,false,,\n"
+      }
+    ]
+  },
+  {
+    "name": "generate-invalid-game-version",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "game-version",
+          "-chars",
+          "badcat",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "seedgen validation failed (1 issue(s)); no SQL generated:\n  - badcat/standing_light_punch: unknown category \"bogus\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/badcat.csv",
+        "size": 408,
+        "sha256": "b2b0152e50f9d0ef4184907010e771cf99d377f76a6d8e5ae42774c50b27769d",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup\nbadcat,standing_light_punch,bogus,立ち弱P,4,3,7,13,4,-1,300,false,false,false,,,,p_l,,,standalone,9,false,,\n"
+      }
+    ]
+  },
+  {
+    "name": "generate-invalid-aliases",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "numeric",
+          "-chars",
+          "badcat",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "seedgen validation failed (1 issue(s)); no SQL generated:\n  - badcat/standing_light_punch: unknown category \"bogus\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/badcat.csv",
+        "size": 408,
+        "sha256": "b2b0152e50f9d0ef4184907010e771cf99d377f76a6d8e5ae42774c50b27769d",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup\nbadcat,standing_light_punch,bogus,立ち弱P,4,3,7,13,4,-1,300,false,false,false,,,,p_l,,,standalone,9,false,,\n"
+      }
+    ]
+  },
+  {
+    "name": "bad-mode",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "bogus"
+        ],
+        "err": "不明な -mode \"bogus\"(moves / derived-backfill / move-commands / aliases / game-version のいずれか)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "bad-mode-and-preset",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "bogus",
+          "-preset",
+          "numeric",
+          "-note",
+          "n"
+        ],
+        "err": "不明な -mode \"bogus\"(moves / derived-backfill / move-commands / aliases / game-version のいずれか)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "aliases-without-preset",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "-mode aliases は -preset(numeric / srk)の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "aliases-without-preset-with-movement",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-noinput-only",
+          "-movement-chars",
+          "ken"
+        ],
+        "err": "-mode aliases は -preset(numeric / srk)の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "preset-outside-aliases",
+    "steps": [
+      {
+        "args": [
+          "-preset",
+          "numeric",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "-preset / -alias-report / -movement-chars / -noinput-only は -mode aliases 専用",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "alias-report-outside-aliases",
+    "steps": [
+      {
+        "args": [
+          "-alias-report",
+          "x.md"
+        ],
+        "err": "-preset / -alias-report / -movement-chars / -noinput-only は -mode aliases 専用",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "movement-chars-outside-aliases",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "move-commands",
+          "-movement-chars",
+          "ken"
+        ],
+        "err": "-preset / -alias-report / -movement-chars / -noinput-only は -mode aliases 専用",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "noinput-only-outside-aliases",
+    "steps": [
+      {
+        "args": [
+          "-noinput-only",
+          "-chars",
+          "ken"
+        ],
+        "err": "-preset / -alias-report / -movement-chars / -noinput-only は -mode aliases 専用",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "noinput-only-with-movement-chars",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "srk",
+          "-noinput-only",
+          "-movement-chars",
+          "ken"
+        ],
+        "err": "-noinput-only は移動系 9 code を出さないため -movement-chars と併用できない",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "noinput-movement-before-chars-required",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "srk",
+          "-noinput-only",
+          "-movement-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "-noinput-only は移動系 9 code を出さないため -movement-chars と併用できない",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "non-moves-without-chars",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "derived-backfill"
+        ],
+        "err": "-mode derived-backfill は -chars/-out の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "non-moves-without-chars-with-out-and-note",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "game-version",
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "n"
+        ],
+        "err": "-mode game-version は -chars/-out の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "aliases-preset-without-chars",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "aliases",
+          "-preset",
+          "numeric"
+        ],
+        "err": "-mode aliases は -chars/-out の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "chars-without-out",
+    "steps": [
+      {
+        "args": [
+          "-chars",
+          "ken"
+        ],
+        "err": "-chars と -out は対で指定すること(片方のみは不可)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "out-without-chars",
+    "steps": [
+      {
+        "args": [
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "-chars と -out は対で指定すること(片方のみは不可)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "out-without-chars-with-note",
+    "steps": [
+      {
+        "args": [
+          "-out",
+          "000099_data_seed_moves_wip",
+          "-note",
+          "n"
+        ],
+        "err": "-chars と -out は対で指定すること(片方のみは不可)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "note-without-chars",
+    "steps": [
+      {
+        "args": [
+          "-note",
+          "n"
+        ],
+        "err": "-note は -chars/-out と併せて指定すること(既定ヘッダは固定文言)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "note-without-chars-check",
+    "steps": [
+      {
+        "args": [
+          "-check",
+          "-note",
+          "n"
+        ],
+        "err": "-note は -chars/-out と併せて指定すること(既定ヘッダは固定文言)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "trailing-positional-args-ignored",
+    "steps": [
+      {
+        "args": [
+          "-check",
+          "extra"
+        ],
+        "err": "生成物と既存ファイルに差分あり。★000026_seed_moves_first_wave は凍結 golden であり、理由を特定せずに上書きしてはならない(M20-03 §2.2 / SUPP-001 §5.5)。CSV 正本か変換規則が変わったということなので、どちらが変わったかを特定してから TACPENDIUM_UPDATE_GOLDEN=1 go test ./internal/seedgen/ -run TestGolden_ で更新すること",
+        "stdout": "DIFF: internal/seedgen/testdata/000026_seed_moves_first_wave.up.sql は生成物と一致しません\nDIFF: internal/seedgen/testdata/000026_seed_moves_first_wave.down.sql は生成物と一致しません\n",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  }
+]

@@ -11,23 +11,23 @@ RESEARCH 指示書を読み、**read-only 厳守 + 事実列挙のみ**で実装
 
 ## 入口: ブランチの確認（最初に必ず実行・指示書を読む前）
 
-製造のセッションが claude/ ブランチの無い `main` のまま始まることがある（`M52-04` ・`M52-05` で続けて起きた）。`git checkout` ・`git switch` は deny、push は `git push origin claude/<名前>` の単一形だけなので、気づかずに進むとコミットが `main` に積まれ、push の段で止まる。
+製造のセッションが claude/ ブランチの無い `main` ／ detached HEAD のまま始まることがある（`M52-04` ・`M52-05` から続いている。原因はプラットフォームの側）。気づかずに進むとコミットが `main` に積まれ、push の段で止まる。**★2026-11-06 から `git switch -c claude/<名前>` の単一形だけが使える**（`D-1272`。`.claude/hooks/git-switch-guard.sh` が形と条件を強制する。`git checkout` は deny のまま）。
 
 1. `git branch --show-current` を**単独の呼び出しで**打つ（読むだけの操作。パイプ・`cd …;` の前置きを付けない）
-2. 結果が **`main`** または **空（detached HEAD）** なら、**指示書を読む前に作業を止め**、開発者へ以下を伝えて返事を待つ（`<案>` は `docs/process/remote-ops.md` §6.1 の形＝引数のタスク ID から `claude/m{N}-{NN}`）
+2. 結果が **`main`** または **空（detached HEAD）** なら、**開発者に問わずに**、指示書を読む前に `git switch -c claude/<名前>` を**単独の呼び出しで**打つ（`<名前>` は `docs/process/remote-ops.md` §6.1 の形＝引数のタスク ID の小文字。例＝`M50-03` → `claude/m50-03`。他のコマンドとつながない ・フラグ ・起点を足さない）。**打ったことを計画（または報告）の冒頭に書く**（「claude/ ブランチが無かったので `git switch -c claude/<名前>` で作った」）
+   - **その名前のブランチが既に在るとき**（`git branch --list claude/<名前>` が 1 行を返す ／ フックが「既にあります」で止めた）**だけ**、作業を止めて開発者へ聞く：
 
 ```
 claude/ ブランチがありません（現在: main ／ detached HEAD）。
-このまま進むとコミットが main に積まれ、push の段で止まります。
-claude/<案> を作ってよいですか。
+claude/<名前> は既にあるため作れません。どのブランチで進めるか指示をください。
 ```
 
-3. 開発者が許したら、`docs/process/remote-ops.md` §6.1.1 の補い方で進める（最初に 1 回だけ `git branch claude/<名前>` で名前を付ける。**push の前には毎回 `git branch -f claude/<名前> HEAD` を別の呼び出しで打ち**、続けて単一形の push＝`git push origin claude/<名前>` を打つ。名前は付けた時点のコミットに留まり、後のコミットについてこないため）。**`git checkout` ・`git switch` ・refspec 形（`HEAD:claude/…`）の push は使わない**
+3. `git-switch-guard.sh` に止められたら、**形を変えて打ち直さない**（`-C` ・`--force` ・`git checkout -b` ・`git branch` ＋ `-f` の旧手順へ逃げない）。止めた理由をそのまま開発者へ伝えて返事を待つ。切り替えた後の push は単一形＝`git push origin claude/<名前>`（`git branch -f` は要らない）
 4. それ以外のブランチ名なら、そのまま次の節へ進む。計画（または報告）の冒頭にブランチ名を書く
 
 > **`_wt` 版から呼ばれたとき**: worktree ガードが優先する。確認は読むだけで行い、`main` ・空なら停止して報告するだけにする（ブランチは作らない。worktree のブランチは開発者が `scripts/wt-new.sh` で `wt/<name>` として作る）。
 >
-> **Codex から呼ばれたとき**: push は `.codex/rules/default.rules` で forbidden である。補い方（手順 3）は使わず、ブランチの用意を開発者に委ねる。
+> **Codex から呼ばれたとき**: `.codex/rules/default.rules` は `switch` ・push の両方を forbidden にしている（2026-11-06 も `switch` は forbidden のまま＝ブランチを作っても push できないため）。手順 2 の作成は打たず、`main` ・空なら停止して報告し、ブランチの用意を開発者に委ねる。
 
 ---
 
@@ -35,7 +35,7 @@ claude/<案> を作ってよいですか。
 
 本プロジェクトの技術スタックは以下。RESEARCH 指示書本体には書かれないことが多いため、調査の前提として常に踏まえること（詳細が要る時のみ `docs/design/01-tech-stack.md (DES-001)` を読む）。
 
-- **バックエンド**: Go 1.26.2+ / Echo / modernc.org/sqlite（純 Go・CGO 不要）/ log/slog / golang-migrate（iofs + embed.FS）/ BurntSushi/toml / lumberjack
+- **バックエンド**: Go（**版は `AGENTS.md` §2 が正本**。数字を本ファイルへ写さない＝写しは古くなる）/ Echo / modernc.org/sqlite（純 Go・CGO 不要）/ log/slog / golang-migrate（iofs + embed.FS）/ BurntSushi/toml / lumberjack
 - **フロント**: React 18 + TypeScript / Vite / Tailwind CSS + shadcn/ui / TanStack Query / react-i18next / zod / lucide-react
 - **DB**: SQLite（WAL モード）　**配布**: Go embed による単一バイナリ
 - **ディレクトリ**: `internal/{api,service,repository,model,config,infra}` / `migrations/`（embed.FS）/ `web/src/{pages,features,components,layouts,lib,types,constants}` / i18n ロケール（`web/src/lib/i18n` 配下の `ja.json` / `en.json` 等）

@@ -56,6 +56,10 @@ func (canaryEmptyLister) List(ctx context.Context, f combosvc.ListFilter) ([]*mo
 	return nil, nil
 }
 
+func (canaryEmptyLister) FindStepsForCombos(ctx context.Context, ids []int64) (map[int64][]model.ComboStep, error) {
+	return map[int64][]model.ComboStep{}, nil
+}
+
 // TestCanary_PunishScanProjection は seed 済み DB に対して全キャラ総当たりの Scan を実行し、
 // 判定値を CANARY_OUT へ書き出す。CANARY_OUT 未指定ならスキップする。
 func TestCanary_PunishScanProjection(t *testing.T) {

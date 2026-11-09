@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	presethandler "github.com/plexiblinp/tacpendium/internal/api/preset"
 	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
@@ -61,8 +61,7 @@ func TestHandler_Get_200(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/presets/1", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("id")
-	c.SetParamValues("1")
+	c.SetPathValues(echo.PathValues{{Name: "id", Value: "1"}})
 
 	if err := h.Get(c); err != nil {
 		t.Fatalf("Get: %v", err)
@@ -87,8 +86,7 @@ func TestHandler_Get_404(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/presets/99999", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("id")
-	c.SetParamValues("99999")
+	c.SetPathValues(echo.PathValues{{Name: "id", Value: "99999"}})
 
 	if err := h.Get(c); err != nil {
 		t.Fatalf("Get: %v", err)
@@ -105,8 +103,7 @@ func TestHandler_Get_BadRequest(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/presets/abc", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("id")
-	c.SetParamValues("abc")
+	c.SetPathValues(echo.PathValues{{Name: "id", Value: "abc"}})
 
 	if err := h.Get(c); err != nil {
 		t.Fatalf("Get: %v", err)

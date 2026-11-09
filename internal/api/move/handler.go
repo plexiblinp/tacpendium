@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	moverepo "github.com/plexiblinp/tacpendium/internal/repository/move"
@@ -31,7 +31,7 @@ func NewHandler(repo moverepo.Repository, svc *movesvc.Service) *Handler {
 // List は GET /api/moves?character_id=N を処理する。
 //
 // character_id クエリパラメタは必須。指定キャラクターの全技を ID 昇順で返す。
-func (h *Handler) List(c echo.Context) error {
+func (h *Handler) List(c *echo.Context) error {
 	raw := c.QueryParam("character_id")
 	if raw == "" {
 		return c.JSON(http.StatusBadRequest, model.APIErrorResponse{
@@ -73,7 +73,7 @@ func (h *Handler) List(c echo.Context) error {
 }
 
 // Get は GET /api/moves/:id を処理する(M9-03、編集グリッド用フル項目取得)。
-func (h *Handler) Get(c echo.Context) error {
+func (h *Handler) Get(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -90,7 +90,7 @@ func (h *Handler) Get(c echo.Context) error {
 }
 
 // Update は PATCH /api/moves/:id を処理する(M9-03、§4.1 フィールド部分更新)。
-func (h *Handler) Update(c echo.Context) error {
+func (h *Handler) Update(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -117,7 +117,7 @@ func (h *Handler) Update(c echo.Context) error {
 }
 
 // GenerateRushVariant は POST /api/moves/:id/rush-variant を処理する(M9-03、§4.2)。
-func (h *Handler) GenerateRushVariant(c echo.Context) error {
+func (h *Handler) GenerateRushVariant(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))
@@ -144,7 +144,7 @@ func (h *Handler) GenerateRushVariant(c echo.Context) error {
 }
 
 // parseIDParam はパスパラメタ :name を int64 として取得する。
-func parseIDParam(c echo.Context, name string) (int64, error) {
+func parseIDParam(c *echo.Context, name string) (int64, error) {
 	id, err := strconv.ParseInt(c.Param(name), 10, 64)
 	if err != nil {
 		return 0, errors.New(name + " は整数である必要があります")

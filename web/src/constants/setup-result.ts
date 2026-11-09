@@ -9,7 +9,7 @@
 // 「未検証」を意味する result の値は作らない。未検証へ戻す操作は行の削除。
 //
 // 受け身種別(tech_type)の語彙とラベルは web/src/constants/oki.ts の
-// OKI_TECH_TYPES / OKI_TECH_TYPE_LABELS を再利用する。第 3 の語彙を作らない
+// OKI_TECH_TYPES / OKI_TECH_TYPE_LABEL_KEYS を再利用する(M51-02c で日本語の写し OKI_TECH_TYPE_LABELS は撤去)。第 3 の語彙を作らない
 // (DES-005 §5.6 項目6 で正典化済み)。
 
 import { OKI_TECH_TYPES, type OkiTechType } from "./oki";

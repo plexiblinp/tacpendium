@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	intakehandler "github.com/plexiblinp/tacpendium/internal/api/intake"
 	movecommandrepo "github.com/plexiblinp/tacpendium/internal/repository/movecommand"
@@ -24,7 +24,7 @@ func newHandler(t *testing.T) (*intakehandler.Handler, *sql.DB) {
 	return intakehandler.NewHandler(svc), db
 }
 
-func postJSON(t *testing.T, path, body string, fn func(echo.Context) error) *httptest.ResponseRecorder {
+func postJSON(t *testing.T, path, body string, fn func(*echo.Context) error) *httptest.ResponseRecorder {
 	t.Helper()
 	e := echo.New()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

@@ -24,7 +24,7 @@ export function ControllerInputOmissionToggle({
 }: Props) {
   const { t } = useTranslation();
   return (
-    <label className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+    <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <input
         type="checkbox"
         checked={checked}
@@ -34,7 +34,7 @@ export function ControllerInputOmissionToggle({
       {t("controller.panel.omitSurfacedLabel")}
       {/* ★0 件のときは件数を出さない(情報として無意味である。レビュー 低-13)。 */}
       {omittedCount > 0 && (
-        <span className="text-gray-500">
+        <span className="text-muted-foreground">
           {t("controller.panel.omitSurfacedCount", { count: omittedCount })}
         </span>
       )}

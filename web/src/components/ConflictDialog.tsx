@@ -151,7 +151,7 @@ export function ConflictDialog({
               <div className="space-y-2">
                 <p>{body}</p>
                 {/* ★利用者が最初に知りたいのは「書いたものは無事か」である(§4.3-2)。 */}
-                <p className="font-medium text-gray-900" data-testid="conflict-dialog-input-kept">
+                <p className="font-medium text-foreground" data-testid="conflict-dialog-input-kept">
                   {t("conflict.inputKept")}
                 </p>
               </div>
@@ -165,7 +165,7 @@ export function ConflictDialog({
                 target="_blank"
                 rel="noreferrer"
                 data-testid="conflict-dialog-view-theirs"
-                className="inline-flex items-center justify-center rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+                className="inline-flex items-center justify-center rounded border border-input px-4 py-2 text-sm hover:bg-muted/40"
               >
                 {t("conflict.viewTheirs")}
               </a>
@@ -175,7 +175,7 @@ export function ConflictDialog({
                 type="button"
                 onClick={() => setPending("reload")}
                 data-testid="conflict-dialog-reload"
-                className="inline-flex items-center justify-center rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+                className="inline-flex items-center justify-center rounded border border-input px-4 py-2 text-sm hover:bg-muted/40"
               >
                 {t("conflict.reload")}
               </button>
@@ -186,7 +186,7 @@ export function ConflictDialog({
                 type="button"
                 onClick={() => setPending("saveAsNew")}
                 data-testid="conflict-dialog-save-as-new"
-                className="inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                className="inline-flex items-center justify-center rounded bg-info px-4 py-2 text-sm font-medium text-info-foreground hover:bg-info/90"
               >
                 {t("conflict.saveAsNew")}
               </button>
@@ -197,7 +197,7 @@ export function ConflictDialog({
                 type="button"
                 onClick={() => setPending("goToList")}
                 data-testid="conflict-dialog-go-to-list"
-                className="inline-flex items-center justify-center rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+                className="inline-flex items-center justify-center rounded border border-input px-4 py-2 text-sm hover:bg-muted/40"
               >
                 {t("conflict.goToList")}
               </button>

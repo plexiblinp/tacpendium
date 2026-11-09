@@ -110,7 +110,7 @@ const goldenDirRel = "internal/seedgen/testdata"
 //
 // ★★★【M33-03】これが無いと `-check` が恒常赤になる。⇒ 既定 stem は凍結 golden の
 // 名前であり、既定の -migrations(=migrations/)にはそのファイルが存在しない。
-// ★本ファイル :75 のコメント自身が「-check が恒常的に赤になり『赤いのが普通』になる」形を
+// ★preM2003Stems の注記自身が「-check が恒常的に赤になり『赤いのが普通』になる」形を
 // 警告している。⇒ その形を作らないために、stem で置き場を振り分ける。
 //
 // ★-migrations を明示で渡したときは、それを尊重する(呼び出し側の指定が勝つ)。
@@ -218,7 +218,24 @@ func migDirExplicit() bool {
 	return seen
 }
 
-func run() error {
+// runFlags は run が受け取るコマンドラインの値をまとめたもの。
+type runFlags struct {
+	dataDir       string
+	migDir        string
+	check         bool
+	indexReport   string
+	chars         string
+	outStem       string
+	note          string
+	mode          string
+	preset        string
+	aliasReport   string
+	movementChars string
+	noInputOnly   bool
+}
+
+// parseRunFlags はフラグを定義してコマンドラインを読む。
+func parseRunFlags() runFlags {
 	var (
 		dataDir       = flag.String("data", "character_data", "手入力 CSV ディレクトリ")
 		migDir        = flag.String("migrations", "migrations", "マイグレ出力ディレクトリ")
@@ -234,115 +251,107 @@ func run() error {
 		noInputOnly   = flag.Bool("noinput-only", false, "-mode aliases で層 C-3(何も押さずに派生する技・P-34)だけを出す(M20-06)")
 	)
 	flag.Parse()
+	return runFlags{
+		dataDir: *dataDir, migDir: *migDir, check: *check, indexReport: *indexReport,
+		chars: *chars, outStem: *outStem, note: *note, mode: *mode,
+		preset: *preset, aliasReport: *aliasReport, movementChars: *movementChars, noInputOnly: *noInputOnly,
+	}
+}
 
-	switch *mode {
+// validate はフラグの組み合わせを検査する。検査の順は誤りの文言に出るため変えない。
+func (f runFlags) validate() error {
+	switch f.mode {
 	case "moves", "derived-backfill", "move-commands", "aliases", "game-version":
 	default:
-		return fmt.Errorf("不明な -mode %q(moves / derived-backfill / move-commands / aliases / game-version のいずれか)", *mode)
+		return fmt.Errorf("不明な -mode %q(moves / derived-backfill / move-commands / aliases / game-version のいずれか)", f.mode)
 	}
-	// -preset / -alias-report は aliases モード専用(単独指定の黙殺を防ぐ)。
-	if *mode == "aliases" && *preset == "" {
+	// -mode aliases は -preset が必須。
+	if f.mode == "aliases" && f.preset == "" {
 		return fmt.Errorf("-mode aliases は -preset(numeric / srk)の指定が必須")
 	}
-	if *mode != "aliases" && (*preset != "" || *aliasReport != "" || *movementChars != "" || *noInputOnly) {
+	// -preset / -alias-report / -movement-chars / -noinput-only は aliases モード専用(単独指定の黙殺を防ぐ)。
+	if f.mode != "aliases" && (f.preset != "" || f.aliasReport != "" || f.movementChars != "" || f.noInputOnly) {
 		return fmt.Errorf("-preset / -alias-report / -movement-chars / -noinput-only は -mode aliases 専用")
 	}
 	// ★-noinput-only は移動系を出さないため -movement-chars を受けない(黙殺を防ぐ)。
-	if *noInputOnly && *movementChars != "" {
+	if f.noInputOnly && f.movementChars != "" {
 		return fmt.Errorf("-noinput-only は移動系 9 code を出さないため -movement-chars と併用できない")
 	}
 	// 新モードは出力先の既定を持たない(第一波 stem への誤出力防止)＝ -chars/-out 必須。
-	if *mode != "moves" && *chars == "" {
-		return fmt.Errorf("-mode %s は -chars/-out の指定が必須", *mode)
+	if f.mode != "moves" && f.chars == "" {
+		return fmt.Errorf("-mode %s は -chars/-out の指定が必須", f.mode)
 	}
 
 	// -chars / -out は対で指定(片方のみは第一波 stem の誤上書き・別 stem への第一波出力を招くため拒否)。
-	if (*chars == "") != (*outStem == "") {
+	if (f.chars == "") != (f.outStem == "") {
 		return fmt.Errorf("-chars と -out は対で指定すること(片方のみは不可)")
 	}
 	// -note は -chars 指定時のみ有効(単独指定の黙殺を防ぐ)。
-	if *note != "" && *chars == "" {
+	if f.note != "" && f.chars == "" {
 		return fmt.Errorf("-note は -chars/-out と併せて指定すること(既定ヘッダは固定文言)")
 	}
+	return nil
+}
 
-	charOrder := seedgen.FirstWaveOrder
-	stem := seedgen.FirstWaveStem
-	if *chars != "" {
-		charOrder = strings.Split(*chars, ",")
-		for i := range charOrder {
-			charOrder[i] = strings.TrimSpace(charOrder[i])
-		}
-		stem = *outStem
+// splitCodes はカンマ区切りのキャラ code を分け、各要素の前後の空白を落とす。
+func splitCodes(s string) []string {
+	codes := strings.Split(s, ",")
+	for i := range codes {
+		codes[i] = strings.TrimSpace(codes[i])
 	}
+	return codes
+}
 
-	// ★【M43-07】固定済み(適用済み)のマイグレへは書かない。-check(書かない)は通す。
-	pins, err := migrationpin.Load()
-	if err != nil {
-		return fmt.Errorf("load migration pins: %w", err)
+// targets は対象キャラの順と出力先の stem を決める(-chars が無ければ第一波)。
+func (f runFlags) targets() (charOrder []string, stem string) {
+	if f.chars == "" {
+		return seedgen.FirstWaveOrder, seedgen.FirstWaveStem
 	}
-	if !*check {
-		if err := refusePinned(stem, pins); err != nil {
-			return err
-		}
-	}
+	return splitCodes(f.chars), f.outStem
+}
 
+// loadRows は対象キャラの CSV を charOrder の順に読む。行の通し番号はキャラをまたいで続ける。
+func loadRows(dataDir string, charOrder []string) (map[string][]seedgen.MoveRow, error) {
 	rowsByChar := map[string][]seedgen.MoveRow{}
 	next := 0
 	for _, code := range charOrder {
-		path := filepath.Join(*dataDir, code+".csv")
+		path := filepath.Join(dataDir, code+".csv")
 		rows, err := seedgen.ReadFile(path, next)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		rowsByChar[code] = rows
 		next += len(rows)
 	}
+	return rowsByChar, nil
+}
 
-	// aliases モードは成果物の型が違う(AliasResult)ため、ここで分岐して完結させる。
-	if *mode == "aliases" {
-		// ★移動系 9 code の投入先は -chars と別に指定できる(M20-02 レビュー H-2)。
-		//   移動系は CSV に 1 行も無く、投入先は「その波で characters 行が新しく増えたキャラ」
-		//   である(攻撃技を入れるキャラ集合とは一致しない。M14-03f は -chars 14 / -movement 12)。
-		//   省略時は -chars と同じ集合にする。
-		movChars := charOrder
-		if *movementChars != "" {
-			movChars = strings.Split(*movementChars, ",")
-			for i := range movChars {
-				movChars[i] = strings.TrimSpace(movChars[i])
-			}
-		}
-		return runAliases(*preset, *aliasReport, outDirFor(stem, *migDir, migDirExplicit()), stem, *note, *check, *noInputOnly,
-			charOrder, rowsByChar, movChars, pins)
-	}
-
-	var res *seedgen.Result
+// generate はモードに応じた生成関数を呼ぶ(aliases 以外)。
+func (f runFlags) generate(charOrder []string, rowsByChar map[string][]seedgen.MoveRow, stem string) (*seedgen.Result, error) {
 	switch {
-	case *mode == "derived-backfill":
-		res, err = seedgen.GenerateDerivedBackfill(charOrder, rowsByChar, seedgen.BackfillHeader(stem, *note))
-	case *mode == "game-version":
+	case f.mode == "derived-backfill":
+		return seedgen.GenerateDerivedBackfill(charOrder, rowsByChar, seedgen.BackfillHeader(stem, f.note))
+	case f.mode == "game-version":
 		// FR702 のマーカー(M28-02a)。★moves 波と別モードにしてあるのは、
 		//   マーカーを moves 波の出力へ混ぜると golden が落ちるためである
 		//   (internal/seedgen/generate_m2802a.go の godoc 参照)。
-		res, err = seedgen.GenerateGameVersion(charOrder, rowsByChar,
-			seedgen.GameVersionHeader(stem, *note))
-	case *mode == "move-commands":
-		res, err = seedgen.GenerateMoveCommands(charOrder, rowsByChar, seedgen.MoveCommandsHeader(stem, *note))
-	case *chars == "":
+		return seedgen.GenerateGameVersion(charOrder, rowsByChar,
+			seedgen.GameVersionHeader(stem, f.note))
+	case f.mode == "move-commands":
+		return seedgen.GenerateMoveCommands(charOrder, rowsByChar, seedgen.MoveCommandsHeader(stem, f.note))
+	case f.chars == "":
 		// 既定(第一波→seedgen.FirstWaveStem): 既存挙動そのまま。byte-identical は golden テストで固定。
-		res, err = seedgen.Generate(charOrder, rowsByChar, seedgen.WithFormat(formatFor(stem)))
+		return seedgen.Generate(charOrder, rowsByChar, seedgen.WithFormat(formatFor(stem)))
 	default:
-		res, err = seedgen.GenerateWithHeader(charOrder, rowsByChar, seedgen.CustomHeader(stem, *note),
+		return seedgen.GenerateWithHeader(charOrder, rowsByChar, seedgen.CustomHeader(stem, f.note),
 			seedgen.WithFormat(formatFor(stem)))
 	}
-	if err != nil {
-		return err
-	}
+}
 
-	outDir := outDirFor(stem, *migDir, migDirExplicit())
-	upPath := filepath.Join(outDir, stem+".up.sql")
-	downPath := filepath.Join(outDir, stem+".down.sql")
-
-	if *check {
+// writeOrCheck は生成物を up/down のファイルへ書く。check なら書かずに既存ファイルと比べ、
+// 食い違えば stem に応じた案内を誤りとして返す。
+func writeOrCheck(res *seedgen.Result, upPath, downPath string, check bool, stem string, pins migrationpin.Manifest) error {
+	if check {
 		diff := false
 		for _, c := range []struct {
 			path, want string
@@ -366,14 +375,73 @@ func run() error {
 		}
 		fmt.Printf("wrote %s\nwrote %s\n", upPath, downPath)
 	}
+	return nil
+}
 
-	printSummary(*mode, res, charOrder)
+// writeIndexReport は索引ダンプを path へ書く。
+func writeIndexReport(path string, ix *moveindex.Index) error {
+	if err := os.WriteFile(path, []byte(renderIndexReport(ix)), 0o644); err != nil {
+		return fmt.Errorf("write index report %s: %w", path, err)
+	}
+	fmt.Printf("wrote index report %s\n", path)
+	return nil
+}
 
-	if *indexReport != "" {
-		if err := os.WriteFile(*indexReport, []byte(renderIndexReport(res.Index)), 0o644); err != nil {
-			return fmt.Errorf("write index report %s: %w", *indexReport, err)
+func run() error {
+	f := parseRunFlags()
+	if err := f.validate(); err != nil {
+		return err
+	}
+	charOrder, stem := f.targets()
+
+	// ★【M43-07】固定済み(適用済み)のマイグレへは書かない。-check(書かない)は通す。
+	pins, err := migrationpin.Load()
+	if err != nil {
+		return fmt.Errorf("load migration pins: %w", err)
+	}
+	if !f.check {
+		if err := refusePinned(stem, pins); err != nil {
+			return err
 		}
-		fmt.Printf("wrote index report %s\n", *indexReport)
+	}
+
+	rowsByChar, err := loadRows(f.dataDir, charOrder)
+	if err != nil {
+		return err
+	}
+
+	// aliases モードは成果物の型が違う(AliasResult)ため、ここで分岐して完結させる。
+	if f.mode == "aliases" {
+		// ★移動系 9 code の投入先は -chars と別に指定できる(M20-02 レビュー H-2)。
+		//   移動系は CSV に 1 行も無く、投入先は「その波で characters 行が新しく増えたキャラ」
+		//   である(攻撃技を入れるキャラ集合とは一致しない。M14-03f は -chars 14 / -movement 12)。
+		//   省略時は -chars と同じ集合にする。
+		movChars := charOrder
+		if f.movementChars != "" {
+			movChars = splitCodes(f.movementChars)
+		}
+		return runAliases(f.preset, f.aliasReport, outDirFor(stem, f.migDir, migDirExplicit()), stem, f.note, f.check, f.noInputOnly,
+			charOrder, rowsByChar, movChars, pins)
+	}
+
+	res, err := f.generate(charOrder, rowsByChar, stem)
+	if err != nil {
+		return err
+	}
+
+	outDir := outDirFor(stem, f.migDir, migDirExplicit())
+	upPath := filepath.Join(outDir, stem+".up.sql")
+	downPath := filepath.Join(outDir, stem+".down.sql")
+	if err := writeOrCheck(res, upPath, downPath, f.check, stem, pins); err != nil {
+		return err
+	}
+
+	printSummary(f.mode, res, charOrder)
+
+	if f.indexReport != "" {
+		if err := writeIndexReport(f.indexReport, res.Index); err != nil {
+			return err
+		}
 	}
 	return nil
 }

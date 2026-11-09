@@ -5,13 +5,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 
 import { Table, TableBody } from "@/components/ui/table";
+import { jaLabel } from "@/test/ja-label";
 import SetupTreeRow from "./SetupTreeRow";
 import type { SetupSummary } from "@/features/setup/types";
 
 const mockNavigate = vi.fn();
 
 import "@/lib/i18n";
-import { RECIPE_EMPTY_LABEL } from "@/features/combo/recipeDisplay";
+import { RECIPE_EMPTY_LABEL_KEY } from "@/features/combo/recipeDisplay";
 
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
@@ -79,10 +80,10 @@ describe("SetupTreeRow", () => {
     // ★★M29-01: 着手前は手書きリテラル `"（レシピなし）"` を直接主張していた
     //   (コメントは「RECIPE_EMPTY_LABEL を通る」と書いていたが、主張は写しだった)。
     //   ⇒ 源泉である ja.json 由来の定数で主張する。語が動いても追随する。
-    expect(recipe.textContent).toBe(RECIPE_EMPTY_LABEL);
+    expect(recipe.textContent).toBe(jaLabel(RECIPE_EMPTY_LABEL_KEY));
     expect(recipe.getAttribute("data-recipe-view")).toBe("empty");
     expect(recipe.parentElement?.textContent?.replace(/\s/g, "")).toBe(
-      `[${RECIPE_EMPTY_LABEL}]`,
+      `[${jaLabel(RECIPE_EMPTY_LABEL_KEY)}]`,
     );
   });
 

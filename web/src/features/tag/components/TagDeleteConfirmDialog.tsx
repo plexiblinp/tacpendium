@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { Tag } from "@/types/tag";
+import { tagDisplayName } from "@/features/tag/displayName";
 
 interface Props {
   open: boolean;
@@ -35,18 +36,18 @@ export function TagDeleteConfirmDialog({
     <AlertDialog open={open && tag != null} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className={isInUse ? "text-yellow-700" : undefined}>
+          <AlertDialogTitle className={isInUse ? "text-warning" : undefined}>
             {isInUse ? t("tag.delete.titleInUse") : t("tag.delete.title")}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2">
               {tag && isInUse ? (
                 <>
-                  <p>{t("tag.delete.inUse", { name: tag.name, usageCount })}</p>
+                  <p>{t("tag.delete.inUse", { name: tagDisplayName(tag, t), usageCount })}</p>
                   <p>{t("tag.delete.inUseConsequence")}</p>
                 </>
               ) : tag ? (
-                <p>{t("tag.delete.confirm", { name: tag.name })}</p>
+                <p>{t("tag.delete.confirm", { name: tagDisplayName(tag, t) })}</p>
               ) : null}
             </div>
           </AlertDialogDescription>
@@ -56,7 +57,7 @@ export function TagDeleteConfirmDialog({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isDeleting}
-            className="bg-red-600 hover:bg-red-700"
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {isDeleting ? t("tag.delete.deleting") : t("tag.delete.delete")}
           </AlertDialogAction>

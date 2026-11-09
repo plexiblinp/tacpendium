@@ -46,20 +46,20 @@ export default function ComboDetailMetadata({
   const driveDamageDirection = driveDamageDirectionLabel(combo.driveDamage, t);
 
   return (
-    <section className="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
+    <section className="bg-card border border-border rounded-lg p-4 space-y-4">
       <div>
         <h2 className="text-lg font-semibold mb-2">
           {t("comboDetail.metadata.heading")}
         </h2>
         <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.damage")}
             </dt>
             <dd className="tabular-nums">{formatDamage(combo.damage)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.driveGauge")}
             </dt>
             <dd className="tabular-nums">
@@ -67,7 +67,7 @@ export default function ComboDetailMetadata({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.saGauge")}
             </dt>
             <dd className="tabular-nums">
@@ -75,7 +75,7 @@ export default function ComboDetailMetadata({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.knockdownAdvantage")}
             </dt>
             <dd className="tabular-nums">
@@ -89,14 +89,14 @@ export default function ComboDetailMetadata({
                 ★運び量はキーではなく計測値である。
               ★区分は出さない。⇒ 区分を持つのは始動位置だけである(不変条件 2)。 */}
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.carryDistanceMass")}
             </dt>
             <dd
               className="tabular-nums"
               data-testid="combo-detail-carry-distance-mass"
             >
-              {formatPositionMass(combo.carryDistanceMass)}
+              {formatPositionMass(combo.carryDistanceMass, t)}
             </dd>
           </div>
           {/* ★★M27-03(SD-009): 符号がどちらを表すかを画面から読めるようにする。
@@ -104,7 +104,7 @@ export default function ComboDetailMetadata({
                 同じ 1 行の表示を変えている。
               ★値域も検証も変えていない(VAL-C13＝-6〜6)。 */}
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.driveDamage")}
               <InfoMark
                 topic="drive-damage"
@@ -117,7 +117,7 @@ export default function ComboDetailMetadata({
               {formatDriveDamage(combo.driveDamage)}
               {/* ★0 と未入力には語を付けない(どちらでもないため)。 */}
               {driveDamageDirection && (
-                <span className="ml-1 text-xs text-slate-400 not-italic">
+                <span className="ml-1 text-xs text-muted-foreground not-italic">
                   {driveDamageDirection}
                 </span>
               )}
@@ -125,7 +125,7 @@ export default function ComboDetailMetadata({
           </div>
           {/* M16-02: 消費ゲージ。始動残量(driveGauge/saGauge)と別項目・ラベルで判別。 */}
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.saGaugeConsumed")}
             </dt>
             <dd className="tabular-nums">
@@ -133,7 +133,7 @@ export default function ComboDetailMetadata({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("comboDetail.metadata.driveGaugeConsumed")}
             </dt>
             <dd className="tabular-nums">
@@ -147,7 +147,7 @@ export default function ComboDetailMetadata({
               ★baselineVersion が無いときは「不明」＋印 ——「-」にすると
                 「不明だから出ている」という因果が画面から消える。 */}
           <div>
-            <dt className="text-xs text-slate-500">
+            <dt className="text-xs text-muted-foreground">
               {t("gameUpdate.detailLabel")}
             </dt>
             <dd
@@ -159,7 +159,7 @@ export default function ComboDetailMetadata({
                   affectedMoves.length では判定しない(真偽が 2 か所で表せてしまう)。 */}
               {combo.affectedByGameUpdate && (
                 <span
-                  className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 not-italic"
+                  className="ml-2 rounded bg-warning-subtle px-1.5 py-0.5 text-xs font-medium text-warning-subtle-foreground not-italic"
                   data-testid="combo-detail-game-update-mark"
                 >
                   {t("gameUpdate.detailUnconfirmed")}
@@ -171,7 +171,7 @@ export default function ComboDetailMetadata({
                   あるか」の描画分岐にすぎない。 */}
             {combo.affectedByGameUpdate && combo.affectedMoves.length > 0 && (
               <dd
-                className="mt-1 text-xs text-slate-600"
+                className="mt-1 text-xs text-muted-foreground"
                 data-testid="combo-detail-affected-moves"
               >
                 {combo.affectedMoves
@@ -184,7 +184,7 @@ export default function ComboDetailMetadata({
                 {inTrash ? (
                   // ★ボタンだけ黙って消さない。出せない理由を添える。
                   <span
-                    className="text-xs text-slate-500"
+                    className="text-xs text-muted-foreground"
                     data-testid="combo-detail-acknowledge-trash-note"
                   >
                     {t("gameUpdate.detailTrashNote")}
@@ -207,7 +207,7 @@ export default function ComboDetailMetadata({
             ★★下の空欄時の 2 文とは役割が違う——バッジは「調べたか」、文は
               「一覧が空である理由」を言っている。重ねて出しても矛盾しない。 */}
         <div className="flex items-center gap-2 mb-2">
-          <h3 className="text-sm font-semibold text-slate-700">
+          <h3 className="text-sm font-semibold text-foreground">
             {t("comboDetail.oki.heading")}
           </h3>
           <Badge
@@ -228,8 +228,8 @@ export default function ComboDetailMetadata({
         {combo.okiOptions && combo.okiOptions.length > 0 ? (
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-sm">
             {combo.okiOptions.map((o) => (
-              <li key={okiOptionKey(o)} className="flex items-center gap-2 text-slate-700">
-                <span className="text-emerald-600 font-medium">✓</span>
+              <li key={okiOptionKey(o)} className="flex items-center gap-2 text-foreground">
+                <span className="text-success font-medium">✓</span>
                 {okiOptionLabel(o, t)}
               </li>
             ))}
@@ -238,7 +238,7 @@ export default function ComboDetailMetadata({
           // ★★M27-02b(P4M-011): 本フラグを読む面は詳細だけである(開発者確定)。
           //   ★★空配列の意味は 2 つある——**まだ調べていない** と
           //     **調べたが成立するものが無かった**。同じ文言にすると区別が消える。
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             {combo.okiVerified
               ? t("comboDetail.oki.verifiedNone")
               : t("comboDetail.oki.notVerified")}
@@ -248,13 +248,13 @@ export default function ComboDetailMetadata({
 
       {combo.tags.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-slate-700 mb-2">タグ</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-2">{t("comboDetail.metadata.tagsHeading")}</h3>
           <TagBadgeList tags={combo.tags} size="md" />
         </div>
       )}
 
       <div>
-        <h3 className="text-sm font-semibold text-slate-700 mb-2">
+        <h3 className="text-sm font-semibold text-foreground mb-2">
           {t("comboDetail.metadata.memo")}
         </h3>
         {combo.memo ? (
@@ -262,7 +262,7 @@ export default function ComboDetailMetadata({
             {combo.memo}
           </p>
         ) : (
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted-foreground">
             {t("comboDetail.metadata.noMemo")}
           </p>
         )}
@@ -272,13 +272,13 @@ export default function ComboDetailMetadata({
           link は http/https のみリンク化(CHANGE-068 §2.3-h・危険スキーム無害化)、path 2 種は常にテキスト表示。 */}
       {(combo.link || combo.videoPath || combo.imagePath) && (
         <div>
-          <h3 className="text-sm font-semibold text-slate-700 mb-2">
+          <h3 className="text-sm font-semibold text-foreground mb-2">
             {t("comboDetail.metadata.media")}
           </h3>
           <dl className="space-y-1 text-sm">
             {combo.link && (
               <div className="flex gap-2">
-                <dt className="text-xs text-slate-500 shrink-0 pt-0.5 w-20">
+                <dt className="text-xs text-muted-foreground shrink-0 pt-0.5 w-20">
                   {t("comboDetail.metadata.link")}
                 </dt>
                 <dd className="break-all" data-testid="combo-detail-link">
@@ -287,7 +287,7 @@ export default function ComboDetailMetadata({
                       href={combo.link.trim()}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline"
+                      className="text-info hover:underline"
                     >
                       {combo.link}
                     </a>
@@ -299,7 +299,7 @@ export default function ComboDetailMetadata({
             )}
             {combo.videoPath && (
               <div className="flex gap-2">
-                <dt className="text-xs text-slate-500 shrink-0 pt-0.5 w-20">
+                <dt className="text-xs text-muted-foreground shrink-0 pt-0.5 w-20">
                   {t("comboDetail.metadata.videoPath")}
                 </dt>
                 <dd className="break-all" data-testid="combo-detail-video-path">
@@ -309,7 +309,7 @@ export default function ComboDetailMetadata({
             )}
             {combo.imagePath && (
               <div className="flex gap-2">
-                <dt className="text-xs text-slate-500 shrink-0 pt-0.5 w-20">
+                <dt className="text-xs text-muted-foreground shrink-0 pt-0.5 w-20">
                   {t("comboDetail.metadata.imagePath")}
                 </dt>
                 <dd className="break-all" data-testid="combo-detail-image-path">
@@ -321,18 +321,18 @@ export default function ComboDetailMetadata({
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm border-t border-slate-100 pt-3">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm border-t border-border pt-3">
         <div>
-          <dt className="text-xs text-slate-500">
+          <dt className="text-xs text-muted-foreground">
             {t("comboDetail.metadata.createdAt")}
           </dt>
-          <dd className="tabular-nums text-slate-600">{combo.createdAt}</dd>
+          <dd className="tabular-nums text-muted-foreground">{combo.createdAt}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">
+          <dt className="text-xs text-muted-foreground">
             {t("comboDetail.metadata.updatedAt")}
           </dt>
-          <dd className="tabular-nums text-slate-600">{combo.updatedAt}</dd>
+          <dd className="tabular-nums text-muted-foreground">{combo.updatedAt}</dd>
         </div>
       </dl>
     </section>
@@ -369,7 +369,7 @@ function AcknowledgeVersionButton({ comboId }: { comboId: number }) {
         onClick={handleClick}
         disabled={acknowledge.isPending}
         title={t("gameUpdate.acknowledgeHint")}
-        className="text-xs text-blue-600 hover:underline disabled:text-slate-400"
+        className="text-xs text-info hover:underline disabled:text-muted-foreground"
         data-testid="combo-detail-acknowledge"
       >
         {t("gameUpdate.acknowledge")}
@@ -377,7 +377,7 @@ function AcknowledgeVersionButton({ comboId }: { comboId: number }) {
       {/* ★失敗を黙って消さない。 */}
       {acknowledge.isError && (
         <span
-          className="ml-2 text-xs text-red-600"
+          className="ml-2 text-xs text-destructive"
           data-testid="combo-detail-acknowledge-error"
         >
           {t("gameUpdate.acknowledgeError")}

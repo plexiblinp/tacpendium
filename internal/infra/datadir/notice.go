@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 )
 
 // noticeFileName はデータ移行の告知を残すファイル。データディレクトリ直下に置く。
@@ -62,7 +64,7 @@ func NoticeFor(res Result) (Notice, bool) {
 
 // WriteNotice は dir 直下へ告知を保存する。
 func WriteNotice(dir string, n Notice) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fsperm.MkdirAll(dir); err != nil {
 		return fmt.Errorf("datadir: mkdir %q: %w", dir, err)
 	}
 	data, err := json.MarshalIndent(n, "", "  ")
@@ -71,7 +73,7 @@ func WriteNotice(dir string, n Notice) error {
 	}
 	path := filepath.Join(dir, noticeFileName)
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, fsperm.File); err != nil {
 		return fmt.Errorf("datadir: write notice: %w", err)
 	}
 	if err := os.Rename(tmp, path); err != nil {

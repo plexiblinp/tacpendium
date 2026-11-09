@@ -57,7 +57,7 @@ export function CommonMovePanel({
             ⇒ 上のパネルの枠の中の末尾へ入れた。**意味は統合していない** ——
               足したのは容れ物の共有だけであり、`onRawRush` の経路は不変である。
         */
-        <div className="border-t border-gray-200 pt-2">
+        <div className="border-t border-border pt-2">
           <ControllerButton
             label={t("controller.system.rush.label")}
             aria={t("controller.system.rush.aria")}

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import {
   Select,
   SelectContent,
@@ -7,8 +9,8 @@ import {
 } from "@/components/ui/select";
 import {
   MYCOMBO_STATUS_VALUES,
-  MYCOMBO_STATUS_LABELS,
-  MYCOMBO_STATUS_REMOVE_LABEL,
+  MYCOMBO_STATUS_LABEL_KEYS,
+  MYCOMBO_STATUS_REMOVE_LABEL_KEY,
   type MyComboStatus,
 } from "@/constants/mycombo";
 
@@ -25,6 +27,7 @@ export default function MyComboStatusSelect({
   disabled,
   isLoading,
 }: MyComboStatusSelectProps) {
+  const { t } = useTranslation();
   return (
     <Select
       value={currentStatus || "__remove__"}
@@ -37,10 +40,10 @@ export default function MyComboStatusSelect({
       <SelectContent>
         {MYCOMBO_STATUS_VALUES.map((s) => (
           <SelectItem key={s} value={s}>
-            {MYCOMBO_STATUS_LABELS[s]}
+            {t(MYCOMBO_STATUS_LABEL_KEYS[s])}
           </SelectItem>
         ))}
-        <SelectItem value="__remove__">{MYCOMBO_STATUS_REMOVE_LABEL}</SelectItem>
+        <SelectItem value="__remove__">{t(MYCOMBO_STATUS_REMOVE_LABEL_KEY)}</SelectItem>
       </SelectContent>
     </Select>
   );

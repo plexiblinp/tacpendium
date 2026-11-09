@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	comboiohandler "github.com/plexiblinp/tacpendium/internal/api/comboio"
@@ -18,6 +18,7 @@ import (
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
 	authsvc "github.com/plexiblinp/tacpendium/internal/service/auth"
 	comboiosvc "github.com/plexiblinp/tacpendium/internal/service/comboio"
+	"github.com/plexiblinp/tacpendium/internal/service/loginlimit"
 	"github.com/plexiblinp/tacpendium/internal/testutil/usertest"
 )
 
@@ -406,11 +407,11 @@ func TestImportRoutes_AcceptCSVFarLargerThanAuthBodyLimit(t *testing.T) {
 	})
 
 	// ★本番と同じ形で登録する——認証経路と取り込み経路が同じ /api グループに並ぶ
-	//   (cmd/tacpendium/main.go)。認証側の経路単位ミドルウェアが漏れるならここで落ちる。
+	//   (cmd/tacpendium/routes.go)。認証側の経路単位ミドルウェアが漏れるならここで落ちる。
 	e := echo.New()
 	api := e.Group("/api")
 	authStore := &bodyLimitStore{}
-	authapi.RegisterRoutes(api, authapi.NewHandler(authsvc.NewService(authStore)))
+	authapi.RegisterRoutes(api, authapi.NewHandler(authsvc.NewService(authStore), loginlimit.New(loginlimit.Options{})))
 	comboiohandler.RegisterRoutes(api, h)
 
 	body, ct := multipartBody(t, map[string]string{"combo_file": csv.String()}, nil)

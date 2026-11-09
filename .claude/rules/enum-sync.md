@@ -47,3 +47,4 @@ bash scripts/check-enum-sync.sh --strict # ベースライン超過があれば 
 
 - 指示書執筆時の運用ルール: playbook §4.8(本文は `docs/handover/playbook-writing-instructions.md`。索引は `docs/handover/design-instruction-playbook.md`)
 - 横断パターン: `docs/handover/architecture-patterns.md` §4
+- **`internal/model` の外の値**（非公開の map ・数値の表 ・サービス層のコード値）をフロントへ写すときの同期の型: `docs/process/rules-machine-checks.md` の注記「`check-enum-sync.sh` が見ない値の同期」（同検査はそれらを見ない。前例＝正本の側の Go のテスト）

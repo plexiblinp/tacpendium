@@ -1,3 +1,5 @@
+import { normalizeLanguage, usesEnglishDataNames, type AppLanguage } from "@/lib/language";
+
 // キャラクターの並び順(M24-02 §4.3.1)。
 //
 // ★★並べ替えのキーは「画面に出している値」である(開発者裁定 2026-08-26。レビュー 高-5)。
@@ -7,9 +9,15 @@
 //      「日本語名のリストが、見えない英語名の順に並ぶ」= 利用者の目には無順序に見える。
 //   ⇒ 表示と並びを常に一致させる。ロケールに関わらず `name_ja` で並べる。
 //
-// ★★これにより指示書 §4.3.1 の「英語なら a〜z の昇順」は満たさない。
-//   ラベルが ja 固定であるあいだは、その要件は原理的に満たせない。
-//   撤回するか、ラベルもロケールに従わせるかは設計卓の手番である(完了報告 §12-6)。
+// ★★【M51-02c で失効を確認】上の段落のうち「本アプリでキャラの表示名として出しているのは `name_ja` だけ」〜
+//   「ロケールに関わらず `name_ja` で並べる」の 5 行と、下の旧記述(「これにより…」)は M24-02 の時点の記述である。
+//   **M24-07 でラベルがロケールに従う形へ戻り**(`characterDisplayName`)、並びも同じ値で決める
+//   (`sortCharactersByLocale`。下の godoc)。⇒ 今は英語なら `name_en` の a〜z 順で出て並ぶ。
+//   ★M51-03: 中国語(簡体 ・繁体)・韓国語も `name_en` で出し(指示書 §9.4-2 (a))、その言語のコードの照合
+//   (`Intl.Collator("zh-Hans")` 等)で並べる。判定は `usesEnglishDataNames`(lib/language)。
+//   旧記述: 「これにより指示書 §4.3.1 の『英語なら a〜z の昇順』は満たさない。ラベルが ja 固定である
+//   あいだは、その要件は原理的に満たせない。撤回するか、ラベルもロケールに従わせるかは設計卓の手番である」。
+//   ★規約「並べ替えのキーは画面に出している値」は今も生きている。
 //
 // ★並べ替えは「表示時」に行い、データ取得時には固定しない。
 //   サーバの ORDER BY(= characters.id)は変えない。
@@ -44,16 +52,19 @@
 //    本挙動は character-sort.test.ts が固定している。
 // ────────────────────────────────────────────────────────────────
 
-/** i18n の言語コード(`en` / `en-US` / `ja` 等)を照合ロケールへ畳む。 */
-export function collationLocale(language: string | undefined): "ja" | "en" {
-  return language?.toLowerCase().startsWith("en") ? "en" : "ja";
+/**
+ * i18n の言語コード(`en` / `en-US` / `ja` / `zh-Hans` / `ko` 等)を照合ロケールへ畳む。
+ * ★M51-03: 対応する言語はそのコードで照合する(中国語 ・韓国語を足した)。言語が無い ・対応しない値は `ja`(従来どおり)。
+ */
+export function collationLocale(language: string | undefined): AppLanguage {
+  return normalizeLanguage(language) ?? "ja";
 }
 
 /**
  * 表示名でロケール依存の昇順に並べ替える(入力配列は破壊しない)。
  *
- * @param getJa 日本語ロケールで並べ替えに使う文字列を返す
- * @param getEn 英語ロケールで並べ替えに使う文字列を返す
+ * @param getJa 日本語の値で出す言語(ja)で並べ替えに使う文字列を返す
+ * @param getEn 英語の値で出す言語(en ・中国語 ・韓国語＝M51-03 §9.4-2 (a))で並べ替えに使う文字列を返す
  */
 export function sortByLocale<T>(
   items: readonly T[],
@@ -62,7 +73,7 @@ export function sortByLocale<T>(
   getEn: (item: T) => string,
 ): T[] {
   const locale = collationLocale(language);
-  const key = locale === "en" ? getEn : getJa;
+  const key = usesEnglishDataNames(locale) ? getEn : getJa;
   const collator = new Intl.Collator(locale);
   return [...items].sort((a, b) => collator.compare(key(a), key(b)));
 }
@@ -90,22 +101,17 @@ export function sortCharactersByLocale<T extends SortableCharacter>(
   characters: readonly T[],
   locale?: string,
 ): T[] {
-  const useEn = isEnglishLocale(locale);
-  const collator = new Intl.Collator(useEn ? "en" : "ja");
+  const collator = new Intl.Collator(collationLocale(locale));
   return [...characters].sort((a, b) =>
     collator.compare(characterDisplayName(a, locale), characterDisplayName(b, locale)),
   );
 }
 
-/** ロケールが英語系か。`en` / `en-US` 等を拾う。 */
-function isEnglishLocale(locale?: string): boolean {
-  return (locale ?? "").toLowerCase().startsWith("en");
-}
-
 /**
  * キャラの表示名。★`sortCharactersByLocale` と**必ず対で**使うこと。
  *
- * ★`name_en` は全 19 体に投入済みであり(NOT NULL・M24-02 が全数突合)、
+ * ★`name_en` は全キャラに投入済みであり(NOT NULL 制約。M24-02 が当時の 19 体を全数突合。
+ *   ★体数はキャラの追加のたびに変わるため書かない＝M51-03 で「全 19 体」を外した)、
  *   空になる経路は無い。それでも空文字を踏んだときは `name_ja` へ落とす
  *   —— ラベルが消えるより、言語が揃わないほうがましである。
  */
@@ -113,7 +119,8 @@ export function characterDisplayName(
   character: SortableCharacter,
   locale?: string,
 ): string {
-  if (isEnglishLocale(locale)) {
+  // ★M51-03: 英語に加えて中国語 ・韓国語も英語名(開発者の決定＝指示書 §9.4-2 (a)。DB には日本語名と英語名しか無い)。
+  if (usesEnglishDataNames(locale)) {
     return character.nameEn.trim() || character.nameJa;
   }
   return character.nameJa;

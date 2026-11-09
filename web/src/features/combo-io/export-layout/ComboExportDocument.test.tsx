@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import i18n from "@/lib/i18n";
 import ComboExportDocument from "./ComboExportDocument";
 import { DEFAULT_SELECTED_ITEMS, type ExportItemKey } from "../export-items";
 import { makeCombo, TEST_CHARACTERS } from "../export-test-helpers";
@@ -154,6 +155,87 @@ describe("ComboExportDocument", () => {
       const note = container.querySelector("[data-field='overflow-note']");
       expect(note).not.toBeNull();
       expect(note?.textContent).toContain("用紙に収まりきらない");
+    });
+  });
+
+  // ★M51-02b(§9.4-2): 出力文書の人が読む文言は「書き出す時点の画面の言語」。
+  //   PDF ・PNG は本部品の DOM を画像化して束ねるため、生成物の文字はここ(部品の DOM)で見る。
+  describe("英語の画面で書き出す(M51-02b)", () => {
+    // データ(技の表記 ・タグ名 ・メモ ・セットプレイ名)は訳さないので、日本語を含まない値にしておく。
+    const asciiCombo = (id: number) =>
+      makeCombo({ id, memo: "memo", tags: [], setups: [] });
+    const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
+
+    afterEach(async () => {
+      await i18n.changeLanguage("ja");
+    });
+
+    it("単独: 項目名 ・見出し(キャラ名は name_en)が英語で、日本語が残らない", async () => {
+      await i18n.changeLanguage("en");
+      const { container } = render(
+        <ComboExportDocument
+          combos={[asciiCombo(1)]}
+          characters={TEST_CHARACTERS}
+          selected={ALL}
+          page={{ pageNumber: 1, pageCount: 1, overflowNote: true }}
+        />,
+      );
+      const text = container.textContent ?? "";
+      expect(container.querySelector("[data-field='title']")?.textContent).toBe(
+        "Ryu #1",
+      );
+      expect(text).toContain("Damage");
+      expect(text).toContain("Recipe");
+      expect(
+        container.querySelector("[data-field='overflow-note']")?.textContent,
+      ).toBe(
+        "* Some content did not fit on the page, so it was output at full size without shrinking.",
+      );
+      expect(text).not.toMatch(JAPANESE);
+    });
+
+    it("比較(ページモード): 範囲ラベル ・ページ番号が英語で、日本語が残らない", async () => {
+      await i18n.changeLanguage("en");
+      const combos = Array.from({ length: 6 }, (_, i) => asciiCombo(i + 1));
+      const { container } = render(
+        <ComboExportDocument
+          combos={combos}
+          characters={TEST_CHARACTERS}
+          selected={ALL}
+          page={{ pageNumber: 1, pageCount: 2, columnStart: 0, columnEnd: 4 }}
+        />,
+      );
+      expect(
+        container.querySelector("[data-field='page-footer']")?.textContent,
+      ).toBe("Combos 1–4 / 6 total  1 / 2");
+      expect(container.textContent ?? "").not.toMatch(JAPANESE);
+    });
+
+    it("出力対象なし: 英語", async () => {
+      await i18n.changeLanguage("en");
+      const { container } = render(
+        <ComboExportDocument combos={[]} characters={TEST_CHARACTERS} selected={ALL} />,
+      );
+      expect(container.textContent).toBe("Nothing to export");
+    });
+
+    it("ja: 範囲ラベルとページ番号の区切りは全角空白のまま(移す前と同じ文字列)", () => {
+      const combos = Array.from({ length: 6 }, (_, i) => asciiCombo(i + 1));
+      const { container } = render(
+        <ComboExportDocument
+          combos={combos}
+          characters={TEST_CHARACTERS}
+          selected={ALL}
+          page={{ pageNumber: 1, pageCount: 2, columnStart: 0, columnEnd: 4 }}
+        />,
+      );
+      expect(
+        container.querySelector("[data-field='page-footer']")?.textContent,
+      ).toBe("コンボ 1–4 / 全 6　1 / 2");
+      const empty = render(
+        <ComboExportDocument combos={[]} characters={TEST_CHARACTERS} selected={ALL} />,
+      );
+      expect(empty.container.textContent).toBe("出力対象がありません");
     });
   });
 });

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/gameversion"
 	"github.com/plexiblinp/tacpendium/internal/infra/datadir"
@@ -42,7 +42,7 @@ type setMoveGameVersionRequest struct {
 //
 // ★書式は gameversion.Validate を通す —— ゼロ埋めが崩れた値を入れると辞書順が
 // 静かに壊れる。DB 側の CHECK 制約も同じ書式を見ているので、通さないと 500 になる。
-func (h *Handler) SetMoveGameVersion(c echo.Context) error {
+func (h *Handler) SetMoveGameVersion(c *echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid move id")
@@ -89,7 +89,7 @@ type setComboBaselineRequest struct {
 // ★判定は「基準 < マーカー」であり対称なので、マーカーを上げる代わりに基準を下げても
 // 同じ状態を作れる。E2E では「他のコンボを巻き込まずに 1 件だけ影響ありにする」ために要る
 // (マーカーは技に立つので、同じ技を使う全コンボへ及ぶ)。
-func (h *Handler) SetComboBaselineVersion(c echo.Context) error {
+func (h *Handler) SetComboBaselineVersion(c *echo.Context) error {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid combo id")
@@ -120,7 +120,7 @@ func (h *Handler) SetComboBaselineVersion(c echo.Context) error {
 // GetCurrentDataVersion は games.current_data_version を返す(E2E の前提合わせ用)。
 //
 // GET /api/debug/game-version
-func (h *Handler) GetCurrentDataVersion(c echo.Context) error {
+func (h *Handler) GetCurrentDataVersion(c *echo.Context) error {
 	v, err := gamerepo.New(h.db).CurrentDataVersion(c.Request().Context(), gamerepo.CodeSF6)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
@@ -135,7 +135,7 @@ func (h *Handler) GetCurrentDataVersion(c echo.Context) error {
 // ★★E2E が共有状態を元へ戻すために要る(D-399 (1))。本番には「延期の解除」という
 // 操作が無い(版が上がれば自然に外れる)ので、本番経路としては作らない。
 // ⇒ 戻せない状態を E2E が残すと、告知を見る spec が後から増えたときに黙って落ちる。
-func (h *Handler) ClearGameUpdateNotice(c echo.Context) error {
+func (h *Handler) ClearGameUpdateNotice(c *echo.Context) error {
 	if h.dir == "" {
 		return echo.NewHTTPError(http.StatusInternalServerError, "data dir is not configured")
 	}
@@ -151,7 +151,7 @@ func (h *Handler) ClearGameUpdateNotice(c echo.Context) error {
 //
 // ★E2E が共有状態を元へ戻すために要る(ClearGameUpdateNotice と同じ理由)。本番には
 // 「畳んだのを戻す」操作が無い(もっと新しい版が出れば自然に大きいバナーへ戻る)。
-func (h *Handler) ClearAppUpdateNotice(c echo.Context) error {
+func (h *Handler) ClearAppUpdateNotice(c *echo.Context) error {
 	if h.dir == "" {
 		return echo.NewHTTPError(http.StatusInternalServerError, "data dir is not configured")
 	}

@@ -42,6 +42,9 @@ var (
 	KnockdownRange = IntRange{Min: -600, Max: 600}
 	// DriveDamageRange は drive_damage の許容範囲(VAL-C13、-6〜6・小数許容、ERROR)。
 	DriveDamageRange = FloatRange{Min: -6, Max: 6}
+	// DamageRange は damage の許容範囲(VAL-C19、0〜99999、ERROR、M43-16)。
+	// ★値域の正本は model.MinComboDamage / MaxComboDamage(サービス層 ・画面と同じ値)。
+	DamageRange = IntRange{Min: model.MinComboDamage, Max: model.MaxComboDamage}
 )
 
 // ── enum シード(DES-003 §3.4 / OPEN-001)──────────────────────────────

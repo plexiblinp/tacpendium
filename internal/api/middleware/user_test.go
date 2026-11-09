@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -37,7 +37,7 @@ func serve(t *testing.T, resolver mw.CurrentUserResolver, req *http.Request) *ht
 	t.Helper()
 	e := echo.New()
 	e.Use(mw.UserContext(resolver))
-	e.GET("/api/tags", func(c echo.Context) error {
+	e.GET("/api/tags", func(c *echo.Context) error {
 		id, err := mw.RequireUserID(c)
 		if err != nil {
 			return mw.RespondUserError(c, err)
@@ -116,7 +116,7 @@ func TestRequireUserID_Returns500WhenResolverErrors(t *testing.T) {
 func TestUserContext_DoesNotBlockRoutesThatDoNotNeedUser(t *testing.T) {
 	e := echo.New()
 	e.Use(mw.UserContext(recordingResolver{ok: false}))
-	e.GET("/api/moves", func(c echo.Context) error { return c.NoContent(http.StatusNoContent) })
+	e.GET("/api/moves", func(c *echo.Context) error { return c.NoContent(http.StatusNoContent) })
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/moves", nil))
 	if rec.Code != http.StatusNoContent {

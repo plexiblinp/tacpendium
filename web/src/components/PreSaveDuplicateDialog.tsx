@@ -142,7 +142,7 @@ export function PreSaveDuplicateDialog({
 
         {restoreFailed && (
           <p
-            className="text-sm text-red-700"
+            className="text-sm text-destructive"
             data-testid="pre-save-duplicate-restore-failed"
           >
             {t("trash.preSaveDuplicate.restoreFailed")}
@@ -153,7 +153,7 @@ export function PreSaveDuplicateDialog({
             押した後に「消えました」と伝えるのでは遅い。 */}
         <p
           id="pre-save-duplicate-caution"
-          className="text-sm font-medium text-yellow-800"
+          className="text-sm font-medium text-warning-subtle-foreground"
           data-testid="pre-save-duplicate-restore-caution"
         >
           {t("trash.preSaveDuplicate.restoreCaution")}
@@ -167,7 +167,7 @@ export function PreSaveDuplicateDialog({
             disabled={!canRestore}
             onClick={() => selectedId !== null && onRestore(selectedId)}
             data-testid="pre-save-duplicate-restore"
-            className="inline-flex items-center justify-center rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded border border-input px-4 py-2 text-sm hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t("trash.preSaveDuplicate.restore")}
           </button>
@@ -192,7 +192,7 @@ export function PreSaveDuplicateDialog({
         </AlertDialogFooter>
 
         <p
-          className="text-xs text-gray-600"
+          className="text-xs text-muted-foreground"
           data-testid="pre-save-duplicate-create-new-caution"
         >
           {t("trash.preSaveDuplicate.createNewCaution")}

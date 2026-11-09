@@ -154,6 +154,9 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
+        // M51-01: 既定の言語をブラウザから推定するようになった。既存の spec は日本語の文言で
+        //   確かめているため、ブラウザの言語を日本語に揃える(英語は spec の中で test.use で替える)。
+        locale: "ja-JP",
         // サンドボックス等でプラットフォーム同梱の Chromium を使う場合のみ
         // PW_EXECUTABLE_PATH で明示する(未設定=CI/通常環境では従来どおり
         // Playwright 管理のブラウザを使う=挙動不変)。

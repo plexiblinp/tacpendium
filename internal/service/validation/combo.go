@@ -50,6 +50,9 @@ const (
 	// VAL-C18: 確定反撃に採用済みのコンボの hit_type を、パニッシュカウンター版でない値へ
 	// 変える保存の拒否(M43-10)。採用を黙って外さない。★推測: 番号は仮(C17 と同じ)。
 	CodeC18AdoptedHitTypeChange = "VAL-C18"
+	// VAL-C19: damage が 0〜99999 の整数か(M43-16。番号は設計卓が払い出した＝D-1240)。
+	// ★値域の正本は model.MinComboDamage / MaxComboDamage。
+	CodeC19DamageRange = "VAL-C19"
 )
 
 // MessageC17PunishAdoptRequiresPC は VAL-C17 の文言(採用の API ・画面の両方へそのまま出る)。
@@ -153,6 +156,7 @@ type DuplicateCandidate struct {
 //     ——move_id が NULL のステップには 2 つの目的がある(非技ステップの正規表現
 //     =DES-004 §2.2 / 仮登録の「技が未指定」=VAL-D02)。どちらも 1 本として数える。
 //   - VAL-C10: NULL 時スキップ
+//   - VAL-C19: NULL 時スキップ。★値があれば仮登録にも当てる(M43-16 §9.4-1 (a))
 //   - VAL-C15: ★★仮登録は完全スキップ(M27-02b / P4M-009)。仮登録は「未確定でも
 //     保存できる」入口として設計されているため(SUPP-001 §2.1)。
 //     ★★ただし本登録への昇格時には走る——昇格は PATCH の中で isDraft=false として
@@ -178,6 +182,7 @@ func ValidateComboForCreate(
 	validateC04DriveRange(&r, combo, isDraft)
 	validateC05SARange(&r, combo, isDraft)
 	validateC13DriveDamageRange(&r, combo)
+	validateC19DamageRange(&r, combo)
 	validatePositionMassRange(&r, combo)
 	validateC15RequiredFields(&r, combo, isDraft)
 	validateC08MoveExists(ctx, &r, combo, steps, deps)
@@ -268,7 +273,7 @@ func validateC03StarterMatchesStep1(r *ValidationResult, combo *model.Combo, ste
 
 // ValidateMetadataRanges は PATCH(メタデータ編集)で更新される値の範囲を検証する。
 // combo には検証したい値のみを設定する(nil のフィールドは各チェックがスキップする)。
-// 適用範囲は Create 経路と同一: VAL-C04/C05/C13 = ERROR、VAL-C10 = WARNING。
+// 適用範囲は Create 経路と同一: VAL-C04/C05/C13/C19 = ERROR、VAL-C10 = WARNING。
 // NULL 許容判定は不要(呼出側が「値あり」のフィールドだけを渡す)ため isDraft=true 相当で呼ぶ。
 //
 // ★★M37-01: マス数 2 列の範囲検証を足した。着手前は Create 経路(ValidateComboForCreate)
@@ -287,6 +292,7 @@ func ValidateMetadataRanges(r *ValidationResult, combo *model.Combo) {
 	validateC04DriveRange(r, combo, true)
 	validateC05SARange(r, combo, true)
 	validateC13DriveDamageRange(r, combo)
+	validateC19DamageRange(r, combo)
 	validateC10KnockdownRange(r, combo)
 	validatePositionMassRange(r, combo)
 }
@@ -358,6 +364,32 @@ func validateC13DriveDamageRange(r *ValidationResult, combo *model.Combo) {
 		r.AddError(CodeC13DriveDamageRange, "driveDamage",
 			fmt.Sprintf("ドライブダメージは -6〜6 の範囲である必要があります(現在: %g)", v))
 	}
+}
+
+// VAL-C19: damage が 0〜99999 の整数か(ERROR、NULL 時スキップ、M43-16)。
+//
+// ★仮登録にも当てる(M43-16 §9.4-1 (a)。画面の zod が仮登録にも 0〜99999 を当てているのに揃えた)。
+// ★空(NULL)は見ない。本登録の必須は VAL-C15 の持ち場である。
+// ★値域の正本は model.MinComboDamage / MaxComboDamage。CHECK 制約は使わない(DES-006 §1)。
+func validateC19DamageRange(r *ValidationResult, combo *model.Combo) {
+	if combo.Damage == nil {
+		return
+	}
+	if v := *combo.Damage; v < model.MinComboDamage || v > model.MaxComboDamage {
+		r.AddError(CodeC19DamageRange, "damage",
+			fmt.Sprintf("ダメージは %d〜%d の範囲である必要があります(現在: %d)",
+				model.MinComboDamage, model.MaxComboDamage, v))
+	}
+}
+
+// ValidateDamageRange は VAL-C19(ダメージの値域)だけを単独で実行する。
+//
+// 確定反撃のパニッシュカウンター版の生成(service/combo/materialize.go)が使う。同経路は
+// ValidateComboForCreate を通らず、サーバが「基底の damage ＋ 始動技の damage ÷ 5」を計算して
+// 書くため、ここで当てないと値域を超えたコンボが生成できる(M43-16 §9.3-2・開発者が案 A を選んだ)。
+// ★判定は登録・更新経路と同じ 1 本を呼ぶ(条件を写した 2 本目を書かない)。
+func ValidateDamageRange(r *ValidationResult, combo *model.Combo) {
+	validateC19DamageRange(r, combo)
 }
 
 // VAL-C06 / VAL-C07(ゲージ消費量バリデーション)は CHANGE-019 で廃止(消費量キャッシュ列の削除に伴う)。
@@ -474,7 +506,7 @@ var requiredPublishedFields = []struct {
 
 // VAL-C15: 本登録の必須項目が未入力でないか(ERROR、仮登録はスキップ・M27-02b)
 //
-// ★★値域は見ない。空かどうかだけを見る。範囲は VAL-C04/C05/C10/C13 の持ち場であり、
+// ★★値域は見ない。空かどうかだけを見る。範囲は VAL-C04/C05/C10/C13/C19 の持ち場であり、
 // 消費ゲージ 2 欄に至っては DES-006 §2.5 が「範囲 VAL 非連動」と定めている。
 // ⇒ 必須化を口実に範囲チェックを足さない。
 //

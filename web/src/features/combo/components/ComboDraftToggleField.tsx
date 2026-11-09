@@ -1,4 +1,7 @@
+import { useTranslation } from "react-i18next";
+
 import { Switch } from "@/components/ui/switch";
+import type { Translate } from "@/lib/translate";
 
 interface Props {
   checked: boolean;
@@ -41,20 +44,31 @@ interface Props {
  *   `CHANGE-139` が例外を 1 件立てた文である。⇒ 根拠として引くのは `VAL-C02` の
  *   ぶんだけにしてある。
  */
-export const DRAFT_TOGGLE_LABEL = "仮登録として保存(重複コンボの登録等を許容)";
-
-/** 主ラベル(短い呼び名)。★行に収まらないときの見出しとして使う。 */
-const DRAFT_TOGGLE_HEAD = "仮登録として保存";
-/** 補足(許容するものの説明)。★{@link DRAFT_TOGGLE_LABEL} の括弧の中と同一。 */
-const DRAFT_TOGGLE_NOTE = "重複コンボの登録等を許容";
+// ★M51-02a: 語は locale(comboEditor.draftToggle.*)へ移した。**正典は locale の 1 つである**——
+//   ラベル(label)は主ラベル(head)と補足(note)を組み立てて作るため、inline 版(head と
+//   noteWrapped の 2 行)と非 inline 版(label の 1 行)で語が割れない。並べ方(括弧・空白)は
+//   言語ごとに label / noteWrapped が決める。
+/** 仮登録トグルのラベル(唯一の正典)。★inline 版と非 inline 版で同じ語を見せる。 */
+export function draftToggleLabel(t: Translate): string {
+  return t("comboEditor.draftToggle.label", {
+    head: t("comboEditor.draftToggle.head"),
+    note: t("comboEditor.draftToggle.note"),
+  });
+}
 
 export function ComboDraftToggleField({ checked, onChange, inline }: Props) {
+  const { t } = useTranslation();
+  const label = draftToggleLabel(t);
   const toggle = (
     <Switch
       data-testid="combo-editor-draft-checkbox"
       checked={checked}
       onCheckedChange={(c) => onChange(c === true)}
-      aria-label={DRAFT_TOGGLE_LABEL}
+      aria-label={label}
+      // M50-03(D-1268): オンの色を仮登録の印と同じ琥珀(provisional)にする(試し。開発者が手動確認で採否を決める)。
+      //   ★components/ui/switch.tsx と他のスイッチは変えない。オフ ・つまみ ・フォーカスの輪は既定のまま。
+      //   ★Switch の既定 data-[state=checked]:bg-primary は cn(twMerge)が上書きする。
+      className="data-[state=checked]:bg-provisional"
     />
   );
 
@@ -64,12 +78,14 @@ export function ComboDraftToggleField({ checked, onChange, inline }: Props) {
     //   **主ラベルと補足を 2 行に分けて出す**。★文字列は上の正典を組み替えているだけで、
     //   非 inline 版と同じものを見せている(語を足しても減らしてもいない)。
     return (
-      <label className="flex items-center gap-2 text-sm text-gray-700">
+      <label className="flex items-center gap-2 text-sm text-foreground">
         {toggle}
         <span className="leading-tight">
-          {DRAFT_TOGGLE_HEAD}
-          <span className="block text-xs text-gray-500">
-            ({DRAFT_TOGGLE_NOTE})
+          {t("comboEditor.draftToggle.head")}
+          <span className="block text-xs text-muted-foreground">
+            {t("comboEditor.draftToggle.noteWrapped", {
+              note: t("comboEditor.draftToggle.note"),
+            })}
           </span>
         </span>
       </label>
@@ -77,11 +93,13 @@ export function ComboDraftToggleField({ checked, onChange, inline }: Props) {
   }
 
   return (
-    <fieldset className="rounded-lg border border-gray-300 p-3">
-      <legend className="px-2 text-sm font-semibold">仮登録モード</legend>
+    <fieldset className="rounded-lg border border-input p-3">
+      <legend className="px-2 text-sm font-semibold">
+        {t("comboEditor.draftToggle.legend")}
+      </legend>
       <label className="flex items-center gap-2 text-sm">
         {toggle}
-        {DRAFT_TOGGLE_LABEL}
+        {label}
       </label>
     </fieldset>
   );

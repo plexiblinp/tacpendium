@@ -6,11 +6,13 @@ package db
 import (
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 	_ "modernc.org/sqlite" // CGO 不要の純 Go SQLite ドライバ
 )
 
@@ -101,9 +103,14 @@ func buildDSN(dbPath string) string {
 
 // Open は dbPath に対する *sql.DB を返す。
 //
-// 親ディレクトリが存在しなければ作成し、アプリ標準 PRAGMA
+// 親ディレクトリが存在しなければ作成し(fsperm.Dir)、アプリ標準 PRAGMA
 // (journal_mode=WAL / foreign_keys=ON / busy_timeout / synchronous=NORMAL)を
 // 接続文字列で指定する。最後に Ping で疎通確認する。
+//
+// ★★Ping の後に DB ・-wal ・-shm を fsperm.File へ寄せる(M53-04)。SQLite は DB 本体を既定の 0644 で
+// 作り(umask 022 ではそのまま残る)、-wal / -shm は本体の mode を写して作る。⇒ 本体を寄せれば以後の
+// -wal / -shm も 0600 で作られる。起動のたびに本関数を通るため、既存の利用者の DB もここで寄る
+// (M53-04 §9.4-1 (b))。★寄せられなくても開くのは止めない(警告を 1 行出す。M53-04 §4.3)。
 //
 // ★PRAGMA は接続文字列側で指定している。プール中の「すべての」接続へ効かせるためであり、
 // プール確立後に Exec する形へ戻してはならない(理由は dsnPragmaParams の注記。ボード P-04)。
@@ -119,7 +126,7 @@ func Open(dbPath string) (*sql.DB, error) {
 		return nil, fmt.Errorf("db: empty dbPath")
 	}
 	if dir := filepath.Dir(dbPath); dir != "" && dir != "." {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := fsperm.MkdirAll(dir); err != nil {
 			return nil, fmt.Errorf("db: mkdir %q: %w", dir, err)
 		}
 	}
@@ -132,6 +139,9 @@ func Open(dbPath string) (*sql.DB, error) {
 	if pingErr := conn.Ping(); pingErr != nil {
 		_ = conn.Close()
 		return nil, fmt.Errorf("db: ping: %w", pingErr)
+	}
+	if permErr := fsperm.TightenSQLite(dbPath); permErr != nil {
+		slog.Warn("db: could not restrict db file permissions; continuing", slog.String("err", permErr.Error()))
 	}
 	return conn, nil
 }

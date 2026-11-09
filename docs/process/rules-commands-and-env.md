@@ -61,7 +61,7 @@ cd web && pnpm typecheck:e2e
 go build -tags=debug -o tacpendium ./cmd/tacpendium
 ```
 
-**パッケージマネージャ:** フロントエンドのパッケージ管理は **pnpm 9.13** を使用する(npm/yarn は使わない)。`web/package.json` に `"packageManager": "pnpm@9.13.x"` フィールドが設定されている。`web/pnpm-lock.yaml` がコミット対象、`package-lock.json`/`yarn.lock` は `.gitignore` で除外。`npx` の代わりに `pnpm dlx` を使うこと。
+**パッケージマネージャ:** フロントエンドのパッケージ管理は **pnpm 10 系(10.34.8)** を使用する(npm/yarn は使わない)。`web/package.json` に `"packageManager": "pnpm@10.34.8+sha512.…"` フィールドが設定されている(corepack と pnpm 本体はこの版へ自動で切り替わる。`M53-05`)。pnpm 10 は依存のビルドスクリプトを既定で走らせないため、許す依存を `web/package.json` の `pnpm.onlyBuiltDependencies` に挙げている(今は `esbuild` だけ)。`web/pnpm-lock.yaml` がコミット対象、`package-lock.json`/`yarn.lock` は `.gitignore` で除外。`npx` の代わりに `pnpm dlx` を使うこと。
 
 ### マイグレーション
 

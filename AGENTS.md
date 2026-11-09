@@ -42,7 +42,7 @@
 
 ### バックエンド
 
-- Go 1.26.4 以上(devContainer / CI は 1.26.9。`M45-05` で 1.26.8 から上げた＝標準ライブラリの脆弱性 10 件)
+- Go 1.26.4 以上(devContainer / CI は 1.26.10。`M45-05` で 1.26.8 → 1.26.9 ＝標準ライブラリの脆弱性 10 件 ／ 2026-10-21 に 1.26.10 ＝eMudhra の中間 CA の鍵の漏えい・`D-1193`)
 - Echo(Web フレームワーク)
 - modernc.org/sqlite(SQLite ドライバ、CGO 不要の純 Go 実装)
 - log/slog(ロギング)
@@ -196,8 +196,9 @@ tacpendium/                            ← リポジトリルート
 - 日本語メッセージ可(個人 OSS のため)
 - メッセージ末尾の Co-Authored-By 等の付与有無は開発者方針に従う。
 
-**許可される Git 操作はコミット系 ＋ 取り込み系**(2026-09-21 改訂・`D-929`): Claude Code が直接実行できるのは `git status` / `git diff` / `git log` / `git add` / `git commit`(および参照系の `git show` / `git branch` / `git remote`)と、**取り込み系の `git fetch` / `git pull` / `git merge`**(2026-09-21 に deny から allow へ移した。理由＝開発者がコンフリクト解消コミットを `claude/` ブランチへ push しても、当該ブランチのクラウドセッションが取り込めず動けなくなる実害が出たため)に限る。**★軸は「取り込みは可・正史への反映は不可」である。** push / rebase / reset / checkout / switch / restore / clean / tag / rm 等の履歴改変・破壊的操作は **すべて開発者が行う**(`.claude/settings.json` の `deny` で機械的にも禁止)。コミットしても push は原則禁止のためリモートへは反映されない。
+**許可される Git 操作はコミット系 ＋ 取り込み系**(2026-09-21 改訂・`D-929`): Claude Code が直接実行できるのは `git status` / `git diff` / `git log` / `git add` / `git commit`(および参照系の `git show` / `git branch` / `git remote`)と、**取り込み系の `git fetch` / `git pull` / `git merge`**(2026-09-21 に deny から allow へ移した。理由＝開発者がコンフリクト解消コミットを `claude/` ブランチへ push しても、当該ブランチのクラウドセッションが取り込めず動けなくなる実害が出たため)に限る。**★軸は「取り込みは可・正史への反映は不可」である。** push / rebase / reset / checkout / restore / clean / tag / rm 等の履歴改変・破壊的操作は **すべて開発者が行う**(`.claude/settings.json` の `deny` で機械的にも禁止)。コミットしても push は原則禁止のためリモートへは反映されない。
 例外(2026-07-20): `claude/` 名前空間ブランチへの push のみ機械許可(クラウド実行の作業領域。正史 main への反映は引き続き人間のマージのみ)。詳細は `docs/process/remote-ops.md` §6。
+例外(2026-11-06・`D-1272`): **`git switch -c claude/<名前>` の単一形だけ**を許可する(`.claude/hooks/git-switch-guard.sh` が強制。`main` ・`master` ・detached HEAD の上で、未解決のマージ ・rebase の途中が無く、その名前のブランチがまだ無いときだけ。他の `switch` の形は止まる)。目的＝セッションが claude/ ブランチの無い `main` ／ detached で始まったとき、HEAD ごと新しい claude/ ブランチへ移る(旧の `git branch` ＋ 毎回の `git branch -f` は不要になった)。**`git checkout` は deny のまま**。手順は `docs/process/remote-ops.md` §6.1.1。
 **★設計卓の武装中**(`tmp/.design-desk-armed` が在るとき)**は `fetch` / `pull` / `merge` を使わない**——`.claude/hooks/design-desk-guard.sh` は許可リスト方式(12 verb)であり、この 3 つは許可リストに無いため settings 側が allow でも自動的にブロックされる(`docs/process/remote-ops.md` §6.3)。
 **★★取り込みの規律**(2026-09-22 開発者承認。機械側は `.claude/hooks/git-integrate-guard.sh` が「単一形のみ通す」型で強制する＝`pre-push-guard.sh` と対): (1) **取り込みは「開発者が指示したとき」か「自ブランチへの開発者のコミットを取り込むとき」だけ打つ。自発的に `git merge origin/main` を打たない**(とくに PR 提出後・レビュー中は打たない)。(2) **コンフリクトが出たら解決しない。`git merge --abort` して報告する。** (3) **取り込み元は `origin/main` と `origin/<自ブランチ>` の 2 つだけ**(他レーン・廃棄済み・実験ブランチは取り込まない)。(4) **取り込んだら `git log --oneline -3` と `git status --short` を報告に書く。** 標準の流れ(レビュー → 承認 → merge → コンフリクトは開発者が解消 → ff-only で取り込み)は `docs/process/remote-ops.md` §6.3。
 
@@ -319,12 +320,13 @@ Plan Mode で計画を提示後、開発者の承認を待ってから実装に�
 ### Git 操作(機械強制あり: `.claude/settings.json` で `allow` / `deny`)
 
 - **許可**: `git status` / `git diff` / `git log` / `git add` / `git commit`(コミット系)、参照系の `git show` / `git branch` / `git remote`、および **取り込み系の `git fetch` / `git pull` / `git merge`**。チェックポイントコミット運用(§7)のため commit のみ緩和済み(2026-06-11)。**取り込み系は 2026-09-21 に緩和**(`D-929`。実害＝クラウドセッションが開発者のコンフリクト解消コミットを取り込めなかった)。
-- **禁止(deny で機械強制)**: rebase、reset(`--hard` 含む全モード)、checkout、switch、restore、clean、tag、revert、cherry-pick、stash、rm、clone、submodule、config 等。これらは **すべて開発者が行う**。
-- **★取り込み(`fetch` / `pull` / `merge`)は許可するが、正史 main への反映は引き続き人間のみである。** ⇒ `checkout` / `switch` が deny のままなので main をチェックアウトできず、push は `claude/` 名前空間に限定されているため(3 層の詳細は `docs/process/remote-ops.md` §6.3)。**★残余リスク**: `Bash(git fetch:*)` はプレフィックス一致のため `git fetch origin +main:main` のような refspec 形で**ローカルの** main 参照を書き換えられる(リモート main には届かない)。**refspec 付きの fetch は打たないこと**(`git-integrate-guard.sh` が機械的にも止める)**。**
+- **許可(フックで単一形に限定)**: `git switch -c claude/<名前>`(2026-11-06・`D-1272`。`git-switch-guard.sh`。permission の層は `allow` の `Bash(git switch -c claude/*)`(先頭一致＝確認の 1 回を省くだけ)、**形と条件はフックが強制する**。`main` ・`master` ・detached HEAD から新しい claude/ ブランチを作るときだけ。`-C` ・`--force` ・`--discard-changes` ・`--orphan` ・`--detach` ・起点の指定 ・既存ブランチへの切り替え ・大域オプション付き ・複合コマンドは止まる)。
+- **禁止(deny で機械強制)**: rebase、reset(`--hard` 含む全モード)、checkout、restore、clean、tag、revert、cherry-pick、stash、rm、clone、submodule、config 等。これらは **すべて開発者が行う**。
+- **★取り込み(`fetch` / `pull` / `merge`)は許可するが、正史 main への反映は引き続き人間のみである。** ⇒ `checkout` が deny のままで、`switch` は新しい claude/ ブランチの作成しか通らない(`git-switch-guard.sh`)ので main をチェックアウトできず、push は `claude/` 名前空間に限定されているため(3 層の詳細は `docs/process/remote-ops.md` §6.3)。**★残余リスク**: `Bash(git fetch:*)` はプレフィックス一致のため `git fetch origin +main:main` のような refspec 形で**ローカルの** main 参照を書き換えられる(リモート main には届かない)。**refspec 付きの fetch は打たないこと**(`git-integrate-guard.sh` が機械的にも止める)**。**
 - **★★許可される取り込みの形は 5 つだけ**(`.claude/hooks/git-integrate-guard.sh`・2026-09-22): `git fetch origin` ／ `git pull --ff-only origin <自ブランチ>` ／ `git merge --ff-only origin/<自ブランチ>` ／ `git merge origin/main` ／ `git merge --abort`。**main 上・detached HEAD・未解決マージ中は打てない。** 取り込みは開発者の指示があるときだけ・コンフリクトは解決せず `--abort` して報告・取り込んだ内容は報告に書く(§7 の規律 4 点)。
 - push は `claude/` 名前空間ブランチのみ機械許可(2026-07-20 例外)、それ以外への push は都度確認で原則実行しない。MCP ツール(`mcp__*`)・`gh pr merge`・`gh api` は deny(Bash と別経路で main へ書けるのを防ぐ)。詳細は `docs/process/remote-ops.md` §6。
 - Claude Code は上記の許可系以外の Git 操作については変更提案に留め、コマンドを直接実行しない。
-- ブランチ作成・切替も開発者が行う(例外: 開発者から明示的に指示された場合のみ)。
+- ブランチ作成・切替も開発者が行う(例外: 開発者から明示的に指示された場合 ／ **`main` ・`master` ・detached HEAD で始まったセッションが `git switch -c claude/<名前>` で新しい claude/ ブランチを作る場合**＝2026-11-06・`D-1272`。製造 CLI は問わずに打って報告し、その名前が既に在るときだけ開発者に問う)。**★設計卓の武装中は `switch` も止まる**(`design-desk-guard.sh` の許可リストに無い)。
 - コミットは許可されるが、push は `claude/` 名前空間以外は禁止のため**正史(main)へは反映されない**。リモート反映・履歴整理は開発者が行う。
 - **★設計卓の武装中は `fetch` / `pull` / `merge` も使わない**——`design-desk-guard.sh` の許可リスト(12 verb)に無いため、settings 側が allow でも自動的にブロックされる(`docs/process/remote-ops.md` §6.3)。
 
@@ -397,7 +399,7 @@ go test -count=1 ./... && (cd web && pnpm test)   # テスト(★-count=1 を外
 make e2e                       # E2E 全数。★絞り込みは make e2e-only P=<パターン>（playwright を直接叩かない＝D-599）
 ```
 
-**★本文は `docs/process/rules-commands-and-env.md` にある**（ビルド・デバッグビルド・**pnpm 9.13** / `pnpm dlx`・マイグレーションの自動適用・参照系コマンドの事前許可）。**⇒ サーバやテストを起動する前・パッケージを操作する前に読むこと。**
+**★本文は `docs/process/rules-commands-and-env.md` にある**（ビルド・デバッグビルド・**pnpm 10.34.8** / `pnpm dlx`・マイグレーションの自動適用・参照系コマンドの事前許可）。**⇒ サーバやテストを起動する前・パッケージを操作する前に読むこと。**
 
 ---
 

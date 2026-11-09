@@ -9,6 +9,7 @@
 //   思って何度も押す。**「除外」と「未登録」は別の表示にする**（§4.3-3・`E-84`）。
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   Dialog,
@@ -18,7 +19,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { EXCLUSION_MESSAGE, keyExclusionReason } from "../excludedKeys";
+import {
+  EXCLUSION_MESSAGE_KEY,
+  displayKeyLabel,
+  keyExclusionReason,
+} from "../excludedKeys";
 import {
   cancelConflict,
   confirmOverwrite,
@@ -61,6 +66,7 @@ export default function KeyboardBindingDialog({
   onClear,
   onCapturingChange,
 }: KeyboardBindingDialogProps) {
+  const { t } = useTranslation();
   const [state, setState] = useState<KeyboardRegistrationState | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -153,21 +159,18 @@ export default function KeyboardBindingDialog({
         data-testid="recipe-keyboard-dialog"
       >
         <DialogHeader>
-          <DialogTitle>キーボード設定</DialogTitle>
-          <DialogDescription>
-            案内されたキーを 1 つずつ押してください。キーボードは既定の割当を持たないため、
-            ここで登録したキーだけが使えます。途中でやめても、ここまでの内容は保存できます。
-          </DialogDescription>
+          <DialogTitle>{t("keyboard.dialog.title")}</DialogTitle>
+          <DialogDescription>{t("keyboard.dialog.description")}</DialogDescription>
         </DialogHeader>
 
         {/* 進捗 */}
         <div>
-          <p className="mb-1 text-xs text-gray-600" data-testid="recipe-keyboard-progress">
+          <p className="mb-1 text-xs text-muted-foreground" data-testid="recipe-keyboard-progress">
             {progress.assigned} / {progress.total}
           </p>
-          <div className="h-2 w-full rounded-full bg-gray-200">
+          <div className="h-2 w-full rounded-full bg-secondary">
             <div
-              className="h-2 rounded-full bg-blue-600 transition-all"
+              className="h-2 rounded-full bg-info transition-all"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -176,22 +179,24 @@ export default function KeyboardBindingDialog({
         {/* ★除外キーの拒否（§4.3-2）。無反応にしない。 */}
         {state.rejection !== null && (
           <div
-            className="rounded border border-rose-300 bg-rose-50 p-3 text-sm"
+            className="rounded border border-destructive-border bg-destructive-subtle p-3 text-sm"
             data-testid="recipe-keyboard-excluded"
           >
-            <p className="font-medium text-rose-900">
-              「{state.rejection.binding.label}」は登録できません
+            <p className="font-medium text-destructive-subtle-foreground">
+              {t("keyboard.dialog.rejected", {
+                key: displayKeyLabel(state.rejection.binding, t),
+              })}
             </p>
-            <p className="mt-1 text-xs text-rose-800">
-              {EXCLUSION_MESSAGE[state.rejection.reason]}
+            <p className="mt-1 text-xs text-destructive-subtle-foreground">
+              {t(EXCLUSION_MESSAGE_KEY[state.rejection.reason])}
             </p>
             <button
               type="button"
               onClick={() => setState(dismissRejection(state))}
-              className="mt-2 rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+              className="mt-2 rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
               data-testid="recipe-keyboard-excluded-dismiss"
             >
-              閉じる
+              {t("common.close")}
             </button>
           </div>
         )}
@@ -199,33 +204,36 @@ export default function KeyboardBindingDialog({
         {/* 二重割当 */}
         {state.conflict !== null && (
           <div
-            className="rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+            className="rounded border border-warning-border bg-warning-subtle p-3 text-sm"
             data-testid="recipe-keyboard-conflict"
           >
-            <p className="font-medium text-amber-900">
-              「{state.conflict.binding.label}」は「
-              {keyboardTargetLabel(state.conflict.existing)}」に割り当て済みです
+            <p className="font-medium text-warning-subtle-foreground">
+              {t("keyboard.dialog.conflictTitle", {
+                key: displayKeyLabel(state.conflict.binding, t),
+                target: keyboardTargetLabel(state.conflict.existing, t),
+              })}
             </p>
-            <p className="mt-1 text-xs text-amber-800">
-              上書きすると「{keyboardTargetLabel(state.conflict.existing)}
-              」の割当は外れます。
+            <p className="mt-1 text-xs text-warning-subtle-foreground">
+              {t("keyboard.dialog.conflictBody", {
+                target: keyboardTargetLabel(state.conflict.existing, t),
+              })}
             </p>
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 onClick={() => setState(confirmOverwrite(state))}
-                className="rounded bg-amber-600 px-2 py-1 text-xs font-medium text-white hover:bg-amber-700"
+                className="rounded bg-warning px-2 py-1 text-xs font-medium text-warning-foreground hover:bg-warning/90"
                 data-testid="recipe-keyboard-conflict-confirm"
               >
-                上書きする
+                {t("keyboard.dialog.overwrite")}
               </button>
               <button
                 type="button"
                 onClick={() => setState(cancelConflict(state))}
-                className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+                className="rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
                 data-testid="recipe-keyboard-conflict-cancel"
               >
-                やめる
+                {t("keyboard.dialog.cancel")}
               </button>
             </div>
           </div>
@@ -233,51 +241,59 @@ export default function KeyboardBindingDialog({
 
         {state.lastRetaken !== undefined && (
           <p
-            className="rounded border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800"
+            className="rounded border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-subtle-foreground"
             data-testid="recipe-keyboard-retaken-notice"
           >
-            「{keyboardTargetLabel(state.lastRetaken)}」を取り直しました。
+            {t("keyboard.dialog.retakenNotice", {
+              target: keyboardTargetLabel(state.lastRetaken, t),
+            })}
           </p>
         )}
 
         {/* 案内 */}
         {target !== null ? (
           <div
-            className="rounded border border-gray-200 bg-gray-50 p-4 text-center"
+            className="rounded border border-border bg-muted/40 p-4 text-center"
             data-testid={`recipe-keyboard-step-${keyboardTargetSlug(target)}`}
           >
-            <p className="text-xs text-gray-500">
-              {isRequiredTarget(target) ? "必須" : "任意（使わないなら飛ばせます）"}
-              {" ／ "}
-              {keyboardTargetKindLabel(target)}
+            <p className="text-xs text-muted-foreground">
+              {t("keyboard.dialog.stepHeading", {
+                requirement: isRequiredTarget(target)
+                  ? t("keyboard.dialog.required")
+                  : t("keyboard.dialog.optional"),
+                kind: keyboardTargetKindLabel(target, t),
+              })}
             </p>
             <p className="mt-1 text-lg font-medium">
-              {keyboardTargetLabel(target)}
+              {keyboardTargetLabel(target, t)}
             </p>
-            <p className="mt-1 text-xs text-gray-600">
-              に割り当てるキーを 1 度押してください
+            {/* ★対象名と案内は別の段落である（ja は「〈対象〉に割り当てるキーを…」と続けて読む）。 */}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("keyboard.dialog.pressPrompt")}
             </p>
             <button
               type="button"
               onClick={() => setState(skipCurrent(state))}
-              className="mt-3 rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium hover:bg-gray-100"
+              className="mt-3 rounded border border-input bg-card px-2 py-1 text-xs font-medium hover:bg-muted"
               data-testid="recipe-keyboard-skip"
             >
-              このキーは飛ばす
+              {t("keyboard.dialog.skip")}
             </button>
           </div>
         ) : (
           <p
-            className="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+            className="rounded border border-success-border bg-success-subtle px-3 py-2 text-sm text-success-subtle-foreground"
             data-testid="recipe-keyboard-finished"
           >
-            案内は以上です。「保存する」で確定してください。
+            {t("keyboard.dialog.finished")}
           </p>
         )}
 
         {/* 登録済み一覧（取り直しの導線） */}
         <div className="space-y-1">
-          <p className="text-xs font-medium text-gray-600">登録した内容</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("keyboard.dialog.assignedHeading")}
+          </p>
           <ul className="space-y-0.5">
             {KEYBOARD_REGISTRATION_ORDER.map((entry) => {
               const binding = bindingOf(state.bindings, entry);
@@ -286,29 +302,31 @@ export default function KeyboardBindingDialog({
                   key={entry}
                   className="flex items-center justify-between gap-2 text-xs"
                 >
-                  <span className="text-gray-700">
-                    {keyboardTargetLabel(entry)}
+                  <span className="text-foreground">
+                    {keyboardTargetLabel(entry, t)}
                   </span>
                   <span className="flex items-center gap-2">
                     {/* ★「未登録」は除外の表示とは別物である（§4.3-3）。色も文言も分ける。 */}
                     <span
                       className={
                         binding === undefined
-                          ? "text-gray-400"
-                          : "font-medium text-gray-900"
+                          ? "text-muted-foreground"
+                          : "font-medium text-foreground"
                       }
                       data-testid={`recipe-keyboard-assigned-${keyboardTargetSlug(entry)}`}
                       data-state={binding === undefined ? "unassigned" : "assigned"}
                     >
-                      {binding === undefined ? "未登録" : binding.label}
+                      {binding === undefined
+                        ? t("keyboard.dialog.unassigned")
+                        : displayKeyLabel(binding, t)}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleRetake(entry)}
-                      className="rounded border border-gray-300 bg-white px-1.5 py-0.5 hover:bg-gray-100"
+                      className="rounded border border-input bg-card px-1.5 py-0.5 hover:bg-muted"
                       data-testid={`recipe-keyboard-retake-${keyboardTargetSlug(entry)}`}
                     >
-                      取り直す
+                      {t("keyboard.dialog.retake")}
                     </button>
                   </span>
                 </li>
@@ -319,11 +337,10 @@ export default function KeyboardBindingDialog({
 
         {saveFailed && (
           <p
-            className="rounded border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+            className="rounded border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive-subtle-foreground"
             data-testid="recipe-keyboard-save-failed"
           >
-            保存できませんでした（ブラウザの保存領域が使えない可能性があります）。
-            この画面を閉じるまでは、いまの設定のまま入力できます。
+            {t("keyboard.dialog.saveFailed")}
           </p>
         )}
 
@@ -331,18 +348,18 @@ export default function KeyboardBindingDialog({
           <button
             type="button"
             onClick={handleSave}
-            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded bg-info px-3 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90"
             data-testid="recipe-keyboard-save"
           >
-            保存する
+            {t("keyboard.dialog.save")}
           </button>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-100"
+            className="rounded border border-input bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
             data-testid="recipe-keyboard-abort"
           >
-            やめる
+            {t("keyboard.dialog.cancel")}
           </button>
           <button
             type="button"
@@ -350,10 +367,10 @@ export default function KeyboardBindingDialog({
               onClear();
               onOpenChange(false);
             }}
-            className="rounded border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50"
+            className="rounded border border-destructive-border bg-card px-3 py-1.5 text-sm font-medium text-destructive hover:bg-destructive-subtle"
             data-testid="recipe-keyboard-reset"
           >
-            すべて消す
+            {t("keyboard.dialog.clearAll")}
           </button>
         </div>
       </DialogContent>

@@ -71,7 +71,7 @@ export default function PasswordSetForm({ onDone, onSkip }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" data-testid="auth-set-password">
-      <p className="text-sm text-gray-600">{t("auth.setPassword.description")}</p>
+      <p className="text-sm text-muted-foreground">{t("auth.setPassword.description")}</p>
 
       <PasswordField
         label={t("auth.setPassword.passwordLabel")}
@@ -84,14 +84,14 @@ export default function PasswordSetForm({ onDone, onSkip }: Props) {
       />
 
       {/* ★入力できる文字を先に述べる(文言方針 2: 状態を先に述べる)。 */}
-      <p className="text-sm text-gray-600" data-testid="auth-set-password-rule">
+      <p className="text-sm text-muted-foreground" data-testid="auth-set-password-rule">
         {t("auth.setPassword.rule")}
       </p>
 
       {/* ★「そのまま表示されます」を先に書く(文言方針 2: 状態を先に述べる)。 */}
-      <p className="text-sm text-gray-600">{t("auth.setPassword.shownNote")}</p>
+      <p className="text-sm text-muted-foreground">{t("auth.setPassword.shownNote")}</p>
 
-      <ul className="text-sm text-gray-600 list-disc pl-5 space-y-1">
+      <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1">
         <li>{t("auth.setPassword.hintOtherService")}</li>
         <li>{t("auth.setPassword.hintLater")}</li>
       </ul>
@@ -101,7 +101,7 @@ export default function PasswordSetForm({ onDone, onSkip }: Props) {
           ★whitespace-pre-line は文言の改行を活かすため。 */}
       {showViolation && (
         <p
-          className="text-sm text-red-600 whitespace-pre-line"
+          className="text-sm text-destructive whitespace-pre-line"
           role="alert"
           data-testid="auth-set-password-rule-error"
         >
@@ -115,7 +115,7 @@ export default function PasswordSetForm({ onDone, onSkip }: Props) {
       )}
 
       {(setPasswordMutation.isError || updateConfig.isError) && (
-        <p className="text-sm text-red-600" role="alert" data-testid="auth-set-password-error">
+        <p className="text-sm text-destructive" role="alert" data-testid="auth-set-password-error">
           {t("auth.setPassword.failed")}
         </p>
       )}

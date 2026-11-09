@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { setupParentOutcome } from "./setup-parent-outcome";
+import { jaLabel } from "@/test/ja-label";
+
+import { SETUP_PARENT_OUTCOME_LABEL_KEYS, setupParentOutcome } from "./setup-parent-outcome";
 
 // ★M48-03 #5: 本番(commit)の規則＝重複の親は skip なら配下ごと飛ばし、setups_only なら既存へ解決する。
 //   在る条件と無い条件の両方を置く(重複する / しない、選ぶ / 選ばない、skip / setups_only)。
@@ -50,5 +52,13 @@ describe("setupParentOutcome", () => {
 
   it("数値の親は既存コンボ ID とみなして ○(本番の resolveSetupParent と同じ)", () => {
     expect(setupParentOutcome({ parentComboLocalId: "42" }, combos, all, "skip")).toBe("ok");
+  });
+});
+
+describe("SETUP_PARENT_OUTCOME_LABEL_KEYS(M51-02b)", () => {
+  it("ja の記号は移す前と同じ(○ ／ 重複で飛ばす ／ ×)", () => {
+    expect(jaLabel(SETUP_PARENT_OUTCOME_LABEL_KEYS.ok)).toBe("○");
+    expect(jaLabel(SETUP_PARENT_OUTCOME_LABEL_KEYS.dup_skip)).toBe("重複で飛ばす");
+    expect(jaLabel(SETUP_PARENT_OUTCOME_LABEL_KEYS.missing)).toBe("×");
   });
 });

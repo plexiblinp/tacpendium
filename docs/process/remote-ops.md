@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |------|------|
 | 文書ID | PROC-002 |
-| ステータス | 運用中(**v1.7.1 / 2026-10-16 改訂。§6.1.1 の補い方を「push の前に毎回 `git branch -f <名前> HEAD`」の 1 つの順へ ／ §6 の表のフック層の行に既知の穴（`git` と `push` の間の大域オプション）を注記 ／ `## 6.2`〜`## 6.4` の見出しを `###` へ揃えた（下位も 1 段ずつ）**〔改善レーン 見直し 1 回目の束 #14〕**。** 以下は前回改訂時の記述: **v1.7.0 / 2026-10-14 改訂。§6.1.1「claude/ ブランチの無い `main` で始まったとき」を新設**〔改善レーン・投入プロンプト `20261013-improvement-lane-branch-guard`。補い方 ・副作用 ・やってはいけない形。製造 CLI 5 本の入口にブランチの確認を足したのと対〕**。** 以下は前回改訂時の記述: **v1.6.1 / 2026-09-22 改訂④。§8 V-9 の (a) をクラウド面で実測し記録**〔ブランチ `claude/v9-cloud-verification-1vp22j`。`git fetch origin` / `git merge origin/main` が承認プロンプトなしで通った。**⇒ V-9 (a) は devContainer・クラウドの両面で埋まった**〕**。** 以下は前回改訂時の記述: **v1.6.0 / 2026-09-22 改訂③。§6.3 へ「取り込みの手順と単一形ゲート」を新設**〔`git-integrate-guard.sh` ／ `merge-state-check.sh` ／ 自然言語ルール 4 行 ／ 標準の流れ 5 段。開発者承認〕**。** 以下は前回改訂時の記述: **v1.5.2 / 2026-09-22 改訂②。§6.4 の前提条件（外部調査）を完了へ更新し、V-8 の (a) をクラウド↔クラウド不在の確定で畳んだ**〔結果＝`docs/progress/phase4/20260922-claude-code-cross-session-messaging-issues-report.md`〕**。** 以下は前回改訂時の記述: **v1.5.1 / 2026-09-22 改訂。§8 V-9 (a) を devContainer 面で実測し記録。V-8 に devContainer 面の到達 0 件を追記**〔改善レーン 束 A/B/C 仕上げセッション〕**。** 以下は前回改訂時の記述: **v1.5.0 / 2026-09-21 改訂。§6.3「git の fetch / pull / merge」と §6.4「セッション間メッセージング」を新設**〔改善レーン 束 A・`D-929`。出所＝followup §CK `git-permission-review` / `cross-session-messaging`〕**。あわせて §6.1-3 と §6.2 トリガ 1 の「`fetch` が deny のため」という*根拠*を実態へ合わせた**——**結論**(武装中の設計卓は fetch できない)**は変わらないが、効いている層が permission から `design-desk-guard.sh` の許可リストへ移った。★V-8 / V-9 を追加**。 以下は前回改訂時の記述: v1.4.0 / 2026-08-15 改訂②。**§6.2 へ「交換のよい節目」4 条件と「交換の合図」4 点を昇格**〔出所＝`docs/handover/m20-desk-startup-prompt.md` §補足。**2026-08-15 の分配漏れ検査で「他のどの資料にも存在しない」と確定**＝ボード **D-389**〕。**★§6.2 は「いつ交換するか」と「作業ツリーが片付いているか」の 2 軸しか持っていなかった**——**「仕事の状態として畳んでよいか」という 3 つ目の軸が欠けていた。** 以下は前回改訂時の記述: v1.3.0 / 2026-08-15 改訂。**§5.1.1 の手順 1・2 が `make e2e` へ自動化された**〔改善レーン 第 1 束。**手順は消さず「自動化済み」と状態列を足した**——**自動化されたのは前提を満たす操作であって前提そのものではない**〕。 以下は前回改訂時の記述: v1.2.0 / 2026-08-13 改訂。**§5.1.1 を新設＝クラウドで `make e2e` を回す前に踏む手順**〔手順 0＝**E2E スタック自身が起動できているか**〔M20-04 §4-10〕／手順 1・2＝`config.toml` のコピーと `PW_EXECUTABLE_PATH`〔M21-03 §4-5〕〕。 v1.1.0 / 2026-08-11 改訂。**設計卓の Code 化に伴い §2・§3・§6.1 ブランチ戦略・§6.2 交換時期・V-6/V-7 を追加**) |
+| ステータス | 運用中(**v1.8.0 / 2026-11-06 改訂。§6.1.1 の補い方を `git switch -c claude/<名前>` の 1 手へ替えた（旧の 3 手は歴史として残す）／ §6 の表にフック層（switch）の行 ／ §6.3 の表の 1 の行を更新**〔改善レーン 束 6 ・`D-1272`。`git-switch-guard.sh` 新設 ・deny から `git switch:*` を外した〕**。** 以下は前回改訂時の記述: **v1.7.1 / 2026-10-16 改訂。§6.1.1 の補い方を「push の前に毎回 `git branch -f <名前> HEAD`」の 1 つの順へ ／ §6 の表のフック層の行に既知の穴（`git` と `push` の間の大域オプション）を注記 ／ `## 6.2`〜`## 6.4` の見出しを `###` へ揃えた（下位も 1 段ずつ）**〔改善レーン 見直し 1 回目の束 #14〕**。** 以下は前回改訂時の記述: **v1.7.0 / 2026-10-14 改訂。§6.1.1「claude/ ブランチの無い `main` で始まったとき」を新設**〔改善レーン・投入プロンプト `20261013-improvement-lane-branch-guard`。補い方 ・副作用 ・やってはいけない形。製造 CLI 5 本の入口にブランチの確認を足したのと対〕**。** 以下は前回改訂時の記述: **v1.6.1 / 2026-09-22 改訂④。§8 V-9 の (a) をクラウド面で実測し記録**〔ブランチ `claude/v9-cloud-verification-1vp22j`。`git fetch origin` / `git merge origin/main` が承認プロンプトなしで通った。**⇒ V-9 (a) は devContainer・クラウドの両面で埋まった**〕**。** 以下は前回改訂時の記述: **v1.6.0 / 2026-09-22 改訂③。§6.3 へ「取り込みの手順と単一形ゲート」を新設**〔`git-integrate-guard.sh` ／ `merge-state-check.sh` ／ 自然言語ルール 4 行 ／ 標準の流れ 5 段。開発者承認〕**。** 以下は前回改訂時の記述: **v1.5.2 / 2026-09-22 改訂②。§6.4 の前提条件（外部調査）を完了へ更新し、V-8 の (a) をクラウド↔クラウド不在の確定で畳んだ**〔結果＝`docs/progress/phase4/20260922-claude-code-cross-session-messaging-issues-report.md`〕**。** 以下は前回改訂時の記述: **v1.5.1 / 2026-09-22 改訂。§8 V-9 (a) を devContainer 面で実測し記録。V-8 に devContainer 面の到達 0 件を追記**〔改善レーン 束 A/B/C 仕上げセッション〕**。** 以下は前回改訂時の記述: **v1.5.0 / 2026-09-21 改訂。§6.3「git の fetch / pull / merge」と §6.4「セッション間メッセージング」を新設**〔改善レーン 束 A・`D-929`。出所＝followup §CK `git-permission-review` / `cross-session-messaging`〕**。あわせて §6.1-3 と §6.2 トリガ 1 の「`fetch` が deny のため」という*根拠*を実態へ合わせた**——**結論**(武装中の設計卓は fetch できない)**は変わらないが、効いている層が permission から `design-desk-guard.sh` の許可リストへ移った。★V-8 / V-9 を追加**。 以下は前回改訂時の記述: v1.4.0 / 2026-08-15 改訂②。**§6.2 へ「交換のよい節目」4 条件と「交換の合図」4 点を昇格**〔出所＝`docs/handover/m20-desk-startup-prompt.md` §補足。**2026-08-15 の分配漏れ検査で「他のどの資料にも存在しない」と確定**＝ボード **D-389**〕。**★§6.2 は「いつ交換するか」と「作業ツリーが片付いているか」の 2 軸しか持っていなかった**——**「仕事の状態として畳んでよいか」という 3 つ目の軸が欠けていた。** 以下は前回改訂時の記述: v1.3.0 / 2026-08-15 改訂。**§5.1.1 の手順 1・2 が `make e2e` へ自動化された**〔改善レーン 第 1 束。**手順は消さず「自動化済み」と状態列を足した**——**自動化されたのは前提を満たす操作であって前提そのものではない**〕。 以下は前回改訂時の記述: v1.2.0 / 2026-08-13 改訂。**§5.1.1 を新設＝クラウドで `make e2e` を回す前に踏む手順**〔手順 0＝**E2E スタック自身が起動できているか**〔M20-04 §4-10〕／手順 1・2＝`config.toml` のコピーと `PW_EXECUTABLE_PATH`〔M21-03 §4-5〕〕。 v1.1.0 / 2026-08-11 改訂。**設計卓の Code 化に伴い §2・§3・§6.1 ブランチ戦略・§6.2 交換時期・V-6/V-7 を追加**) |
 | 位置づけ | 外出先(スマホのみ・PC 電源 OFF)運用の**正本**。背景・採否判断は提案書 `docs/process/archive/remote-ops-proposal.md`(PROC-001)を参照 |
 | 主軸 | **Claude Code on the web**(クラウド VM・PC 不要)。Remote Control は恒久見送り(2026-07-20 開発者決定) |
 | **設計の面(2026-08-11 変更)** | **親(設計卓)も Claude Code on the web で動く**。Web 版チャットは親をやめ、`parallel-ops` §06 の**個別設計チャット**(設計変更権限なし・使い捨て・レポート1本)として残る。**GitHub 直読・Sync now は個別設計チャットの手順**であり、親には要らない(HEAD をそのまま読む)。正本 `docs/handover/roles-and-routing.md` の設計卓の項(経緯は `docs/progress/phase3/20260811-design-desk-surface-study.md`) |
@@ -47,7 +47,7 @@
   - **★dev DB は構造的に無い**(`.gitignore` が `*.db` を除外。2026-08-20 実測＝`D-488`)。**⇒ 実データへの `SELECT` を求める調査項目は、クラウド実行では未実査として報告する**(書き方は RESEARCH 指示書テンプレート §4 の記入指針)。`scripts/dev-throwaway-db.sh` はマイグレーションだけを当てた空の DB を作るもので、実データの代わりにはならない。
   - **★`sqlite3` CLI も無い**(2026-08-25 ・2026-10-01 実測)。アプリはドライバ `modernc.org/sqlite`(純 Go)で動くので不要だが、アドホックに DB を検分する道具が無い。**等価な手段＝Python 標準の `sqlite3` を `mode=ro` で開く。** 使った手段は報告に書く。**投入プロンプト ・指示書で具体的なコマンドを指定するときは、その道具が対象環境に在るかを確かめるか、「等価なら手段は問わない。使った手段を報告に書く」と書く**(followup `sqlite3-cli-absent-for-adhoc-db-inspection`)。
 - **`tmp/` は揮発**: `.gitignore` 対象のファイルはセッション終了で消える。成果物は必ずコミット対象パスに置く(課題レポートは `docs/handover/design-reports/` = `/design_handover_report` が対応済み)。
-- **環境セットアップ**: Go 1.26.x / pnpm 9.13 / 依存取得はクラウド環境設定(環境 UI の Setup script)で構成する(リポジトリ非侵襲)。`go test ./...` / `pnpm test` が通ること(V-1)が実装系タスク解禁の条件。手動E2E は VM では実施不可(§1-2 のゲートで担保)。
+- **環境セットアップ**: Go 1.26.x / pnpm 10 系(`web/` では `packageManager` の 10.34.8 へ自動で切り替わる) / 依存取得はクラウド環境設定(環境 UI の Setup script)で構成する(リポジトリ非侵襲)。`go test ./...` / `pnpm test` が通ること(V-1)が実装系タスク解禁の条件。手動E2E は VM では実施不可(§1-2 のゲートで担保)。
 - **タスクの出し方**: 指示書パス+スコープを明記(指示書はコミット済みなので VM から読める)。曖昧な大改変指示をしない。
 - **統制逸脱時(差戻しトリガー T5)**: 指示書無視の大改変 PR・E2E 前マージ規律違反が出たら、その PR を**閉じるだけ**でよい(`claude/` 隔離が差戻しを内蔵)。2 回連続したらクラウドでの実装系タスクを停止し、調査・docs 系のみ継続(再開は開発者判断)。
 
@@ -150,6 +150,7 @@
 | 第0層(サーバ側) | GitHub branch protection(Ruleset)で main を保護 | **見送り(2026-07-20 開発者決定)**: private+GitHub Free のため。**リポジトリ public 化の際に必ず有効化する**(案A: PR 必須+bypass に repo admin)。それまでの main 防御は第1層+プラットフォーム制限が代替 |
 | 第1層(クライアント側 permission) | `.claude/settings.json`: allow `Bash(git push origin claude/*)` のみ・それ以外の push は都度確認(ask)。改定は Plan Mode 承認済み(2026-07-20 案A とともに承認)。**★2026-09-21 に `git fetch` / `git pull` / `git merge` を deny から allow へ移した**(`D-929`。**§6.3**)**。⇒ push 側の統制は 1 文字も変えていない** | **適用済み(S3-C3)**。⚠ クラウドでは ask が実質機能しない実測(下記フック層で相殺)。**★fetch/pull/merge の解禁も適用済み**(2026-09-21・**§6.3**) |
 | フック層(PreToolUse・ブロック型) | `.claude/hooks/pre-push-guard.sh` が Bash の `git push` を実行前検査し、「`git push origin claude/<branch>`」の単一形以外(main・refspec 形 `HEAD:xxx`・フラグ・複合コマンド)を機械ブロック。コミット配布のため devContainer・クラウド両方で発火。**★既知の穴＝`git` と `push` の間に大域オプションが挟まる形(`git -C <dir> push …` ／ `git -c <k>=<v> push …` ／ `git --no-pager push …`)は検出しない**(2026-10-16 実測＝3 形とも exit 0 で通る。permission 層では allow に当たらず都度確認になるが、クラウドでは ask が実質機能しない＝この行の状態列)。**⇒ 大域オプション付きの push は打たない** | **Claude 側は適用済み(2026-07-20)**。単体テスト 10 ケース合格・実セッションでの発火確認済み。<br>**★Codex 側は 2026-08-12 に一度「層が存在しない」ことが実測で確定し、同日中に解決した(下記)。** `.codex/hooks.json` は **Claude の `settings.json` フック書式で書かれており、codex-cli 0.147.0 はこのパスから読まない**。**対照実験**＝武装マーカーを置いた状態で同一の `git status --short` を打つと、**Claude Code は exit 2 でブロック／Codex は素通り**した。**`hooks` 機能自体は有効**(`codex features list` で `stable / true`)なので、機能の無効化ではなく**設定の置き場所か書式が違う**。**★★同日 `f716d56` で解決済み。** 欠落していたのは**トップレベルの `"hooks": { … }` ラッパ**だった(イベント名は Claude と同じ PascalCase で正しかった)。Codex 自身の取り込み機構(`codex.external_agent_config.detect` / `import`)に変換させ、**PreToolUse のブロックと PostToolUse の出力を実 Codex セッションで実測確認**済み。あわせて **Codex は `apply_patch` の `command` 内に `*** Update File: <path>` を持ち `tool_input.file_path` を持たない**ことが判明したため、`.codex/hooks.json` 側に jq のアダプタを置いて正典(`post-edit-check.sh`)の入力形式へ寄せてある(**正典は書き換えていない**)。**matcher は依然として書いていない**(ネイティブのツール名照合を独立に実測していないため)。⇒ **Codex セッションでもこの層は効いている。** 追跡＝followup §J `codex-hooks-json-not-dispatched`(**解決**) |
+| フック層(PreToolUse・ブロック型・switch) | `.claude/hooks/git-switch-guard.sh` が `git … switch` を実行前検査し、「`git switch -c claude/<名前>`」の単一形を、`main` ・`master` ・detached HEAD の上(マージ ・rebase の途中なし・名前が未使用)でだけ通す。**大域オプション付きの形(`git -C <dir> switch …` 等)も検出して止める**(push の行の既知の穴を本フックでは塞いだ)。あわせて `.claude/settings.json` の deny から `Bash(git switch:*)` を外した(`checkout` は deny のまま)。詳細 §6.1.1 | **適用済み(2026-11-06・`D-1272`・改善レーン 束 6)**。`--self-test` 77 ケース合格(レビュー 高-1 ・中-1 の是正後)・使い捨てのリポジトリでの実機確認済み。**★既知の穴＝字を組み立てる形(`git ${x:-switch}` 等)とスクリプトファイルの中身**(§6.1.1)。Codex は `.codex/rules` が `switch` を forbidden のまま(`.codex/hooks.json` にも登録＝多層) |
 | MCP・別経路層 | `mcp__*` 一括 deny+`gh pr merge`/`gh api` deny(Bash と別ツール面から main へ書ける穴を塞ぐ。autopilot-combomgr L7 の移植)。加えて**プラットフォーム側**: クラウド環境に紐づくコネクタは必要最小限・「Allow unrestricted branch pushes」OFF 維持 | settings 側は**適用済み(S3-C3)**。コネクタ最小化は開発者作業 |
 | 運用 | push 内容は PR として全件人間レビュー。正史反映は人間マージのみ | 運用中 |
 
@@ -180,36 +181,46 @@ main ──┬─→ claude/desk-YYYYMMDD-N   (設計卓・docs のみ)      ─
 
 > **注意**: `followup-backlog.md` は**親と製造の両方が書く**(製造・レビューの停止時記録が §J に入るため)。並列時はここだけコンフリクトしうる。**現行でも同じ構造**なので新規リスクではないが、マージ時に留意する。
 
-### 6.1.1 claude/ ブランチの無い `main` で始まったとき(2026-10-14 新設・followup `session-started-on-main-without-claude-branch`)
+### 6.1.1 claude/ ブランチの無い `main` で始まったとき(2026-10-14 新設・followup `session-started-on-main-without-claude-branch`。**2026-11-06 に補い方を `git switch -c` の 1 手へ替えた＝`D-1272`**)
 
-**セッションが claude/ ブランチの無い `main`(または detached HEAD)のまま始まることがある**(`M52-04` ・`M52-05` で続けて起きた。原因はプラットフォームの側でコンテナからは確かめられない)。`git checkout` ・`git switch` は deny、push は `pre-push-guard.sh` が単一形だけを通すため、**エージェントはブランチを作って切り替えられない**。気づかずに進むとコミットが `main` に積まれ、push の段で止まる。
+**セッションが claude/ ブランチの無い `main`(または detached HEAD)のまま始まることがある**(`M52-04` ・`M52-05` から続いている。原因はプラットフォームの側でコンテナからは確かめられない)。気づかずに進むとコミットが `main` に積まれ、push の段で止まる。
 
-**気づき方** — 製造 CLI(`implement_plan` ・`implement_plan_full` ・`incorporate_plan` ・`research_plan` ・`review_plan`)は入口で `git branch --show-current` を打つ。**結果が `main` ・空なら作業を始めずに開発者へ聞く**(「claude/ ブランチがありません。`claude/<案>` を作ってよいか」)。**補い方は開発者が許してから使う。**
+**気づき方** — 製造 CLI(`implement_plan` ・`implement_plan_full` ・`incorporate_plan` ・`research_plan` ・`review_plan`)は入口で `git branch --show-current` を打つ。`.claude/hooks/session-start.sh` も `main` ・`master` ・detached で起動したときに 1 行の案内を出す。
 
-**補い方**(実測で機能した形。**1 行ずつ別の Bash 呼び出しで打つ**)
+**補い方**(**1 手**。単独の Bash 呼び出しで打つ)
 
-| # | コマンド | いつ打つか ・何をするか |
-|---|---|---|
-| 1 | `git branch claude/<名前>` | **最初に 1 回だけ**。今の HEAD に名前を付ける(**切り替えない**。HEAD は `main` ／ detached のまま) |
-| 2 | `git branch -f claude/<名前> HEAD` | **push の前に毎回打つ**(最初の push も含む)。HEAD がブランチではないので、コミットしても名前は付けた時点のコミットに留まり、後のコミットについてこない |
-| 3 | `git push origin claude/<名前>` | 2 の直後に、単一形の push(`pre-push-guard.sh` が通す唯一の形。他のコマンドとつながない) |
+```
+git switch -c claude/<名前>
+```
 
-> **★2026-10-16 改訂**(改善レーン 見直し 1 回目の束 #14): 旧版は「1 → push → 追加のコミットの後に `-f` → push」の 4 段で、**`-f` を打つ契機が「追加のコミットの後」という条件つき**だった。⇒ **条件を評価せず「push の前に毎回 2 → 3」の 1 つの順にした**。1 の直後でコミットが無いときに 2 を打っても名前は動かない(無害)。製造 CLI 5 本の入口の節も同じ語に揃えた。
+- **`<名前>`**: 製造は**サブの ID の小文字**(`M50-03` → `claude/m50-03`。§6.1 の形)。改善レーン等は投入プロンプトが指定する名前。英小文字 ・数字 ・`-` ・`.` ・`/` だけ。
+- **製造 CLI は開発者に問わずに打ち、打ったことを計画(報告)の冒頭に書く。** **その名前のブランチが既に在るときだけ**開発者に問う。
+- 打った後は HEAD が新しいブランチの上にある ⇒ **コミットはそのブランチに積まれ、push は `git push origin claude/<名前>` の単一形だけでよい**(`git branch -f` は要らない)。**取り込み系(§6.3)も効くようになる**(HEAD が `main` ・detached ではなくなるため)。
+- `switch -c` は今の HEAD から新しい枝を作って移るだけで、**履歴を書き換えず、作業ツリーも捨てない**(未コミットの変更はそのまま運ばれる)。
 
-**副作用**
+**機械の縛り** — `.claude/settings.json` の deny から `Bash(git switch:*)` を外し、allow に `Bash(git switch -c claude/*)` を足した(確認の 1 回を省くだけ。先頭一致なので `--discard-changes` 等も permission の層では通るが、フックが止める。フックが exit 2 以外で落ちたときの最悪は「未コミットの変更を失う」で、コミット ・push 済みの内容 ・ブランチは消えない＝開発者が許容した。2026-11-06)。その上で `.claude/hooks/git-switch-guard.sh`(PreToolUse・`pre-push-guard.sh` ・`git-integrate-guard.sh` と同じ「単一形だけ通す」型)が次だけを通す。**自己検査 ＝ `bash .claude/hooks/git-switch-guard.sh --self-test`。**
 
-- **`main` 上で始まったとき**: コミットはローカルの `main` に積まれる ⇒ **ローカルの `main` が `origin/main` より進む**。リモートの `main` には届かない(push は claude/ だけ)。ローカルの `main` を戻すのは開発者の手番である(`reset` は deny)。
-- **detached HEAD で始まったとき**: `main` は動かないが、3 を打つまで新しいコミットは HEAD からしか辿れない。
-- **HEAD が `main` ・detached の間は、`git-integrate-guard.sh` が取り込み系(`fetch` ・`pull` ・`merge`)をすべて止める**(§6.3。1 の後も HEAD は切り替わらないので止まったまま)。取り込みが要るなら開発者へ回す。
+| 通す | 止める(exit 2) |
+|---|---|
+| `git switch -c claude/<名前>` の単一形。**かつ** 今が `main` ・`master` ・detached HEAD ／ 未解決のマージ(`MERGE_HEAD`)・rebase の途中が無い ／ その名前のブランチがまだ無い | `-C` ・`--force` ・`-f` ・`--discard-changes` ・`--orphan` ・`--detach` ・`-m` ・`--create` ・`--track` ／ 起点の指定(`git switch -c claude/x origin/main`)／ claude/ 以外の名前 ・大文字 ・`..` ・`//` ・`.lock` 等 ／ 既存のブランチへの切り替え(`git switch claude/x` ・`git switch main` ・`git switch -`)／ 大域オプション付き(`git -C <dir> switch …` ・`git -c k=v switch …` ・`git --no-pager switch …`)／ 複合コマンド ・パイプ ・リダイレクト ・`$(…)` ・バッククォート ／ claude/ 等のブランチの上からの作成 ・マージや rebase の途中 ・既に在る名前 |
 
-**やってはいけない形**(どれも `pre-push-guard.sh` が止める。止まっても形を変えて打ち直さない)
+**止まっても形を変えて打ち直さない**(`git checkout -b` ・旧手順の `git branch` ＋ `-f` へ逃げない)。止めた理由をそのまま開発者へ回す。**★`git checkout` は deny のまま**(`checkout -- <path>` が作業を捨てる)。**★`git symbolic-ref` は採らない**(HEAD を任意の参照へ向けられ、単一形で縛りにくい＝`D-1272`)。
+
+**対象の取り方** — 引用符とバックスラッシュを剥がした後に、語としての `git` と語としての `switch` が**両方**あれば対象とみなす(単一形でなければ止める)。⇒ `"git" switch …` ・`\git switch …` ・`/usr/bin/git switch …` ・`git -C "a b" switch …` ・`bash -c "git switch …"` ・`eval` ・`x=switch; git $x` ・`git -c alias.sw=switch sw` ・`echo switch … | xargs git` も止まる(束 6 レビュー 高-1 ・中-1 の是正)。
+
+**既知の穴(止まらない形)** — 字を組み立てる形(`a=sw; git ${a}itch …` ・`git ${x:-switch} …`)と、ファイルに書いたスクリプトの中身(`bash ./x.sh`)はフックから見えない。**⇒ その形で打たない**(§6 の表の push の行の大域オプションの穴と同じ扱い)。
+
+**既知の誤検出** — `git` と `switch` を同じコマンドに含むものは、切り替えでなくても止まる(例: コミットメッセージ ・`git log --grep switch` ・`python3 - <<EOF` の本文に `git switch` と書いたもの)。`pre-push-guard.sh` ・`git-integrate-guard.sh` より広い。⇒ コミットは `git commit -F <ファイル>`、スクリプトはファイルに書いてから回す、検索は Grep ツールを使う。
+
+**やってはいけない push の形**(`pre-push-guard.sh` が止める。止まっても形を変えて打ち直さない)
 
 - **refspec 形**: `git push origin HEAD:claude/<名前>` ／ `git push origin main:claude/<名前>`
-- **複合コマンド**: `cd … ; git push …` ／ `git branch -f … && git push …` ／ `git push … | tail` ／ `git push … 2>&1`
+- **複合コマンド**: `cd … ; git push …` ／ `git push … | tail` ／ `git push … 2>&1`
 - **フラグ**: `git push -u origin claude/<名前>` ／ `--force`
-- **切り替え**: `git checkout -b …` ／ `git switch -c …`(deny)
 
-> **★Codex では使えない**——`.codex/rules/default.rules` は push を全面 forbidden にしている。⇒ Codex のセッションは手順 2・4 を打てないので、ブランチの用意を開発者に委ねる。
+> **★Codex では使えない**——`.codex/rules/default.rules` は `switch` も push も forbidden のまま(prefix_rule は単一形を表せない。ブランチを作っても push できない)。⇒ Codex のセッションは `main` ・空なら停止して報告し、ブランチの用意を開発者に委ねる。
+
+> **★歴史(2026-10-14〜11-06 の旧手順)**——`git checkout` ・`git switch` がどちらも deny だった間は、(1) `git branch claude/<名前>` で今の HEAD に名を付け(切り替えない)、(2) **push の前に毎回** `git branch -f claude/<名前> HEAD`、(3) `git push origin claude/<名前>`、の 3 手で補っていた。HEAD が切り替わらないため、`main` で始まるとローカルの `main` にコミットが積まれ、`-f` の打ち忘れで古いコミットが push され、取り込み系も止まったままだった。⇒ 補い方の方が危ない形を生んでいた(`D-1272` の理由)。**改善レーン 束 6 のセッション自身は、フックがマージされる前に始まったため旧手順で進めた。**
 
 ### 6.2 設計卓の交換時期(2026-08-11 新設)
 
@@ -303,7 +314,7 @@ Web 版でこれが成立していなかったのは、ボード更新が「親�
 
 | # | 層 | 何を塞ぐか |
 |---|---|---|
-| 1 | `git checkout` / `git switch` が **deny のまま** | **main をチェックアウトできない。⇒ ローカル main を進める手段が無い** |
+| 1 | `git checkout` が **deny のまま** ／ `git switch` は **`git switch -c claude/<名前>` の単一形だけ**(2026-11-06・`D-1272`・`git-switch-guard.sh`。既存ブランチへの切り替えは止まる) | **main をチェックアウトできない。⇒ ローカル main を進める手段が無い** |
 | 2 | allow は `Bash(git push origin claude/*)` **のみ** ＋ `pre-push-guard.sh` | **main 宛・refspec 形**(`HEAD:main`)**・フラグ付き・複合コマンドを exit 2 でブロック** |
 | 3 | `mcp__*` / `gh pr merge` / `gh api` が **deny のまま** | **Bash と別経路で main へ書く穴** |
 

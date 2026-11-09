@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/service/comboio/csvcore"
@@ -31,7 +31,7 @@ func NewHandler(service resolver) *Handler {
 
 // Resolve は POST /api/intake/resolve を処理する。
 // characterCode 必須(空は 400)。未投入キャラ・キャラ不明は 200＋全行未解決(エラーにしない)。
-func (h *Handler) Resolve(c echo.Context) error {
+func (h *Handler) Resolve(c *echo.Context) error {
 	var req resolveRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", "リクエストの形式が不正です"))
@@ -51,7 +51,7 @@ func (h *Handler) Resolve(c echo.Context) error {
 
 // BuildCSV は POST /api/intake/csv を処理する。解決済みコンボ群から combos.csv を生成する。
 // csvcore.ExportCSV を再利用し、列順・recipe JSON をエンジンに委ねて CSV 契約(DES-002 §7.6)を守る。
-func (h *Handler) BuildCSV(c echo.Context) error {
+func (h *Handler) BuildCSV(c *echo.Context) error {
 	var req buildCSVRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", "リクエストの形式が不正です"))

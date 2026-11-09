@@ -504,3 +504,37 @@ func TestValidateDataPath(t *testing.T) {
 		})
 	}
 }
+
+// M52-10 §4.3: TACPENDIUM_PORT が「上書きしている」のは、空でなく整数として読めるときだけ。
+// ★未設定は os.Unsetenv で作る(t.Setenv(key, "") は「空で設定」であって未設定ではない＝E-859)。
+func TestPortFromEnv(t *testing.T) {
+	t.Run("unset", func(t *testing.T) {
+		t.Setenv(EnvPort, "") // 後始末(元の値へ戻す)を登録させる
+		if err := os.Unsetenv(EnvPort); err != nil {
+			t.Fatal(err)
+		}
+		if port, ok := PortFromEnv(); ok {
+			t.Errorf("PortFromEnv() = (%d, true), want 上書きではない", port)
+		}
+	})
+	for _, tc := range []struct {
+		name  string
+		value string
+		want  int
+		ok    bool
+	}{
+		{"empty", "", 0, false},
+		{"spaces", "   ", 0, false},
+		{"not a number", "abc", 0, false},
+		{"number", "47390", 47390, true},
+		{"number with spaces", " 47390 ", 47390, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(EnvPort, tc.value)
+			port, ok := PortFromEnv()
+			if port != tc.want || ok != tc.ok {
+				t.Errorf("PortFromEnv() with %q = (%d, %v), want (%d, %v)", tc.value, port, ok, tc.want, tc.ok)
+			}
+		})
+	}
+}

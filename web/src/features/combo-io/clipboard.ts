@@ -2,13 +2,16 @@
 // text/html(表構造)+ text/plain(TSV)を ClipboardItem で navigator.clipboard.write する。
 // 列=各コンボ(複数時)/行=表示項目(DES-005 §5.8 と同方向)。setups は行として同梱(§5.13)。
 // 表構造・整形は export-model を共有し、画像出力と項目選択を一致させる。
+// ★M51-02b(§9.4-2): 見出し ・項目名は「書き出す時点の画面の言語」(t ・lang を呼び手から受け取る)。
 
 import type { Character } from "@/features/character/hooks/useCharacters";
 import type { ComboDetail } from "@/features/combo/types";
+import type { Translate } from "@/lib/translate";
 import type { ExportItemKey } from "./export-items";
 import {
   buildComboFields,
   buildComboHeader,
+  type ExportComboHeader,
   type ExportFieldRow,
 } from "./export-model";
 
@@ -19,6 +22,14 @@ function escapeHtml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+// 単独の見出し行の値(見出し + 括弧書きの副題)。括弧の形は言語で違うため 1 キーで組む。
+function headerWithSubtitle(h: ExportComboHeader, t: Translate): string {
+  return t("exportDoc.headerWithSubtitle", {
+    title: h.title,
+    subtitle: h.subtitle,
+  });
 }
 
 // HTML セル値: エスケープし、改行(setups 等)は <br> へ。
@@ -39,17 +50,19 @@ export function buildClipboardHtml(
   combos: ComboDetail[],
   characters: Character[] | undefined,
   selected: ReadonlySet<ExportItemKey>,
+  t: Translate,
+  lang: string,
 ): string {
   if (combos.length === 0) return "";
-  const headers = combos.map((c) => buildComboHeader(c, characters));
+  const headers = combos.map((c) => buildComboHeader(c, characters, t, lang));
   const fieldsPerCombo: ExportFieldRow[][] = combos.map((c) =>
-    buildComboFields(c, characters, selected),
+    buildComboFields(c, characters, selected, t, lang),
   );
 
   if (combos.length === 1) {
     const h = headers[0];
     const rows = [
-      `<tr><th>コンボ</th><td>${escapeHtml(`${h.title}（${h.subtitle}）`)}</td></tr>`,
+      `<tr><th>${escapeHtml(t("exportDoc.comboHeading"))}</th><td>${escapeHtml(headerWithSubtitle(h, t))}</td></tr>`,
       ...fieldsPerCombo[0].map(
         (r) => `<tr><th>${escapeHtml(r.label)}</th><td>${htmlValue(r.value)}</td></tr>`,
       ),
@@ -77,17 +90,19 @@ export function buildClipboardText(
   combos: ComboDetail[],
   characters: Character[] | undefined,
   selected: ReadonlySet<ExportItemKey>,
+  t: Translate,
+  lang: string,
 ): string {
   if (combos.length === 0) return "";
-  const headers = combos.map((c) => buildComboHeader(c, characters));
+  const headers = combos.map((c) => buildComboHeader(c, characters, t, lang));
   const fieldsPerCombo = combos.map((c) =>
-    buildComboFields(c, characters, selected),
+    buildComboFields(c, characters, selected, t, lang),
   );
 
   if (combos.length === 1) {
     const h = headers[0];
     const lines = [
-      `コンボ\t${tsvValue(`${h.title}（${h.subtitle}）`)}`,
+      `${tsvValue(t("exportDoc.comboHeading"))}\t${tsvValue(headerWithSubtitle(h, t))}`,
       ...fieldsPerCombo[0].map((r) => `${r.label}\t${tsvValue(r.value)}`),
     ];
     return lines.join("\n");
@@ -135,7 +150,7 @@ export async function copyComboClipboard(
     return;
   }
 
-  throw new Error("このブラウザではクリップボードへの書き込みができません");
+  throw new Error("このブラウザではクリップボードへの書き込みができません"); // i18n-allow: 開発用（画面に出ない）
 }
 
 /**
@@ -175,5 +190,5 @@ export async function copyPlainText(text: string): Promise<void> {
     }
   }
 
-  throw new Error("このブラウザではクリップボードへの書き込みができません");
+  throw new Error("このブラウザではクリップボードへの書き込みができません"); // i18n-allow: 開発用（画面に出ない）
 }

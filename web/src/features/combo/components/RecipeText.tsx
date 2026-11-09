@@ -19,7 +19,7 @@
 //       TrashBulkActions〕——レシピではなく「名前が無いときの代替表示」であり、
 //       getSetupDisplayName が持つ文字数切り詰め規則(CSS truncate ではない)に従う。
 //   (b) 未保存の steps から自前で組み立てる 3 か所〔SetupInputRow /
-//       SetupRecipeEditor / SetplaySuggestionSection〕——本部品が要求する
+//       SetupRecipeEditor / SetplaySuggestionSection の行〔SetplaySuggestionRow〕〕——本部品が要求する
 //       recipe_cache 由来の文字列がまだ存在しない。SetplaySuggestionSection は
 //       加えて DES-005 §5.6 項目12(自動提案)であり別系統である。
 //
@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import {
   RECIPE_EMPTY_LABEL_KEY,
   firstMemoLine,
+  flagLabelKey,
   RECIPE_STEP_CONNECTOR,
   splitRecipeSteps,
   splitStepParts,
@@ -55,13 +56,18 @@ import {
  *
  * ★★本部品は**一覧・マイコンボ・詳細・比較・比較の追加モーダル ＋ セットプレイ 5 面**が
  *   通る唯一の描画部品である。⇒ ここで揃えると全面が同時に揃う(指示書 §5-7)。
- *   ★確定反撃サーチ(`PunishList` / `PunishTree`)は本部品を通らず `combo.recipe` を
+ *   ★確定反撃サーチ(`PunishList` / `PunishTree` の行の部品 `PunishComboRow` ・`PunishManualSection`)は本部品を通らず `combo.recipe` を
  *     素の文字列で直描きしている。⇒ あちらは従来どおり `{}` 付きの平文である。
  *
  * ★未知の `{...}` はバッジにせず素のまま出す。理由は recipeDisplay.splitStepParts の注記。
  */
 function StepContent({ step }: { step: string }) {
+  const { t } = useTranslation();
   const { flags, rest } = splitStepParts(step);
+  const badgeText = (label: string) => {
+    const key = flagLabelKey(label);
+    return key ? t(key) : label;
+  };
   return (
     <>
       {flags.map((label, i) => (
@@ -70,12 +76,15 @@ function StepContent({ step }: { step: string }) {
           data-testid="recipe-modifier-badge"
           // ★右にだけ余白を置く。★左は置かない —— 直前がステップ区切り(` > `)か
           //   行頭であり、そこには既に空白が在るためである。
-          className="mr-1 rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700"
+          className="mr-1 rounded bg-info-subtle px-1.5 py-0.5 text-xs text-info"
         >
-          {label}
+          {/* ★M51-02c(§9.4-3 (b)): 表示の語は画面の言語(labelKey)。照合は serverText のまま。 */}
+          {badgeText(label)}
         </span>
       ))}
-      {rest}
+      {/* ★M51-02c: 修飾を抜いた残り＝サーバが組む技の表記(データ)と非技ステップの語(生ラッシュ等＝§9.4-3 (b) の範囲外)。
+          英語の見張りはこの要素の中を見ない(確定反撃のレシピと同じ印)。バッジは外に在るので見張りの対象のまま。 */}
+      {rest && <span data-i18n-data="recipe">{rest}</span>}
     </>
   );
 }
@@ -141,9 +150,9 @@ export default function RecipeText({
 }: RecipeTextProps) {
   // ★★M29-01: 空状態を t() 経由へ移した。本部品は i18n を通る 11 面が共有して
   //   おり、着手前は直書き定数を描いていたため**英語表示でも和文が出ていた**。
-  //   ★エディタ側の 2 面(SetupInputRow / RecipeBuilder)は
-  //     RECIPE_EMPTY_LABEL(ja.json 由来の写し)のままである——**あの 2 部品が
-  //     自分で描く文字列を日本語固定で揃えているため**。
+  //   ★【M51-02a で失効】エディタ側の 2 面(SetupInputRow / RecipeBuilder)も
+  //     t(RECIPE_*_KEY) を引くようになった。旧記述: 2 面は RECIPE_EMPTY_LABEL
+  //     (ja.json 由来の写し)のままである——あの 2 部品が自分で描く文字列を日本語固定で揃えているため。
   //     ★★【是正・2026-09-06】旧記述「i18n を通さない設計(M24-07 の意図)」は
   //       事実に反していたので撤回した。**M24-07 自身が同じ画面の VirtualController を
   //       i18n 化しており**(`899c4e1`)、レシピタブは着手前から和英混在である。
@@ -157,7 +166,7 @@ export default function RecipeText({
       //   表示モードを判定するため、付いていないとレシピ無しの行を掴んだときに
       //   「モードが分からない」ではなく「属性が無い」で落ちて原因が読めない。
       <span
-        className={cn("text-slate-400", className)}
+        className={cn("text-muted-foreground", className)}
         data-testid="recipe-text"
         data-recipe-view="empty"
       >
@@ -173,6 +182,9 @@ export default function RecipeText({
         title={recipe ?? undefined}
         data-testid="recipe-text"
         data-recipe-view="compact"
+        // ★M51-02c: title はサーバのレシピ文字列(データ)である印。英語の見張り(e2e/support/no-japanese.ts)は
+        //   この属性に名前のある属性を見ない(修飾 ・非技ステップのサーバの語を含む＝指示書 §9.4-3 (b) の範囲外)。
+        data-i18n-data-attrs="title"
       >
         {/*
           ★★title(ホバー)は**波括弧つきの生文字列のまま**にしてある。
@@ -201,7 +213,7 @@ export default function RecipeText({
       {steps.map((step, i) => (
         // レシピは同じ技が複数回出るため index をキーに含める(順序が意味を持つ列)。
         <span key={`${i}-${step}`} className="block leading-relaxed">
-          <span className="mr-1.5 tabular-nums text-slate-400">{i + 1}.</span>
+          <span className="mr-1.5 tabular-nums text-muted-foreground">{i + 1}.</span>
           <StepContent step={step} />
         </span>
       ))}
@@ -239,12 +251,12 @@ export function MemoFirstLine({ memo, className }: MemoFirstLineProps) {
     //   ⇒ 支援技術にも「これはメモ由来の 1 行である」が届く(§4.4 の読み分け)。
     <div
       role="note"
-      className={cn("text-xs text-slate-400 truncate", className)}
+      className={cn("text-xs text-muted-foreground truncate", className)}
       data-testid="memo-first-line"
       aria-label={t("comboCommon.memoFirstLine")}
       title={fullLine}
     >
-      <span aria-hidden="true" className="mr-1 text-slate-300">
+      <span aria-hidden="true" className="mr-1 text-muted-foreground">
         ✎
       </span>
       {line}

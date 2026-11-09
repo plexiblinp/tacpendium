@@ -1,10 +1,12 @@
 import { useMemo } from "react";
 
 import { useQueries } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { useCharacters } from "@/features/character/hooks/useCharacters";
 import type { Move, MoveListResponse } from "@/features/moves/types";
 import { fetchJSON } from "@/lib/api-client";
+import { characterDisplayName } from "@/lib/character-sort";
 import { queryKeys } from "@/lib/query-keys";
 
 import type { ComboImportPreviewResponse } from "./types";
@@ -14,6 +16,8 @@ import type { ComboImportPreviewResponse } from "./types";
 // preview DTO は id を持たない(コード文字列のみ)ため、useCharacters で code→id を引き、
 // preview 内の distinct キャラ分だけ moves を取得して (characterCode, moveCode)→nameJa を作る。
 // 未投入キャラ・未知 code は引数コードをそのまま返す(隠さない=それ自体がエラーの手がかり)。
+// ★M51-02b: キャラ名は今の画面の言語で出す(characterDisplayName。英語では name_en、空なら name_ja)。
+//   技名(nameJa)はデータのまま(訳さない)。
 
 const STALE_TIME_MS = 5 * 60 * 1000;
 
@@ -26,14 +30,16 @@ export function usePreviewNames(
   preview: ComboImportPreviewResponse | null,
 ): PreviewNameResolver {
   const { data: characters } = useCharacters();
+  const { i18n } = useTranslation();
+  const language = i18n.language;
 
   const codeToChar = useMemo(() => {
-    const m = new Map<string, { id: number; nameJa: string }>();
+    const m = new Map<string, { id: number; name: string }>();
     for (const c of characters ?? []) {
-      m.set(c.code, { id: c.id, nameJa: c.nameJa });
+      m.set(c.code, { id: c.id, name: characterDisplayName(c, language) });
     }
     return m;
-  }, [characters]);
+  }, [characters, language]);
 
   // preview 内の distinct なキャラコード → id(既知キャラのみ)。
   const distinct = useMemo(() => {
@@ -76,7 +82,7 @@ export function usePreviewNames(
   return useMemo<PreviewNameResolver>(
     () => ({
       resolveCharacter: (characterCode) =>
-        codeToChar.get(characterCode)?.nameJa || characterCode,
+        codeToChar.get(characterCode)?.name || characterCode,
       resolveMove: (characterCode, moveCode) =>
         moveNameByKey.get(`${characterCode}::${moveCode}`) || moveCode,
     }),

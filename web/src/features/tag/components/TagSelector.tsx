@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { X, ChevronDown } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import {
   Popover,
@@ -11,13 +12,8 @@ import { useListboxKeyNav } from "@/hooks/useListboxKeyNav";
 import { handleTextDragPointerDown } from "@/lib/text-drag-capture";
 import type { Tag } from "@/types/tag";
 import { useTagsForSelector } from "@/features/tag/hooks/useTagsForSelector";
+import { tagDisplayName } from "@/features/tag/displayName";
 import { UNSET_TAG_COLOR_FALLBACK } from "@/features/tag/constants/tagColorPalette";
-// ★★M24-07: 本部品の利用者はコンボ登録・編集エディタ 1 面だけであり、その画面は
-//   全面が直書き日本語である(useTranslation 0)。t を通すと同じ画面に英語が 1 個混ざる
-//   ——指示書 §2.3 が禁じる「1 画面で 2 系統が混ざる」形になる。
-//   ⇒ 語の源泉は locale(tag.selector.*)のまま、ここでは日本語を固定で引く。
-//   ★エディタが i18n 化されたら jaLabel を t へ差し替えるだけでよい。
-import { jaLabel } from "@/lib/ja-label";
 import { TagBadgeList } from "./TagBadgeList";
 
 interface TagSelectorProps {
@@ -37,6 +33,11 @@ export function TagSelector({
   onCreateTag,
   creating = false,
 }: TagSelectorProps) {
+  // ★M51-02a: 本部品の利用者はコンボ登録・編集エディタ 1 面だけであり、同面が i18n を通るように
+  //   なったため、語(tag.selector.*)も画面の言語で引く(M24-07 では同面が直書きの日本語だったため
+  //   jaLabel で日本語に固定していた)。★利用者のタグ名はデータであり訳さない。
+  //   ★M51-02c: システムタグ(マイコンボの状態)だけは状態の語で出す(tagDisplayName)。
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   // ★★M27-02a(tag-field-keyboard-unreachable): 候補の矢印キー移動。
@@ -50,13 +51,16 @@ export function TagSelector({
   const { filteredTags } = useTagsForSelector({ excludeCategories });
 
   const lowerSearch = search.toLowerCase();
-  const matchingTags = filteredTags.filter((t) =>
-    t.name.toLowerCase().includes(lowerSearch),
+  // ★M51-02c: 表示の名前(システムタグは状態の語)でも当たるようにする。新規作成の要否は DB の名前で見る(下)。
+  const matchingTags = filteredTags.filter(
+    (tag) =>
+      tag.name.toLowerCase().includes(lowerSearch) ||
+      tagDisplayName(tag, t).toLowerCase().includes(lowerSearch),
   );
   const showCreateOption =
     onCreateTag &&
     search.trim().length > 0 &&
-    !filteredTags.some((t) => t.name.toLowerCase() === lowerSearch);
+    !filteredTags.some((tag) => tag.name.toLowerCase() === lowerSearch);
 
   function toggle(tag: Tag) {
     if (selectedTagIds.includes(tag.id)) {
@@ -85,8 +89,8 @@ export function TagSelector({
     }
   }
 
-  const selectedTagObjects = filteredTags.filter((t) =>
-    selectedTagIds.includes(t.id),
+  const selectedTagObjects = filteredTags.filter((tag) =>
+    selectedTagIds.includes(tag.id),
   );
 
   return (
@@ -96,22 +100,22 @@ export function TagSelector({
           <button
             type="button"
             disabled={disabled}
-            className="flex min-h-[2.25rem] w-full flex-wrap items-center gap-1 rounded border border-gray-300 bg-white px-2 py-1 text-left text-sm hover:border-gray-400 disabled:cursor-not-allowed disabled:bg-gray-50"
+            className="flex min-h-[2.25rem] w-full flex-wrap items-center gap-1 rounded border border-input bg-card px-2 py-1 text-left text-sm hover:border-muted-foreground disabled:cursor-not-allowed disabled:bg-muted/40"
           >
             {selectedTagObjects.length === 0 ? (
-              <span className="text-gray-400">{jaLabel("tag.selector.placeholder")}</span>
+              <span className="text-muted-foreground">{t("tag.selector.placeholder")}</span>
             ) : (
               <TagBadgeList tags={selectedTagObjects} size="sm" />
             )}
-            <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-gray-400" />
+            <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-          <div className="border-b border-gray-100 p-2">
+          <div className="border-b border-border p-2">
             <Input
               autoFocus
               type="text"
-              placeholder={jaLabel("tag.selector.searchPlaceholder")}
+              placeholder={t("tag.selector.searchPlaceholder")}
               ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -139,7 +143,7 @@ export function TagSelector({
                     role="option"
                     aria-selected={selected}
                     onClick={() => toggle(tag)}
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 ${
+                    className={`flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted/40 ${
                       selected ? "font-semibold" : ""
                     }`}
                   >
@@ -147,16 +151,16 @@ export function TagSelector({
                       className="inline-block h-3 w-3 shrink-0 rounded-full"
                       style={{ backgroundColor: tag.color || UNSET_TAG_COLOR_FALLBACK }}
                     />
-                    <span className="flex-1 text-left">{tag.name}</span>
-                    {selected && <span className="text-blue-500">✓</span>}
+                    <span className="flex-1 text-left">{tagDisplayName(tag, t)}</span>
+                    {selected && <span className="text-info">✓</span>}
                   </button>
                 </li>
               );
             })}
 
             {matchingTags.length === 0 && !showCreateOption && (
-              <li className="px-3 py-2 text-sm text-gray-400">
-                {jaLabel("tag.selector.notFound")}
+              <li className="px-3 py-2 text-sm text-muted-foreground">
+                {t("tag.selector.notFound")}
               </li>
             )}
 
@@ -175,11 +179,11 @@ export function TagSelector({
                   aria-selected={creating ? undefined : false}
                   disabled={creating}
                   onClick={handleCreate}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 disabled:text-gray-400"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-info hover:bg-info-subtle disabled:text-muted-foreground"
                 >
                   {creating
-                    ? jaLabel("tag.selector.creating", { name: search.trim() })
-                    : jaLabel("tag.selector.createNew", { name: search.trim() })}
+                    ? t("tag.selector.creating", { name: search.trim() })
+                    : t("tag.selector.createNew", { name: search.trim() })}
                 </button>
               </li>
             )}
@@ -194,9 +198,9 @@ export function TagSelector({
               key={tag.id}
               type="button"
               onClick={() => remove(tag.id)}
-              className="flex items-center gap-0.5 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700 hover:bg-gray-200"
+              className="flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-xs text-foreground hover:bg-secondary"
             >
-              {tag.name}
+              {tagDisplayName(tag, t)}
               <X className="h-3 w-3" />
             </button>
           ))}

@@ -4,6 +4,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+// M51-02a: エディタの部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import "@/lib/i18n";
 import {
   MAX_POSITION_MASS,
   massToPercent,

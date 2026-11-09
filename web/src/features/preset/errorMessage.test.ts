@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import i18n from "@/lib/i18n";
 
 import { PresetApiError } from "./api";
 import { presetErrorMessage } from "./errorMessage";
@@ -21,6 +23,24 @@ describe("presetErrorMessage", () => {
 
   it("メッセージが空ならフォールバックを返す", () => {
     expect(presetErrorMessage(apiError("x", "  "), "失敗しました")).toBe("失敗しました");
+  });
+});
+
+// M51-02a: コードから訳文(ja はサーバの文面のまま)。
+describe("presetErrorMessage の訳文", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja はサーバの文面 ・en はコードの訳文(訳文の無いコードはサーバの文面)", async () => {
+    const dup = apiError("preset_name_duplicate", "同名のプリセットが既に存在します");
+    const internal = apiError("internal_error", "プリセットの保存に失敗しました");
+    expect(presetErrorMessage(dup, "f")).toBe("同名のプリセットが既に存在します");
+    expect(presetErrorMessage(internal, "f")).toBe("プリセットの保存に失敗しました");
+    await i18n.changeLanguage("en");
+    expect(presetErrorMessage(dup, "f")).not.toMatch(/[ぁ-んァ-ン一-龥]/);
+    expect(presetErrorMessage(internal, "f")).toBe("A server error occurred");
+    expect(presetErrorMessage(apiError("preset_limit_exceeded", "上限 8 件"), "f")).toBe("上限 8 件");
   });
 });
 

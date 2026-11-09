@@ -19,7 +19,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 const (
@@ -50,12 +50,12 @@ type handler struct {
 // SPA フォールバックとして index.html を返す。ただし:
 //   - /api 始まりのパスは 404(API を SPA に飲ませない)
 //   - /assets 始まりで実体が無いパスは 404(本来 404 であるべきアセット欠落)
-func (h *handler) serve(c echo.Context) error {
+func (h *handler) serve(c *echo.Context) error {
 	reqPath := c.Request().URL.Path
 
 	// /api/* は静的配信の対象外。未登録 API パスでも index.html を返さない。
 	if reqPath == "/api" || strings.HasPrefix(reqPath, "/api/") {
-		return echo.NewHTTPError(http.StatusNotFound)
+		return echo.NewHTTPError(http.StatusNotFound, http.StatusText(http.StatusNotFound))
 	}
 
 	// 先頭スラッシュを除去し fs.FS のキーへ。"/" は index.html へ。
@@ -77,14 +77,14 @@ func (h *handler) serve(c echo.Context) error {
 	//   - /assets/* はフィンガープリント付き静的資産。欠落は 404(SPA に飲ませない)。
 	//   - それ以外(クライアントルート)は index.html フォールバック。
 	if strings.HasPrefix(reqPath, assetsPrefix) {
-		return echo.NewHTTPError(http.StatusNotFound)
+		return echo.NewHTTPError(http.StatusNotFound, http.StatusText(http.StatusNotFound))
 	}
 	return h.serveIndex(c)
 }
 
 // tryServeFile は name のファイルを配信する。存在しない/ディレクトリの場合は
 // false を返し、それ以外は配信して true を返す。
-func (h *handler) tryServeFile(c echo.Context, name string) bool {
+func (h *handler) tryServeFile(c *echo.Context, name string) bool {
 	f, err := h.dist.Open(name)
 	if err != nil {
 		return false
@@ -116,14 +116,14 @@ func (h *handler) tryServeFile(c echo.Context, name string) bool {
 }
 
 // serveIndex は SPA フォールバックとして index.html を no-cache で返す。
-func (h *handler) serveIndex(c echo.Context) error {
+func (h *handler) serveIndex(c *echo.Context) error {
 	data, err := fs.ReadFile(h.dist, indexFile)
 	if err != nil {
 		// index.html が無いのは embed 不備。500 ではなく明示的なエラーにする。
 		if errors.Is(err, fs.ErrNotExist) {
-			return echo.NewHTTPError(http.StatusNotFound)
+			return echo.NewHTTPError(http.StatusNotFound, http.StatusText(http.StatusNotFound))
 		}
-		return echo.NewHTTPError(http.StatusInternalServerError)
+		return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 	}
 	c.Response().Header().Set("Cache-Control", cacheControlNoCache)
 	return c.HTMLBlob(http.StatusOK, data)
@@ -131,7 +131,7 @@ func (h *handler) serveIndex(c echo.Context) error {
 
 // setStaticHeaders は Cache-Control と Content-Type を設定する。
 // /assets 配下(フィンガープリント付き)は長期 immutable、それ以外は no-cache。
-func setStaticHeaders(c echo.Context, name string) {
+func setStaticHeaders(c *echo.Context, name string) {
 	if strings.HasPrefix("/"+name, assetsPrefix) {
 		c.Response().Header().Set("Cache-Control", cacheControlImmutable)
 	} else {

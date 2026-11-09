@@ -33,7 +33,7 @@ export default function GameUpdateBanner() {
   if (notice.isError) {
     return (
       <div
-        className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        className="rounded-lg border border-destructive-border bg-destructive-subtle px-4 py-3 text-sm text-destructive"
         role="status"
         data-testid="game-update-banner-error"
       >
@@ -61,20 +61,20 @@ export default function GameUpdateBanner() {
 
   return (
     <div
-      className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-4"
+      className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-4"
       role="status"
       data-testid="game-update-banner"
     >
-      <h2 className="text-sm font-bold text-amber-800">
+      <h2 className="text-sm font-bold text-warning-subtle-foreground">
         {t("gameUpdate.bannerTitle")}
       </h2>
-      <p className="mt-1 text-sm text-slate-700">
+      <p className="mt-1 text-sm text-foreground">
         {t("gameUpdate.bannerBody", { count: affectedCount })}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <Link
           to="/game-update/combos"
-          className="text-sm font-medium text-blue-600 hover:underline"
+          className="text-sm font-medium text-info hover:underline"
         >
           {t("gameUpdate.bannerAction")}
         </Link>
@@ -82,7 +82,7 @@ export default function GameUpdateBanner() {
           type="button"
           onClick={() => postpone.mutate()}
           disabled={postpone.isPending}
-          className="text-sm text-slate-600 hover:underline disabled:text-slate-400"
+          className="text-sm text-muted-foreground hover:underline disabled:text-muted-foreground/50"
           data-testid="game-update-postpone"
         >
           {t("gameUpdate.bannerPostpone")}

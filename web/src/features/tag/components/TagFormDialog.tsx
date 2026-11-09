@@ -54,7 +54,7 @@ export function TagFormDialog({ open, tag, onOpenChange, onSubmit }: Props) {
           <form onSubmit={handleSubmit} noValidate>
             <div className="space-y-4">
               {form.formState.errors.root && (
-                <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
+                <p role="alert" className="text-sm text-destructive bg-destructive-subtle border border-destructive-border rounded px-3 py-2">
                   {form.formState.errors.root.message}
                 </p>
               )}
@@ -65,7 +65,7 @@ export function TagFormDialog({ open, tag, onOpenChange, onSubmit }: Props) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      {t("tag.form.name")} <span className="text-red-500">*</span>
+                      {t("tag.form.name")} <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input {...field} />
@@ -99,7 +99,7 @@ export function TagFormDialog({ open, tag, onOpenChange, onSubmit }: Props) {
                   <FormItem>
                     <FormLabel>{t("tag.form.color")}</FormLabel>
                     <TagColorPalette value={field.value} onChange={field.onChange} />
-                    <p className="text-xs text-slate-400 mt-2">
+                    <p className="text-xs text-muted-foreground mt-2">
                       {t("tag.form.colorHexHint")}
                     </p>
                     <div className="flex items-center gap-2">
@@ -112,7 +112,7 @@ export function TagFormDialog({ open, tag, onOpenChange, onSubmit }: Props) {
                       </FormControl>
                       {field.value && /^#[0-9A-Fa-f]{6}$/.test(field.value) && (
                         <span
-                          className="w-8 h-8 rounded border border-slate-200 flex-shrink-0"
+                          className="w-8 h-8 rounded border border-border flex-shrink-0"
                           style={{ backgroundColor: field.value }}
                           aria-hidden="true"
                         />

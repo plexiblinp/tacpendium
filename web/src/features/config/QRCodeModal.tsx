@@ -28,7 +28,7 @@ export default function QRCodeModal({ url, onClose }: QRCodeModalProps) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/50"
       onClick={onClose}
       role="presentation"
     >
@@ -38,7 +38,7 @@ export default function QRCodeModal({ url, onClose }: QRCodeModalProps) {
         aria-modal="true"
         aria-label={t("qrModal.title")}
         tabIndex={-1}
-        className="bg-white rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl"
+        className="bg-card text-card-foreground rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ★本モーダルは共有プリミティブ（`components/ui/dialog`）を通らない自作である。
@@ -47,16 +47,20 @@ export default function QRCodeModal({ url, onClose }: QRCodeModalProps) {
             そちらを通ったものだけである。** */}
         <ModalPresenceMarker />
         <h2 className="text-lg font-semibold mb-2">{t("qrModal.title")}</h2>
-        <p className="text-sm text-gray-600 mb-4">{t("qrModal.description")}</p>
+        <p className="text-sm text-muted-foreground mb-4">{t("qrModal.description")}</p>
+        {/* M50-01(`D-1247` F): QR は暗い配色でも白地に黒で出す(読み取りのため)。色を明示し、白い地で包む
+            (白の余白〔quiet zone〕が無いと、暗い地の上で読み取れない)。★テーマのトークンにしない＝替わってはいけない色。 */}
         <div className="flex justify-center mb-4">
-          <QRCodeSVG value={url} size={200} />
+          <div className="bg-white p-2" data-testid="qr-code-surface">
+            <QRCodeSVG value={url} size={200} bgColor="#ffffff" fgColor="#000000" />
+          </div>
         </div>
-        <p className="text-center text-sm text-gray-700 mb-4 break-all">{url}</p>
+        <p className="text-center text-sm text-foreground mb-4 break-all">{url}</p>
         <div className="flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+            className="px-4 py-2 bg-secondary text-secondary-foreground rounded hover:bg-secondary/80"
           >
             {t("qrModal.close")}
           </button>

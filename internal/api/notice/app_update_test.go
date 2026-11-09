@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	noticeapi "github.com/plexiblinp/tacpendium/internal/api/notice"
 	"github.com/plexiblinp/tacpendium/internal/service/appupdate"

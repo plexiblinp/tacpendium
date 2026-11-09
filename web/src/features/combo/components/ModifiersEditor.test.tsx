@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 
 // ★M30-02 レビュー 中-5: 新設文言を locale へ寄せたため、実 ja.json を引く
 //   (VirtualController.test.tsx と同じ流儀)。
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 import type { Move } from "@/features/moves/types";
+import { jaLabel } from "@/test/ja-label";
 
 import type { Step } from "../types";
 import { ModifiersEditor } from "./ModifiersEditor";
@@ -162,7 +163,7 @@ describe("ModifiersEditor", () => {
     const textarea = screen.getByRole("textbox", { name: /メモ/ }) as HTMLTextAreaElement;
     await user.clear(textarea);
     await user.type(textarea, "あ".repeat(51));
-    expect(textarea.className).toMatch(/border-red/);
+    expect(textarea.className.split(" ")).toContain("border-destructive-border");
   });
 
   it("「保存」クリック → onSave(stepIndex, newModifiers) が呼ばれる", async () => {
@@ -203,7 +204,7 @@ describe("ModifiersEditor M15-03 追加 flags(OD組・一段目キャンセル�
   it("常時出す群の flag がすべて固定選択式(checkbox)で描画される", () => {
     renderEditor();
     for (const flag of MODIFIER_FLAGS_COMMON) {
-      expect(screen.getByText(flag.label)).toBeTruthy();
+      expect(screen.getByText(jaLabel(flag.labelKey))).toBeTruthy();
     }
     expect(screen.getAllByRole("checkbox")).toHaveLength(
       MODIFIER_FLAGS_COMMON.length,
@@ -216,7 +217,7 @@ describe("ModifiersEditor M15-03 追加 flags(OD組・一段目キャンセル�
     renderEditor();
     expect(screen.queryByTestId("recipe-od-variant-section-dialog")).toBeNull();
     for (const flag of MODIFIER_OD_VARIANT_FLAGS) {
-      expect(screen.queryByText(flag.label)).toBeNull();
+      expect(screen.queryByText(jaLabel(flag.labelKey))).toBeNull();
     }
   });
 
@@ -225,7 +226,7 @@ describe("ModifiersEditor M15-03 追加 flags(OD組・一段目キャンセル�
     renderEditor({ step: makeMoveStep({ moveId: 2 }) });
     expect(screen.getByTestId("recipe-od-variant-section-dialog")).toBeTruthy();
     for (const flag of MODIFIER_OD_VARIANT_FLAGS) {
-      expect(screen.queryByText(flag.label)).toBeNull();
+      expect(screen.queryByText(jaLabel(flag.labelKey))).toBeNull();
     }
   });
 
@@ -234,7 +235,7 @@ describe("ModifiersEditor M15-03 追加 flags(OD組・一段目キャンセル�
     renderEditor({ step: makeMoveStep({ moveId: 2 }) });
     await user.click(screen.getByRole("button", { name: /OD 強度組合せ/ }));
     for (const flag of MODIFIER_OD_VARIANT_FLAGS) {
-      expect(screen.getByText(flag.label)).toBeTruthy();
+      expect(screen.getByText(jaLabel(flag.labelKey))).toBeTruthy();
     }
   });
 
@@ -369,5 +370,61 @@ describe("M37-02 B04: 非技ステップの見出し", () => {
     const title = screen.getByRole("heading", { name: /ステップ編集/ });
     expect(title.textContent).toContain("(不明なステップ)");
     expect(title.textContent).not.toContain("totally_unknown_type");
+  });
+});
+
+// ============================================================================
+// M51-02a: ダイアログの文言は言語に従う。ja は移す前の文言のまま、en は英語。
+// ★技の表記(データの名前＝nameJa)は訳さない。
+// ============================================================================
+describe("M51-02a ModifiersEditor の言語", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 見出し・欄の名前・補足・ボタンが今の文言で出る", async () => {
+    await i18n.changeLanguage("ja");
+    renderEditor({ step: makeNonMoveStep() });
+    expect(screen.getByRole("heading", { name: "ステップ編集: 生ラッシュ" })).toBeTruthy();
+    expect(screen.getByText("補足(入力のコツ・状況、複数選択可)")).toBeTruthy();
+    expect(screen.getByText("ステップの修飾情報を編集します")).toBeTruthy();
+    expect(screen.getByText("目押し")).toBeTruthy();
+    expect(screen.getByText("キャンセルドライブラッシュ")).toBeTruthy();
+    expect(screen.getByText("(50文字以内目安)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "キャンセル" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
+    expect(screen.getByTestId("info-mark-modifier").getAttribute("aria-label")).toBe(
+      "modifier の説明",
+    );
+  });
+
+  it("ja: 50 文字を超えると「N 文字 — 50文字超です」", async () => {
+    await i18n.changeLanguage("ja");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderEditor({ step: makeMoveStep({ modifiers: { notes: "あ".repeat(51) } }) });
+    expect(screen.getByText("51 文字 — 50文字超です")).toBeTruthy();
+    warn.mockRestore();
+  });
+
+  it("en: 見出し・欄の名前・補足・ボタンが英語で出る(技の表記はデータのまま)", async () => {
+    await i18n.changeLanguage("en");
+    renderEditor({ step: makeNonMoveStep() });
+    expect(screen.getByRole("heading", { name: "Edit step: Raw Drive Rush" })).toBeTruthy();
+    expect(screen.getByText("Notes (input tips / situation, multiple allowed)")).toBeTruthy();
+    expect(screen.getByText("Link")).toBeTruthy();
+    expect(screen.getByText("Drive Rush cancel")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    expect(screen.getByTestId("info-mark-modifier").getAttribute("aria-label")).toBe(
+      "About modifiers",
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).not.toMatch(/[ぁ-んァ-ヶ一-龠]/);
+  });
+
+  it("en: 未知の type は (unknown step)", async () => {
+    await i18n.changeLanguage("en");
+    renderEditor({ step: makeNonMoveStep({ modifiers: { type: "totally_unknown_type" } }) });
+    expect(screen.getByRole("heading", { name: "Edit step: (unknown step)" })).toBeTruthy();
   });
 });

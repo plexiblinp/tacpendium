@@ -72,13 +72,13 @@ type TrayItem struct {
 func ValidateURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return fmt.Errorf("URL を解釈できません: %w", err)
+		return fmt.Errorf("URL を解釈できません / Cannot parse the URL: %w", err)
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return fmt.Errorf("http/https 以外の URL は開きません: %q", raw)
+		return fmt.Errorf("http/https 以外の URL は開きません / Only http/https URLs can be opened: %q", raw)
 	}
 	if u.Host == "" {
-		return fmt.Errorf("ホストの無い URL は開きません: %q", raw)
+		return fmt.Errorf("ホストの無い URL は開きません / A URL without a host cannot be opened: %q", raw)
 	}
 	return nil
 }
@@ -105,7 +105,7 @@ type launchCmd struct {
 // folderCommand builds the "reveal this directory" command for a GOOS.
 func folderCommand(goos, dir string) (launchCmd, error) {
 	if dir == "" {
-		return launchCmd{}, errors.New("フォルダのパスが空です")
+		return launchCmd{}, errors.New("フォルダのパスが空です / The folder path is empty")
 	}
 	switch goos {
 	case "windows":
@@ -193,10 +193,10 @@ func OpenFolder(dir string) error {
 	}
 	fi, err := os.Stat(dir)
 	if err != nil {
-		return fmt.Errorf("フォルダを確認できません(%s): %w", dir, err)
+		return fmt.Errorf("フォルダを確認できません / Cannot check the folder (%s): %w", dir, err)
 	}
 	if !fi.IsDir() {
-		return fmt.Errorf("フォルダではありません: %s", dir)
+		return fmt.Errorf("フォルダではありません / Not a folder: %s", dir)
 	}
 	return spawn(c)
 }

@@ -19,7 +19,8 @@ import { type Position } from "@/constants/combo-list";
  * ★★【2026-09-13・M37-01 で更新】旧記述は「UI は M28-02b の射程」であったが失効した ——
  * **M28-02b はこれを実装しないまま完了しており**(引き継ぎ漏れ＝計測点 M-137)、
  * 実際に作ったのは M37-01 である。⇒ 探す先は MassPercentInput.tsx と
- * ComboEditorBasicFields.tsx である。
+ * BasicInfoSection.tsx(描画)・hooks/useStartPositionInput.ts(区分との連動)である
+ * (どちらも ComboEditorBasicFields.tsx から切り出した)。
  */
 
 /** 物差しの上限(トレーニングモードの床のマス)。 */

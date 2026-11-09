@@ -108,7 +108,7 @@ type Props = {
    * ★★`"pill"` は **M37-01(2026-09-13 開発者選択・案 B)** で足した。
    *   用途は「**値**を選ぶ群」と「**入力方式**を選ぶ群」を見分けさせることである
    *   —— 同じ見た目で 2 段並ぶと、どこまでが方式でどこからが値か読めない。
-   *   ⇒ 方式側を **一回り小さい丸ピル・選択色は青ではなく slate** にして役割を分ける。
+   *   ⇒ 方式側を **一回り小さい丸ピル・選択色は青〔`info`〕ではなく濃い灰〔`surface-strong`。M50-03 で `primary` から替えた〕** にして役割を分ける。
    *   ★★挙動は 1 つも変えない —— 数字キー・roving tabindex・`radiogroup` は共通である。
    *     ⇒ 見た目だけの分岐であり、分岐を増やすのはこの className の 2 か所だけ。
    */
@@ -233,8 +233,8 @@ export function OptionButtonGroup(props: Props) {
                 fullRow && "col-span-full w-0 min-w-full text-left",
                 on
                   ? isPill
-                    ? "border-slate-700 bg-slate-700 font-semibold text-white"
-                    : "border-blue-600 bg-blue-600 font-semibold text-white"
+                    ? "border-surface-strong bg-surface-strong font-semibold text-surface-strong-foreground"
+                    : "border-info bg-info font-semibold text-info-foreground"
                   : isPill
                     ? "border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
                     : "border-input bg-background text-foreground hover:bg-accent",
@@ -249,12 +249,12 @@ export function OptionButtonGroup(props: Props) {
                     //   「数字も押せるもの」に見えてしまう。⇒ 見出しの数字として置く。
                     isPill
                       ? on
-                        ? "text-white/80"
+                        ? "text-surface-strong-foreground/80"
                         : "text-muted-foreground"
                       : cn(
                           "rounded border px-1",
                           on
-                            ? "border-white/60 text-white"
+                            ? "border-info-foreground/60 text-info-foreground"
                             : "border-input text-muted-foreground",
                         ),
                   )}

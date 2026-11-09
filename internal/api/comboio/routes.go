@@ -1,6 +1,6 @@
 package comboio
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // RegisterRoutes は echo.Group("/api")配下にコンボ CSV export/import ルートを登録する
 // (M13-01、DES-002 §4.2 / §7.6)。

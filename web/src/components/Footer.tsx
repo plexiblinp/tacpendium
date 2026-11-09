@@ -31,7 +31,7 @@ export default function Footer() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 sm:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border sm:hidden"
       aria-label={t("footer.nav")}
     >
       <div className="flex items-end justify-around px-2 py-1">
@@ -43,8 +43,8 @@ export default function Footer() {
               to={btn.to}
               className={
                 btn.highlighted
-                  ? "flex flex-col items-center justify-center w-14 h-14 -mt-4 rounded-full bg-blue-600 text-white shadow-lg"
-                  : `flex flex-col items-center justify-center px-2 py-1.5 ${active ? "text-blue-600" : "text-slate-500"}`
+                  ? "flex flex-col items-center justify-center w-14 h-14 -mt-4 rounded-full bg-info text-info-foreground shadow-lg"
+                  : `flex flex-col items-center justify-center px-2 py-1.5 ${active ? "text-info" : "text-muted-foreground"}`
               }
             >
               {btn.icon}

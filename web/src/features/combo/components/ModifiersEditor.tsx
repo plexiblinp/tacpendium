@@ -15,7 +15,13 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import type { Move } from "@/features/moves/types";
 
-import { MODIFIER_FLAGS_COMMON, MODIFIER_NON_MOVE_TYPES } from "../labels";
+import type { Translate } from "@/lib/translate";
+
+import {
+  MODIFIER_FLAGS_COMMON,
+  MODIFIER_NON_MOVE_TYPES,
+  UNKNOWN_STEP_LABEL_KEY,
+} from "../labels";
 import type { Modifiers, Step } from "../types";
 import { ModifierOdVariantFields } from "./ModifierOdVariantFields";
 
@@ -45,12 +51,12 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
   }, [open, step]);
 
   const isNonMove = step?.moveId == null;
-  const stepLabel = step ? renderStepLabel(step, movesById) : "";
+  const stepLabel = step ? renderStepLabel(step, movesById, t) : "";
   const notesOver = localNotes.length > NOTES_MAX_LENGTH;
 
   useEffect(() => {
     if (localNotes.length > NOTES_MAX_LENGTH) {
-      console.warn(`localNotes が 50 文字を超えています: ${localNotes.length} 文字`);
+      console.warn(`localNotes が 50 文字を超えています: ${localNotes.length} 文字`); // i18n-allow: 開発用(console)
     }
   }, [localNotes]);
 
@@ -76,22 +82,22 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
       <DialogContent className="max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <DialogTitle>ステップ編集: {stepLabel}</DialogTitle>
+            <DialogTitle>{t("modifier.editor.title", { step: stepLabel })}</DialogTitle>
             <InfoMark
               topic="modifier"
               text={t("help.modifier")}
-              ariaLabel="modifier の説明"
+              ariaLabel={t("modifier.editor.helpAria")}
             />
           </div>
           <DialogDescription className="sr-only">
-            ステップの修飾情報を編集します
+            {t("modifier.editor.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div>
-            <p className="mb-1.5 text-sm font-medium text-gray-700">
-              補足(入力のコツ・状況、複数選択可)
+            <p className="mb-1.5 text-sm font-medium text-foreground">
+              {t("modifier.editor.flagsHeading")}
             </p>
             {/*
               ★M37-06 段 1/段 4 の計測アンカー。★描画には影響しない属性であり、
@@ -115,13 +121,13 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
               {MODIFIER_FLAGS_COMMON.map((f) => (
                 <label
                   key={f.value}
-                  className="flex items-center gap-2 text-sm text-gray-800"
+                  className="flex items-center gap-2 text-sm text-foreground"
                 >
                   <Checkbox
                     checked={localFlags.includes(f.value)}
                     onCheckedChange={() => toggleFlag(f.value)}
                   />
-                  {f.label}
+                  {t(f.labelKey)}
                 </label>
               ))}
             </div>
@@ -138,19 +144,19 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
 
           {isNonMove && (
             <div>
-              <p className="mb-1.5 text-sm font-medium text-gray-700">type</p>
+              <p className="mb-1.5 text-sm font-medium text-foreground">type</p>
               <RadioGroup
                 value={localType}
                 onValueChange={setLocalType}
                 className="space-y-1"
               >
-                {MODIFIER_NON_MOVE_TYPES.map((t) => (
+                {MODIFIER_NON_MOVE_TYPES.map((tp) => (
                   <label
-                    key={t.value}
-                    className="flex items-center gap-2 text-sm text-gray-800"
+                    key={tp.value}
+                    className="flex items-center gap-2 text-sm text-foreground"
                   >
-                    <RadioGroupItem value={t.value} />
-                    {t.label}
+                    <RadioGroupItem value={tp.value} />
+                    {t(tp.labelKey)}
                   </label>
                 ))}
               </RadioGroup>
@@ -160,11 +166,11 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
           <div>
             <label
               htmlFor="modifiers-notes"
-              className="mb-1.5 block text-sm font-medium text-gray-700"
+              className="mb-1.5 block text-sm font-medium text-foreground"
             >
-              メモ
-              <span className="ml-1 text-xs font-normal text-gray-500">
-                (50文字以内目安)
+              {t("modifier.editor.notesLabel")}
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                {t("modifier.editor.notesHint")}
               </span>
             </label>
             <Textarea
@@ -174,13 +180,13 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
               onChange={(e) => setLocalNotes(e.target.value)}
               className={
                 notesOver
-                  ? "border-red-400 bg-red-50 text-red-900"
+                  ? "border-destructive-border bg-destructive-subtle text-destructive-subtle-foreground"
                   : ""
               }
             />
             {notesOver && (
-              <p className="mt-0.5 text-xs text-red-600">
-                {localNotes.length} 文字 — 50文字超です
+              <p className="mt-0.5 text-xs text-destructive">
+                {t("modifier.editor.notesOver", { n: localNotes.length })}
               </p>
             )}
           </div>
@@ -190,16 +196,16 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded bg-gray-200 px-4 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-300"
+            className="rounded bg-secondary px-4 py-1.5 text-sm font-medium text-foreground hover:bg-secondary/80"
           >
-            キャンセル
+            {t("common.cancel")}
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="rounded bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded bg-info px-4 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90"
           >
-            保存
+            {t("common.save")}
           </button>
         </DialogFooter>
       </DialogContent>
@@ -207,9 +213,14 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
   );
 }
 
-function renderStepLabel(step: Step, movesById: Map<number, Move>): string {
+function renderStepLabel(
+  step: Step,
+  movesById: Map<number, Move>,
+  t: Translate,
+): string {
   if (step.moveId != null) {
     const m = movesById.get(step.moveId);
+    // ★技の表記はデータの名前であり訳さない(M51-02a §4.3)。
     if (m) return m.nameJa ?? m.code;
     return `#${step.moveId}`;
   }
@@ -217,10 +228,10 @@ function renderStepLabel(step: Step, movesById: Map<number, Move>): string {
   //   「ステップ編集: parry_drive_rush」になっていた。⇒ 利用者語彙へ引き当てる。
   //   同型の是正は StepRow.tsx が M16-06(FB⑥)で既に済ませており、そちらへ揃えた。
   if (step.modifiers?.type) {
-    const t = MODIFIER_NON_MOVE_TYPES.find(
+    const tp = MODIFIER_NON_MOVE_TYPES.find(
       (x) => x.value === step.modifiers?.type,
     );
-    return t?.label ?? "(不明なステップ)";
+    return t(tp ? tp.labelKey : UNKNOWN_STEP_LABEL_KEY);
   }
-  return "(不明なステップ)";
+  return t(UNKNOWN_STEP_LABEL_KEY);
 }

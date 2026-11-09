@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+// ★M51-02c: スキーマの `{ error }` の文言は i18next の既定のインスタンスから引く(schema.ts の注記)。
+import "@/lib/i18n";
+
 import { parseComboForm } from "./schema";
 
 // M16-01: driveAvailableAtStart は 0.5 刻みの小数を許容する(旧: 整数のみ)。

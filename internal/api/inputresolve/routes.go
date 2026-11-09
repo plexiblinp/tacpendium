@@ -1,6 +1,6 @@
 package inputresolve
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // RegisterRoutes は段階2 解決 API のルートを Echo グループに登録する。
 func RegisterRoutes(g *echo.Group, h *Handler) {

@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import i18n from "@/lib/i18n";
+import { jaLabel } from "@/test/ja-label";
 
 import PresetAliasEditor, { groupByCategory } from "./PresetAliasEditor";
 import type { PresetAliasDetail } from "../types";
@@ -22,7 +25,7 @@ describe("groupByCategory", () => {
       detail({ moveId: 1, moveCategory: "special" }),
       detail({ moveId: 2, moveCategory: "normal" }),
       detail({ moveId: 3, moveCategory: "normal" }),
-    ]);
+    ], jaLabel);
 
     expect(groups.map((g) => g.category)).toEqual(["normal", "special"]);
     expect(groups[0].items.map((i) => i.moveId)).toEqual([2, 3]);
@@ -33,7 +36,7 @@ describe("groupByCategory", () => {
     const groups = groupByCategory([
       detail({ moveId: 1, moveCategory: "unknown_kind" }),
       detail({ moveId: 2, moveCategory: "normal" }),
-    ]);
+    ], jaLabel);
 
     expect(groups.map((g) => g.category)).toEqual(["normal", "unknown_kind"]);
     expect(groups[1].label).toBe("unknown_kind");
@@ -116,4 +119,54 @@ describe("PresetAliasEditor", () => {
     render(<PresetAliasEditor details={[]} edits={{}} onChange={vi.fn()} />);
     expect(screen.getByTestId("alias-editor-empty")).toBeTruthy();
   });
+});
+
+// ★M51-02a: 表の文言は訳のキーから引く。ja は移す前の文言と 1 字も違わない ／ en は英語。
+// ★技の表記(公式表記 ・エイリアス)はデータであり訳さない。
+describe("PresetAliasEditor の文言(M51-02a)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  const CASES = [
+    {
+      lang: "ja",
+      group: "通常技",
+      colMove: "技",
+      colAlias: "このプリセットでの表記",
+      aria: "立ち弱P の表記",
+      empty: "このキャラクターのエイリアスはありません。",
+    },
+    {
+      lang: "en",
+      group: "Normal",
+      colMove: "Move",
+      colAlias: "Notation in this preset",
+      aria: "Notation for 立ち弱P",
+      empty: "This character has no aliases.",
+    },
+  ] as const;
+
+  for (const c of CASES) {
+    it(`${c.lang}: 見出し ・列名 ・入力欄の aria-label`, async () => {
+      await i18n.changeLanguage(c.lang);
+      render(
+        <PresetAliasEditor
+          details={[detail({ officialAliasText: "立ち弱P" })]}
+          edits={{}}
+          onChange={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole("heading", { name: c.group })).toBeTruthy();
+      expect(screen.getByRole("columnheader", { name: c.colMove })).toBeTruthy();
+      expect(screen.getByRole("columnheader", { name: c.colAlias })).toBeTruthy();
+      expect(screen.getByLabelText(c.aria)).toBeTruthy();
+    });
+
+    it(`${c.lang}: 0 件のときの文言`, async () => {
+      await i18n.changeLanguage(c.lang);
+      render(<PresetAliasEditor details={[]} edits={{}} onChange={vi.fn()} />);
+      expect(screen.getByTestId("alias-editor-empty").textContent).toBe(c.empty);
+    });
+  }
 });

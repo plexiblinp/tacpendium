@@ -40,7 +40,7 @@ export function SetplayLimitationNotice() {
           aria-label={t("setplay.limitations.info")}
           title={t("setplay.limitations.info")}
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
           <Info className="h-4 w-4" aria-hidden="true" />
           {t("setplay.limitations.title")}
@@ -50,7 +50,7 @@ export function SetplayLimitationNotice() {
       {open && (
         <div
           role="note"
-          className="mt-2 space-y-1 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="mt-2 space-y-1 rounded border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-subtle-foreground"
         >
           <p>{t("setplay.limitations.frameOnly")}</p>
           <p>{t("setplay.limitations.notExhaustive")}</p>
@@ -73,7 +73,7 @@ export function SetplayLimitationNotice() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="mt-1 rounded px-2 py-0.5 text-xs text-amber-700 hover:bg-amber-100"
+            className="mt-1 rounded px-2 py-0.5 text-xs text-warning hover:bg-warning/15"
           >
             {t("setplay.limitations.close")}
           </button>

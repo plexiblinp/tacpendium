@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { presetDisplayName } from "@/features/preset/displayName";
 import type { Preset } from "@/features/preset/types";
 
 interface PresetSwitcherProps {
@@ -25,7 +26,7 @@ export default function PresetSwitcher({
   const { t } = useTranslation();
   return (
     <label className="inline-flex items-center gap-2 text-sm">
-      <span className="text-slate-500">
+      <span className="text-muted-foreground">
         {t("comboDetail.recipe.presetLabel")}:
       </span>
       <Select
@@ -39,7 +40,7 @@ export default function PresetSwitcher({
         <SelectContent>
           {presets.map((p) => (
             <SelectItem key={p.id} value={String(p.id)}>
-              {p.name}
+              {presetDisplayName(p, t)}
             </SelectItem>
           ))}
         </SelectContent>

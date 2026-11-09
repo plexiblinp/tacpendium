@@ -229,7 +229,7 @@ func TestBuildAllowedOrigins_LanModeAppendsToLocalList(t *testing.T) {
 // そのまま反映し、既定ポートを焼き付けないことを固定する。
 //
 // ★固定できるのはここまでである。「ポート競合フォールバック後の実ポートが渡ること」
-// 自体は main.go の配線(listener 確保 → cfg.Server.Port = actualPort → 本関数の呼び出し)
+// 自体は listen.go ・http_chain.go の配線(listener 確保 → cfg.Server.Port = actualPort → 本関数の呼び出し)
 // 側にあり、本テストの射程外である。⇒ 配線が壊れても本テストは緑のままになる。
 func TestBuildAllowedOrigins_UsesActualPort(t *testing.T) {
 	const fallbackPort = 47325

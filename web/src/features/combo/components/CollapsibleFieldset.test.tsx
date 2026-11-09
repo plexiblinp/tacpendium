@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import i18n from "@/lib/i18n";
 
 import { CollapsibleFieldset } from "./CollapsibleFieldset";
 
@@ -154,5 +156,33 @@ describe("CollapsibleFieldset summaryPlacement", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     // ★閉じても要約は残る
     expect(screen.getByText("絞り込みなし")).toBeDefined();
+  });
+});
+
+// M51-02a: 既定の開閉の語は言語に従う(ja は移す前の「隠す / 表示」のまま)。
+describe("CollapsibleFieldset の言語(M51-02a)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 既定の語は「隠す」「表示」", () => {
+    render(
+      <CollapsibleFieldset legend="節">
+        <div>中身</div>
+      </CollapsibleFieldset>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /節.*隠す/ }));
+    expect(screen.getByRole("button", { name: /節.*表示/ })).toBeTruthy();
+  });
+
+  it("en: 既定の語は Hide / Show", async () => {
+    await i18n.changeLanguage("en");
+    render(
+      <CollapsibleFieldset legend="Section">
+        <div>body</div>
+      </CollapsibleFieldset>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Section.*Hide/ }));
+    expect(screen.getByRole("button", { name: /Section.*Show/ })).toBeTruthy();
   });
 });

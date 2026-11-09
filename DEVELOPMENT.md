@@ -6,12 +6,12 @@
 
 ## 必要環境
 
-- Go 1.26.4 以上(devContainer / CI は 1.26.8)
-- Node.js 20 以上(devContainer は 22)
-- pnpm 9.13 以上(devContainer は corepack 経由で同梱)
+- Go 1.26.4 以上(devContainer / CI は 1.26.10)
+- Node.js 22 以上(devContainer / CI は 22.23.4。22 系は 22.23.4 以上を推奨＝2026-10-21 のセキュリティリリース。20 系は 2026-04-30 にサポート終了)
+- pnpm 10 系(10.34.8。devContainer は corepack 経由で同梱。`web/` の中では `packageManager` の版へ自動で切り替わる)
 - Linux / macOS / Windows(devContainer 推奨)
 
-> パッケージマネージャは **pnpm** を使う(`web/package.json` の `packageManager` フィールドで `pnpm@9.13.0` を固定)。npm/yarn は使わないでください。
+> パッケージマネージャは **pnpm** を使う(`web/package.json` の `packageManager` フィールドで `pnpm@10.34.8` を固定。ハッシュ付き)。npm/yarn は使わないでください。
 
 ## クイックスタート(開発)
 
@@ -100,16 +100,25 @@ nightly が赤いとき、壊れているのは当該 PR ではない場合が�
 別の PR が入れた E2E の回帰)。必須にすると無関係な PR が止まる。
 **nightly の赤は通知として扱い、`followup-backlog` へ 1 行足す。**
 
-### 全 job を毎 PR 回すことについて（`paths` フィルタを入れない判断）
+### docs だけの PR と `paths` フィルタについて（旧題「全 job を毎 PR 回すことについて」）
 
-このリポジトリは docs の変更比率が高く（直近 20 コミット中 16 本が `docs:`）、
-docs だけの PR でも `go test` と Vitest が回る。分数の無駄ではある。
-それでも `paths` / `paths-ignore` を入れていないのは、**フィルタで skip された job は
-必須 check として「pending のまま」になり、PR がマージできなくなる**ため。
-フィルタを掛けない薄い job で必須 check の受け皿を作る形が要るが、それは必須 check を
-実際に登録してから決めるべきで、未登録のいま入れると壊れ方だけが増える。
-**⇒ 必須 check を登録したあとに再検討する。** 各 job には `timeout-minutes` を置いてあるので、
-ハングによる分数の垂れ流しは起きない。
+**いまの形**（改善レーン 束 3＝2026-10-11 ／ Actions の束＝2026-10-18。正本は `.github/workflows/pr-checks.yml` の冒頭の注記）:
+
+- ワークフロー全体の `paths` / `paths-ignore` は**入れていない**。フィルタで skip された job は
+  必須 check として「pending のまま」になり、PR がマージできなくなるため。
+- 代わりに、`go vet + go build` の job の最初の step（Classify changed files）が PR の変更ファイルを調べ、
+  **docs だけ（`docs/` 配下と `*.md`。ワークフロー ・`scripts/` ・フック ・`Makefile` を除く）なら
+  重い 3 job（`go test` ・`go test (debug tag)` ・`web test (Vitest)`）を `if:` で飛ばす。**
+  `if:` で飛ばした job は skipped であり、必須 check でも成功として扱われる。
+- `go vet + go build` は常に回る（docs だけの PR でも、実際に走る check が 1 本残る）。判定に失敗したら
+  重い job は回る側へ倒す。`main` への push ・手動起動では全 job を回す。
+
+**`paths` フィルタを入れるか ・`secret scan (betterleaks)` を必須にするかは開発者の判断として残っている**
+（必須 check の登録＝2026-10-17 で「登録したあとに再検討する」の条件が満たされた。本節はその判断を先取りしない）。
+各 job には `timeout-minutes` を置いてあるので、ハングによる分数の垂れ流しは起きない。
+
+**★PR にコンフリクトがある間は、`pull_request` のワークフローが起動しない**（GitHub は PR のマージ用の
+ref を作れないため）。**⇒ PR を開いても check が 1 本も出ないときは、まずコンフリクトを疑う。**
 
 ### 赤いときの扱い
 

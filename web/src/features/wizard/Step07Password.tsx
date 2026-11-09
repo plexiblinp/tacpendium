@@ -54,13 +54,13 @@ export default function Step07Password({ onNext, onPrev }: Props) {
   if (view === "consent") {
     return (
       <div>
-        <h2 className="text-xl font-semibold mb-4 text-yellow-700">
+        <h2 className="text-xl font-semibold mb-4 text-warning">
           {t("wizard.password.consentTitle")}
         </h2>
 
         {/* ★本文とチェック文言は設定画面とキーを共有する。同じ意味のものを 2 本
             持つと、次の改修でどちらかだけが直ってずれる(指示書 §2.3-1)。 */}
-        <p className="text-gray-700 mb-4">{t("settings.network.consentBody")}</p>
+        <p className="text-foreground mb-4">{t("settings.network.consentBody")}</p>
 
         <label className="flex items-center gap-2 text-sm mb-6">
           <Checkbox
@@ -101,7 +101,7 @@ export default function Step07Password({ onNext, onPrev }: Props) {
         <button
           type="button"
           onClick={onPrev}
-          className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50"
+          className="px-4 py-2 border border-input rounded text-sm hover:bg-muted/40"
         >
           {t("wizard.prev")}
         </button>

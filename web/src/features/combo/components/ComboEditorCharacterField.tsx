@@ -40,15 +40,15 @@ export function ComboEditorCharacterField({
   const initial = characterName ? characterName.charAt(0) : "?";
   const isFixed = mode === "edit" || lockedReason != null;
   const fixedReason =
-    lockedReason ?? (mode === "edit" ? "編集モードでは変更不可" : "");
+    lockedReason ?? (mode === "edit" ? t("comboEditor.characterFieldEditFixed") : "");
 
   return (
-    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5">
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-700">
+    <div className="rounded-lg border border-success-border bg-success-subtle px-3 py-1.5">
+      <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-bold text-success">
         {modeLabel && (
           // ★aria-hidden: 画面名は ComboEditorPage の sr-only の h1 が読み上げる。二重に読ませない。
           <span
-            className="rounded bg-emerald-700 px-1.5 text-white"
+            className="rounded bg-success px-1.5 text-success-foreground"
             data-testid="combo-editor-mode"
             aria-hidden="true"
           >
@@ -58,15 +58,15 @@ export function ComboEditorCharacterField({
         <span>{t("comboEditor.characterField")}</span>
       </div>
       <div className="flex items-center gap-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-subtle text-sm font-bold text-success">
           {initial}
         </div>
         {isFixed ? (
           <div className="flex items-center gap-2 text-sm">
-            <span className="font-bold text-emerald-900">
+            <span className="font-bold text-success-subtle-foreground">
               {characterName || "—"}
             </span>
-            <span className="text-xs text-emerald-700">({fixedReason})</span>
+            <span className="text-xs text-success">({fixedReason})</span>
           </div>
         ) : (
           <CharacterSelector selectedCharacterId={characterId} onChange={onChange} />

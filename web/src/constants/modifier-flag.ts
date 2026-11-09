@@ -14,7 +14,9 @@
 //
 // ★表示語の正本は 3 か所に在る(CHANGE-199 / DES-004 §2.3):
 //   ① Go の flagText(internal/service/notation/resolver.go)
-//   ② 本ファイル(web/src/constants/modifier-flag.ts)
+//   ② 本ファイルの serverText(web/src/constants/modifier-flag.ts)
+//      ★M51-02a: 画面に出す ja の語は locales/ja.json の modifier.flag.* に在り、
+//        ② と 1 文字も違わないことを features/combo/labels.test.ts が見る。
 //   ③ DES-004 §2.3
 //
 // ★★★① ⇄ ② の一致は features/combo/modifier-flag-labels.sync.test.ts が機械検査する
@@ -27,9 +29,24 @@
 //   ★check-enum-sync.sh は flags を見ない —— 同検査は internal/model の列挙定数を起点にするが、
 //     flag は Go 側で model の定数ではなく notation の flagText(非公開の map)に在るため。
 //     ⇒ Go との突き合わせは上記の同期テストが担う。
+//
+// ★★★【M51-02a】表示語と照合語を分けた。
+//   - labelKey   … **画面に出す語**の i18n キー(`modifier.flag.<value>`)。画面は `t(labelKey)` で引く。
+//                  ja の語は serverText と 1 文字も違わない(labels.test.ts が両者の一致を見る)。
+//   - serverText … **照合用**の日本語。Go の flagText がサーバのレシピ文字列へ `{表示語}` として
+//                  埋めている語そのものであり、recipeDisplay.ts の KNOWN_FLAG_LABELS が
+//                  レシピ文字列の波括弧の中身と比べる。⇒ 言語に依らず日本語のまま変えない
+//                  (変えるとサーバの文字列とバッジの照合が外れる。§4.2 の「照合用」)。
+//   ★旧来の `label` は両方を兼ねていた。表示に使うと英語の画面に日本語が残り、照合に
+//     訳文を使うとバッジにならない。⇒ 名前で用途を分け、取り違えを型で止める。
 export interface ModifierFlagOption {
   value: string;
-  label: string;
+  labelKey: `modifier.flag.${string}`;
+  serverText: string;
+}
+
+function flag(value: string, serverText: string): ModifierFlagOption {
+  return { value, labelKey: `modifier.flag.${value}`, serverText };
 }
 
 // ★★M30-02(SD-020): 常時出す群と OD 強度組合せ群を分けた。
@@ -42,28 +59,28 @@ export interface ModifierFlagOption {
 //     1 分類増えた。★分類の見出しは画面へ出さない —— 出すと縦が伸び、M37-02 の成果を食う。
 export const MODIFIER_FLAGS_COMMON: ReadonlyArray<ModifierFlagOption> = [
   // タイミング系
-  { value: "delay", label: "ディレイ" },
+  flag("delay", "ディレイ"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
   // ★link は*難易度*の注記である(「特定のタイミングでぴったり押す」)。接続がキャンセルで
   //   ないことは no_cancel が表す。⇒ 別の要素であり、統合も排他化もしない(D-873)。
-  { value: "link", label: "目押し" },
+  flag("link", "目押し"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
   // キャンセル系
   // ★キャンセルの既定は「キャンセルである」。⇒ 何も付いていないステップはキャンセルで
   //   繋いだと読む。「キャンセルした」を表す flag は作らない(M37-06 §0.4)。
-  { value: "first_hit_cancel", label: "一段目キャンセル" },
-  { value: "no_cancel", label: "ノーキャン" },
-  { value: "late_cancel", label: "遅らせキャンセル" },
+  flag("first_hit_cancel", "一段目キャンセル"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("no_cancel", "ノーキャン"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("late_cancel", "遅らせキャンセル"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
   // 空中・浮かせ系
   // ★M37-06: 表示語を「低ジャンプ」→「低空」へ(一般語から遠かった)。★コードは不変。
-  { value: "low_jump", label: "低空" },
+  flag("low_jump", "低空"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
   // ★juggle_ の接頭辞は「相手の高度に対する当て方」を示す。high_hit / low_hit にしないのは
   //   *上段 / 下段*(ガード方向)と読まれるためである(開発者承認 2026-09-14)。
-  { value: "juggle_high", label: "高め当て" },
-  { value: "juggle_low", label: "低め当て" },
+  flag("juggle_high", "高め当て"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("juggle_low", "低め当て"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
   // 当て方・位置系
-  { value: "whiff", label: "空振り" },
+  flag("whiff", "空振り"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
   // ★meaty は**中途の技**向けである。始動技の持続当ては combos の列であり別サブ(M37-07)。
-  { value: "meaty", label: "持続当て" },
-  { value: "cross_under", label: "裏回り" },
+  flag("meaty", "持続当て"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("cross_under", "裏回り"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
 ];
 
 /**
@@ -82,20 +99,20 @@ export const MODIFIER_FLAGS_COMMON: ReadonlyArray<ModifierFlagOption> = [
  *     forward_jump … 同上
  */
 export const MODIFIER_FLAGS_RETIRED: ReadonlyArray<ModifierFlagOption> = [
-  { value: "just", label: "ジャスト" },
-  { value: "neutral_jump", label: "垂直ジャンプ中" },
-  { value: "forward_jump", label: "前ジャンプ中" },
+  flag("just", "ジャスト"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("neutral_jump", "垂直ジャンプ中"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("forward_jump", "前ジャンプ中"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
 ];
 
 // OD 強度組合せ(SD-020)。値は inputResolution.OD_VARIANT_FLAG と対応する。
 // ★値の集合は変えない(M30-02 指示書 §4-4)。変えたのは「いつ出すか」だけである。
 export const MODIFIER_OD_VARIANT_FLAGS: ReadonlyArray<ModifierFlagOption> = [
-  { value: "od_lm", label: "OD(弱中)" },
-  { value: "od_mh", label: "OD(中強)" },
-  { value: "od_lh", label: "OD(弱強)" },
+  flag("od_lm", "OD(弱中)"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("od_mh", "OD(中強)"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
+  flag("od_lh", "OD(弱強)"), // i18n-allow: 照合用(Go flagText と同じ語。表示は labelKey)
 ];
 
-// ★表示名の引き当て用(ModifiersSummary / RecipeText)。**選択肢の描画には使わない**——
+// ★表示名の引き当て用(ModifiersSummary の labelKey / RecipeText の serverText)。**選択肢の描画には使わない**——
 //   描画側は上の 2 群を別々に扱う必要がある(既定非表示と活性条件が違うため)。
 // ★★★RETIRED を含めるのは引き当て側だけである。⇒ 選択肢は 14、引き当ては 17。
 //   混ぜると「選択肢に外したはずの値が戻る」か「既存行が内部コードで出る」の

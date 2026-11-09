@@ -9,6 +9,7 @@
 // 本サブがその枝の最初の消費者になる。
 
 import type { LogicalButton } from "@/features/combo/components/VirtualController/controllerTypes";
+import type { Translate } from "@/lib/translate";
 
 import type {
   CalibrationButton,
@@ -119,52 +120,62 @@ export function isDirectionCardinal(
 }
 
 // ---------------------------------------------------------------------------
-// 表示ラベル（日本語）
+// 表示ラベル（i18n のキー）
 // ---------------------------------------------------------------------------
 
 // ★案内は物理的な向き（左／右）で書く。前／後ろは 1P 側を向いているときだけ成り立つ
 // 相対的な呼び方であり、利用者がいま押す物理ボタンを指す語としては曖昧なため
 // （2026-08-13 開発者判断）。テンキーの 4 = 後ろ / 6 = 前 という内部規約は変えていない。
-const DIRECTION_LABEL: Record<DirectionCardinal, string> = {
-  up: "上",
-  down: "下",
-  left: "左",
-  right: "右",
+// ★M51-02a: 表は訳文ではなく locale（`gamepad.target.*`）のキーを持つ。訳文は画面で `t` を引く。
+const DIRECTION_LABEL_KEY: Record<DirectionCardinal, string> = {
+  up: "gamepad.target.up",
+  down: "gamepad.target.down",
+  left: "gamepad.target.left",
+  right: "gamepad.target.right",
 };
 
-const BUTTON_LABEL: Record<CalibrationButton, string> = {
-  light_punch: "弱パンチ",
-  medium_punch: "中パンチ",
-  heavy_punch: "強パンチ",
-  light_kick: "弱キック",
-  medium_kick: "中キック",
-  heavy_kick: "強キック",
-  drive_impact: "ドライブインパクト",
-  drive_parry: "ドライブパリィ",
-  throw: "投げ",
+const BUTTON_LABEL_KEY: Record<CalibrationButton, string> = {
+  light_punch: "gamepad.target.light_punch",
+  medium_punch: "gamepad.target.medium_punch",
+  heavy_punch: "gamepad.target.heavy_punch",
+  light_kick: "gamepad.target.light_kick",
+  medium_kick: "gamepad.target.medium_kick",
+  heavy_kick: "gamepad.target.heavy_kick",
+  drive_impact: "gamepad.target.drive_impact",
+  drive_parry: "gamepad.target.drive_parry",
+  throw: "gamepad.target.throw",
   // ★M21-04。技のボタンではなく「ショートカットを起こすために先に押すボタン」である。
   //   案内では「スタート/オプション等、技に使っていないボタン」を押させる想定
   //   （どのボタンを使うかは登録で決まり、機体ごとの決め打ちはしない＝指示書 §4.2′-6）。
-  shortcut_prefix: "ショートカット前置き",
+  shortcut_prefix: "gamepad.target.shortcut_prefix",
 };
 
-export function calibrationTargetLabel(target: CalibrationTarget): string {
+/** 登録対象の表示ラベルの i18n キー。 */
+export function calibrationTargetLabelKey(target: CalibrationTarget): string {
   return isDirectionCardinal(target)
-    ? DIRECTION_LABEL[target]
-    : BUTTON_LABEL[target];
+    ? DIRECTION_LABEL_KEY[target]
+    : BUTTON_LABEL_KEY[target];
 }
 
-// 上の BUTTON_LABEL を「任意の論理ボタンで引ける表」として見るための別名。
+/** 登録対象の表示ラベル（画面の `t` を渡す）。 */
+export function calibrationTargetLabel(
+  target: CalibrationTarget,
+  t: Translate,
+): string {
+  return t(calibrationTargetLabelKey(target));
+}
+
+// 上の BUTTON_LABEL_KEY を「任意の論理ボタンで引ける表」として見るための別名。
 // ★`as CalibrationButton` のアサーションを避けるために置く（アサーションは、対象外の論理ボタンを
-//   渡したときに型が嘘をつく）。BUTTON_LABEL 自体は Record<CalibrationButton, string> のままで、
+//   渡したときに型が嘘をつく）。BUTTON_LABEL_KEY 自体は Record<CalibrationButton, string> のままで、
 //   キャリブレーション対象が増えたらラベル漏れが型で赤くなる網羅性は保たれる。
-const BUTTON_LABEL_BY_KEY: Readonly<Partial<Record<string, string>>> =
-  BUTTON_LABEL;
+const BUTTON_LABEL_KEY_BY_BUTTON: Readonly<Partial<Record<string, string>>> =
+  BUTTON_LABEL_KEY;
 
 /**
- * 論理ボタンの表示ラベル（M21-03 の読取表示で使う）。
+ * 論理ボタンの表示ラベル（M21-03 の読取表示で使う。画面の `t` を渡す）。
  *
- * ★ラベル表は上の BUTTON_LABEL 1 つだけである。読取表示側に第 2 の表を作らない（`E-76`）。
+ * ★ラベル表は上の BUTTON_LABEL_KEY 1 つだけである。読取表示側に第 2 の表を作らない（`E-76`）。
  * ★方向は本関数の対象外——読取表示はテンキー数字で出す（仮想コントローラの方向ラベルを
  *   写すと 2 か所に同じ表を持つことになるため）。
  * ★ラベルを持たない論理ボタン（`throw_forward` / `dash_*` / `step_*` 等）は識別子をそのまま
@@ -173,8 +184,9 @@ const BUTTON_LABEL_BY_KEY: Readonly<Partial<Record<string, string>>> =
  *   入らない**——`normalizeSnapshot` が `states` ではなく `actions` へ入れるため、読取表示の
  *   「押している入力」には現れない（M21-04）。
  */
-export function logicalButtonLabel(button: LogicalButton): string {
-  return BUTTON_LABEL_BY_KEY[button] ?? button;
+export function logicalButtonLabel(button: LogicalButton, t: Translate): string {
+  const key = BUTTON_LABEL_KEY_BY_BUTTON[button];
+  return key === undefined ? button : t(key);
 }
 
 /** data-testid の識別子部分（既存の recipe-* 規約に合わせてケバブケース化）。 */

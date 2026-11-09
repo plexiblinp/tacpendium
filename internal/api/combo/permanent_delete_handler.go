@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
@@ -13,7 +13,7 @@ import (
 
 // PermanentDelete は DELETE /api/combos/:id/permanent のハンドラ(M2-03)。
 // 論理削除済みコンボを物理削除する。通常コンボへの要求は 409 で拒否する。
-func (h *Handler) PermanentDelete(c echo.Context) error {
+func (h *Handler) PermanentDelete(c *echo.Context) error {
 	id, err := parseIDParam(c, "id")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_id", err.Error()))

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
 import {
   Dialog,
@@ -7,19 +8,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { Translate } from "@/lib/translate";
+import { presetDisplayName } from "../displayName";
 import type { Preset } from "../types";
 
 /**
  * defaultCopyName はコピー時の既定名。
  *
  * 「<ベース名> のコピー」とする(指示書 §9.2-4 の推測で進めてよい事項)。
+ * ★M51-02a: 文面は訳のキー(`preset.copyDialog.defaultName`)から translate(画面では t)で引く。
+ *   ベース名はデータであり訳さない(en は「Copy of <ベース名>」)。
  * ★同名は VAL-P03 で弾かれるため、2 つ目のコピーでは利用者が名前を変える必要がある。
  * 既定値を機械的に連番化しないのは、名前は利用者が付けるものであり
  * 「コピー 2」のような機械名を既定にすると、そのまま残りやすいためである。
  */
-export function defaultCopyName(base: Preset | null): string {
+export function defaultCopyName(base: Preset | null, translate: Translate): string {
   if (!base) return "";
-  return `${base.name} のコピー`;
+  return translate("preset.copyDialog.defaultName", { name: presetDisplayName(base, translate) });
 }
 
 interface Props {
@@ -39,11 +44,13 @@ export default function PresetCopyDialog({
   isSubmitting,
   errorMessage,
 }: Props) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
 
+  // ★既定名は今の言語で作る(M51-02a)。
   useEffect(() => {
-    if (open) setName(defaultCopyName(base));
-  }, [open, base]);
+    if (open) setName(defaultCopyName(base, t));
+  }, [open, base, t]);
 
   const trimmed = name.trim();
 
@@ -51,35 +58,38 @@ export default function PresetCopyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>カスタムプリセットを作成</DialogTitle>
+          <DialogTitle>{t("preset.copyDialog.title")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">
-          <p className="text-sm text-slate-600">
-            <span className="font-medium">{base?.name ?? ""}</span>
-            {" "}をコピーして、自分用のプリセットを作ります。
-            エイリアスはすべてコピーされ、作成後に自由に編集できます。
+          <p className="text-sm text-muted-foreground">
+            <Trans
+              i18nKey="preset.copyDialog.body"
+              // ★名前は values ではなく子として渡す(レビュー 中-1)。values に入れると補間後の
+              //   文字列が HTML として解析され、名前に含まれるタグが要素になる(escapeValue: false)。
+              components={{ name: <span className="font-medium">{base ? presetDisplayName(base, t) : ""}</span> }}
+            />
           </p>
 
           <div>
             <label
               htmlFor="preset-copy-name"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-sm font-medium text-foreground mb-1"
             >
-              プリセット名
+              {t("preset.nameLabel")}
             </label>
             <input
               id="preset-copy-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded border border-input bg-background px-3 py-2 text-sm"
               data-testid="preset-copy-name-input"
             />
           </div>
 
           {errorMessage && (
-            <p className="text-sm text-red-600" data-testid="preset-copy-error">
+            <p className="text-sm text-destructive" data-testid="preset-copy-error">
               {errorMessage}
             </p>
           )}
@@ -89,18 +99,18 @@ export default function PresetCopyDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+            className="rounded border border-input px-3 py-1.5 text-sm"
           >
-            キャンセル
+            {t("common.cancel")}
           </button>
           <button
             type="button"
             onClick={() => onSubmit(trimmed)}
             disabled={trimmed === "" || isSubmitting}
-            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="rounded bg-info px-3 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90 disabled:opacity-50"
             data-testid="preset-copy-submit"
           >
-            作成
+            {t("preset.copyDialog.create")}
           </button>
         </DialogFooter>
       </DialogContent>

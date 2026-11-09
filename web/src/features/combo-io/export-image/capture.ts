@@ -30,23 +30,23 @@ export const defaultRaster: RasterFn = async (
   });
 
   if (canvas.width === 0 || canvas.height === 0) {
-    throw new Error("ラスタライズ結果の寸法が 0 です(描画対象が空の可能性)");
+    throw new Error("ラスタライズ結果の寸法が 0 です(描画対象が空の可能性)"); // i18n-allow: 開発用（画面に出ない）
   }
   if (
     canvas.width > MAX_CANVAS_DIMENSION ||
     canvas.height > MAX_CANVAS_DIMENSION
   ) {
     throw new Error(
-      `ラスタ寸法 ${canvas.width}x${canvas.height}px が canvas 上限(${MAX_CANVAS_DIMENSION}px)を超過。` +
-        `PNG は 1 枚出力のため対象が多いと上限に達します。PDF(自動ページ分割)での出力、` +
-        `または出力対象を絞ってください。`,
+      `ラスタ寸法 ${canvas.width}x${canvas.height}px が canvas 上限(${MAX_CANVAS_DIMENSION}px)を超過。` + // i18n-allow: 開発用（画面に出ない）
+        `PNG は 1 枚出力のため対象が多いと上限に達します。PDF(自動ページ分割)での出力、` + // i18n-allow: 開発用（画面に出ない）
+        `または出力対象を絞ってください。`, // i18n-allow: 開発用（画面に出ない）
     );
   }
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
   );
-  if (!blob) throw new Error("canvas.toBlob が null を返しました(PNG 生成失敗)");
+  if (!blob) throw new Error("canvas.toBlob が null を返しました(PNG 生成失敗)"); // i18n-allow: 開発用（画面に出ない）
 
   const png = new Uint8Array(await blob.arrayBuffer());
   return { png, width: canvas.width, height: canvas.height };

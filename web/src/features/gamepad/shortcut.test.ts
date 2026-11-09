@@ -5,11 +5,13 @@
 
 import { describe, expect, it } from "vitest";
 
+import { jaLabel } from "@/test/ja-label";
+
 import { OPTIONAL_BUTTONS, ATTACK_BUTTONS } from "./types";
 import {
-  ACTION_LABEL,
+  ACTION_LABEL_KEY,
   SHORTCUT_ASSIGNMENTS,
-  SHORTCUT_FOLLOW_UP_HINT,
+  shortcutFollowUpHint,
   SHORTCUT_PREFIX_BUTTON,
   SHORTCUT_PREFIX_TIMEOUT_MS,
   actionForFollowUp,
@@ -94,10 +96,12 @@ describe("前置きボタン", () => {
 
 describe("案内文", () => {
   it("★割当表から生成する（案内用の第 2 の表を持たない＝E-76）", () => {
+    // ★M51-02a: 訳文は画面の `t` で引く。ここでは ja.json から引く jaLabel を渡す。
+    const hint = shortcutFollowUpHint(jaLabel);
     for (const { action } of SHORTCUT_ASSIGNMENTS) {
-      expect(SHORTCUT_FOLLOW_UP_HINT).toContain(ACTION_LABEL[action]);
+      expect(hint).toContain(jaLabel(ACTION_LABEL_KEY[action]));
     }
     // ボタン名も既存のラベル表から引いている。
-    expect(SHORTCUT_FOLLOW_UP_HINT).toContain("強キック=削除");
+    expect(hint).toContain("強キック=削除");
   });
 });

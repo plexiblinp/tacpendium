@@ -3,16 +3,12 @@
 
 import { SETUP_FALLBACK_NAME_LENGTH } from "@/lib/constants";
 import {
-  POSITION_LABELS,
-  OPPONENT_STANCE_LABELS,
-  HIT_TYPE_LABELS,
-  OPPONENT_SIZE_LABELS,
   POSITION_LABEL_KEYS as POSITION_KEYS_INTERNAL,
   HIT_TYPE_LABEL_KEYS as HIT_TYPE_KEYS_INTERNAL,
   DRIVE_DAMAGE_DIRECTION_LABEL_KEYS,
   type DriveDamageDirection,
 } from "@/constants/combo-list";
-import { jaLabel, type LabelKeyMap, type Translate } from "@/lib/ja-label";
+import type { LabelKeyMap, Translate } from "@/lib/translate";
 import { massToPercent } from "@/constants/position";
 import type { Move } from "@/features/moves/types";
 import { MODIFIER_NON_MOVE_TYPES } from "./labels";
@@ -20,14 +16,9 @@ import type { AliasLookup } from "./moveLabel";
 import { NO_ALIAS, recipeWord, resolveMoveLabel } from "./moveLabel";
 import type { Combo, ComboSummary, Modifiers, Step } from "./types";
 
-// ===== 状況コード→日本語ラベル(SUPP-001 §3.2) =====
+// ===== 状況コード→ラベルの i18n キー(SUPP-001 §3.2) =====
 // 定義本体は constants/combo-list.ts に移動済み。既存 import 互換のため re-export。
-export {
-  POSITION_LABELS,
-  OPPONENT_STANCE_LABELS,
-  HIT_TYPE_LABELS,
-  OPPONENT_SIZE_LABELS,
-};
+// ★M51-02c: 日本語の写し(*_LABELS)の re-export は撤去した(本番の読み手 0)。
 export {
   POSITION_LABEL_KEYS,
   OPPONENT_STANCE_LABEL_KEYS,
@@ -37,16 +28,16 @@ export {
 } from "@/constants/combo-list";
 
 // ★★M24-07: 第 1 引数は「値 → i18n キー」の対応表(*_LABEL_KEYS)、
-//   第 3 引数は文言の解決関数になった。既定は日本語固定であり、
-//   i18n を通らない画面(PDF・画像出力 / 確定反撃マイリスト)は呼び出しを変えなくてよい。
+//   第 3 引数は文言の解決関数になった。★M51-02c: 既定(日本語固定の jaLabel)を外して必須にした。
+//   ★画面は t を渡す(確定反撃マイリスト ・書き出し〔PDF・画像・クリップボード〕も M51-02b から t を渡す)。
 //   ★未知の値はコードをそのまま返す(隠さない＝それ自体が手がかり)。
-//   ★★型は LabelKeyMap(値がドットを含む文字列)で受ける。*_LABELS(日本語の写し)を
-//     渡すとコンパイルが止まる——レビュー 高-2 で「渡したままでも jaLabel の
+//   ★★型は LabelKeyMap(値がドットを含む文字列)で受ける。日本語の写し(当時の *_LABELS。M51-02c で撤去)を
+//     渡すとコンパイルが止まる——レビュー 高-2 で「渡したままでも当時の jaLabel の
 //     フォールバックに救われて緑」という事故が実在したためである。
 export function labelFor(
   keys: LabelKeyMap,
   code: string | undefined | null,
-  translate: Translate = jaLabel,
+  translate: Translate,
 ): string {
   if (!code) return "-";
   const key = keys[code];
@@ -83,7 +74,7 @@ export function getSetupDisplayName(
 //   3. 始動技#<id> / 始動技? —— code すら無いとき(従来どおり)
 export function formatStarterStatus(
   combo: ComboSummary,
-  translate: Translate = jaLabel,
+  translate: Translate,
 ): string {
   const starterName = combo.starterMoveNameJa?.trim();
   let starterPart: string;
@@ -119,7 +110,7 @@ export function formatStarterStatus(
 // ★語の生成は 1 本のままである——`formatStarterStatus` が本関数を呼ぶ。
 export function formatSituationStatus(
   combo: ComboSummary,
-  translate: Translate = jaLabel,
+  translate: Translate,
 ): string {
   return [
     labelFor(HIT_TYPE_KEYS_INTERNAL, combo.hitType, translate),
@@ -143,10 +134,13 @@ export interface RecipeLineStep {
   modifiers?: Modifiers;
 }
 
+// ★M51-02a: 非技ステップの語は locale から引く。`translate` を渡せば画面の言語で、
+//   ★M51-02c: 省略できなくした(旧＝省略すると日本語固定の jaLabel)。
 export function formatRecipeLine(
   steps: ReadonlyArray<RecipeLineStep> | undefined,
   moves: ReadonlyArray<Move>,
   aliasLookup: AliasLookup = NO_ALIAS,
+  translate: Translate,
 ): string {
   if (!steps || steps.length === 0) return "";
   const byId = new Map(moves.map((m) => [m.id, m]));
@@ -159,7 +153,7 @@ export function formatRecipeLine(
       }
       // 非技ステップは modifiers.type の区分ラベルで表す。
       const t = MODIFIER_NON_MOVE_TYPES.find((x) => x.value === s.modifiers?.type);
-      return t?.label ?? "?";
+      return t ? translate(t.labelKey) : "?";
     })
     .join(" > ");
 }
@@ -224,10 +218,10 @@ export function driveDamageDirection(
   return null;
 }
 
-/** 符号の向きを表す語。i18n を通らない面(エクスポート等)は既定の jaLabel で引く。 */
+/** 符号の向きを表す語。画面 ・書き出しは t を渡す(M51-02b)。★M51-02c で必須にした。 */
 export function driveDamageDirectionLabel(
   value: number | undefined | null,
-  translate: Translate = jaLabel,
+  translate: Translate,
 ): string | null {
   const dir = driveDamageDirection(value);
   return dir === null ? null : translate(DRIVE_DAMAGE_DIRECTION_LABEL_KEYS[dir]);
@@ -256,7 +250,7 @@ const POSITION_MASS_UNIT_LABEL_KEY = "comboDetail.positionMassUnit";
  */
 export function formatPositionMass(
   value: number | undefined | null,
-  translate: Translate = jaLabel,
+  translate: Translate,
 ): string {
   if (value == null) return "-";
   const percent = Math.round(massToPercent(value) * 10) / 10;

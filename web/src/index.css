@@ -2,50 +2,211 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
-  }
+/*
+ * M50-01: 意味の色(トークン)。値は HSL の 3 つ組(`hsl(var(--x) / <alpha-value>)` で使う＝tailwind.config.js)。
+ *
+ * - 明るい ／ 暗いの両方で、文字に使う組み合わせが WCAG AA(本文 4.5:1)を満たす。
+ *   ⇒ 組み合わせの一覧と検査は src/lib/theme-contrast.test.ts(足したら一覧にも足す)。
+ * - 生の色のクラス(text-slate-500 等)→ 意味の色の対応表は src/lib/theme-color-map.ts。
+ * - 状態の群(info ・success ・warning ・destructive ・highlight)は 5 つの値を持つ:
+ *   DEFAULT＝塗りの地(兼 本文の上の文字色) ／ foreground＝塗りの上の文字 ／
+ *   subtle＝薄い地 ／ subtle-foreground＝薄い地の上の文字 ／ border＝枠。
+ * - provisional(仮登録)＝warning の値(tailwind.config.js で別名にする)。本登録の印は success のまま(別名 final は M50-06 で消した)。
+ * - 強度色(仮想コントローラ)は DES-005 の「弱＝水色 ／ 中＝黄 ／ 強＝赤 ／ OD＝灰」の色相を保つ。
+ * - 値は Tailwind の既定のパレットの HSL を写した(コメントの名前はその出所)。
+ */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 222.2 47.4% 11.2%;
+  --primary-foreground: 210 40% 98%;
+  /* M50-01: secondary は slate-200(旧 96.1%＝muted と同じ)。bg-gray-200 ・300 の行き先として muted と区別する。 */
+  --secondary: 214.3 31.8% 91.4%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  /* M50-01: 旧 215.4 16.3% 46.9%(slate-500)は muted の上で 4.34＝AA 未満。明度だけ下げた。 */
+  --muted-foreground: 215.4 16.3% 40%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --border: 214.3 31.8% 91.4%;
+  /* M50-01: input は slate-300(旧 border と同じ)。border-gray-300 ・slate-300 の行き先。 */
+  --input: 212.7 26.8% 83.9%;
+  --ring: 222.2 84% 4.9%;
+  --radius: 0.5rem;
+  --overlay: 0 0% 0%;
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+  /* info: blue-600 ／ white ／ blue-50 ／ blue-800 ／ blue-300 */
+  --info: 221.2 83.2% 53.3%;
+  --info-foreground: 0 0% 100%;
+  --info-subtle: 213.8 100% 96.9%;
+  --info-subtle-foreground: 225.9 70.7% 40.2%;
+  --info-border: 211.7 96.4% 78.4%;
+  /* success: emerald-700 ／ white ／ emerald-50 ／ emerald-800 ／ emerald-300 */
+  --success: 162.9 93.5% 24.3%;
+  --success-foreground: 0 0% 100%;
+  --success-subtle: 151.8 81% 95.9%;
+  --success-subtle-foreground: 163.1 88.1% 19.8%;
+  --success-border: 156.2 71.6% 66.9%;
+  /* warning: amber-700 ／ white ／ amber-50 ／ amber-900 ／ amber-300 */
+  --warning: 26 90.5% 37.1%;
+  --warning-foreground: 0 0% 100%;
+  --warning-subtle: 48 100% 96.1%;
+  --warning-subtle-foreground: 21.7 77.8% 26.5%;
+  --warning-border: 45.9 96.7% 64.5%;
+  /* destructive: red-700(旧 red-500 相当は白の文字で 3.76＝AA 未満。red-600 は red-50 ・muted の上で 4.4＝同じく未満＝M50-01 レビュー 高-1)
+     ／ white ／ red-50 ／ red-800 ／ red-300 */
+  --destructive: 0 73.7% 41.8%;
+  --destructive-foreground: 0 0% 100%;
+  --destructive-subtle: 0 85.7% 97.3%;
+  --destructive-subtle-foreground: 0 70% 35.3%;
+  --destructive-border: 0 93.5% 81.8%;
+  /* highlight: purple-700 ／ white ／ purple-50 ／ purple-800 ／ purple-300 */
+  --highlight: 272.1 71.7% 47.1%;
+  --highlight-foreground: 0 0% 100%;
+  --highlight-subtle: 270 100% 98%;
+  --highlight-subtle-foreground: 272.9 67.2% 39.4%;
+  --highlight-border: 269.2 97.4% 85.1%;
+
+  /* M50-03: 濃い地(選ばれたピル ・押下中のトグル等。旧 bg-slate-700 ・bg-gray-600 の行き先)。
+     明るい＝slate-700 ／ white(比 10.34)。primary(slate-900)だと一段濃くなるため分けた(D-1267)。 */
+  --surface-strong: 215.3 25% 26.7%;
+  --surface-strong-foreground: 0 0% 100%;
+
+  /* 強度色: 地 ／ 文字 ／ 枠 ／ 押す前の地(hover) */
+  --strength-light: 185.1 95.9% 90.4%; /* cyan-100 */
+  --strength-light-foreground: 194.4 69.6% 27.1%; /* cyan-800 */
+  --strength-light-border: 187 92.4% 69%; /* cyan-300 */
+  --strength-light-hover: 186.2 93.5% 81.8%; /* cyan-200 */
+  --strength-medium: 54.9 96.7% 88%; /* yellow-100 */
+  --strength-medium-foreground: 31.8 81% 28.8%; /* yellow-800 */
+  --strength-medium-border: 50.4 97.8% 63.5%; /* yellow-300 */
+  --strength-medium-hover: 52.8 98.3% 76.9%; /* yellow-200 */
+  --strength-heavy: 0 93.3% 94.1%; /* red-100 */
+  --strength-heavy-foreground: 0 70% 35.3%; /* red-800 */
+  --strength-heavy-border: 0 93.5% 81.8%; /* red-300 */
+  --strength-heavy-hover: 0 96.3% 89.4%; /* red-200 */
+  --strength-od: 220 13% 91%; /* gray-200 */
+  --strength-od-foreground: 215 27.9% 16.9%; /* gray-800 */
+  --strength-od-border: 217.9 10.6% 64.9%; /* gray-400 */
+  --strength-od-hover: 216 12.2% 83.9%; /* gray-300 */
+}
+
+/*
+ * ★M50-01: `.dark` は @layer の外に置く。@layer base の中に置くと、Tailwind 3 は content に
+ * 現れないクラス(`dark`)の規則として出力から外す(着手前の実測＝出力の `.dark` は 0 件。
+ * <html class="dark"> にしても色が 1 つも変わらなかった＝M50-RESEARCH-01)。
+ */
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 47.4% 11.2%; /* slate-900 */
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 47.4% 11.2%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 210 40% 98%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 215.3 25% 26.7%; /* slate-700 */
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%; /* slate-800 */
+  /* slate-400(65.1%)は secondary(slate-700)の上で 4.03＝AA 未満(M50-01 レビュー 高-1)。明度だけ上げた。 */
+  --muted-foreground: 215 20.2% 72%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 215.3 25% 26.7%;
+  --ring: 212.7 26.8% 83.9%;
+  --overlay: 0 0% 0%;
+
+  /* 暗い配色の状態の群: 400 の塗り(暗い文字を載せる) ／ 950 の薄い地 ／ 200 の文字 ／ 800 の枠 */
+  --info: 213.1 93.9% 67.8%;
+  --info-foreground: 222.2 84% 4.9%;
+  --info-subtle: 226.2 57% 21%;
+  --info-subtle-foreground: 213.3 96.9% 87.3%;
+  --info-border: 225.9 70.7% 40.2%;
+  --success: 158.1 64.4% 51.6%;
+  --success-foreground: 222.2 84% 4.9%;
+  --success-subtle: 165.7 91.3% 9%;
+  --success-subtle-foreground: 152.4 76% 80.4%;
+  --success-border: 163.1 88.1% 19.8%;
+  --warning: 43.3 96.4% 56.3%;
+  --warning-foreground: 222.2 84% 4.9%;
+  --warning-subtle: 20.9 91.7% 14.1%;
+  --warning-subtle-foreground: 48 96.6% 76.7%;
+  --warning-border: 22.7 82.5% 31.4%;
+  --destructive: 0 90.6% 70.8%;
+  --destructive-foreground: 222.2 84% 4.9%;
+  --destructive-subtle: 0 74.7% 15.5%;
+  --destructive-subtle-foreground: 0 96.3% 89.4%;
+  --destructive-border: 0 70% 35.3%;
+  --highlight: 270 95.2% 75.3%;
+  --highlight-foreground: 222.2 84% 4.9%;
+  --highlight-subtle: 273.5 86.9% 21%;
+  --highlight-subtle-foreground: 268.6 100% 91.8%;
+  --highlight-border: 272.9 67.2% 39.4%;
+
+  /* M50-03: 濃い地＝slate-200 ／ slate-900(比 14.48)。 */
+  --surface-strong: 214.3 31.8% 91.4%;
+  --surface-strong-foreground: 222.2 47.4% 11.2%;
+
+  /* 強度色: 色相を保ち、地を 950、文字を 200、枠を 800、hover を 900 にする。
+     ★例外＝OD(灰)は地を gray-800、枠を gray-600、hover を gray-700 にした。gray-950 は --background
+     (slate-950 相当)とほぼ同じ色で、ボタンの地が背景に溶けるため(M50-01 レビュー 高-2)。 */
+  --strength-light: 197 78.9% 14.9%;
+  --strength-light-foreground: 186.2 93.5% 81.8%;
+  --strength-light-border: 194.4 69.6% 27.1%;
+  --strength-light-hover: 196.4 63.6% 23.7%;
+  --strength-medium: 26 83.3% 14.1%;
+  --strength-medium-foreground: 52.8 98.3% 76.9%;
+  --strength-medium-border: 31.8 81% 28.8%;
+  --strength-medium-hover: 28.4 72.5% 25.7%;
+  --strength-heavy: 0 74.7% 15.5%;
+  --strength-heavy-foreground: 0 96.3% 89.4%;
+  --strength-heavy-border: 0 70% 35.3%;
+  --strength-heavy-hover: 0 62.8% 30.6%;
+  --strength-od: 215 27.9% 16.9%;
+  --strength-od-foreground: 220 13% 91%;
+  --strength-od-border: 215 13.8% 34.1%;
+  --strength-od-hover: 216.9 19.1% 26.7%;
+}
+
+/*
+ * M50-01: 土台の色(shadcn/ui の既定の基底の層と同じ)。色を指定しない枠は --border、
+ * 文字の既定は --foreground、背景は --background。@layer base の中に置く
+ * (要素の選択子なので content の走査で外れない。利用側のクラスより弱い)。
+ */
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/*
+ * M51-03: 中国語(簡体 ・繁体)・韓国語のフォントの並び(指示書 §4.5)。<html lang> は言語のコード(lib/language.ts)。
+ * ★日本語の字形で中国語 ・韓国語を描かないため、各言語の OS のフォントを先に並べる(フォントは同梱しない)。
+ *   ja ・en は指定しない(Tailwind の preflight の並びのまま＝M51-03 の前と同じ)。
+ * ★名前は一次情報で確かめた: Windows＝Microsoft YaHei ・Microsoft JhengHei ・Malgun Gothic(learn.microsoft.com
+ *   typography/font-list)／ macOS ・iOS＝PingFang SC ・PingFang TC ・Apple SD Gothic Neo(support.apple.com の Pages の
+ *   言語ごとの推奨フォント ・developer.apple.com/fonts/system-fonts)／ Linux 等＝Noto Sans CJK SC ・TC ・KR
+ *   (github.com/notofonts/noto-cjk)と Google Fonts の名前 Noto Sans SC ・TC ・KR。
+ * ★書き出し(PNG ・PDF)の並びは features/combo-io/export-layout/fontFamily.ts の EXPORT_FONT_FAMILY と同じ。
+ *   片方だけ直さないこと。
+ */
+@layer base {
+  html:lang(zh-Hans) {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  }
+  html:lang(zh-Hant) {
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+  }
+  html:lang(ko) {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
   }
 }
 

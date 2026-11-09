@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, beforeAll } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeAll } from "vitest";
+
+import i18n from "@/lib/i18n";
 
 beforeAll(() => {
   // Radix Select requires APIs not available in jsdom
@@ -79,5 +81,23 @@ describe("MyComboStatusSelect", () => {
     );
     const trigger = screen.getByRole("combobox");
     expect(trigger.getAttribute("disabled")).not.toBeNull();
+  });
+});
+
+// M51-02a: 状態の呼び名は言語に従う(ja は移す前の文言のまま)。
+describe("MyComboStatusSelect の言語(M51-02a)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("en: 状態と「外す」が英語で出る", async () => {
+    await i18n.changeLanguage("en");
+    const user = userEvent.setup();
+    render(<MyComboStatusSelect currentStatus="in_use" onChange={() => {}} />);
+    expect(screen.getByText("In use")).toBeTruthy();
+    await user.click(screen.getByRole("combobox"));
+    expect(screen.getByRole("option", { name: "Practicing" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Used less" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Remove from My Combos" })).toBeTruthy();
   });
 });

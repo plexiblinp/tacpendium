@@ -290,8 +290,9 @@ func pickRestoreCandidate(ctx context.Context, dbPath string, st migration.State
 // ★「管理者として実行」は案内しない —— UAC で別の管理者アカウントの資格情報を入れて
 // 昇格すると %APPDATA% がその管理者のものに変わり、データが見えなくなったと誤解させるため
 // (指示書 §4.3)。
-// ★起動時は UI の言語を読めない(言語はフロントの i18next だけが持ち、config.toml に無い)。
-// ⇒ 日本語と英語を併記する(§3.3-3)。
+// ★起動時は UI の言語を読めない(言語はフロントの i18next だけが持ち、config.toml に無い。
+// M51-01 から言語はブラウザごとに保存される〔web/CLAUDE.md §1 の #14〕が、サーバは知らない)。
+// ⇒ 日本語と英語を併記する(§3.3-3)。★トレイ ・通知の表題も同じ扱いにした(M51-01・notify.go)。
 
 // notifyTitleRestoreQuestion は「戻すか」を問うダイアログの表題。
 const notifyTitleRestoreQuestion = "Tacpendium: 更新前のバックアップに戻しますか？ / Restore a backup?"

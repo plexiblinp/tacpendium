@@ -33,12 +33,13 @@ const maxHostnameLabelLen = 63
 func ParseAllowedHost(raw string) (name string, wildcard bool, err error) {
 	s := strings.ToLower(raw)
 	if s == "" {
-		return "", false, errors.New("空の名前は書けません")
+		return "", false, errors.New("空の名前は書けません / An empty name cannot be written")
 	}
 	if strings.HasPrefix(s, allowedHostWildcardPrefix) {
 		rest := s[len(allowedHostWildcardPrefix):]
 		if !IsValidHostname(rest) || !strings.Contains(rest, ".") || net.ParseIP(rest) != nil || numericTLD(rest) {
-			return "", false, errors.New(`ワイルドカードは "*.example.com" の形(先頭の "*." ＋ 2 つ以上の区切りを持つ名前)だけ書けます`)
+			return "", false, errors.New(`ワイルドカードは "*.example.com" の形(先頭の "*." ＋ 2 つ以上の区切りを持つ名前)だけ書けます` +
+				` / A wildcard can only be written as "*.example.com" (a leading "*." followed by a name with 2 or more dots)`)
 		}
 		return rest, true, nil
 	}
@@ -47,13 +48,14 @@ func ParseAllowedHost(raw string) (name string, wildcard bool, err error) {
 		if ip := net.ParseIP(inner); ip != nil && ip.To4() == nil {
 			return ip.String(), false, nil
 		}
-		return "", false, errors.New("角括弧で囲めるのは IPv6 アドレスだけです")
+		return "", false, errors.New("角括弧で囲めるのは IPv6 アドレスだけです / Only IPv6 addresses can be enclosed in square brackets")
 	}
 	if ip := net.ParseIP(s); ip != nil {
 		return ip.String(), false, nil
 	}
 	if !IsValidHostname(s) {
-		return "", false, errors.New(`名前(mypc.local)・IP アドレス・"*.example.com" のいずれかで書いてください(スキーム ・ポート ・パスは書けません)`)
+		return "", false, errors.New(`名前(mypc.local)・IP アドレス・"*.example.com" のいずれかで書いてください(スキーム ・ポート ・パスは書けません)` +
+			` / Write a name (mypc.local), an IP address, or "*.example.com" (no scheme, port, or path)`)
 	}
 	return s, false, nil
 }

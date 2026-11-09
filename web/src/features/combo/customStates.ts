@@ -12,6 +12,13 @@
 //   ②終了時ストック数 の 2 値で保持・表示する。③増減(②−①・符号付き)は def の show_delta が
 //   立つ state のみ FE で派生表示する。situation は opaque JSON(BE 素通し)= スキーマ/DTO/BE 変更なし・FE 整形のみ。
 
+import { normalizeLanguage, usesEnglishDataNames, type AppLanguage } from "@/lib/language";
+import en from "@/locales/en.json";
+import ja from "@/locales/ja.json";
+import ko from "@/locales/ko.json";
+import zhHans from "@/locales/zh-Hans.json";
+import zhHant from "@/locales/zh-Hant.json";
+
 // M31-05: int state の 1 つの選択肢(値 + 表示ラベル)。
 //
 // ★★「どの変種で設置したか」を表すために足した(指示書 M31-05 §2.1 案 (vi) / D-807)。
@@ -125,7 +132,7 @@ export function optionLabelFor(
 ): string | undefined {
   const hit = stateOptions(def).find((o) => o.value === value);
   if (!hit) return undefined;
-  if (locale === "en") return hit.label_en ?? hit.label_ja;
+  if (usesEnglishDataNames(locale)) return hit.label_en ?? hit.label_ja;
   return hit.label_ja ?? hit.label_en;
 }
 
@@ -309,15 +316,24 @@ export function buildSituation(
 //
 // int custom_states(ストック系)の ①始動最低/②終了/③増減 ラベルの固定句。総称「ストック」。
 // **初版は仮ラベル**(開発者が出力を見て修正指示する)。
-// i18n サーフェス(詳細/比較)は en(name_en + en 固定句)、export/入力欄は ja(M16-06 境界)。
 // ラベル生成は本 SSOT に集約し、綴りの散在(表記揺れ)を防ぐ。
+//
+// ★★M51-02a: 固定句と「名称：固定句」の並べ方(区切り)は locale(ja.json / en.json の
+//   customState.*。★M51-03 で zh-Hans ・zh-Hant ・ko の 3 つを足し 5 言語)へ移した。本ファイルはキーだけを持つ。
+//   ★locale 引数の形は保った —— 呼び手が言語を選ぶ(詳細 / 比較 / エディタ / 書き出し＝画面の言語。
+//     書き出しは M51-02b で ja 固定をやめた)。⇒ i18next の初期化に依らず引けるよう、指定の言語の辞書を直接引く
+//     (localePhrase。旧 lib/ja-label の jaLabel〔M51-02c で撤去〕と同じ引き方を 2 言語へ広げたもの。
+//     ★M51-03 で 5 言語〔LOCALE_DICTS〕へ広げた)。
+//   ★以下は失効した記述:「i18n サーフェス(詳細/比較)は en、export/入力欄は ja(M16-06 境界)」
+//     ——M51-02a で入力欄(エディタ)、M51-02b で書き出しも画面の言語に従う。
 export type IntStateLabelKind = "startMin" | "end" | "delta";
-export type CustomStateLocale = "ja" | "en";
+// ★M51-03: 5 言語(lib/language の AppLanguage)。辞書は指定の言語のものを引き、名前 ・選択肢は ja だけ日本語の値。
+export type CustomStateLocale = AppLanguage;
 
-const STOCK_PHRASE: Record<IntStateLabelKind, Record<CustomStateLocale, string>> = {
-  startMin: { ja: "始動時に必要な最低のストック数", en: "min stock required at start" },
-  end: { ja: "終了時のストック数", en: "stock at end" },
-  delta: { ja: "ストック増減", en: "stock delta" },
+const STOCK_PHRASE_KEYS: Record<IntStateLabelKind, string> = {
+  startMin: "customState.phrase.stock.startMin",
+  end: "customState.phrase.stock.end",
+  delta: "customState.phrase.stock.delta",
 };
 
 // M31-05: 選択肢を持つ int state の固定句。
@@ -327,23 +343,59 @@ const STOCK_PHRASE: Record<IntStateLabelKind, Record<CustomStateLocale, string>>
 //   ⇒ 「最低」も「数」も意味を成さないため、時点だけを言う固定句を別に持つ。
 // ★★delta は使わない。変種の差分に意味が無いため、options 付き state には
 //   show_delta を付けない(投入マイグレ 000110 も付けていない)。値は据え置きで持つ。
-const OPTION_PHRASE: Record<IntStateLabelKind, Record<CustomStateLocale, string>> = {
-  startMin: { ja: "始動時", en: "at start" },
-  end: { ja: "終了時", en: "at end" },
-  delta: { ja: "変化", en: "change" },
+const OPTION_PHRASE_KEYS: Record<IntStateLabelKind, string> = {
+  startMin: "customState.phrase.option.startMin",
+  end: "customState.phrase.option.end",
+  delta: "customState.phrase.option.delta",
 };
 
+/** 「名称 + 区切り + 固定句」の並べ方(区切りは ja が全角の「：」、en が ": ")。 */
+const INT_LABEL_KEY = "customState.intLabel";
 
-// locale を "ja" / "en" のどちらかへ正規化する(i18n の言語コードは "en-US" 等もあり得る)。
-export function toCustomStateLocale(locale: string | undefined): CustomStateLocale {
-  return locale && locale.toLowerCase().startsWith("en") ? "en" : "ja";
+const LOCALE_DICTS: Record<CustomStateLocale, unknown> = {
+  ja,
+  en,
+  "zh-Hans": zhHans,
+  "zh-Hant": zhHant,
+  ko,
+};
+
+// 指定の言語の辞書からキーを引く(i18next の {{name}} 補間と同じ形)。
+// ★i18next を経由しない —— 呼び出し側が言語を渡す純関数(書き出しは M51-02b から画面の言語を渡す)とテストが
+//   初期化に依らず引けるため。
+function localePhrase(
+  locale: CustomStateLocale,
+  key: string,
+  vars?: Record<string, string>,
+): string {
+  let cur: unknown = LOCALE_DICTS[locale];
+  for (const part of key.split(".")) {
+    if (typeof cur !== "object" || cur === null) return key;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  if (typeof cur !== "string") return key;
+  if (!vars) return cur;
+  return cur.replace(/\{\{(\w+)\}\}/g, (whole, name: string) =>
+    name in vars ? vars[name] : whole,
+  );
 }
 
-// int state の名称(locale に応じて name_en / name_ja)。
-function intStateName(def: CustomStateDef, locale: CustomStateLocale): string {
-  if (locale === "en") return def.name_en ?? def.name_ja ?? def.code;
+// locale を対応する言語へ正規化する(i18n の言語コードは "en-US" 等もあり得る)。
+// ★言語が無い ・対応しない値は "ja"(従来どおり)。M51-03 で中国語 ・韓国語を足した。
+export function toCustomStateLocale(locale: string | undefined): CustomStateLocale {
+  return normalizeLanguage(locale) ?? "ja";
+}
+
+// キャラ固有状態の名称(locale に応じて name_en / name_ja)。
+// ★M51-02a(開発者の確認で判明): エディタの flag の名前 ・選択肢がこれを通らず name_ja / label_ja を
+//   直に出していたため、英語でも日本語のまま出ていた。flag ・int とも本関数を通す。
+export function customStateName(def: CustomStateDef, locale: CustomStateLocale): string {
+  // ★M51-03: 中国語 ・韓国語も英語の名前(指示書 §9.4-2 (a)。データは name_ja ・name_en だけ)。
+  if (usesEnglishDataNames(locale)) return def.name_en ?? def.name_ja ?? def.code;
   return def.name_ja ?? def.code;
 }
+
+const intStateName = customStateName;
 
 // int state の ①②③ ラベルを「名称 + 固定句」で生成する(SSOT)。
 export function customStateIntLabel(
@@ -354,11 +406,13 @@ export function customStateIntLabel(
   // M31-05 追補: single_value の state は固定句を持たない。⇒ state 名だけを返す。
   //   ★①②が無いのだから「始動時 / 終了時」を言う相手が居ない。
   if (isSingleValueState(def)) return intStateName(def, locale);
-  const sep = locale === "en" ? ": " : "：";
   // ★options を持つ state(①②を持つもの)は時点語、それ以外は従来どおりストック語。
-  //   ⇒ 既存の stock 全件と ingrid の sun_crest は STOCK_PHRASE を通る。1 文字も変わらない。
-  const phrase = hasStateOptions(def) ? OPTION_PHRASE : STOCK_PHRASE;
-  return `${intStateName(def, locale)}${sep}${phrase[kind][locale]}`;
+  //   ⇒ 既存の stock 全件と ingrid の sun_crest は STOCK_PHRASE_KEYS を通る。1 文字も変わらない。
+  const phraseKeys = hasStateOptions(def) ? OPTION_PHRASE_KEYS : STOCK_PHRASE_KEYS;
+  return localePhrase(locale, INT_LABEL_KEY, {
+    name: intStateName(def, locale),
+    phrase: localePhrase(locale, phraseKeys[kind]),
+  });
 }
 
 // 表示用 int 値の整形。delta は符号付き(正は "+" を付与)。
@@ -372,9 +426,9 @@ export function formatIntStateValue(
 
 // 表示用: 付与済みの custom_states を表示行の配列へ解決する。
 // 値が既定(flag=false / int=未付与)のものは含めない(付与されたもののみ表示)。
-//   - flag: 1 行(label = name_ja。flag は M16-07 スコープ外のため ja 固定)。
+//   - flag: 1 行(label = customStateName＝言語に従う名前。ja は name_ja。M51-02b で ja 固定をやめた)。
 //   - int: ①始動最低 / ②終了 の 2 行 + show_delta 時のみ ③増減 の 1 行(計 2〜3 行)。
-//     int ラベルは locale に応じ ja/en(i18n サーフェス = en、export/入力 = ja を呼び出し側が指定)。
+//     int ラベルは locale に応じ ja/en(画面 ・書き出しとも画面の言語＝書き出しは M51-02b で ja 固定をやめた)。
 export interface ResolvedCustomState {
   code: string;
   label: string;
@@ -414,8 +468,8 @@ export function resolveCustomStatesForDisplay(
       if (v === true) {
         result.push({
           code: def.code,
-          // flag は M16-07 スコープ外(周辺表示は ja のまま)。
-          label: def.name_ja ?? def.code,
+          // ★M51-02b: 名前は言語に従う(en は name_en ・空なら name_ja)。ja は従来どおり name_ja ?? code。
+          label: customStateName(def, locale),
           type: def.type ?? "flag",
           value: true,
           kind: "flag",

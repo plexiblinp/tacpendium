@@ -17,8 +17,6 @@
 //     (M27-02b レビュー 中-4 / E-2)。⇒ 軸ごとに型を分ける。
 // ★語そのもの("未検証")は constants/setup-result.ts / constants/oki.ts と揃えてある。
 
-import { jaLabel } from "@/lib/ja-label";
-
 export const FIELD_REQUIREMENTS = ["required", "optional"] as const;
 export type FieldRequirement = (typeof FIELD_REQUIREMENTS)[number];
 
@@ -47,15 +45,9 @@ export const FIELD_REQUIREMENT_LABEL_KEYS: Record<FieldRequirement, string> = {
 //   ★規則は 1 つ(FieldRequirement を単一部品で描く)のままであり、
 //     `optional` の描画が「凡例に委ねる」なのである。
 export const FIELD_REQUIREMENT_LEGEND_KEY = "fieldRequirement.legend";
-
-// ★i18n を通らない画面(エディタ)向けの日本語の写し。源泉は同じ ja.json である
-//   (constants/oki.ts の OKI_ATTACK_TYPE_LABELS と同じ考え方)。
-export const FIELD_REQUIREMENT_LABELS: Record<FieldRequirement, string> = {
-  required: jaLabel(FIELD_REQUIREMENT_LABEL_KEYS.required),
-  optional: jaLabel(FIELD_REQUIREMENT_LABEL_KEYS.optional),
-};
-
-export const FIELD_REQUIREMENT_LEGEND = jaLabel(FIELD_REQUIREMENT_LEGEND_KEY);
+// ★M51-02a: 旧 FIELD_REQUIREMENT_LABELS / FIELD_REQUIREMENT_LEGEND(jaLabel で日本語に固定した写し)は
+//   撤去した。利用者はエディタだけであり、エディタが i18n を通るようになったため、画面が上の
+//   キーを t で引く(FieldRequirementBadge ・BasicInfoSection)。
 
 /**
  * 本登録(is_draft=false)で必須になるコンボの欄(M27-02b・開発者確定 2026-09-03)。

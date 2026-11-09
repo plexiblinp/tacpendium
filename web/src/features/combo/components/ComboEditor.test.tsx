@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, within, cleanup } from "@testing-library/react";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { ComboEditor, SAVE_BLOCKED_EMPTY_RECIPE } from "./ComboEditor";
+// M51-02a: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import i18n from "@/lib/i18n";
+import { ComboEditor, SAVE_BLOCKED_EMPTY_RECIPE_KEY } from "./ComboEditor";
 import type { ComboDetail } from "../types";
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
 import { queryKeys } from "@/lib/query-keys";
@@ -415,8 +417,13 @@ vi.mock("./DuplicateWarning", () => ({
   DuplicateWarning: () => null,
 }));
 
+// ★M53-08: 文言は描かない(他のケースの getByText と当たらないように)。
+//   ⇒ 渡された issue を data 属性へ載せるだけにし、zod の結果の読み手(onSave)を観測できるようにする。
 vi.mock("./ValidationDisplay", () => ({
-  ValidationDisplay: () => null,
+  ValidationDisplay: ({ result }: { result?: { issues: unknown[] } | null }) =>
+    result ? (
+      <div data-testid="mock-validation-display" data-issues={JSON.stringify(result.issues)} />
+    ) : null,
 }));
 
 vi.mock("./PromoteToFinalButton", () => ({
@@ -2179,7 +2186,7 @@ describe("M24-13 レシピ 0 本では保存できない", () => {
     expect(save()).toBeTruthy();
     expect(save().disabled).toBe(true);
     expect(reason()).not.toBeNull();
-    expect(reason()!.textContent).toBe(SAVE_BLOCKED_EMPTY_RECIPE);
+    expect(reason()!.textContent).toBe(i18n.t(SAVE_BLOCKED_EMPTY_RECIPE_KEY));
   });
 
   it("ステップを 1 本足すと押せるようになり、理由は消える", () => {
@@ -2624,5 +2631,129 @@ describe("M43-13 確定反撃サーチからの新規登録: 先頭の手を固�
     const [payload] = mockCreateMutate.mock.calls[0];
     expect(payload.starterMoveId).toBe(30);
     expect(payload.hitType).toBe("drive_impact_just_parry_punish_counter");
+  });
+});
+
+// ============================================================================
+// M51-02a(B): エディタの文言(トースト・保存ボタン・警告つき保存の確認・タブ列)は言語に従う。
+// ★ja の期待は移す前の文言(直書きだった文字列)そのままである。
+// ============================================================================
+describe("ComboEditor の言語(M51-02a)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  const JAPANESE = /[ぁ-んァ-ヶ一-龠]/;
+  const createdWithWarning = {
+    id: 77,
+    characterId: 1,
+    validations: {
+      issues: [{ code: "VAL-C14", severity: "warning", field: "steps", message: "x" }],
+    },
+  };
+
+  async function saveNewWithWarning(saveLabel: string) {
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    fireEvent.click(screen.getByTestId("basic-fill-required"));
+    fireEvent.click(screen.getByRole("button", { name: saveLabel }));
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+    const [, options] = mockCreateMutate.mock.calls[0];
+    await act(async () => {
+      await options.onSuccess(createdWithWarning);
+    });
+  }
+
+  it("ja: 保存ボタン・タブ列・空レシピの理由・警告つき保存の確認は移す前の文言", async () => {
+    await i18n.changeLanguage("ja");
+    const success = vi.spyOn(toast, "success");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    expect(screen.getByRole("tablist").getAttribute("aria-label")).toBe("コンボ入力の切り替え");
+    expect(screen.getByRole("button", { name: "キャンセル" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
+    expect(document.getElementById("combo-editor-save-blocked-reason")!.textContent).toBe(
+      "レシピを 1 つ以上入力してください(仮登録でも必要です)。",
+    );
+    // 同じテストの中で描き直すため、先に描いたものを外す。
+    cleanup();
+    await saveNewWithWarning("保存");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("保存完了 — 警告があります");
+    expect(dialog.textContent).toContain("警告を確認した上で一覧へ移動しますか?");
+    expect(screen.getByRole("button", { name: "続行（一覧へ移動）" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "このページに留まる" }));
+    expect(success).toHaveBeenCalledWith("保存しました(警告あり)。");
+    success.mockRestore();
+  });
+
+  it("ja: 保存のトースト(成功・失敗・通信断)は移す前の文言", async () => {
+    await i18n.changeLanguage("ja");
+    const success = vi.spyOn(toast, "success");
+    const error = vi.spyOn(toast, "error");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    clickSave();
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled());
+    const [, options] = mockCreateMutate.mock.calls[0];
+    await act(async () => {
+      await options.onSuccess({ id: 5, characterId: 1 });
+    });
+    expect(success).toHaveBeenCalledWith("保存しました");
+    act(() => options.onError(new Error("Failed to fetch")));
+    expect(error).toHaveBeenCalledWith("通信エラーが発生しました。");
+    success.mockRestore();
+    error.mockRestore();
+  });
+
+  it("en: 保存ボタン・タブ列・空レシピの理由・警告つき保存の確認・トーストが英語になる", async () => {
+    await i18n.changeLanguage("en");
+    const success = vi.spyOn(toast, "success");
+    const error = vi.spyOn(toast, "error");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    expect(screen.getByRole("tablist").getAttribute("aria-label")).not.toMatch(JAPANESE);
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    expect(
+      document.getElementById("combo-editor-save-blocked-reason")!.textContent,
+    ).not.toMatch(JAPANESE);
+    // 同じテストの中で描き直すため、先に描いたものを外す。
+    cleanup();
+    await saveNewWithWarning("Save");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).not.toMatch(JAPANESE);
+    expect(dialog.textContent).toContain("the list");
+    fireEvent.click(screen.getByRole("button", { name: "Stay on this page" }));
+    expect(success).toHaveBeenCalledWith("Saved (with warnings).");
+    const [, options] = mockCreateMutate.mock.calls[0];
+    act(() => options.onError(new Error("Failed to fetch")));
+    expect(error).toHaveBeenCalledWith("A network error occurred.");
+    success.mockRestore();
+    error.mockRestore();
+  });
+});
+
+// ★★M53-08(指示書 §4.2): zod の結果(error.issues)を読む経路を、画面の部品を通して固める。
+//   onSave は issue の path を `path.map(String).join(".")` で field へ、message をそのまま渡す。
+//   ⇒ zod の上げで path の形や文言が変わると、ここが赤になる(スキーマ単体の表と対)。
+describe("M53-08 保存時の zod の結果を ValidationDisplay へ渡す", () => {
+  it("本登録の必須 2 欄が空なら、field と message をそのまま渡し、作成しない", async () => {
+    const toastError = vi.spyOn(toast, "error");
+    render(<ComboEditor mode="new" />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByTestId("recipe-add-step"));
+    // 必須欄を埋めずに保存する(clickSave は埋めるので使わない)。
+    fireEvent.click(screen.getByText("保存"));
+
+    const display = await screen.findByTestId("mock-validation-display");
+    expect(JSON.parse(display.getAttribute("data-issues") ?? "null")).toEqual([
+      { code: "CLIENT", severity: "error", field: "damage", message: "本登録では入力が必要です" },
+      {
+        code: "CLIENT",
+        severity: "error",
+        field: "knockdownAdvantage",
+        message: "本登録では入力が必要です",
+      },
+    ]);
+    expect(toastError).toHaveBeenCalledWith("入力内容に誤りがあります。");
+    expect(mockCreateMutate).not.toHaveBeenCalled();
+    toastError.mockRestore();
   });
 });

@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	punishfinder "github.com/plexiblinp/tacpendium/internal/service/punishfinder"
@@ -31,11 +31,11 @@ func NewHandler(service punishfinder.Service, list punishlist.Service) *Handler 
 	return &Handler{service: service, list: list}
 }
 
-func badRequest(c echo.Context, code, msg string) error {
+func badRequest(c *echo.Context, code, msg string) error {
 	return c.JSON(http.StatusBadRequest, model.NewAPIError(code, msg))
 }
 
-func internalError(c echo.Context, where string, err error) error {
+func internalError(c *echo.Context, where string, err error) error {
 	slog.ErrorContext(c.Request().Context(), where, slog.String("err", err.Error()))
 	return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "サーバーエラーが発生しました"))
 }
@@ -50,7 +50,7 @@ func parsePositive(raw string) (int64, bool) {
 
 // PunishFinder は GET /api/punish-finder を処理する。
 // 未 seed・不存在の(有効な)ID は 200＋空ツリー。不正な guard_type や非正の ID は 400。
-func (h *Handler) PunishFinder(c echo.Context) error {
+func (h *Handler) PunishFinder(c *echo.Context) error {
 	self, ok1 := parsePositive(c.QueryParam("self_character_id"))
 	opp, ok2 := parsePositive(c.QueryParam("opponent_character_id"))
 	if !ok1 || !ok2 {
@@ -73,7 +73,7 @@ func (h *Handler) PunishFinder(c echo.Context) error {
 }
 
 // CreateStarter は POST /api/combo-punish-starters を処理する(始動技の検証結果を登録/更新)。
-func (h *Handler) CreateStarter(c echo.Context) error {
+func (h *Handler) CreateStarter(c *echo.Context) error {
 	var req StarterVerdictRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")
@@ -91,7 +91,7 @@ func (h *Handler) CreateStarter(c echo.Context) error {
 }
 
 // DeleteStarter は DELETE /api/combo-punish-starters を処理する(検証結果の解除)。
-func (h *Handler) DeleteStarter(c echo.Context) error {
+func (h *Handler) DeleteStarter(c *echo.Context) error {
 	var req StarterVerdictRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")
@@ -106,7 +106,7 @@ func (h *Handler) DeleteStarter(c echo.Context) error {
 }
 
 // CreatePunish は POST /api/combo-punishes を処理する(コンボ採用の登録)。
-func (h *Handler) CreatePunish(c echo.Context) error {
+func (h *Handler) CreatePunish(c *echo.Context) error {
 	var req PunishRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")
@@ -129,7 +129,7 @@ func (h *Handler) CreatePunish(c echo.Context) error {
 }
 
 // DeletePunish は DELETE /api/combo-punishes を処理する(コンボ採用の解除)。
-func (h *Handler) DeletePunish(c echo.Context) error {
+func (h *Handler) DeletePunish(c *echo.Context) error {
 	var req PunishRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")
@@ -147,7 +147,7 @@ func (h *Handler) DeletePunish(c echo.Context) error {
 //
 // query: self(必須)/ opp(任意・全相手キャラなら省略)/ guard(既定 just_parry)。副作用なし。
 // 未 seed・不存在の(有効な)ID は 200＋空(404/500 にしない)。
-func (h *Handler) PunishList(c echo.Context) error {
+func (h *Handler) PunishList(c *echo.Context) error {
 	self, ok := parsePositive(c.QueryParam("self"))
 	if !ok {
 		return badRequest(c, "invalid_character_id", "self は正の整数で指定してください")
@@ -180,7 +180,7 @@ func (h *Handler) PunishList(c echo.Context) error {
 }
 
 // CreateCuration は POST /api/combo-punish-curations を処理する(使わない反撃の登録)。
-func (h *Handler) CreateCuration(c echo.Context) error {
+func (h *Handler) CreateCuration(c *echo.Context) error {
 	var req CurationRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")
@@ -196,7 +196,7 @@ func (h *Handler) CreateCuration(c echo.Context) error {
 
 // DeleteCuration は DELETE /api/combo-punish-curations を処理する(解除)。
 // キー項目をボディで受ける(M18-02 で確立した DELETE の実装形)。
-func (h *Handler) DeleteCuration(c echo.Context) error {
+func (h *Handler) DeleteCuration(c *echo.Context) error {
 	var req CurationRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")
@@ -211,7 +211,7 @@ func (h *Handler) DeleteCuration(c echo.Context) error {
 }
 
 // CreatePruning は POST /api/combo-punish-prunings を処理する(pruning の登録)。
-func (h *Handler) CreatePruning(c echo.Context) error {
+func (h *Handler) CreatePruning(c *echo.Context) error {
 	var req PruningRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")
@@ -226,7 +226,7 @@ func (h *Handler) CreatePruning(c echo.Context) error {
 }
 
 // DeletePruning は DELETE /api/combo-punish-prunings を処理する(pruning の解除)。
-func (h *Handler) DeletePruning(c echo.Context) error {
+func (h *Handler) DeletePruning(c *echo.Context) error {
 	var req PruningRequest
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid_body", "リクエストボディが不正です")

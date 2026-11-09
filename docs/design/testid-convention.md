@@ -80,18 +80,18 @@ spec 内のセレクタ選択は以下の優先順位に従う:
 | `settings-user-logout` | `web/src/features/config/SettingsSectionUser.tsx` | ログアウトの導線(M22-08)。**表示条件は `passwordRequired`(実効値)** |
 | `settings-user-rename` ／ `-form` ／ `-name` ／ `-submit` ／ `-error` | `web/src/features/config/UserManagement.tsx` | 利用者の改名(M22-08) |
 | `conflict-dialog` ／ `-input-kept` ／ `-view-theirs` ／ `-reload` ／ `-close` ／ `-reload-confirm` ／ `-reload-execute` ／ `-reload-cancel` | `web/src/components/ConflictDialog.tsx` | 競合モーダル(M22-04)。版不一致と 404 の導線 |
-| `setup-editor-duplicate-setup` | `web/src/pages/SetupEditorPage.tsx` | 同一レシピ重複(`duplicate_setup`)のインライン表示(M22-04)。**版不一致とは別物** |
-| `setup-editor-duplicate-setup-link` | `web/src/pages/SetupEditorPage.tsx` | 重複のバナーから既存のセットプレイ（`/setups/{id}`）を開くリンク(M45-03・`CHANGE-262`) |
+| `setup-editor-duplicate-setup` | `web/src/features/setup/components/SetupSaveRejectionNotice.tsx`（【2026-11-08・`CHANGE-294`・`M52-20`】旧 `web/src/pages/SetupEditorPage.tsx`） | 同一レシピ重複(`duplicate_setup`)のインライン表示(M22-04)。**版不一致とは別物** |
+| `setup-editor-duplicate-setup-link` | `web/src/features/setup/components/SetupSaveRejectionNotice.tsx`（【2026-11-08・`CHANGE-294`・`M52-20`】旧 `web/src/pages/SetupEditorPage.tsx`） | 重複のバナーから既存のセットプレイ（`/setups/{id}`）を開くリンク(M45-03・`CHANGE-262`) |
 | `duplicate-warning-existing-link` | `web/src/features/combo/components/DuplicateWarning.tsx` | コンボの重複のダイアログから既存コンボの詳細（`/combos/{id}`）を開くリンク(M45-03・`CHANGE-262`) |
 | `color-input` | `web/src/features/tag/components/TagFormDialog.tsx` | タグ色入力フィールド(M7-02 以前から存在) |
 | `combo-detail-image-path` | `web/src/features/combo/components/ComboDetailMetadata.tsx` | 詳細のメディア画像パス表示(M17-01)。テキスト表示のみの検証用 |
 | `combo-detail-link` | `web/src/features/combo/components/ComboDetailMetadata.tsx` | 詳細のメディアリンク表示(M17-01)。非リンク時(危険スキーム)のテキスト検証用 |
 | `combo-detail-video-path` | `web/src/features/combo/components/ComboDetailMetadata.tsx` | 詳細のメディア動画パス表示(M17-01)。テキスト表示のみの検証用 |
-| `combo-editor-custom-state-{code}` | `web/src/features/combo/components/ComboEditorBasicFields.tsx` | キャラ固有状態(custom_states)の flag トグル。`{code}` は状態コード(例 `denjin_charge`)。Radix Checkbox で accessible name が無いため付与 |
-| `combo-editor-draft-checkbox` | `web/src/features/combo/components/ComboEditorBasicFields.tsx` | 仮登録モード切替チェックボックス(M8-02 で付与) |
-| `combo-editor-image-path` | `web/src/features/combo/components/ComboEditorBasicFields.tsx` | メディア画像パス入力欄(M17-01) |
-| `combo-editor-link` | `web/src/features/combo/components/ComboEditorBasicFields.tsx` | メディアリンク入力欄(M17-01) |
-| `combo-editor-video-path` | `web/src/features/combo/components/ComboEditorBasicFields.tsx` | メディア動画パス入力欄(M17-01) |
+| `combo-editor-custom-state-{code}` | `web/src/features/combo/components/CustomStatesSection.tsx`（【2026-11-08・`CHANGE-296`・`M52-17`】旧 `ComboEditorBasicFields.tsx`） | キャラ固有状態(custom_states)の flag トグル。`{code}` は状態コード(例 `denjin_charge`)。Radix Checkbox で accessible name が無いため付与 |
+| `combo-editor-draft-checkbox` | `web/src/features/combo/components/ComboDraftToggleField.tsx`（【2026-11-08・`CHANGE-296`・`M52-17`】旧 `ComboEditorBasicFields.tsx`） | 仮登録モード切替チェックボックス(M8-02 で付与) |
+| `combo-editor-image-path` | `web/src/features/combo/components/MemoAndLinksSections.tsx`（【2026-11-08・`CHANGE-296`・`M52-17`】旧 `ComboEditorBasicFields.tsx`） | メディア画像パス入力欄(M17-01) |
+| `combo-editor-link` | `web/src/features/combo/components/MemoAndLinksSections.tsx`（【2026-11-08・`CHANGE-296`・`M52-17`】旧 `ComboEditorBasicFields.tsx`） | メディアリンク入力欄(M17-01) |
+| `combo-editor-video-path` | `web/src/features/combo/components/MemoAndLinksSections.tsx`（【2026-11-08・`CHANGE-296`・`M52-17`】旧 `ComboEditorBasicFields.tsx`） | メディア動画パス入力欄(M17-01) |
 | **`combo-recipe-steps-empty`** | `web/src/features/combo/components/RecipeBuilder.tsx` | **空ステップの案内**（**★2026-09-06・`CHANGE-161`・`M29-01`**）**。★文言ではなく構造で掴むために付けた** |
 | **`setup-recipe-steps-empty`** | `web/src/features/setup/components/SetupRecipeEditor.tsx` | **同上**（セットプレイ側）**。★★前者と分けてある**——**`SetupInputRow` が `SetupRecipeEditor` を描くため、コンボエディタでは両方が同時に存在する。⇒ 共通名 1 本にすると Playwright の strict モードで落ちる** |
 | **`import-issue`** | `web/src/pages/ComboImportPage.tsx` | **CSV 取込の課題バッジ**（**★2026-09-06・`CHANGE-161`・`M29-01`**） |

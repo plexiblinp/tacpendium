@@ -5,6 +5,7 @@
 
 import type { Character } from "@/features/character/hooks/useCharacters";
 import type { ComboDetail } from "@/features/combo/types";
+import type { Translate } from "@/lib/translate";
 import type { ExportCsvVariables, ExportParams } from "./api";
 import { toVisualSelected, type ExportItemKey } from "./export-items";
 import { resolveExportCombos } from "./export-data";
@@ -37,6 +38,13 @@ export interface RunExportParams {
    * ★ZIP の中のエントリ名には及ぼさない(DES-002 §7.6 の契約)。
    */
   baseName: string;
+  /**
+   * 人が読む文言(クリップボードの見出し ・項目名)の解決関数と言語(M51-02b §9.4-2)。
+   * ★書き出す時点の画面の言語を呼び手(ExportDialog の useTranslation)から渡す。
+   * ★CSV には使わない(BE 生成・言語を送らない)。PDF/PNG は ComboExportDocument が自ら引く。
+   */
+  t: Translate;
+  lang: string;
   /** useExportCombo().mutateAsync を呼び出し元(フック使用可能な場所)から注入する。 */
   /**
    * useExportCombo().mutateAsync。
@@ -87,6 +95,8 @@ export async function runExport(
     selectedItems,
     characters,
     baseName,
+    t,
+    lang,
     exportCsv,
     imageWarnCount,
     onImageWarn,
@@ -157,8 +167,8 @@ export async function runExport(
         }
       } else if (format === "clipboard") {
         // M17-05c-fix: 視覚出力はメディアのローカルパス(video/image)を出さない。CSV には波及しない。
-        const html = buildClipboardHtml(combos!, characters, visualSelected);
-        const text = buildClipboardText(combos!, characters, visualSelected);
+        const html = buildClipboardHtml(combos!, characters, visualSelected, t, lang);
+        const text = buildClipboardText(combos!, characters, visualSelected, t, lang);
         await copyComboClipboard(html, text);
       } else {
         await exportComboImage(combos!, characters, visualSelected, format, baseName);

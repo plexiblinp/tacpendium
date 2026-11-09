@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
@@ -80,8 +80,9 @@ var boundaryNonGETRoutes = []struct {
 
 // newBoundaryServer は本番と同じ順序でミドルウェアを積んだ echo を返す。
 //
-// ★順序は cmd/tacpendium/main.go と同じ(RequestID → Logger → CORS → CrossOrigin → Auth)。
-// UserContext は利用者解決であって境界ではないため積まない。
+// ★順序は cmd/tacpendium/http_chain.go の並びのうち、ここで積む 5 段の相対順と同じ(RequestID → Logger → CORS →
+// CrossOrigin → Auth)。本番はこの前後に SecurityHeaders ・HostAllowlist ・UserContext を含む 8 段である。
+// SecurityHeaders ・HostAllowlist はここでは積まない。UserContext は利用者解決であって境界ではないため積まない。
 func newBoundaryServer(allowedOrigins []string, v *stubValidator) *echo.Echo {
 	e := echo.New()
 	e.Use(mw.RequestID())
@@ -90,7 +91,7 @@ func newBoundaryServer(allowedOrigins []string, v *stubValidator) *echo.Echo {
 	e.Use(mw.CrossOrigin())
 	e.Use(mw.Auth(v))
 
-	ok := func(c echo.Context) error { return c.String(http.StatusOK, "reached") }
+	ok := func(c *echo.Context) error { return c.String(http.StatusOK, "reached") }
 	e.GET("/api/health", ok)
 	e.GET("/api/combos", ok)
 	e.POST(authapi.PathLogin, ok)

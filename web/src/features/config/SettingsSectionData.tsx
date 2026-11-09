@@ -7,6 +7,7 @@ import { BackupApiError, useBackups, useCreateBackup } from "@/features/backup/a
 import { causeKey, formatBackupTime } from "@/features/backup/format";
 import { RestoreBackupDialog } from "@/features/backup/RestoreBackupDialog";
 import type { LastRestore } from "@/features/backup/types";
+import { presetDisplayName } from "@/features/preset/displayName";
 import {
   useInvalidateRecipeCacheConsumers,
   usePresets,
@@ -105,7 +106,7 @@ export default function SettingsSectionData({ config }: Props) {
         await rebuild.mutateAsync(p.id);
         done += 1;
       } catch {
-        if (failedAt === null) failedAt = p.name;
+        if (failedAt === null) failedAt = presetDisplayName(p, t);
       }
     }
     setRebuilding(false);
@@ -128,12 +129,12 @@ export default function SettingsSectionData({ config }: Props) {
   };
 
   return (
-    <section className="bg-white rounded-lg shadow p-6">
+    <section className="bg-card text-card-foreground rounded-lg shadow p-6">
       <h2 className="text-lg font-semibold mb-4">{t("settings.data.heading")}</h2>
 
       <div className="space-y-3">
         <div>
-          <span className="text-sm text-gray-500">{t("settings.data.dbPath")}:</span>
+          <span className="text-sm text-muted-foreground">{t("settings.data.dbPath")}:</span>
           <span className="ml-2 text-sm font-mono">{config.database.path || "(default)"}</span>
         </div>
 
@@ -148,7 +149,7 @@ export default function SettingsSectionData({ config }: Props) {
             disabled={createBackup.isPending || backupLocked}
             title={t("settings.data.backupHint")}
             data-testid="settings-backup"
-            className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
+            className="px-4 py-2 bg-info text-info-foreground rounded text-sm hover:bg-info/90 disabled:opacity-50"
           >
             {createBackup.isPending ? t("settings.data.backupSaving") : t("settings.data.backup")}
           </button>
@@ -157,7 +158,7 @@ export default function SettingsSectionData({ config }: Props) {
             onClick={() => setRestoreOpen(true)}
             title={t("settings.data.restoreHint")}
             data-testid="settings-restore"
-            className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
+            className="px-4 py-2 bg-info text-info-foreground rounded text-sm hover:bg-info/90 disabled:opacity-50"
           >
             {t("settings.data.restore")}
           </button>
@@ -167,7 +168,7 @@ export default function SettingsSectionData({ config }: Props) {
             disabled={rebuilding || presetsQuery.isLoading}
             title={t("settings.data.cacheRebuildHint")}
             data-testid="settings-cache-rebuild"
-            className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
+            className="px-4 py-2 bg-info text-info-foreground rounded text-sm hover:bg-info/90 disabled:opacity-50"
           >
             {rebuilding
               ? t("settings.data.cacheRebuilding")
@@ -175,24 +176,24 @@ export default function SettingsSectionData({ config }: Props) {
           </button>
         </div>
         {backupResult?.ok === true && backupResult.created && (
-          <p className="text-sm text-green-700" role="status" data-testid="settings-backup-done">
+          <p className="text-sm text-success" role="status" data-testid="settings-backup-done">
             {t("settings.data.backupDone", { when: backupResult.when, folder: backupResult.folder })}
           </p>
         )}
         {backupResult?.ok === true && !backupResult.created && (
-          <p className="text-sm text-gray-700" role="status" data-testid="settings-backup-unchanged">
+          <p className="text-sm text-foreground" role="status" data-testid="settings-backup-unchanged">
             {t("settings.data.backupUnchanged", { when: backupResult.when, folder: backupResult.folder })}
           </p>
         )}
         {backupResult?.ok === false && (
-          <div className="text-sm text-red-700" role="alert" data-testid="settings-backup-failed">
+          <div className="text-sm text-destructive" role="alert" data-testid="settings-backup-failed">
             <p>{t("settings.data.backupFailed")}</p>
             <p>{t(backupResult.causeKey, { folder: backupResult.folder })}</p>
           </div>
         )}
-        <p className="text-xs text-gray-500">{t("settings.data.backupHint")}</p>
-        <p className="text-xs text-gray-500">{t("settings.data.restoreHint")}</p>
-        <p className="text-xs text-gray-500">{t("settings.data.cacheRebuildHint")}</p>
+        <p className="text-xs text-muted-foreground">{t("settings.data.backupHint")}</p>
+        <p className="text-xs text-muted-foreground">{t("settings.data.restoreHint")}</p>
+        <p className="text-xs text-muted-foreground">{t("settings.data.cacheRebuildHint")}</p>
       </div>
 
       <RestoreBackupDialog open={restoreOpen} onClose={() => setRestoreOpen(false)} />
@@ -206,7 +207,7 @@ function LastRestoreNotice({ lastRestore, folder }: { lastRestore: LastRestore; 
   if (lastRestore.succeeded) {
     const when = lastRestore.backup ? formatBackupTime(lastRestore.backup.takenAt, i18n.language) : "";
     return (
-      <p className="rounded bg-green-50 p-3 text-sm text-green-800" role="status" data-testid="settings-last-restore">
+      <p className="rounded bg-success-subtle p-3 text-sm text-success-subtle-foreground" role="status" data-testid="settings-last-restore">
         {t("settings.data.lastRestore.succeeded", { when })}
       </p>
     );
@@ -214,7 +215,7 @@ function LastRestoreNotice({ lastRestore, folder }: { lastRestore: LastRestore; 
   // ★元へ戻すことにも失敗したときは「データは元のまま」と言わない(M42-02 の契約・レビュー高-2)。
   if (lastRestore.failure === RESTORE_FAILURE_ROLLBACK_FAILED) {
     return (
-      <p className="rounded bg-red-50 p-3 text-sm text-red-800" role="alert" data-testid="settings-last-restore">
+      <p className="rounded bg-destructive-subtle p-3 text-sm text-destructive-subtle-foreground" role="alert" data-testid="settings-last-restore">
         {t("settings.data.lastRestore.rollbackFailed", { folder })}
       </p>
     );
@@ -224,7 +225,7 @@ function LastRestoreNotice({ lastRestore, folder }: { lastRestore: LastRestore; 
       ? t(causeKey(lastRestore.cause), { folder })
       : t(`settings.data.lastRestore.failed.${lastRestore.failure}`);
   return (
-    <div className="rounded bg-red-50 p-3 text-sm text-red-800" role="alert" data-testid="settings-last-restore">
+    <div className="rounded bg-destructive-subtle p-3 text-sm text-destructive-subtle-foreground" role="alert" data-testid="settings-last-restore">
       <p>{t("settings.data.lastRestore.failedHead")}</p>
       <p>{detail}</p>
     </div>

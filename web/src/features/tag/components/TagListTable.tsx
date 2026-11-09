@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import type { Tag } from "@/types/tag";
+import { tagDisplayName } from "@/features/tag/displayName";
 import { TAG_CATEGORY_MYCOMBO_STATUS } from "@/constants/mycombo";
 
 interface Props {
@@ -42,7 +43,7 @@ export function TagListTable({
     if (searchQuery.trim() !== "") {
       return (
         <p
-          className="rounded border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800"
+          className="rounded border border-warning-border bg-warning-subtle px-3 py-3 text-sm text-warning-subtle-foreground"
           data-testid="tag-list-empty-filtered"
           role="status"
         >
@@ -51,7 +52,7 @@ export function TagListTable({
             <button
               type="button"
               onClick={onClearSearch}
-              className="ml-2 text-blue-600 underline"
+              className="ml-2 text-info underline"
             >
               {t("tag.table.clearSearch")}
             </button>
@@ -61,7 +62,7 @@ export function TagListTable({
     }
     // (a) そもそもタグが無い
     return (
-      <p className="text-sm text-slate-500 py-4" data-testid="tag-list-empty">
+      <p className="text-sm text-muted-foreground py-4" data-testid="tag-list-empty">
         {t("tag.table.empty")}
       </p>
     );
@@ -82,23 +83,23 @@ export function TagListTable({
         <TableBody>
           {tags.map((tag) => (
             <TableRow key={tag.id}>
-              <TableCell className="font-medium text-slate-900">{tag.name}</TableCell>
-              <TableCell className="text-slate-600">{tag.category ?? t("tag.table.none")}</TableCell>
+              <TableCell className="font-medium text-foreground">{tagDisplayName(tag, t)}</TableCell>
+              <TableCell className="text-muted-foreground">{tag.category ?? t("tag.table.none")}</TableCell>
               <TableCell>
                 {tag.color ? (
                   <span className="flex items-center gap-1.5">
                     <span
-                      className="inline-block w-4 h-4 rounded-full border border-slate-200"
+                      className="inline-block w-4 h-4 rounded-full border border-border"
                       style={{ backgroundColor: tag.color }}
                       aria-hidden="true"
                     />
-                    <span className="text-slate-600 text-xs">{tag.color}</span>
+                    <span className="text-muted-foreground text-xs">{tag.color}</span>
                   </span>
                 ) : (
-                  <span className="text-slate-400">{t("tag.table.none")}</span>
+                  <span className="text-muted-foreground">{t("tag.table.none")}</span>
                 )}
               </TableCell>
-              <TableCell className="text-right text-slate-700">
+              <TableCell className="text-right text-foreground">
                 {tag.usageCount ?? 0}
               </TableCell>
               <TableCell>
@@ -107,18 +108,18 @@ export function TagListTable({
                     <Button
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 text-xs text-blue-600"
+                      className="h-auto p-0 text-xs text-info"
                       onClick={() => onEdit(tag)}
-                      aria-label={t("tag.table.editAria", { name: tag.name })}
+                      aria-label={t("tag.table.editAria", { name: tagDisplayName(tag, t) })}
                     >
                       {t("tag.table.edit")}
                     </Button>
                     <Button
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 text-xs text-red-500"
+                      className="h-auto p-0 text-xs text-destructive"
                       onClick={() => onDelete(tag)}
-                      aria-label={t("tag.table.deleteAria", { name: tag.name })}
+                      aria-label={t("tag.table.deleteAria", { name: tagDisplayName(tag, t) })}
                     >
                       {t("tag.table.delete")}
                     </Button>

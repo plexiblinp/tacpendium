@@ -40,9 +40,9 @@ describe("M24-12 OptionButtonGroup(選択肢のボタン群・汎用部品)", ()
         />,
       );
       expect(screen.getByTestId("t-b").getAttribute("aria-checked")).toBe("true");
-      expect(screen.getByTestId("t-b").className).toContain("bg-blue-600");
+      expect(screen.getByTestId("t-b").className.split(" ")).toContain("bg-info");
       expect(screen.getByTestId("t-a").getAttribute("aria-checked")).toBe("false");
-      expect(screen.getByTestId("t-a").className).not.toContain("bg-blue-600");
+      expect(screen.getByTestId("t-a").className.split(" ")).not.toContain("bg-info");
     });
 
     it("数字キーで n 番目を選べる", () => {

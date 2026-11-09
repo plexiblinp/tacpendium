@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 import { TagSelector } from "./TagSelector";
 import type { Tag } from "@/types/tag";
 
@@ -330,5 +330,50 @@ describe("TagSelector（検索欄のポインタキャプチャ / M31-02 追補�
     fireEvent(search, ev);
 
     expect(spy).toHaveBeenCalledWith(7);
+  });
+});
+
+// M51-02a: エディタが i18n を通るようになったため、本部品の語も画面の言語に従う。
+// ★ja は移す前の文言(jaLabel で固定していた語＝ja.json の語)のまま。タグ名はデータであり訳さない。
+describe("TagSelector の言語(M51-02a)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupMocks();
+  });
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: プレースホルダ・検索欄・該当なし・新規作成の語は移す前の文言", async () => {
+    await i18n.changeLanguage("ja");
+    const user = userEvent.setup();
+    const first = render(<TagSelector selectedTagIds={[]} onChange={vi.fn()} />, { wrapper });
+    await user.click(screen.getByRole("button", { name: /タグを選択、または、新規登録/ }));
+    await user.type(screen.getByPlaceholderText("タグを検索、または新規登録"), "zzz");
+    expect(screen.getByText("タグが見つかりません")).toBeTruthy();
+    first.unmount();
+    render(<TagSelector selectedTagIds={[]} onChange={vi.fn()} onCreateTag={mockOnCreateTag} />, {
+      wrapper,
+    });
+    await user.click(screen.getByRole("button", { name: /タグを選択、または、新規登録/ }));
+    await user.type(screen.getByPlaceholderText("タグを検索、または新規登録"), "zzz");
+    expect(screen.getByText("「zzz」を新規作成")).toBeTruthy();
+  });
+
+  it("en: 英語になる(タグ名は訳さない)", async () => {
+    await i18n.changeLanguage("en");
+    const user = userEvent.setup();
+    const first = render(<TagSelector selectedTagIds={[]} onChange={vi.fn()} />, { wrapper });
+    await user.click(screen.getByRole("button", { name: /Select a tag, or create one/ }));
+    await user.type(screen.getByPlaceholderText("Search tags, or create one"), "zzz");
+    expect(screen.getByText("No tags found")).toBeTruthy();
+    first.unmount();
+    render(<TagSelector selectedTagIds={[]} onChange={vi.fn()} onCreateTag={mockOnCreateTag} />, {
+      wrapper,
+    });
+    await user.click(screen.getByRole("button", { name: /Select a tag, or create one/ }));
+    expect(screen.getByText("初心者向け")).toBeTruthy();
+    await user.type(screen.getByPlaceholderText("Search tags, or create one"), "zzz");
+    expect(screen.getByText("Create “zzz”")).toBeTruthy();
   });
 });

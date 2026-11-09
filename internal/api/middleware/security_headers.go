@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // セキュリティヘッダの名前と値(M53-02 / 開発者決定 §9.4-2 (a) ・§9.4-3 (c))。
@@ -38,12 +38,12 @@ const (
 //   - X-Frame-Options: DENY ＋ Content-Security-Policy: frame-ancestors 'none'(両方＝§9.4-3 (c))
 //   - Content-Security-Policy-Report-Only: CSP 本体(§9.4-2 (a))
 //
-// ★main.go は e.Use の先頭に置く。⇒ 拒否(host_not_allowed ・cross_origin_rejected ・401)や
+// ★cmd/tacpendium/http_chain.go は e.Use の先頭に置く。⇒ 拒否(host_not_allowed ・cross_origin_rejected ・401)や
 // エラー応答にも付く。★next の前に付ける(ハンドラが応答を書いた後ではヘッダを足せない)。
-// ★新規依存を足さないため echo/v4/middleware.Secure は使わない(同パッケージは golang.org/x/time を引き込む)。
+// ★新規依存を足さないため Echo の middleware.Secure は使わない(同パッケージは v4 ・v5 とも golang.org/x/time を引き込む)。
 func SecurityHeaders() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			h := c.Response().Header()
 			h.Set(headerXContentTypeOptions, valueNoSniff)
 			h.Set(headerXFrameOptions, valueFrameDeny)

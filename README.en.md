@@ -22,7 +22,7 @@ A tactics workbench for Street Fighter 6 (SF6): a web application for recording,
 No timeline has been set.
 
 - Operation from a smartphone on the same LAN (implemented, being improved)
-- English support (partially available)
+- Multilingual support (Japanese, English, Chinese [Simplified / Traditional], Korean). The UI is available in all of them; data such as move notation stays in Japanese. **The Chinese and Korean UI translations were produced by machine (AI). The developer cannot read these three languages and has not evaluated their correctness. If you notice an error, please let us know through the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLScU9atQeYhPFm1eMJrNTHItL00f1COh6NTqgnLB5HXADMThIg/viewform)**
 - Modern controls support
 - UI improvements
 - …and a few more features we have not announced yet
@@ -32,6 +32,10 @@ No timeline has been set.
 
 ## Recent updates
 
+- **0.4.0** (2026-11-09) — Main improvements
+  - **Dark mode**: choose light / dark / follow the OS in Settings or with the button at the top right
+  - **Languages**: the UI now also comes in English, Chinese (Simplified / Traditional) and Korean
+  - **Punishes**: the punish-search tree is now organized by how each combo starts, and registering from the manual-check list returns you to where you were. Also a limit on repeated failed logins
 - **0.3.0** (2026-10-20) — Main improvements
   - **Adds the new character Arjun**
   - **Punishes**: clearer rules for adopting punish-counter versions, new hit types for Drive Impact and Perfect Parry punishes, and registering from the punish search now keeps the chosen starter and returns you to where you were
@@ -43,7 +47,6 @@ No timeline has been set.
   - **Data safety net**: automatic backup before updating, plus manual backup and restore from Settings
   - **Character data fixes**: corrected errors such as Dhalsim's projectiles and Akuma's jumps
   - **README and other documents**: the README on the GitHub top page was rewritten for users, and an English version was added
-- **0.1.0** (2026-09-21) — First public release
 
 For earlier updates and the details of each version, see the [Releases page](https://github.com/plexiblinp/tacpendium/releases).
 
@@ -112,4 +115,5 @@ Layer B is factual information measured in the game and entered by hand, organiz
 **Data that you register (combos, set-ups, tags, notes) is not covered by any of the above. It belongs to you, and this software claims no rights to it** (`DATA-LICENSE.md` §0).
 
 > **This app is designed for use within a LAN. Do not expose it directly to the internet**
-> (`SECURITY.md` §1).
+> (`SECURITY.md` §1). **Set the simple password before you turn on LAN sharing mode**
+> (until one is set, another device on the same LAN can set the password first).

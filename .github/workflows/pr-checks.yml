@@ -144,12 +144,12 @@ jobs:
             echo "> docs_only=true のとき go test ・go test (debug tag) ・web test (Vitest) は skipped(成功扱い)になる。"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           # setup-go 内蔵のキャッシュは切る。下の actions/cache で hit/miss を
@@ -161,7 +161,7 @@ jobs:
       # ★本 job は restore 専用(保存は go-test 側)。
       - name: Restore Go build cache
         id: gocache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -265,12 +265,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache: false
@@ -278,7 +278,7 @@ jobs:
       # ★保存も行うのは本 job だけ(go-vet-build は restore 専用)。
       - name: Restore and save Go build cache
         id: gocache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -348,19 +348,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache: false
 
       # restore だけ(保存は go-test の担当。go-vet-build と同じ形)。
       - name: Restore Go build cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -402,22 +402,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       # パッケージマネージャは pnpm 固定(CLAUDE.md §11)。npm / yarn / npx は使わない。
       # version は指定しない ⇒ action-setup が web/package.json の packageManager
-      # ("pnpm@9.13.0") を読む。ここに版数を書くと二重管理になり必ずずれる。
-      - uses: pnpm/action-setup@v6
+      # ("pnpm@10.34.8+sha512.…"。action-setup は + 以降を外して版だけを使う)を読む。
+      # ここに版数を書くと二重管理になり必ずずれる。
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
         with:
           package_json_file: web/package.json
 
       # 推測: Node は devContainer と揃えて 22 とした(DEVELOPMENT.md「必要環境」は 20 以上)。
-      - uses: actions/setup-node@v7
+      # 2026-10-22: 22 → 22.23.4 へパッチまで固定(eMudhra の中間 CA の鍵の漏えい・D-1194)。
+      #   メジャーだけの指定はランナーのツールキャッシュにある古い 22.x がそのまま使われうるため。
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 22.23.4
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -432,6 +435,8 @@ jobs:
           echo "PNPM_INSTALL_SEC=$(( $(date +%s) - START ))" >> "$GITHUB_ENV"
 
       # vitest は既定が watch モードのため --run が要る(Makefile test-web と同じ形)。
+      # ★`pnpm test -- --run` と書かない(M53-05)。pnpm 10 は `--` もスクリプトへ渡すため、
+      #   vitest が `-- --run` を受け取り、`--` より後ろの --run を読まずに watch へ入る(実測)。
       # 件数を summary へ写すためログを残す(E-125。go test 側と同じ理由)。
       # tee でパイプするため pipefail が要る(DES-002 §11.3 の契約 2)。
       # ★着手前は本 step にだけ pipefail が無く、契約 2 が名指しで禁じた形が
@@ -444,7 +449,7 @@ jobs:
         working-directory: web
         run: |
           set -o pipefail
-          pnpm test -- --run 2>&1 | tee vitest.log
+          pnpm test --run 2>&1 | tee vitest.log
 
       # ★★M45-02: 型検査の段(§9.4-4 の開発者決定。web の lint ・型検査は CI に無かった)。
       #   - web/src: pnpm lint(= tsc --noEmit。web/tsconfig.json の include = src ・vite.config.ts)

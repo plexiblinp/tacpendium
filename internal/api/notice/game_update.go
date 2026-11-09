@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/infra/datadir"
 	dbinfra "github.com/plexiblinp/tacpendium/internal/infra/db"
@@ -43,16 +43,16 @@ type GameUpdateResponse struct {
 // ★dir が空なら延期を持てない。⇒ 告知は返すが、延期は常に「していない」になる。
 type GameUpdateHandler struct {
 	dir     string
-	count   func(c echo.Context) (int, error)
-	version func(c echo.Context) (string, error)
+	count   func(c *echo.Context) (int, error)
+	version func(c *echo.Context) (string, error)
 	now     func() time.Time
 }
 
 // NewGameUpdateHandler は GameUpdateHandler を生成する。
 func NewGameUpdateHandler(
 	dir string,
-	count func(c echo.Context) (int, error),
-	version func(c echo.Context) (string, error),
+	count func(c *echo.Context) (int, error),
+	version func(c *echo.Context) (string, error),
 ) *GameUpdateHandler {
 	return &GameUpdateHandler{dir: dir, count: count, version: version, now: time.Now}
 }
@@ -64,7 +64,7 @@ func NewGameUpdateHandler(
 //	成功                   200
 //	write lock を取れない  503 database_busy
 //	それ以外               500 internal_error
-func (h *GameUpdateHandler) Get(c echo.Context) error {
+func (h *GameUpdateHandler) Get(c *echo.Context) error {
 	version, err := h.version(c)
 	if err != nil {
 		return gameUpdateError(c, err)
@@ -96,7 +96,7 @@ func (h *GameUpdateHandler) Get(c echo.Context) error {
 //
 // ★語を /ack ではなく /postpone にしてある ——「永久に既読」と「次の版まで延期」は
 // 意味が違う。
-func (h *GameUpdateHandler) Postpone(c echo.Context) error {
+func (h *GameUpdateHandler) Postpone(c *echo.Context) error {
 	// ★★保存できないのに成功を返さない —— それは「失敗を成功として扱う」ことであり、
 	//   利用者は「延期したのに次も出る」を説明できない。⇒ 500 で正直に失敗させる。
 	//   ★現在の配線では dir は常に非空である(filepath.Dir(dbPath))。
@@ -116,7 +116,7 @@ func (h *GameUpdateHandler) Postpone(c echo.Context) error {
 // ErrDatabaseBusy は write lock を取れなかったことを表すセンチネル。
 //
 // ★★本経路にサービス層は無い —— 件数と現在版はリポジトリを直接呼ぶクロージャで取る
-// (cmd/tacpendium/main.go)。⇒ 呼び手が包んでくれることを当てにできない。
+// (cmd/tacpendium/routes.go)。⇒ 呼び手が包んでくれることを当てにできない。
 // そこで gameUpdateError が dbinfra.IsBusy でも判定する。本センチネルは
 // 「呼び手が既に翻訳済みのとき」と「テストが 503 を直接起こすとき」のための入口である。
 //
@@ -124,7 +124,7 @@ func (h *GameUpdateHandler) Postpone(c echo.Context) error {
 // センチネルを直接注入するテストは緑のまま通る。⇒ 判定を 2 本立てにしてある。
 var ErrDatabaseBusy = errors.New("notice: database busy")
 
-func gameUpdateError(c echo.Context, err error) error {
+func gameUpdateError(c *echo.Context, err error) error {
 	if errors.Is(err, ErrDatabaseBusy) || dbinfra.IsBusy(err) {
 		return c.JSON(http.StatusServiceUnavailable,
 			model.NewAPIError(model.ErrorCodeDatabaseBusy,

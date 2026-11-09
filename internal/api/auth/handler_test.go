@@ -12,13 +12,14 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
 	"github.com/plexiblinp/tacpendium/internal/model"
 	authsvc "github.com/plexiblinp/tacpendium/internal/service/auth"
+	"github.com/plexiblinp/tacpendium/internal/service/loginlimit"
 )
 
 // memStore は SecurityStore のインメモリ実装。
@@ -58,8 +59,8 @@ func newServer(t *testing.T, password string, enabled bool) (*echo.Echo, *memSto
 	e := echo.New()
 	e.Use(mw.Auth(svc))
 	api := e.Group("/api")
-	authapi.RegisterRoutes(api, authapi.NewHandler(svc))
-	api.GET("/combos", func(c echo.Context) error { return c.String(http.StatusOK, "reached") })
+	authapi.RegisterRoutes(api, authapi.NewHandler(svc, loginlimit.New(loginlimit.Options{})))
+	api.GET("/combos", func(c *echo.Context) error { return c.String(http.StatusOK, "reached") })
 	return e, store
 }
 
@@ -388,10 +389,10 @@ func TestDisablingProtectionRequiresSession(t *testing.T) {
 	e := echo.New()
 	e.Use(mw.Auth(svc))
 	api := e.Group("/api")
-	authapi.RegisterRoutes(api, authapi.NewHandler(svc))
+	authapi.RegisterRoutes(api, authapi.NewHandler(svc, loginlimit.New(loginlimit.Options{})))
 
 	// PUT /api/config の代役。到達したら実際に password_enabled を false にする。
-	api.PUT("/config", func(c echo.Context) error {
+	api.PUT("/config", func(c *echo.Context) error {
 		store.mu.Lock()
 		store.sec.PasswordEnabled = false
 		store.mu.Unlock()
@@ -873,10 +874,10 @@ func TestBodyLimit_DoesNotLeakToSiblingRoutes(t *testing.T) {
 
 	e := echo.New()
 	api := e.Group("/api")
-	// 本番と同じ順序・同じグループへ登録する(cmd/tacpendium/main.go)。
-	authapi.RegisterRoutes(api, authapi.NewHandler(svc))
+	// 本番と同じ順序・同じグループへ登録する(cmd/tacpendium/routes.go)。
+	authapi.RegisterRoutes(api, authapi.NewHandler(svc, loginlimit.New(loginlimit.Options{})))
 	// 取り込み経路の代役。受け取ったバイト数をそのまま返す。
-	api.POST("/import/csv", func(c echo.Context) error {
+	api.POST("/import/csv", func(c *echo.Context) error {
 		n, err := io.Copy(io.Discard, c.Request().Body)
 		if err != nil {
 			return err

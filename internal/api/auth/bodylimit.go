@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
@@ -34,13 +34,13 @@ const CodeBodyTooLarge = "request_body_too_large"
 // 本プロジェクトの応答封筒への変換だけである。
 //
 // ★Echo の middleware.BodyLimit を採らなかった理由(完了報告にも記す):
-// echo/v4/middleware パッケージは golang.org/x/time/rate を取り込むため、
+// Echo の middleware パッケージ(v4 ・v5 とも。M53-06 で v5.4.2 を実査)は golang.org/x/time/rate を取り込むため、
 // go.mod / go.sum へ golang.org/x/time が新規に載る。M22-08 §7.3 は
 // go.mod / go.sum の diff 0 を完了条件に挙げており、§2.3 / §9.3-3 は新規依存の
 // 追加を禁じている。⇒ 標準ライブラリ側の仕組みを使えば依存を増やさずに済む。
 func BodyLimit(limit int64) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			req := c.Request()
 
 			// 申告された長さが既に超えているなら、本文を読まずに弾く。
@@ -59,12 +59,22 @@ func BodyLimit(limit int64) echo.MiddlewareFunc {
 			//
 			// ★ハンドラが c.Bind のエラーを自分で畳む経路では、ここへは来ない。
 			// そちらは IsBodyTooLarge で判別する(handler.go)。
-			if err != nil && IsBodyTooLarge(err) && !c.Response().Committed {
+			if err != nil && IsBodyTooLarge(err) && !responseCommitted(c) {
 				return bodyTooLarge(c)
 			}
 			return err
 		}
 	}
+}
+
+// responseCommitted は応答を書き始めたかを返す(M53-06)。
+//
+// ★Echo v5 の c.Response() は http.ResponseWriter を返す。Committed は echo.UnwrapResponse で
+// *echo.Response まで辿って読む。★辿れない書き手は「書いたかもしれない」とみなして true を返す
+// (二重書き込みを避ける側へ倒す。推測: 本アプリには書き手を差し替えるミドルウェアが無いため起きない)。
+func responseCommitted(c *echo.Context) bool {
+	res, err := echo.UnwrapResponse(c.Response())
+	return err != nil || res.Committed
 }
 
 // IsBodyTooLarge は err が要求本文の上限超過に由来するかを返す。
@@ -79,7 +89,7 @@ func IsBodyTooLarge(err error) bool {
 
 // bodyTooLarge は 413 応答を組み立てる。
 // ★受け取った値そのものは応答へ載せない(パスワードが混じるため)。
-func bodyTooLarge(c echo.Context) error {
+func bodyTooLarge(c *echo.Context) error {
 	return c.JSON(http.StatusRequestEntityTooLarge,
 		model.NewAPIError(CodeBodyTooLarge, "request body is too large"))
 }

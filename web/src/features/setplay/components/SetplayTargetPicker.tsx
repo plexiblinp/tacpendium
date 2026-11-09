@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useMovesByCharacter } from "@/features/moves/api";
 import { useOrderedMoves } from "@/features/moves/moveOrderDictionary";
 import {
-  MOVE_CATEGORY_LABEL_JA,
   MOVE_CATEGORY_ORDER,
+  moveCategoryLabel,
   type Move,
 } from "@/features/moves/types";
 
@@ -47,12 +47,12 @@ export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
   );
 
   return (
-    <div className="space-y-2 rounded border border-slate-200 p-2">
+    <div className="space-y-2 rounded border border-border p-2">
       <div className="flex items-center gap-2">
-        <label className="text-xs text-slate-600">
+        <label className="text-xs text-muted-foreground">
           {t("setplay.picker.category")}
           <select
-            className="ml-1 rounded border border-slate-300 px-1 py-0.5 text-sm"
+            className="ml-1 rounded border border-input px-1 py-0.5 text-sm"
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
             data-testid="setplay-picker-category"
@@ -60,7 +60,7 @@ export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
             <option value="all">{t("setplay.picker.allCategories")}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
-                {MOVE_CATEGORY_LABEL_JA[c] ?? c}
+                {moveCategoryLabel(c, t)}
               </option>
             ))}
           </select>
@@ -68,7 +68,7 @@ export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
         {value != null && (
           <button
             type="button"
-            className="rounded px-2 py-0.5 text-xs text-red-600 hover:bg-red-50"
+            className="rounded px-2 py-0.5 text-xs text-destructive hover:bg-destructive-subtle"
             onClick={() => onChange(null)}
           >
             {t("setplay.picker.clear")}
@@ -77,7 +77,7 @@ export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
       </div>
 
       <select
-        className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
+        className="w-full rounded border border-input px-2 py-1 text-sm"
         value={value != null ? String(value) : ""}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
         data-testid="setplay-picker-move"
@@ -86,7 +86,7 @@ export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
         {categories
           .filter((c) => filterCategory === "all" || c === filterCategory)
           .map((c) => (
-            <optgroup key={c} label={MOVE_CATEGORY_LABEL_JA[c] ?? c}>
+            <optgroup key={c} label={moveCategoryLabel(c, t)}>
               {(grouped.get(c) ?? []).map((m) => (
                 <option key={m.id} value={String(m.id)}>
                   {m.nameJa ?? m.code}

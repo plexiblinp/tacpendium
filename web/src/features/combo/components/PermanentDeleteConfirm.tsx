@@ -31,14 +31,14 @@ export function PermanentDeleteConfirm({ open, count, onOpenChange, onConfirm }:
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-red-700">{t("trash.combo.confirmTitle")}</AlertDialogTitle>
+          <AlertDialogTitle className="text-destructive">{t("trash.combo.confirmTitle")}</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("trash.combo.confirmCancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-red-600 hover:bg-red-700"
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {t("trash.combo.confirmAction")}
           </AlertDialogAction>

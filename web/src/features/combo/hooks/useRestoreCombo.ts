@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 
-import type { RestoreComboResponse } from "../types";
+import { ApiError } from "../api";
+import type { ComboErrorResponse, RestoreComboResponse } from "../types";
 
 /**
  * ゴミ箱のコンボを復元する。
@@ -19,8 +20,10 @@ export function useRestoreCombo() {
         credentials: "same-origin",
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({})) as { error?: { code?: string; message?: string } };
-        throw new Error(body.error?.message ?? body.error?.code ?? `HTTP ${res.status}`);
+        const body = await res.json().catch(() => ({})) as ComboErrorResponse;
+        // ★M51-02c: コードを捨てない(ApiError に本文ごと持たせる)。message は従来どおり。
+        //   ⇒ 表示する側は apiErrorReason で引く(ja はサーバの文面 ・en は訳文)。
+        throw new ApiError(res.status, body, body.error?.message ?? body.error?.code ?? `HTTP ${res.status}`);
       }
       // ★本文のパース失敗で失敗扱いにしない。サーバ側では復元が成立しているのに
       //   画面へ「復元に失敗しました」と出るのが最悪の形である。warnings が読めない

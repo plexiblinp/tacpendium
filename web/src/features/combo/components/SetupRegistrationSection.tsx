@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { Move } from "@/features/moves/types";
 import type {
@@ -36,6 +37,7 @@ export function SetupRegistrationSection({
   moves = [],
   aliasLookup,
 }: Props) {
+  const { t } = useTranslation();
   const [selectorOpen, setSelectorOpen] = useState(false);
 
   const handleAdd = () => {
@@ -66,7 +68,7 @@ export function SetupRegistrationSection({
 
   return (
     <CollapsibleFieldset
-      legend="このコンボに紐づくセットプレイ"
+      legend={t("comboEditor.setupSection.legend")}
       contentClassName="space-y-3"
       data-testid="combo-editor-setup-section"
     >
@@ -85,32 +87,32 @@ export function SetupRegistrationSection({
 
       {linkedSetups.length > 0 && (
         <div className="space-y-1">
-          <span className="text-xs font-medium text-gray-500">
-            紐付け予定の既存セットプレイ
+          <span className="text-xs font-medium text-muted-foreground">
+            {t("comboEditor.setupSection.pendingLinked")}
           </span>
           {linkedSetups.map((setup) => (
             <div
               key={setup.id}
-              className="flex items-center justify-between rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm"
+              className="flex items-center justify-between rounded border border-info-border bg-info-subtle px-3 py-2 text-sm"
             >
               <div>
                 <span className="font-medium">
-                  {setup.name ?? `セットプレイ #${setup.id}`}
+                  {setup.name ?? t("setup.candidate.fallbackName", { id: setup.id })}
                 </span>
                 {/* ★M24-05 §4.2: RecipeText を通す。★本箇所は followup の
                     「5 か所」に入っていなかった(実査で見つけた 6 か所目)。 */}
                 <RecipeText
                   recipe={setup.defaultRecipe}
                   fullView={false}
-                  className="ml-2 inline-block max-w-[22rem] align-bottom font-mono text-xs text-gray-400"
+                  className="ml-2 inline-block max-w-[22rem] align-bottom font-mono text-xs text-muted-foreground"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => handleUnlink(setup.id)}
-                className="rounded px-2 py-0.5 text-xs text-red-600 hover:bg-red-50"
+                className="rounded px-2 py-0.5 text-xs text-destructive hover:bg-destructive-subtle"
               >
-                取消
+                {t("comboEditor.setupSection.unlink")}
               </button>
             </div>
           ))}
@@ -121,16 +123,16 @@ export function SetupRegistrationSection({
         <button
           type="button"
           onClick={handleAdd}
-          className="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+          className="rounded border border-input bg-card px-3 py-1.5 text-sm text-foreground hover:bg-muted/40"
         >
-          + セットプレイを追加
+          {t("comboEditor.setupSection.add")}
         </button>
         <button
           type="button"
           onClick={() => setSelectorOpen(true)}
-          className="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+          className="rounded border border-input bg-card px-3 py-1.5 text-sm text-foreground hover:bg-muted/40"
         >
-          既存のセットプレイを紐付け
+          {t("comboEditor.setupSection.linkExisting")}
         </button>
       </div>
 

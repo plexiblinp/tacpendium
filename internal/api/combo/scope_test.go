@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	combohandler "github.com/plexiblinp/tacpendium/internal/api/combo"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"

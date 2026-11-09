@@ -28,16 +28,16 @@ export function TagColorPalette({ value, onChange }: Props) {
           className={cn(
             "flex flex-col items-center gap-1 rounded border p-1.5 text-[0.65rem]",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-            "border-slate-200 hover:border-slate-400",
-            "data-[state=checked]:border-slate-900 data-[state=checked]:ring-2 data-[state=checked]:ring-slate-900/20",
+            "border-border hover:border-input",
+            "data-[state=checked]:border-foreground data-[state=checked]:ring-2 data-[state=checked]:ring-ring/20",
           )}
         >
           <span
-            className="h-6 w-6 rounded-full border border-black/10"
+            className="h-6 w-6 rounded-full border border-foreground/10"
             style={{ backgroundColor: hex }}
             aria-hidden="true"
           />
-          <span className="text-slate-600">{t(labelKey)}</span>
+          <span className="text-muted-foreground">{t(labelKey)}</span>
         </RadioGroupPrimitive.Item>
       ))}
     </RadioGroup>

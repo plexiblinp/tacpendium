@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
 import type { Tag } from "@/types/tag";
+import { tagDisplayName } from "@/features/tag/displayName";
 import { UNSET_TAG_COLOR_FALLBACK } from "../constants/tagColorPalette";
 
 function luminance(hex: string): number {
@@ -43,7 +44,7 @@ export function TagBadgeList({
     overflow > 0
       ? t("tag.badge.overflow", {
           hiddenCount: overflow,
-          names: hidden.map((tag) => tag.name).join(t("tag.badge.separator")),
+          names: hidden.map((tag) => tagDisplayName(tag, t)).join(t("tag.badge.separator")),
         })
       : undefined;
 
@@ -60,7 +61,7 @@ export function TagBadgeList({
             className={`font-medium border-0 ${sizeClass}`}
             style={{ backgroundColor: bg, color: textColor(bg) }}
           >
-            {tag.name}
+            {tagDisplayName(tag, t)}
           </Badge>
         );
       })}

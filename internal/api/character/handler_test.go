@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	charhandler "github.com/plexiblinp/tacpendium/internal/api/character"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -26,8 +26,7 @@ func TestHandler_List_200(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	c.SetPath("/api/games/:gameId/characters")
-	c.SetParamNames("gameId")
-	c.SetParamValues("1")
+	c.SetPathValues(echo.PathValues{{Name: "gameId", Value: "1"}})
 
 	if err := h.List(c); err != nil {
 		t.Fatalf("handler returned error: %v", err)
@@ -80,8 +79,7 @@ func TestHandler_List_BadGameID(t *testing.T) {
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
 			c.SetPath("/api/games/:gameId/characters")
-			c.SetParamNames("gameId")
-			c.SetParamValues(tc.paramID)
+			c.SetPathValues(echo.PathValues{{Name: "gameId", Value: tc.paramID}})
 
 			if err := h.List(c); err != nil {
 				t.Fatalf("handler returned error: %v", err)
@@ -118,8 +116,7 @@ func TestHandler_List_EmptyResult(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	c.SetPath("/api/games/:gameId/characters")
-	c.SetParamNames("gameId")
-	c.SetParamValues("999")
+	c.SetPathValues(echo.PathValues{{Name: "gameId", Value: "999"}})
 
 	if err := h.List(c); err != nil {
 		t.Fatalf("handler returned error: %v", err)
@@ -150,8 +147,7 @@ func TestHandler_List_JSONFormat(t *testing.T) {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	c.SetPath("/api/games/:gameId/characters")
-	c.SetParamNames("gameId")
-	c.SetParamValues("1")
+	c.SetPathValues(echo.PathValues{{Name: "gameId", Value: "1"}})
 
 	if err := h.List(c); err != nil {
 		t.Fatalf("handler returned error: %v", err)

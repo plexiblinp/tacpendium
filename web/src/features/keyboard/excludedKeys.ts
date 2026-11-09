@@ -13,7 +13,10 @@
 // ★キーの同一性は `KeyboardEvent.code`（物理位置）で持つ。`key` は配列・IME で変わるため、
 //   格闘ゲームの入力に使う「物理的にどこを押したか」とは合わない。
 
-/** 除外の理由。★利用者へ出す文言は {@link EXCLUSION_MESSAGE} が持つ（表を 2 つにしない）。 */
+import type { Translate } from "@/lib/translate";
+import ja from "@/locales/ja.json";
+
+/** 除外の理由。★利用者へ出す文言は {@link EXCLUSION_MESSAGE_KEY} が持つ（表を 2 つにしない）。 */
 export type KeyExclusionReason =
   /** ファンクションキー（F1〜F24）。ブラウザ・OS が再読込・全画面・開発者ツール等に使う。 */
   | "function_key"
@@ -30,22 +33,18 @@ export type KeyExclusionReason =
   /** Ctrl / Alt / Command を押しながらの入力。ブラウザのショートカットと衝突する。 */
   | "modified_chord";
 
-/** 拒否の理由として利用者へ出す文言。★案内文の第 2 の表を作らない。 */
-export const EXCLUSION_MESSAGE: Record<KeyExclusionReason, string> = {
-  function_key:
-    "ファンクションキーは、ブラウザや OS が先に使うため登録できません（別のキーを押してください）",
-  os_key:
-    "Windows キー / Command キーは、OS が先に使うため登録できません（別のキーを押してください）",
-  modifier_key:
-    "Ctrl / Alt / Shift などの修飾キー単体は登録できません（別のキーを押してください）",
-  navigation_key:
-    "Tab / Esc は画面の操作（フォーカス移動・ダイアログを閉じる）に使うため登録できません",
-  activation_key:
-    "Enter は画面上のボタンの実行に使うため登録できません（別のキーを押してください）",
-  system_key:
-    "このキーは OS やブラウザの専用キーのため登録できません（別のキーを押してください）",
-  modified_chord:
-    "Ctrl / Alt / Command を押しながらのキーは、ブラウザの操作と重なるため登録できません",
+/**
+ * 拒否の理由として利用者へ出す文言の i18n キー（`keyboard.exclusion.*`）。★案内文の第 2 の表を作らない。
+ * ★M51-02a: 訳文は locale が持つ。画面で `t(EXCLUSION_MESSAGE_KEY[reason])` を引く。
+ */
+export const EXCLUSION_MESSAGE_KEY: Record<KeyExclusionReason, string> = {
+  function_key: "keyboard.exclusion.function_key",
+  os_key: "keyboard.exclusion.os_key",
+  modifier_key: "keyboard.exclusion.modifier_key",
+  navigation_key: "keyboard.exclusion.navigation_key",
+  activation_key: "keyboard.exclusion.activation_key",
+  system_key: "keyboard.exclusion.system_key",
+  modified_chord: "keyboard.exclusion.modified_chord",
 };
 
 /** ファンクションキー。★F1〜F24 を 1 つずつ並べず、形で判定する。 */
@@ -172,17 +171,42 @@ const ARROW_LABEL: Readonly<Record<string, string>> = {
 };
 
 /**
- * キーの表示ラベルを作る。
+ * キーの表示ラベルを作る（★保存する値。言語に依らない）。
  *
  * ★**同一性は `code`（物理位置）で持つが、ラベルは `key`（実際に刻印されている文字）を優先する。**
  *   配列が QWERTY でない利用者にとって、`KeyJ` を「J」と出すのは嘘になりうるためである。
  *   `key` が 1 文字の印字可能文字でないときだけ `code` から構造的に導く。
+ * ★★M51-02a: 旧版はテンキーを「テンキー4」、`code` が空のキーを「(不明なキー)」と**日本語で**
+ *   作って保存していた。保存値（台帳 #9）に言語を焼き込むと、言語を替えても古い言語のまま出る。
+ *   ⇒ 保存するのは言語に依らない形（テンキーは `code` そのもの・不明は空文字）にし、
+ *   言語で変わる部分は表示のときに {@link displayKeyLabel} が作る。
  */
 export function keyLabel(code: string, key: string): string {
   if (key.length === 1 && key.trim() !== "") return key.toUpperCase();
   if (ARROW_LABEL[code] !== undefined) return ARROW_LABEL[code];
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
-  if (code.startsWith("Numpad")) return `テンキー${code.slice(6)}`;
-  return code === "" ? "(不明なキー)" : code;
+  return code;
+}
+
+/**
+ * 保存されたキー割当の表示ラベル（画面の `t` を渡す）。
+ *
+ * ★テンキーで印字可能な文字を持たないもの（`keyLabel` が 1 文字にしなかったもの）は、
+ *   `code` から今の言語で作り直す。**旧版が保存した「テンキー4」もここで作り直される**
+ *   （テンキーの保存値は 1 文字か構造的なラベルのどちらかしか無いため、長さで判別できる）。
+ */
+export function displayKeyLabel(
+  binding: { code: string; label: string },
+  t: Translate,
+): string {
+  const { code, label } = binding;
+  if (code.startsWith("Numpad") && label.length !== 1) {
+    return t("keyboard.keyLabel.numpad", { key: code.slice("Numpad".length) });
+  }
+  // ★旧版(M51-02a より前)は「(不明なキー)」を表示ラベルとして保存していた(台帳 #9)。
+  //   空文字と同じく、今の言語の語へ読み替える(レビュー 中-4)。旧値は ja.json から引いて比べる
+  //   (語を 2 か所に書かない。M51-02c で lib/ja-label.ts を消した後は ja.json を直に引く)。
+  if (label === "" || label === ja.keyboard.keyLabel.unknown) return t("keyboard.keyLabel.unknown");
+  return label;
 }

@@ -28,6 +28,7 @@ import {
   type SetupResultState,
 } from "@/constants/setup-result";
 import { DEFAULT_SORT_FIELD } from "@/constants/combo-list";
+import { tagDisplayName } from "@/features/tag/displayName";
 import {
   activeFilterKeys,
   type ActiveFilterKey,
@@ -59,7 +60,7 @@ const ACTIVE_FILTER_LABEL_KEYS: Record<Exclude<ActiveFilterKey, "tagIds">, strin
  *   (教訓 `E-76`。実際 M19-06 で 3 軸が増えている)。
  *
  * ★★軸名を前置する理由は「読みやすさ」だけではない。
- *   `setupResult.corner.midScreen`(「画面中央」)と `POSITION_LABELS.mid_screen`(「画面中央」)は
+ *   `setupResult.corner.midScreen`(「画面中央」)と `situation.position.mid_screen`(「画面中央」。POSITION_LABEL_KEYS)は
  *   **同一文字列**であり、値だけを出すと始動位置のピルと画面端のピルが見分けられない。
  */
 function activeFilterValueLabel(
@@ -191,7 +192,7 @@ export default function ComboListFilters({
 
   const tagOptions: SearchableSelectOption<number>[] = availableTags.map((tag) => ({
     value: tag.id,
-    label: tag.name,
+    label: tagDisplayName(tag, t),
     colorDot: tag.color || UNSET_TAG_COLOR_FALLBACK,
   }));
 
@@ -269,7 +270,7 @@ export default function ComboListFilters({
   const summary = (
     <div className="flex flex-wrap gap-1" data-testid="combo-list-filter-summary">
       {active.length === 0 && !sortActive ? (
-        <span className="inline-block rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-400">
+        <span className="inline-block rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
           {t("comboList.filter.summaryNone")}
         </span>
       ) : (
@@ -280,7 +281,7 @@ export default function ComboListFilters({
           //   (本リポジトリの vitest は setupFiles を持たない)。
           <span
             key={key}
-            className="inline-block rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] text-blue-700"
+            className="inline-block rounded-full border border-info-border bg-info-subtle px-2 py-0.5 text-[11px] text-info"
           >
             {key === "tagIds"
               ? `${t("comboList.filter.tagFilter")}: ${t("comboList.filter.tagSelectedValue", { count: filters.tagIds.length })}`
@@ -291,7 +292,7 @@ export default function ComboListFilters({
       {sortActive && (
         <span
           data-testid="combo-list-filter-summary-sort"
-          className="inline-block rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700"
+          className="inline-block rounded-full border border-highlight-border bg-highlight-subtle px-2 py-0.5 text-[11px] text-highlight"
         >
           {`${t("comboList.filter.sortAxis")}: ${t(`comboList.sort.${filters.sort}`)}`}
         </span>
@@ -311,7 +312,7 @@ export default function ComboListFilters({
       summary={summary}
       // ★見出し行の隣へ置く。1 行ぶん縦が減る(2026-08-26 開発者要望)。
       summaryPlacement="inline"
-      className="bg-white border-slate-200 px-4 py-3 mb-4"
+      className="bg-card border-border px-4 py-3 mb-4"
       contentClassName=""
       data-testid="combo-list-filter-panel"
     >
@@ -323,7 +324,7 @@ export default function ComboListFilters({
             ★2 段とも折りたたみの中に置く(閉じたとき全体が畳まれる挙動は変えない)。
             ★M44-02 追補②(開発者の依頼): 見出し「絞り込み」はセットプレイの小見出し(legend)と
               同じ見た目にそろえる(小さい方に合わせる)。 */}
-      <p className="text-[11px] font-semibold text-slate-500 mb-1" data-testid="combo-list-filter-heading">
+      <p className="text-[11px] font-semibold text-muted-foreground mb-1" data-testid="combo-list-filter-heading">
         {t("comboList.filter.rowFilter")}
       </p>
       <div
@@ -332,11 +333,11 @@ export default function ComboListFilters({
       >
         {/* 仮登録フィルタ */}
         <div>
-          <Label className="block text-xs text-slate-500 mb-1">
+          <Label className="block text-xs text-muted-foreground mb-1">
             {t("comboList.filter.draft")}
           </Label>
           <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+            className="border border-input rounded px-2 py-1 text-sm bg-card"
             value={draftValue}
             onChange={(e) => handleDraftChange(e.target.value)}
           >
@@ -350,11 +351,11 @@ export default function ComboListFilters({
 
         {/* 始動位置フィルタ */}
         <div>
-          <Label className="block text-xs text-slate-500 mb-1">
+          <Label className="block text-xs text-muted-foreground mb-1">
             {t("comboList.filter.position")}
           </Label>
           <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+            className="border border-input rounded px-2 py-1 text-sm bg-card"
             value={filters.position ?? ""}
             onChange={(e) =>
               onFilterChange({ position: e.target.value || null })
@@ -384,7 +385,7 @@ export default function ComboListFilters({
             ★「全て」は value:"" の選択肢として一覧の先頭に置く。single モードの
               onChange は null を返せないため、これが解除の手段になる。 */}
         <div>
-          <Label className="block text-xs text-slate-500 mb-1">
+          <Label className="block text-xs text-muted-foreground mb-1">
             {t("comboList.filter.hitType")}
           </Label>
           <SearchableSelect
@@ -411,7 +412,7 @@ export default function ComboListFilters({
               技は 1 キャラあたり数十件あり、DES-005 §5.7 の「10 以下ならボタン群」には
               掛からない。⇒ 検索付きの SearchableSelect が既存の線引き上の受け皿である。 */}
         <div>
-          <Label className="block text-xs text-slate-500 mb-1">
+          <Label className="block text-xs text-muted-foreground mb-1">
             {t("comboList.filter.starterMove")}
           </Label>
           <SearchableSelect
@@ -435,11 +436,11 @@ export default function ComboListFilters({
 
         {/* 相手の状態フィルタ */}
         <div>
-          <Label className="block text-xs text-slate-500 mb-1">
+          <Label className="block text-xs text-muted-foreground mb-1">
             {t("comboList.filter.opponentStance")}
           </Label>
           <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+            className="border border-input rounded px-2 py-1 text-sm bg-card"
             value={filters.opponentStance ?? ""}
             onChange={(e) =>
               onFilterChange({ opponentStance: e.target.value || null })
@@ -458,11 +459,11 @@ export default function ComboListFilters({
             ★本要素は上の flex 行の直接の子として並べる —— ラッパで包むと
               項目数が変わり、レイアウトの組み替えになる(下の注記と同じ理由)。 */}
         <div>
-          <Label className="block text-xs text-slate-500 mb-1">
+          <Label className="block text-xs text-muted-foreground mb-1">
             {t("comboList.filter.starterMeaty")}
           </Label>
           <select
-            className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+            className="border border-input rounded px-2 py-1 text-sm bg-card"
             data-testid="combo-list-filter-starter-meaty"
             value={starterMeatyValue}
             onChange={(e) => handleStarterMeatyChange(e.target.value)}
@@ -496,23 +497,23 @@ export default function ComboListFilters({
               ★旧注記「ラッパ要素を足していない」は本追補で失効した(1 段目を 1 行に収めるため、
                 グループとして包んだ)。 */}
         <fieldset
-          className="min-w-0 border-l border-slate-200 pl-3"
+          className="min-w-0 border-l border-border pl-3"
           data-testid="combo-list-setup-filter-group"
         >
           <legend
-            className="text-[11px] font-semibold text-slate-500 mb-0.5"
+            className="text-[11px] font-semibold text-muted-foreground mb-0.5"
             data-testid="combo-list-setup-filter-heading"
           >
             {t("comboList.filter.setupGroup")}
           </legend>
           <div className="flex flex-wrap items-end gap-x-2 gap-y-2">
             <div>
-              <Label className="block text-xs text-slate-500 mb-1">
+              <Label className="block text-xs text-muted-foreground mb-1">
                 {t("comboList.filter.setupResultShort")}
               </Label>
               <select
                 aria-label={t("comboList.filter.setupResult")}
-                className="border border-slate-300 rounded px-2 py-1 text-sm bg-white"
+                className="border border-input rounded px-2 py-1 text-sm bg-card"
                 value={filters.setupResult ?? ""}
                 onChange={(e) => handleSetupResultChange(e.target.value)}
               >
@@ -525,14 +526,14 @@ export default function ComboListFilters({
               </select>
             </div>
 
-            {/* 受け身種別フィルタ (成立条件の軸1。ラベルの正典は OKI_TECH_TYPE_LABELS) */}
+            {/* 受け身種別フィルタ (成立条件の軸1。ラベルの正典は OKI_TECH_TYPE_LABEL_KEYS) */}
             <div>
-              <Label className="block text-xs text-slate-500 mb-1">
+              <Label className="block text-xs text-muted-foreground mb-1">
                 {t("comboList.filter.setupTechTypeShort")}
               </Label>
               <select
                 aria-label={t("comboList.filter.setupTechType")}
-                className="border border-slate-300 rounded px-2 py-1 text-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+                className="border border-input rounded px-2 py-1 text-sm bg-card disabled:opacity-50 disabled:cursor-not-allowed"
                 value={filters.setupTechType ?? ""}
                 disabled={axesDisabled}
                 onChange={(e) =>
@@ -553,12 +554,12 @@ export default function ComboListFilters({
 
             {/* 画面端フィルタ (成立条件の軸2。combos.position とは意味が違う＝コンボ終了時に相手が端にいるか) */}
             <div>
-              <Label className="block text-xs text-slate-500 mb-1">
+              <Label className="block text-xs text-muted-foreground mb-1">
                 {t("comboList.filter.setupInCornerShort")}
               </Label>
               <select
                 aria-label={t("comboList.filter.setupInCorner")}
-                className="border border-slate-300 rounded px-2 py-1 text-sm bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+                className="border border-input rounded px-2 py-1 text-sm bg-card disabled:opacity-50 disabled:cursor-not-allowed"
                 value={filters.setupInCorner === null ? "" : String(filters.setupInCorner)}
                 disabled={axesDisabled}
                 onChange={(e) => handleSetupInCornerChange(e.target.value)}
@@ -578,7 +579,7 @@ export default function ComboListFilters({
               ⇒ 「絞り込んだまま忘れる」事故が実際に起きるため、ドロップダウン + 検索 + 件数バッジへ移した。 */}
         {availableTags.length > 0 && (
           <div>
-            <Label className="block text-xs text-slate-500 mb-1">
+            <Label className="block text-xs text-muted-foreground mb-1">
               {t("comboList.filter.tagFilter")}
             </Label>
             <SearchableSelect
@@ -600,7 +601,7 @@ export default function ComboListFilters({
         )}
       </div>
 
-      <div className="mt-3 border-t border-slate-200 pt-3">
+      <div className="mt-3 border-t border-border pt-3">
         <ComboSortDisplayRow
           sort={filters.sort}
           order={filters.order}

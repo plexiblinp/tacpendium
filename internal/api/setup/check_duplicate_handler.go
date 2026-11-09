@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
@@ -20,7 +20,7 @@ import (
 // ★★404 を返さない。親コンボの存在は確認しない——存在しなければ双方 0 件になるだけで
 // あり、「チェックの失敗で登録という主目的を巻き添えにしない」規律(§4.2-3)と整合する。
 // ⇒ 返らない分岐を持たせると、読む側が「存在確認をしている」と誤読する。
-func (h *Handler) CheckDuplicate(c echo.Context) error {
+func (h *Handler) CheckDuplicate(c *echo.Context) error {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_combo_id", "コンボ ID が不正です"))

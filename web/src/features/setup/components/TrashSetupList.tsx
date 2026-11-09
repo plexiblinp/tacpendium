@@ -53,7 +53,7 @@ export function TrashSetupList({
 
   if (setups.length === 0) {
     return (
-      <p className="py-6 text-center text-slate-500">{t("trash.setup.empty")}</p>
+      <p className="py-6 text-center text-muted-foreground">{t("trash.setup.empty")}</p>
     );
   }
 

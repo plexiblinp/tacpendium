@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net"
 	"os"
-	"strconv"
 	"strings"
 	"sync"
 
@@ -132,7 +131,7 @@ type service struct {
 }
 
 // NewService は Service を生成する。
-// cfg は main.go で config.Load により生成済みの値を渡す。
+// cfg は cmd/tacpendium/boot_steps.go で config.Load により生成済みの値を渡す。
 //
 // presetExists / onDefaultPresetChanged は M20-05 で追加した(§4.3-1 / §4.2-3)。
 // nil を渡すと当該機能が無効になる(テスト用)。
@@ -177,6 +176,43 @@ func (s *service) Update(req UpdateRequest) (updated *appconfig.Config, network 
 	next := *s.cfg
 
 	// 部分更新: nil でないフィールドのみ上書き
+	applyUpdateRequest(&next, req)
+
+	issues, err = s.collectUpdateIssues(req, &next)
+	if err != nil {
+		return nil, NetworkInfo{}, nil, false, err
+	}
+	if len(issues) > 0 {
+		return nil, NetworkInfo{}, issues, false, nil
+	}
+
+	presetSwitched := next.Defaults.PresetID != s.cfg.Defaults.PresetID
+	restart := s.updateRequiresRestart(&next)
+
+	if err := s.persistUpdate(&next); err != nil {
+		return nil, NetworkInfo{}, nil, false, err
+	}
+
+	// メモリ上の cfg を更新
+	*s.cfg = next
+
+	// M20-05 §4.2-3: 既定プリセットが切り替わったら、切替先のプリセット分を再計算する。
+	// ★メモリ上の cfg を更新したあとに呼ぶ——再計算そのものは読み出しキーに依存しないが、
+	// 「切り替わった状態で再計算されている」ことを呼び出し順で保証しておく。
+	// ★失敗は握り潰さない(§4.4-2)。設定の書き込み自体は成功しているため、利用者には
+	// 「設定は変わったが表記の作り直しに失敗した」ことがエラーとして伝わる。
+	if presetSwitched && s.onDefaultPresetChanged != nil {
+		if cbErr := s.onDefaultPresetChanged(next.Defaults.PresetID); cbErr != nil {
+			return nil, NetworkInfo{}, nil, false, fmt.Errorf("config: recompute recipe cache for preset %d: %w", next.Defaults.PresetID, cbErr)
+		}
+	}
+
+	nextCopy := *s.cfg
+	return &nextCopy, s.resolveNetwork(), nil, restart, nil
+}
+
+// applyUpdateRequest は要求のうち nil でない項目だけを next へ上書きする。
+func applyUpdateRequest(next *appconfig.Config, req UpdateRequest) {
 	if req.Server != nil {
 		if req.Server.Mode != nil {
 			next.Server.Mode = *req.Server.Mode
@@ -220,9 +256,13 @@ func (s *service) Update(req UpdateRequest) (updated *appconfig.Config, network 
 			next.Defaults.PresetID = *req.Defaults.PresetID
 		}
 	}
+}
 
+// collectUpdateIssues は更新後の値の検証の課題を、値域 → プリセットの実在 → 入場ゲートの順に集める。
+// 実在の確かめ自体が失敗したときは課題ではなく誤りを返す。s.mu を握った状態で呼ぶ。
+func (s *service) collectUpdateIssues(req UpdateRequest, next *appconfig.Config) ([]ValidationIssue, error) {
 	// バリデーション(既存 internal/config.validate() と同等ロジック)
-	issues = validateConfig(&next)
+	issues := validateConfig(next)
 
 	// M20-05 §4.3-1: 値域だけでなく DB 上の実在も見る。
 	// ★値域だけで通すと、実在しないプリセットを指した状態が config に入る。
@@ -231,7 +271,7 @@ func (s *service) Update(req UpdateRequest) (updated *appconfig.Config, network 
 	if s.presetExists != nil && next.Defaults.PresetID != s.cfg.Defaults.PresetID {
 		exists, existsErr := s.presetExists(next.Defaults.PresetID)
 		if existsErr != nil {
-			return nil, NetworkInfo{}, nil, false, fmt.Errorf("config: check preset exists: %w", existsErr)
+			return nil, fmt.Errorf("config: check preset exists: %w", existsErr)
 		}
 		if !exists {
 			issues = append(issues, ValidationIssue{
@@ -245,7 +285,7 @@ func (s *service) Update(req UpdateRequest) (updated *appconfig.Config, network 
 	// ★「ON にしようとした要求」だけを弾く。既に ON かつハッシュ空(config.toml を手で
 	// 書いた状態)のときに、無関係な設定変更まで巻き添えで 422 にしないための条件である。
 	// ⇒ アプリからは不整合状態を作れない。手で作られた分は OFF 扱いで受け、
-	// 起動時に authsvc.Service.WarnIfMisconfigured が 1 度だけ警告する(main.go で呼ぶ)。
+	// 起動時に authsvc.Service.WarnIfMisconfigured が 1 度だけ警告する(cmd/tacpendium/http_chain.go で呼ぶ)。
 	// 検証コード(DES-006)の番号は設計卓が反映時に確定する。製造は採番しない。
 	if req.Security != nil && req.Security.PasswordEnabled != nil && *req.Security.PasswordEnabled &&
 		next.Security.PasswordHash == "" {
@@ -255,47 +295,30 @@ func (s *service) Update(req UpdateRequest) (updated *appconfig.Config, network 
 		})
 	}
 
-	if len(issues) > 0 {
-		return nil, NetworkInfo{}, issues, false, nil
-	}
+	return issues, nil
+}
 
-	presetSwitched := next.Defaults.PresetID != s.cfg.Defaults.PresetID
-
+// updateRequiresRestart は今の設定から next への変更に再起動が要るかを返す。s.mu を握った状態で呼ぶ。
+func (s *service) updateRequiresRestart(next *appconfig.Config) bool {
 	// 再起動が必要な変更の検知。mode に加え、database.path / logging.file は
 	// 起動時にのみ反映される(DB オープン・ロガー初期化が済んでいる)ため再起動が要る。
-	restart := s.cfg.Server.Mode != next.Server.Mode ||
+	return s.cfg.Server.Mode != next.Server.Mode ||
 		s.cfg.Database.Path != next.Database.Path ||
 		s.cfg.Logging.File != next.Logging.File
+}
 
+// persistUpdate は next を永続化用に整えてから config.toml へ書き戻す。s.mu を握った状態で呼ぶ。
+func (s *service) persistUpdate(next *appconfig.Config) error {
 	// env override は実行時だけの一時値なので、永続化用のコピーから除外する。
 	// ディスク上の値を起点に戻すことで、E2E 用の DB path / port 等が
 	// config.toml に焼き付くのを防ぐ。
-	persisted, err := s.configForPersistence(&next)
+	persisted, err := s.configForPersistence(next)
 	if err != nil {
-		return nil, NetworkInfo{}, nil, false, err
+		return err
 	}
 	// ★書き戻しは appconfig.Save ただ 1 つを通す。同じ処理をここに書かないこと
 	// (M24-09b 以前は本パッケージが独立の writeAtomic を持っていた＝followup `CO-012`)。
-	if err := appconfig.Save(s.configPath, persisted); err != nil {
-		return nil, NetworkInfo{}, nil, false, err
-	}
-
-	// メモリ上の cfg を更新
-	*s.cfg = next
-
-	// M20-05 §4.2-3: 既定プリセットが切り替わったら、切替先のプリセット分を再計算する。
-	// ★メモリ上の cfg を更新したあとに呼ぶ——再計算そのものは読み出しキーに依存しないが、
-	// 「切り替わった状態で再計算されている」ことを呼び出し順で保証しておく。
-	// ★失敗は握り潰さない(§4.4-2)。設定の書き込み自体は成功しているため、利用者には
-	// 「設定は変わったが表記の作り直しに失敗した」ことがエラーとして伝わる。
-	if presetSwitched && s.onDefaultPresetChanged != nil {
-		if cbErr := s.onDefaultPresetChanged(next.Defaults.PresetID); cbErr != nil {
-			return nil, NetworkInfo{}, nil, false, fmt.Errorf("config: recompute recipe cache for preset %d: %w", next.Defaults.PresetID, cbErr)
-		}
-	}
-
-	nextCopy := *s.cfg
-	return &nextCopy, s.resolveNetwork(), nil, restart, nil
+	return appconfig.Save(s.configPath, persisted)
 }
 
 // Security は [security] のスナップショットを s.mu の保護下で返す(M22-01)。
@@ -376,13 +399,10 @@ func nonEmptyEnv(name string) bool {
 	return ok && strings.TrimSpace(value) != ""
 }
 
+// validPortEnv は TACPENDIUM_PORT がポートを上書きしているかを返す(判定は config.PortFromEnv に一本化。M52-10)。
 func validPortEnv() bool {
-	value, ok := os.LookupEnv(appconfig.EnvPort)
-	if !ok || strings.TrimSpace(value) == "" {
-		return false
-	}
-	_, err := strconv.Atoi(strings.TrimSpace(value))
-	return err == nil
+	_, ok := appconfig.PortFromEnv()
+	return ok
 }
 
 // resolveNetwork は現在の設定から NetworkInfo を解決する。

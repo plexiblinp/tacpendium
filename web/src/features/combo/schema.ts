@@ -1,5 +1,7 @@
+import i18next from "i18next";
 import { z } from "zod";
 
+import { MAX_COMBO_DAMAGE, MIN_COMBO_DAMAGE } from "@/constants/combo-damage";
 import { MAX_POSITION_MASS } from "@/constants/position";
 
 // クライアント側の最低限のフォーマットチェック(指示書 §4.6)。
@@ -12,20 +14,38 @@ import { MAX_POSITION_MASS } from "@/constants/position";
 //   ステップ 1 本以上を要する(VAL-C09 を仮登録へ適用した)。★ただし「技が未指定の
 //   ステップ」は引き続き許される——VAL-D02 は 1 文字も変えていない。
 //
-// 想定入力: ComboEditor が `buildCreatePayload()` で空文字を null に変換した後の値。
+// 想定入力: ComboEditor の保存の流れが `buildCreatePayload`(comboEditorPayload.ts)で空文字を null に変換した後の値。
 // したがって本スキーマでは null/undefined を許容し、空文字は受け付けない。
 
+// ★★M53-08: `{ error }` を明示していない規則の文言(zod の既定)は、zod 3 のものへ戻してある
+//   (lib/zod-messages.ts。読み込むのは入口＝main.tsx と Vitest の setupFiles)。
+
+// ★★M53-08: 整数の判定は zod の `.int()` ではなく Number.isInteger で行う。
+//   zod 4 の `.int()` は「安全な整数」(±2^53-1)に限り、超えると issue を 1 つ足す
+//   (zod 3 は上限を持たなかった)。⇒ 1e20 のような値で issue の数と文言が変わる。
+//   ★上げる前(zod 3)と同じ判定・同じ文言・同じ順(int → min → max)を保つ(指示書 §4.2)。
+// ★★M51-02c: `{ error }` の文言は訳のキーで引く(`comboEditor.formError.*`。ja の文言は移す前と同じ)。
+//   ★検証の**その時点**の言語で引くため、文言は関数で渡す(モジュールの読み込み時に引くと、
+//     言語を切り替えても最初の言語のまま残る)。
+//   ★`@/lib/i18n` は import しない——react-i18next をモックするテストへ届くと落ちる
+//     (lib/api-error-message.ts と同じ理由)。アプリの入口(main.tsx)が初期化する i18next の
+//     既定のインスタンスを直に使う。⇒ i18n を読まないテストは、テストの側で `@/lib/i18n` を読むこと。
+const tr = (key: string, vars?: Record<string, number>) => () => i18next.t(key, vars);
+
+const int = () =>
+  z.number().refine(Number.isInteger, { error: "Expected integer, received float" });
+
 const optInt = (min: number, max: number) =>
-  z.number().int()
-    .min(min, { message: `${min}以上の値を入力してください` })
-    .max(max, { message: `${max}以下の値を入力してください` })
+  int()
+    .min(min, { error: tr("comboEditor.formError.min", { min }) })
+    .max(max, { error: tr("comboEditor.formError.max", { max }) })
     .nullable().optional();
 
 // drive_damage 用(C-11): -6〜6・小数許容(int 制約なし)。
 const optFloat = (min: number, max: number) =>
   z.number()
-    .min(min, { message: `${min}以上の値を入力してください` })
-    .max(max, { message: `${max}以下の値を入力してください` })
+    .min(min, { error: tr("comboEditor.formError.min", { min }) })
+    .max(max, { error: tr("comboEditor.formError.max", { max }) })
     .nullable().optional();
 
 export const modifiersSchema = z
@@ -37,15 +57,16 @@ export const modifiersSchema = z
   .optional();
 
 export const stepSchema = z.object({
-  stepOrder: z.number().int().nonnegative(),
-  moveId: z.number().int().positive().nullable().optional(),
+  stepOrder: int().nonnegative(),
+  moveId: int().positive().nullable().optional(),
   modifiers: modifiersSchema,
 });
 
 const comboFormBase = z.object({
-  characterId: z.number().int().positive(),
-  damage: optInt(0, 99999),
-  starterMoveId: z.number().int().positive().nullable().optional(),
+  characterId: int().positive(),
+  // ★M43-16: 値域はサーバ(VAL-C19)・CSV の取り込みと同じ定数(0〜99999)。振る舞いは変えていない。
+  damage: optInt(MIN_COMBO_DAMAGE, MAX_COMBO_DAMAGE),
+  starterMoveId: int().positive().nullable().optional(),
   position: z.string().min(1).nullable().optional(),
   // ★M28-02a: 始動位置のマス数と運び量(0〜160 の整数)。
   //   ★値域は DB の CHECK と同じ。FE を第一防衛線に置く(既存の数値欄と同じ流儀)。
@@ -69,7 +90,9 @@ const comboFormBase = z.object({
   // M16-02: 消費ゲージは VAL 非連動(記録/表示/比較のみ)。指示書 §3.4-5/§9.1 に従い zod で
   // 範囲 ERROR を設けず、範囲は UI ステッパー上限のみで担保する(BE/CSV も range=nil で型安全のみ)。
   // SA は整数型・drive は数値型のチェックだけ残す(範囲 min/max は付けない)。
-  saGaugeConsumed: z.number().int().nullable().optional(),
+  // ★M53-08: zod 4 の z.number() は有限でない値(Infinity)を落とす(zod 3 は通していた)。
+  //   開発者が受け入れた(2026-10-31)。画面からは届かない(parseOptFloat が null にする)。
+  saGaugeConsumed: int().nullable().optional(),
   driveGaugeConsumed: z.number().nullable().optional(),
   knockdownAdvantage: optInt(-600, 600),
   memo: z.string().max(2000).nullable().optional(),
@@ -95,7 +118,7 @@ const comboFormBase = z.object({
   //     ——条件を写すと静かにずれる(DES-006 §2.1 の規約)。
   //   ★数えるのはステップの本数だけ。move_id が未指定のステップも 1 本と数える
   //     (VAL-D02 の「うろ覚え」は変えていない)。
-  steps: z.array(stepSchema).min(1, "レシピを 1 ステップ以上入力してください"),
+  steps: z.array(stepSchema).min(1, { error: tr("comboEditor.formError.stepsRequired") }),
 });
 
 // ★★M27-02b(`P4M-009`): 本登録で必須にする欄(開発者確定 2026-09-03)。
@@ -106,10 +129,16 @@ const comboFormBase = z.object({
 // ★必須の欄の一覧は constants/field-requirement.ts の
 //   REQUIRED_PUBLISHED_COMBO_FIELDS が正典。★ここへ欄を足すときは向こうも直す
 //   (画面の印と検証がずれる)。
-const requiredMessage = "本登録では入力が必要です";
+const requiredMessage = tr("comboEditor.formError.requiredPublished");
 
-const required = <T extends z.ZodTypeAny>(schema: T) =>
-  schema.refine((v) => v != null, { message: requiredMessage });
+// ★★M53-08: `.nonoptional()` が要る。zod 4 の object は、optional なスキーマのキーが
+//   **無い**とき、そのキーの検証を飛ばす(refine も走らない)。⇒ zod 3 では「キー無し」を
+//   必須で落としていたのに、zod 4 では素通りする。nonoptional でキーを必須にし、
+//   undefined(キー無しを含む)と null の両方を同じ文言で落とす(issue は 1 つ)。
+const required = <T extends z.ZodOptional>(schema: T) =>
+  schema
+    .nonoptional({ error: requiredMessage })
+    .refine((v) => v != null, { error: requiredMessage });
 
 // 公開モード(is_draft=false)。
 //

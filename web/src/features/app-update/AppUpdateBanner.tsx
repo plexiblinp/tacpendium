@@ -44,7 +44,7 @@ export default function AppUpdateBanner() {
   if (data.collapsedVersion) {
     return (
       <p
-        className="flex flex-wrap items-center gap-x-2 text-xs text-gray-500"
+        className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"
         role="status"
         data-testid="app-update-compact"
       >
@@ -64,23 +64,23 @@ export default function AppUpdateBanner() {
 
   return (
     <div
-      className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-4"
+      className="rounded-lg border border-info-border bg-info-subtle px-4 py-4"
       role="status"
       data-testid="app-update-banner"
     >
-      <h2 className="text-sm font-bold text-blue-800">
+      <h2 className="text-sm font-bold text-info-subtle-foreground">
         {t("appUpdate.bannerTitle", { version: data.latestVersion })}
       </h2>
       {highlight && (
         <p
-          className="mt-1 text-sm text-blue-900"
+          className="mt-1 text-sm text-info-subtle-foreground"
           data-testid="app-update-banner-highlight"
         >
           <span className="font-medium">{t("appUpdate.highlightLabel")}</span>{" "}
           <span>{highlight}</span>
         </p>
       )}
-      <p className="mt-1 text-sm text-slate-700">{t("appUpdate.bannerBody")}</p>
+      <p className="mt-1 text-sm text-foreground">{t("appUpdate.bannerBody")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
         <ReleasePageLink
           href={data.releaseUrl}
@@ -91,14 +91,14 @@ export default function AppUpdateBanner() {
           type="button"
           onClick={() => collapse.mutate()}
           disabled={collapse.isPending}
-          className="text-slate-600 hover:underline disabled:text-slate-400"
+          className="text-muted-foreground hover:underline disabled:text-muted-foreground/50"
           data-testid="app-update-banner-collapse"
         >
           {t("appUpdate.collapse")}
         </button>
       </div>
       {collapse.isError && (
-        <p className="mt-2 text-sm text-red-700" role="alert">
+        <p className="mt-2 text-sm text-destructive" role="alert">
           {t("appUpdate.actionError")}
         </p>
       )}

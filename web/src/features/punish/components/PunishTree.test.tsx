@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+// M51-02b: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import i18n from "@/lib/i18n";
+
 import { PunishTree } from "./PunishTree";
 import type { PunishTree as PunishTreeData } from "../types";
 
@@ -708,5 +711,114 @@ describe("M43-12 インパクト始動の始動技", () => {
     fireEvent.click(screen.getAllByLabelText("expand")[0]);
     const button = screen.getByRole("button", { name: "パニッシュカウンター版を作る" });
     expect(button.getAttribute("title")).toContain("インパクトのパニッシュカウンターとして作ります");
+  });
+});
+
+// ★M51-02b: 画面の文言は locale から引く。英語を選ぶと日本語が残らない(技名＝データは除く)。
+describe("PunishTree の英語表示(M51-02b)", () => {
+  const JA_CHARS = /[぀-ヿ㐀-鿿]/;
+  const DATA_NAMES = ["強P", "しゃがみ中P", "波動拳", "立ち弱P"];
+  const enTree: PunishTreeData = {
+    selfCharacterId: 1,
+    opponentCharacterId: 2,
+    guardType: "just_parry",
+    nodes: [
+      {
+        moveId: 10,
+        code: "hp",
+        nameJa: "強P",
+        advantage: 40,
+        starters: [
+          {
+            moveId: 100,
+            code: "cr_mp",
+            nameJa: "しゃがみ中P",
+            lane: "dash",
+            startup: 6,
+            slack: 2,
+            combos: [
+              { comboId: 201, damage: 2000, stepCount: 3, hitType: "normal", adopted: true, hasMaterializedVersion: false },
+              { comboId: 202, damage: 3000, stepCount: 4, hitType: "just_parry_punish_counter", adopted: false, hasMaterializedVersion: false },
+              { comboId: 203, damage: 2500, stepCount: 4, hitType: "normal", adopted: false, hasMaterializedVersion: true },
+            ],
+          },
+        ],
+      },
+    ],
+    manualReviewNodes: [
+      {
+        moveId: 20,
+        code: "fireball",
+        nameJa: "波動拳",
+        reasonCode: "distance_dependent",
+        registeredCombos: [
+          { comboId: 301, damage: 1800, stepCount: 2, starterMoveCode: "lp", starterMoveNameJa: "立ち弱P" },
+        ],
+      },
+    ],
+  };
+
+  function visibleTexts(root: HTMLElement): string[] {
+    const attrs = [...root.querySelectorAll("[title],[placeholder],[aria-label]")].flatMap((el) =>
+      ["title", "placeholder", "aria-label"].map((a) => el.getAttribute(a) ?? ""),
+    );
+    return [root.textContent ?? "", ...attrs];
+  }
+
+  function expandAll() {
+    // 相手技 → 始動技 → 変換済み の順に開く。
+    fireEvent.click(screen.getAllByLabelText("expand")[0]);
+    fireEvent.click(screen.getAllByLabelText("expand")[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Converted|変換済み/ }));
+  }
+
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 移す前と同じ文言で出る", () => {
+    renderTree(enTree);
+    expandAll();
+    for (const s of [
+      "反撃候補",
+      "有利 +40F",
+      "発生 6F",
+      "残り猶予 2F",
+      "コンボ 3件",
+      "前方ステップ",
+      "確定反撃に採用済み（通常版）",
+      "変換済み (1 件)",
+      "PC 版を作成済み",
+      "このコンボを新規登録する",
+      "自動判定できない相手技",
+      "距離依存",
+      "登録済みの確定反撃",
+      "コンボ #301",
+      "ダメージ 1800",
+      "2 ステップ",
+    ]) {
+      expect(screen.getAllByText(s).length).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByText("相手の技").length).toBeGreaterThan(0);
+    expect(screen.getAllByPlaceholderText("不採用理由(任意)").length).toBe(1);
+  });
+
+  it("en: 英語で出て、技名(データ)のほかに日本語が残らない", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = renderTree(enTree);
+    expandAll();
+    for (const s of visibleTexts(container)) {
+      let rest = s;
+      for (const name of DATA_NAMES) rest = rest.split(name).join("");
+      expect(rest).not.toMatch(JA_CHARS);
+    }
+    expect(screen.getByText("Punish candidates")).toBeTruthy();
+    expect(screen.getByText("Forward dash")).toBeTruthy();
+    expect(screen.getByText("Adopted as punish (normal version)")).toBeTruthy();
+    expect(screen.getByText("Distance-dependent")).toBeTruthy();
+    expect(screen.getByText("Startup 6F")).toBeTruthy();
+    expect(screen.getAllByText("Opponent's move").length).toBeGreaterThan(0);
+    // 技名はデータとしてそのまま出る。
+    expect(screen.getAllByText("強P").length).toBeGreaterThan(0);
   });
 });

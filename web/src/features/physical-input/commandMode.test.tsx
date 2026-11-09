@@ -11,6 +11,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import "@/lib/i18n";
 import { RecipeBuilder } from "@/features/combo/components/RecipeBuilder";
 import type { CommandIndexEntries } from "@/features/combo/inputResolutionStage2";
 import type { Step } from "@/features/combo/types";

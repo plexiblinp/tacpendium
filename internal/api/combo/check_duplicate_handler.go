@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
@@ -20,7 +20,7 @@ import (
 // 従来どおり POST /api/combos(VAL-C02)と CheckTrashDuplicate(VAL-C14)のままである。
 // ★画面は生きた側でダイアログを出さない(既に VAL-C02 が ERROR で止めている)。
 // 保存前ダイアログを出すのは削除済み側だけである(M23-09 §4.1-4)。
-func (h *Handler) CheckDuplicate(c echo.Context) error {
+func (h *Handler) CheckDuplicate(c *echo.Context) error {
 	var req CheckDuplicateRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_request", "リクエスト形式が不正です: "+err.Error()))

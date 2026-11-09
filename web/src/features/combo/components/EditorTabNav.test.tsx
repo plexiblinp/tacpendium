@@ -2,6 +2,8 @@ import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+// M51-02a: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import "@/lib/i18n";
 import { COMBO_EDITOR_TABS, type ComboEditorTab } from "../editorTabs";
 import { EditorTabNav } from "./EditorTabNav";
 
@@ -56,10 +58,10 @@ describe("EditorTabNav(M48-02)", () => {
     expect(btn("combo-editor-go-to-recipe").getAttribute("aria-keyshortcuts")).toBe("3");
   });
 
-  it("★追補: 群にフォーカスがあるときは他の欄と同じ青い帯(focus-within:bg-sky-100)を出す", () => {
+  it("★追補: 群にフォーカスがあるときは他の欄と同じ青い帯(focus-within:bg-info-subtle)を出す", () => {
     render(<Harness initial="basic" />);
     expect(screen.getByTestId("combo-editor-tab-nav").className).toContain(
-      "focus-within:bg-sky-100",
+      "focus-within:bg-info-subtle",
     );
   });
 

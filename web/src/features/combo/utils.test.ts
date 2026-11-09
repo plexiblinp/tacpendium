@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+
+import { jaLabel } from "@/test/ja-label";
 import {
   HIT_TYPE_LABEL_KEYS,
   OPPONENT_SIZE_LABEL_KEYS,
   OPPONENT_STANCE_LABEL_KEYS,
-  POSITION_LABELS,
   POSITION_LABEL_KEYS,
   driveDamageDirectionLabel,
   formatDamage,
@@ -67,41 +68,42 @@ describe("labelFor", () => {
   //   通っていた。⇒ 主張はそのまま(同じ日本語が出ること)に、渡す物だけを新しい契約へ
   //   合わせる。★型でも止まるようにした(LabelKeyMap)ので、これは二重の網である。
   it("対応するラベルを返す", () => {
-    expect(labelFor(POSITION_LABEL_KEYS, "mid_screen")).toBe("画面中央");
-    expect(labelFor(OPPONENT_STANCE_LABEL_KEYS, "any")).toBe("不問");
-    expect(labelFor(HIT_TYPE_LABEL_KEYS, "punish_counter")).toBe(
+    expect(labelFor(POSITION_LABEL_KEYS, "mid_screen", jaLabel)).toBe("画面中央");
+    expect(labelFor(OPPONENT_STANCE_LABEL_KEYS, "any", jaLabel)).toBe("不問");
+    expect(labelFor(HIT_TYPE_LABEL_KEYS, "punish_counter", jaLabel)).toBe(
       "パニッシュカウンター",
     );
-    expect(labelFor(OPPONENT_SIZE_LABEL_KEYS, "large2")).toBe("大2(マリーザ等)");
+    expect(labelFor(OPPONENT_SIZE_LABEL_KEYS, "large2", jaLabel)).toBe("大2(マリーザ等)");
   });
 
   it("M18-01: just_parry_punish_counter の新ラベルを返し既存値は不変", () => {
-    expect(labelFor(HIT_TYPE_LABEL_KEYS, "just_parry_punish_counter")).toBe(
+    expect(labelFor(HIT_TYPE_LABEL_KEYS, "just_parry_punish_counter", jaLabel)).toBe(
       "パニッシュカウンター(ジャストパリィ反撃)",
     );
     // 既存 punish_counter ラベルは据置。
-    expect(labelFor(HIT_TYPE_LABEL_KEYS, "punish_counter")).toBe(
+    expect(labelFor(HIT_TYPE_LABEL_KEYS, "punish_counter", jaLabel)).toBe(
       "パニッシュカウンター",
     );
   });
 
   it("未知のコード値はそのまま返す(将来追加への前方互換)", () => {
-    expect(labelFor(POSITION_LABEL_KEYS, "unknown_position")).toBe(
+    expect(labelFor(POSITION_LABEL_KEYS, "unknown_position", jaLabel)).toBe(
       "unknown_position",
     );
   });
 
   it("undefined/null/空文字はハイフンを返す", () => {
-    expect(labelFor(POSITION_LABEL_KEYS, undefined)).toBe("-");
-    expect(labelFor(POSITION_LABEL_KEYS, null)).toBe("-");
-    expect(labelFor(POSITION_LABEL_KEYS, "")).toBe("-");
+    expect(labelFor(POSITION_LABEL_KEYS, undefined, jaLabel)).toBe("-");
+    expect(labelFor(POSITION_LABEL_KEYS, null, jaLabel)).toBe("-");
+    expect(labelFor(POSITION_LABEL_KEYS, "", jaLabel)).toBe("-");
   });
 
-  // ★★「*_LABELS は日本語の写しであって、labelFor へ渡す物ではない」ことを
-  //   実行時にも 1 本だけ主張しておく。型検査を外した将来にも残る網である。
-  it("★*_LABELS(日本語の写し)は i18n キーではない——キーはドットを含む", () => {
-    expect(POSITION_LABELS.mid_screen).toBe("画面中央");
-    expect(POSITION_LABELS.mid_screen).not.toContain(".");
+  // ★★「表示語は labelFor へ渡す物ではない」ことを実行時にも 1 本だけ主張しておく。
+  //   型検査を外した将来にも残る網である。★M51-02c で日本語の写し(*_LABELS)は撤去した
+  //   ⇒ 表示語は jaLabel で引いて比べる。
+  it("★表示語は i18n キーではない——キーはドットを含む", () => {
+    expect(jaLabel(POSITION_LABEL_KEYS.mid_screen)).toBe("画面中央");
+    expect(jaLabel(POSITION_LABEL_KEYS.mid_screen)).not.toContain(".");
     expect(POSITION_LABEL_KEYS.mid_screen).toContain(".");
   });
 });
@@ -129,12 +131,12 @@ describe("formatStarterStatus", () => {
       hitType: "counter",
       position: "corner_opponent",
     };
-    expect(formatStarterStatus(combo)).toBe("始動技#42 / カウンター / 相手画面端");
+    expect(formatStarterStatus(combo, jaLabel)).toBe("始動技#42 / カウンター / 相手画面端");
   });
 
   it("欠損がある場合はハイフンや「始動技?」で埋める", () => {
     const combo: ComboSummary = { ...base };
-    expect(formatStarterStatus(combo)).toBe("始動技? / - / -");
+    expect(formatStarterStatus(combo, jaLabel)).toBe("始動技? / - / -");
   });
 
   // ★★M24-07(SM-006 = SM-059): 先頭は**内部の英語 move code ではなく技の表示名**である。
@@ -150,8 +152,8 @@ describe("formatStarterStatus", () => {
       hitType: "normal",
       position: "mid_screen",
     };
-    expect(formatStarterStatus(combo)).toBe("立ち弱P / 通常 / 画面中央");
-    expect(formatStarterStatus(combo)).not.toContain("standing_light_punch");
+    expect(formatStarterStatus(combo, jaLabel)).toBe("立ち弱P / 通常 / 画面中央");
+    expect(formatStarterStatus(combo, jaLabel)).not.toContain("standing_light_punch");
   });
 
   it("★表示名が無いときだけ move code へ落ちる(ラッシュ版など)", () => {
@@ -162,7 +164,7 @@ describe("formatStarterStatus", () => {
       hitType: "normal",
       position: "mid_screen",
     };
-    expect(formatStarterStatus(combo)).toBe(
+    expect(formatStarterStatus(combo, jaLabel)).toBe(
       "rush_standing_light_punch / 通常 / 画面中央",
     );
   });
@@ -174,13 +176,13 @@ describe("formatStarterStatus", () => {
       starterMoveCode: "standing_light_punch",
       starterMoveNameJa: "   ",
     };
-    expect(formatStarterStatus(combo)).toBe("standing_light_punch / - / -");
+    expect(formatStarterStatus(combo, jaLabel)).toBe("standing_light_punch / - / -");
   });
 
   // ★★M27-03(P4M-020): 一覧は始動技を出さない版を使う。
   //   ★消したのは表示だけであり、formatStarterStatus 側は 1 文字も変わっていない
   //     (エクスポートは DES-005 §5.13 が始動技を常時出力と定めているため)。
-  describe("formatSituationStatus(始動技を出さない版)", () => {
+  describe("formatSituationStatus(始動技を出さない版, jaLabel)", () => {
     it("ヒット種別 / 始動位置 だけを返す", () => {
       const combo: ComboSummary = {
         ...base,
@@ -190,7 +192,7 @@ describe("formatStarterStatus", () => {
         hitType: "counter",
         position: "corner_opponent",
       };
-      expect(formatSituationStatus(combo)).toBe("カウンター / 相手画面端");
+      expect(formatSituationStatus(combo, jaLabel)).toBe("カウンター / 相手画面端");
     });
 
     it("★始動技の情報が 1 つも混ざらない(表示名・code・#id のいずれも)", () => {
@@ -202,14 +204,14 @@ describe("formatStarterStatus", () => {
         hitType: "normal",
         position: "mid_screen",
       };
-      const out = formatSituationStatus(combo);
+      const out = formatSituationStatus(combo, jaLabel);
       expect(out).not.toContain("立ち弱P");
       expect(out).not.toContain("standing_light_punch");
       expect(out).not.toContain("始動技");
     });
 
     it("欠損はハイフンで埋める", () => {
-      expect(formatSituationStatus({ ...base })).toBe("- / -");
+      expect(formatSituationStatus({ ...base }, jaLabel)).toBe("- / -");
     });
 
     // ★語の生成は 1 本である——formatStarterStatus は本関数を呼んでいる。
@@ -221,8 +223,8 @@ describe("formatStarterStatus", () => {
         hitType: "counter",
         position: "corner_opponent",
       };
-      expect(formatStarterStatus(combo)).toBe(
-        `立ち弱P / ${formatSituationStatus(combo)}`,
+      expect(formatStarterStatus(combo, jaLabel)).toBe(
+        `立ち弱P / ${formatSituationStatus(combo, jaLabel)}`,
       );
     });
   });
@@ -273,18 +275,18 @@ describe("数値整形", () => {
     });
   });
 
-  describe("driveDamageDirectionLabel(符号の向きの語)", () => {
+  describe("driveDamageDirectionLabel(符号の向きの語, jaLabel)", () => {
     // ★★2026-09-05 開発者指示で符号の意味を入れ替えた(負 = 削り / 正 = 回復)。
     //   ★既存値はマイグレ 000103 で反転させてある。値と表示は同時に入れ替わる。
     it("負は「削り」・正は「回復」", () => {
-      expect(driveDamageDirectionLabel(-2.5)).toBe("削り");
-      expect(driveDamageDirectionLabel(1)).toBe("回復");
+      expect(driveDamageDirectionLabel(-2.5, jaLabel)).toBe("削り");
+      expect(driveDamageDirectionLabel(1, jaLabel)).toBe("回復");
     });
 
     it("★0 と未入力には語を付けない(どちらでもないため)", () => {
-      expect(driveDamageDirectionLabel(0)).toBeNull();
-      expect(driveDamageDirectionLabel(undefined)).toBeNull();
-      expect(driveDamageDirectionLabel(null)).toBeNull();
+      expect(driveDamageDirectionLabel(0, jaLabel)).toBeNull();
+      expect(driveDamageDirectionLabel(undefined, jaLabel)).toBeNull();
+      expect(driveDamageDirectionLabel(null, jaLabel)).toBeNull();
     });
 
     it("★語は locale から引く(呼び出し側で文字列を組み立てない)", () => {
@@ -487,16 +489,16 @@ describe("formatRecipeLine", () => {
       { moveId: 10, stepOrder: 1 },
       { moveId: 20, stepOrder: 2 },
     ];
-    expect(formatRecipeLine(steps, moves)).toBe("中足 > 波動拳");
+    expect(formatRecipeLine(steps, moves, undefined, jaLabel)).toBe("中足 > 波動拳");
   });
 
   it("nameJa 未登録の技は code へフォールバックする", () => {
-    expect(formatRecipeLine([{ moveId: 30 }], moves)).toBe("623P");
+    expect(formatRecipeLine([{ moveId: 30 }], moves, undefined, jaLabel)).toBe("623P");
   });
 
   it("moves に無い moveId は moveCode → #id の順にフォールバックする", () => {
-    expect(formatRecipeLine([{ moveId: 99, moveCode: "5HP" }], moves)).toBe("5HP");
-    expect(formatRecipeLine([{ moveId: 99 }], moves)).toBe("#99");
+    expect(formatRecipeLine([{ moveId: 99, moveCode: "5HP" }], moves, undefined, jaLabel)).toBe("5HP");
+    expect(formatRecipeLine([{ moveId: 99 }], moves, undefined, jaLabel)).toBe("#99");
   });
 
   it("非技ステップは modifiers.type の区分ラベルで表す", () => {
@@ -507,12 +509,12 @@ describe("formatRecipeLine", () => {
     // dash は M16-04 で system move へ一本化・modifier.type から撤去。非技 type は
     // parry_drive_rush / cancel_drive_rush のみ。
     // ★M37-06 §2.6-3: parry_drive_rush の表記をサーバ側の一般語「生ラッシュ」へ寄せた。
-    expect(formatRecipeLine(steps, moves)).toBe("中足 > 生ラッシュ");
+    expect(formatRecipeLine(steps, moves, undefined, jaLabel)).toBe("中足 > 生ラッシュ");
   });
 
   it("空/未定義は空文字を返す", () => {
-    expect(formatRecipeLine([], moves)).toBe("");
-    expect(formatRecipeLine(undefined, moves)).toBe("");
+    expect(formatRecipeLine([], moves, undefined, jaLabel)).toBe("");
+    expect(formatRecipeLine(undefined, moves, undefined, jaLabel)).toBe("");
   });
 
   it("★M44-04 追補: 既定のプリセットの表記を渡すと表記だけで出す(無い技は技名・非技はラベル)", () => {
@@ -523,6 +525,6 @@ describe("formatRecipeLine", () => {
       { moveId: 30 },
       { moveId: null, modifiers: { type: "parry_drive_rush" } },
     ];
-    expect(formatRecipeLine(steps, moves, lookup)).toBe("2MK > 236HP > 623P > 生ラッシュ");
+    expect(formatRecipeLine(steps, moves, lookup, jaLabel)).toBe("2MK > 236HP > 623P > 生ラッシュ");
   });
 });

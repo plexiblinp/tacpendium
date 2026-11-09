@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { jaLabel } from "@/test/ja-label";
+
 import {
-  EXCLUSION_MESSAGE,
+  EXCLUSION_MESSAGE_KEY,
+  displayKeyLabel,
   keyExclusionReason,
   keyLabel,
 } from "./excludedKeys";
@@ -124,7 +127,8 @@ describe("keyExclusionReason", () => {
       "modified_chord",
     ];
     for (const reason of reasons) {
-      expect(EXCLUSION_MESSAGE[reason].length).toBeGreaterThan(0);
+      // ★M51-02a: 表はキーを持つ。ja.json に訳文が在る（jaLabel はキーが無いとキーをそのまま返す）。
+      expect(jaLabel(EXCLUSION_MESSAGE_KEY[reason])).not.toBe(EXCLUSION_MESSAGE_KEY[reason]);
     }
   });
 });
@@ -138,9 +142,35 @@ describe("keyLabel", () => {
 
   it("印字できないキーは code から構造的に導く", () => {
     expect(keyLabel("ArrowLeft", "ArrowLeft")).toBe("←");
-    expect(keyLabel("Numpad4", "Unidentified")).toBe("テンキー4");
+    // ★M51-02a: 保存値は言語に依らない形（code そのもの）。言語の付いた表示は displayKeyLabel が作る。
+    expect(keyLabel("Numpad4", "Unidentified")).toBe("Numpad4");
     expect(keyLabel("KeyW", "Unidentified")).toBe("W");
     expect(keyLabel("Digit1", "Unidentified")).toBe("1");
     expect(keyLabel("Backspace", "Backspace")).toBe("Backspace");
+  });
+});
+
+describe("displayKeyLabel（M51-02a）", () => {
+  it("テンキーは表示のときに今の言語で作る（旧版が保存した日本語のラベルも作り直す）", () => {
+    const en = (key: string, vars?: Record<string, string | number>) =>
+      key === "keyboard.keyLabel.numpad" ? `Numpad ${vars?.key}` : key;
+    expect(displayKeyLabel({ code: "Numpad4", label: "Numpad4" }, jaLabel)).toBe("テンキー4");
+    expect(displayKeyLabel({ code: "Numpad4", label: "テンキー4" }, en)).toBe("Numpad 4");
+    // 印字可能な 1 文字はそのまま（NumLock が効いているテンキー）。
+    expect(displayKeyLabel({ code: "Numpad4", label: "4" }, en)).toBe("4");
+  });
+
+  it("ラベルが空なら不明なキーとして出す", () => {
+    expect(displayKeyLabel({ code: "", label: keyLabel("", "") }, jaLabel)).toBe("(不明なキー)");
+  });
+
+  it("旧版が保存した「(不明なキー)」も今の言語で出す(レビュー 中-4)", () => {
+    const en = (key: string) => (key === "keyboard.keyLabel.unknown" ? "(unknown key)" : key);
+    expect(displayKeyLabel({ code: "", label: "(不明なキー)" }, en)).toBe("(unknown key)");
+    expect(displayKeyLabel({ code: "", label: "(不明なキー)" }, jaLabel)).toBe("(不明なキー)");
+  });
+
+  it("それ以外は保存したラベルのまま", () => {
+    expect(displayKeyLabel({ code: "KeyW", label: "W" }, jaLabel)).toBe("W");
   });
 });

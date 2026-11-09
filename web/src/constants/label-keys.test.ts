@@ -2,39 +2,34 @@ import { describe, expect, it } from "vitest";
 
 import ja from "@/locales/ja.json";
 import en from "@/locales/en.json";
-import { jaLabel } from "@/lib/ja-label";
+import { jaLabel } from "@/test/ja-label";
 import {
-  HIT_TYPE_LABELS,
   HIT_TYPE_LABEL_KEYS,
   HIT_TYPE_SHORT_LABEL_KEYS,
   DRIVE_DAMAGE_DIRECTION_VALUES,
   DRIVE_DAMAGE_DIRECTION_LABEL_KEYS,
   HIT_TYPE_VALUES,
-  OPPONENT_STANCE_LABELS,
   OPPONENT_STANCE_LABEL_KEYS,
   OPPONENT_STANCE_VALUES,
-  OPPONENT_SIZE_LABELS,
   OPPONENT_SIZE_LABEL_KEYS,
   OPPONENT_SIZE_VALUES,
-  STARTER_MEATY_LABELS,
   STARTER_MEATY_LABEL_KEY,
   STARTER_MEATY_LABEL_KEYS,
   STARTER_MEATY_VALUES,
-  POSITION_LABELS,
   POSITION_LABEL_KEYS,
   POSITION_VALUES,
   SORT_FIELD_LABEL_KEYS,
   SORT_FIELD_VALUES,
 } from "./combo-list";
 import {
-  GAUGE_AT_START_LABEL_JA,
-  GAUGE_CONSUMED_LABEL_JA,
-  HIT_TYPE_LABEL_JA,
+  GAUGE_AT_START_LABEL_KEYS,
+  GAUGE_CONSUMED_LABEL_KEYS,
   HIT_TYPE_OPTIONS,
-  OPPONENT_SIZE_LABEL_JA,
-  OPPONENT_STANCE_LABEL_JA,
-  POSITION_LABEL_JA,
+  LEGACY_UNSPECIFIED_LABEL_KEY,
+  OPPONENT_SIZE_OPTIONS,
+  OPPONENT_STANCE_OPTIONS,
   POSITION_OPTIONS,
+  UNSPECIFIED_LABEL_KEY,
 } from "@/features/combo/labels";
 import {
   OKI_ATTACK_TYPES,
@@ -134,40 +129,30 @@ describe("表示ラベルの i18n キー対応表", () => {
     expect(allKeys.filter((k) => resolve(en, k) === undefined)).toEqual([]);
   });
 
-  // ★★i18n を通らない画面(エディタ / 確定反撃マイリスト / PDF・画像出力)へ配る
-  //   日本語の写しが、同じ ja.json から導出されていること。
-  //   ★ここが割れると「同じ語が 2 か所にある」状態へ逆戻りする(E-76)。
-  it("★★*_LABELS は ja.json から導出されている(語を 2 か所に書いていない)", () => {
-    const derived: ReadonlyArray<[Readonly<Record<string, string>>, Readonly<Record<string, string>>]> =
-      [
-        [POSITION_LABELS, POSITION_LABEL_KEYS],
-        [HIT_TYPE_LABELS, HIT_TYPE_LABEL_KEYS],
-        [OPPONENT_STANCE_LABELS, OPPONENT_STANCE_LABEL_KEYS],
-        [OPPONENT_SIZE_LABELS, OPPONENT_SIZE_LABEL_KEYS],
-        [STARTER_MEATY_LABELS, STARTER_MEATY_LABEL_KEYS],
-      ];
-    for (const [labels, keys] of derived) {
-      for (const [value, key] of Object.entries(keys)) {
-        expect(labels[value]).toBe(jaLabel(key));
-      }
+  // ★M51-02c: 日本語の写し(*_LABELS)は撤去した(全画面 ・書き出しが i18n を通るようになり、本番の読み手が 0)。
+  //   旧「*_LABELS は ja.json から導出されている」の検査は対象が無くなったので外した。
+
+  // ★★M28-02a で POSITION_LABEL_JA(エディタ専用の日本語の写し)を網に入れた。
+  //   ★M51-02a でエディタも i18n を通るようになり、写しそのものを消した。⇒ 選択肢は
+  //     *_LABEL_KEYS のキーを直接持つ。ここでは「選択肢のキーが正典のキーと同じ」ことを見る
+  //     (写しを作り直して語を 2 か所に書く形へ戻さないため)。
+  it.each([
+    ["POSITION", POSITION_OPTIONS, POSITION_LABEL_KEYS],
+    ["HIT_TYPE", HIT_TYPE_OPTIONS, HIT_TYPE_LABEL_KEYS],
+    ["OPPONENT_STANCE", OPPONENT_STANCE_OPTIONS, OPPONENT_STANCE_LABEL_KEYS],
+    ["OPPONENT_SIZE", OPPONENT_SIZE_OPTIONS, OPPONENT_SIZE_LABEL_KEYS],
+  ] as const)("★★%s: エディタの選択肢のキーは正典(*_LABEL_KEYS)のキーである", (_n, options, keys) => {
+    expect(options.length).toBe(Object.keys(keys).length);
+    for (const o of options) {
+      expect(o.labelKey).toBe(keys[o.value]);
     }
   });
 
-  // ★★M28-02a: POSITION_LABEL_JA(features/combo/labels.ts)も網に入れる。
-  //   ★★着手前、本表だけが ja.json 由来ではなく**直書き**であり、上の derived 表にも
-  //     載っていなかった。⇒ HIT_TYPE_LABEL_JA / OPPONENT_SIZE_LABEL_JA は守られていたのに、
-  //     position だけが「語を 2 か所に書いている」状態のまま検査の外に在った。
-  //   ★区分を 5 → 7 へ増やすにあたり、静かに落ちうる唯一の箇所だったのでここで塞ぐ。
-  it("★★POSITION_LABEL_JA も ja.json から導出されている(エディタ専用の写し)", () => {
-    for (const [value, key] of Object.entries(POSITION_LABEL_KEYS)) {
-      expect(POSITION_LABEL_JA[value]).toBe(jaLabel(key));
-    }
-    // 値域と 1 対 1(余分な値が残っていない)。
-    expect(
-      Object.keys(POSITION_LABEL_JA).filter(
-        (k) => !(POSITION_VALUES as readonly string[]).includes(k),
-      ),
-    ).toEqual([]);
+  it("★中立の語(不問 / (未指定))は ja で今の語、en で英語", () => {
+    expect(resolve(ja, UNSPECIFIED_LABEL_KEY)).toBe("不問");
+    expect(resolve(ja, LEGACY_UNSPECIFIED_LABEL_KEY)).toBe("(未指定)");
+    expect(resolve(en, UNSPECIFIED_LABEL_KEY)).toBe("Any");
+    expect(resolve(en, LEGACY_UNSPECIFIED_LABEL_KEY)).toBe("(not set)");
   });
 
   // ★★M28-02a: エディタの選択肢が表示順の正本(POSITION_VALUES)に従っていること。
@@ -175,8 +160,8 @@ describe("表示ラベルの i18n キー対応表", () => {
   //     並び順が別々に定義されていた。⇒ 片方だけ直すと静かにずれる。
   it("★★POSITION_OPTIONS の並びが POSITION_VALUES と一致する", () => {
     expect(POSITION_OPTIONS.map((o) => o.value)).toEqual([...POSITION_VALUES]);
-    expect(POSITION_OPTIONS.map((o) => o.label)).toEqual(
-      POSITION_VALUES.map((v) => POSITION_LABEL_JA[v]),
+    expect(POSITION_OPTIONS.map((o) => o.labelKey)).toEqual(
+      POSITION_VALUES.map((v) => POSITION_LABEL_KEYS[v]),
     );
   });
 
@@ -190,18 +175,19 @@ describe("表示ラベルの i18n キー対応表", () => {
   //     「並びは HIT_TYPE_VALUES と同じにする」と散文で頼んでいるだけであった。
   it("★★HIT_TYPE_OPTIONS の並びが HIT_TYPE_VALUES と一致する", () => {
     expect(HIT_TYPE_OPTIONS.map((o) => o.value)).toEqual([...HIT_TYPE_VALUES]);
-    expect(HIT_TYPE_OPTIONS.map((o) => o.label)).toEqual(
-      HIT_TYPE_VALUES.map((v) => HIT_TYPE_LABEL_JA[v]),
+    expect(HIT_TYPE_OPTIONS.map((o) => o.labelKey)).toEqual(
+      HIT_TYPE_VALUES.map((v) => HIT_TYPE_LABEL_KEYS[v]),
     );
   });
 
-  // ★既定引数が日本語固定であること。i18n を通らない画面はこの経路で描いている。
-  it("★okiOptionLabel は既定で日本語を組み立てる", () => {
+  // ★ja の解決関数(jaLabel)を渡すと日本語を組み立てる。★M51-02c で既定引数(日本語固定)は外した
+  //   ——全画面 ・書き出しが i18n を通るようになり、既定に頼る呼び手が残らないため(省略は型で止まる)。
+  it("★okiOptionLabel は ja の解決関数で日本語を組み立てる", () => {
     expect(
-      okiOptionLabel({ attackType: "throw_meaty", techType: "neutral_tech", usesDr: true }),
+      okiOptionLabel({ attackType: "throw_meaty", techType: "neutral_tech", usesDr: true }, jaLabel),
     ).toBe("投げ重ね(その場受け身・ドライブラッシュ)");
     expect(
-      okiOptionLabel({ attackType: "shimmy", techType: "back_tech", usesDr: false }),
+      okiOptionLabel({ attackType: "shimmy", techType: "back_tech", usesDr: false }, jaLabel),
     ).toBe("シミー(後ろ受け身・ノーゲージ)");
   });
 
@@ -217,33 +203,12 @@ describe("表示ラベルの i18n キー対応表", () => {
   });
 });
 
-// ★★M27-01: エディタ専用の日本語直書き(features/combo/labels.ts)と、
-//   ja.json から導出した写し(constants/combo-list.ts の *_LABELS)が一致することを見る。
-//
-// ★★なぜ要るか —— 本リポジトリは「同じ値の呼び名を持つマップが 2 本ある」状態である
-//   (labels.ts 冒頭の逐語)。エディタは i18n を通らないため labels.ts を読み、
-//   一覧・詳細・比較・出力・フィルタ・重複警告・utils の 7 面は *_LABELS を読む。
-//   ⇒ 片側だけ直しても tsc もテストも緑になり、**画面によって呼び名が違う**状態が残る。
-//   M27-01 で labels.ts に「locale 側と 1 文字も違えないこと」と規約コメントを書いたが、
-//   規約を書くだけでは運用にならない。ここで機械的に押さえる。
-//
-// ★2 本のマップの統合は横断リファクタであり本サブの射程外(labels.ts が自ら明記)。
-//   ⇒ 統合はしないが、ズレたら赤くする。
-describe("エディタ直書きラベルと ja.json の一致", () => {
-  // ★★M29-01: OPPONENT_STANCE_LABEL_JA を足した。
-  //   ★着手前は本表に HIT_TYPE と OPPONENT_SIZE しか載っておらず、
-  //     **状況 4 軸のうち相手の状態だけがこの検査の外に在った**
-  //     (M28-02a が POSITION で塞いだのと同型の穴)。
-  //   ★stance は 4 値のうち any だけを *_LABELS から引いており、残り 3 値が
-  //     直書きである。⇒ 片側だけ直しても tsc もテストも緑になる形だった。
-  it.each([
-    ["HIT_TYPE", HIT_TYPE_LABEL_JA, HIT_TYPE_LABELS],
-    ["OPPONENT_SIZE", OPPONENT_SIZE_LABEL_JA, OPPONENT_SIZE_LABELS],
-    ["OPPONENT_STANCE", OPPONENT_STANCE_LABEL_JA, OPPONENT_STANCE_LABELS],
-  ])("%s: labels.ts の直書きが ja.json 由来の写しと一致する", (_name, direct, derived) => {
-    expect(direct).toEqual(derived);
-  });
-});
+// ★★M27-01 / M29-01 で置いていた「エディタ直書きラベルと ja.json の一致」の describe は
+//   M51-02a で役目を終えた —— 直書きの表(HIT_TYPE_LABEL_JA / OPPONENT_SIZE_LABEL_JA /
+//   OPPONENT_STANCE_LABEL_JA)そのものを消し、エディタも ja.json のキーを引くようになった。
+//   ⇒ 「同じ値の呼び名を持つマップが 2 本ある」状態は構造から無くなった。
+//   ★代わりに上の「エディタの選択肢のキーは正典のキーである」が、選択肢が正典以外の
+//     語を持ち込まないことを見る。
 
 // ★★M29-01: ゲージ欄のラベル 4 通りを網に入れた。
 //
@@ -255,12 +220,14 @@ describe("エディタ直書きラベルと ja.json の一致", () => {
 //   戻らないようにここで固定する。
 describe("ゲージ欄のラベルと ja.json の一致(M29-01)", () => {
   it.each([
-    ["start.drive", GAUGE_AT_START_LABEL_JA.drive, "comboDetail.metadata.driveGauge"],
-    ["start.sa", GAUGE_AT_START_LABEL_JA.sa, "comboDetail.metadata.saGauge"],
-    ["consumed.drive", GAUGE_CONSUMED_LABEL_JA.drive, "comboDetail.metadata.driveGaugeConsumed"],
-    ["consumed.sa", GAUGE_CONSUMED_LABEL_JA.sa, "comboDetail.metadata.saGaugeConsumed"],
-  ])("%s: labels.ts の直書きが ja.json と一致する", (_name, direct, key) => {
-    expect(direct).toBe(jaLabel(key));
+    ["start.drive", GAUGE_AT_START_LABEL_KEYS.drive, "comboDetail.metadata.driveGauge"],
+    ["start.sa", GAUGE_AT_START_LABEL_KEYS.sa, "comboDetail.metadata.saGauge"],
+    ["consumed.drive", GAUGE_CONSUMED_LABEL_KEYS.drive, "comboDetail.metadata.driveGaugeConsumed"],
+    ["consumed.sa", GAUGE_CONSUMED_LABEL_KEYS.sa, "comboDetail.metadata.saGaugeConsumed"],
+  ])("%s: labels.ts のキーが正典のキーである", (_name, key, canonical) => {
+    // ★M51-02c: 日本語の写し(GAUGE_*_LABEL_JA)を撤去した。⇒ キーそのものが正典のキーであることを見る。
+    expect(key).toBe(canonical);
+    expect(jaLabel(key)).not.toBe(key);
   });
 
   // ★比較画面は別キーだが同じ語である(詳細と比較で呼び名が割れない)。

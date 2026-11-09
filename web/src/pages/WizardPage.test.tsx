@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import type { ReactNode } from "react";
 
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 import WizardPage from "./WizardPage";
 
 const mockNavigate = vi.fn();
@@ -46,8 +46,29 @@ vi.mock("@/features/mycombo/components/CharacterSelector", () => ({
   ),
 }));
 
-vi.mock("@/features/combo/hooks/usePresets", () => ({
-  usePresets: () => ({ data: [{ id: 1, name: "official_ja_move" }], isLoading: false }),
+// ★M51-02c: Step 4 の初期選択は組み込みの code で SRK を探す。⇒ 組み込み 3 件を返す。
+//   (旧来の `@/features/combo/hooks/usePresets` のモックは実在しないパスで効いていなかったため外した＝レビュー 低-1)
+vi.mock("@/features/preset/api", () => ({
+  usePresets: () => ({
+    data: [
+      { id: 1, code: "official_ja_move", name: "公式表記(日本語・技名表示)改善版", isBuiltin: true },
+      { id: 3, code: "numeric", name: "ナンバリング記法", isBuiltin: true },
+      { id: 5, code: "srk", name: "SRK 記法", isBuiltin: true },
+    ],
+    isLoading: false,
+  }),
+}));
+
+// ★Radix の Select は jsdom で開けないため、選び直しはボタンで代える(初期選択の受け渡しだけを見る)。
+vi.mock("@/features/combo/components/PresetSwitcher", () => ({
+  default: ({ selectedId, onChange }: { selectedId: number; onChange: (id: number) => void }) => (
+    <div>
+      <span data-testid="preset-selected">{selectedId}</span>
+      <button type="button" data-testid="preset-pick-3" onClick={() => onChange(3)}>
+        pick 3
+      </button>
+    </div>
+  ),
 }));
 
 function createWrapper() {
@@ -220,5 +241,39 @@ describe("WizardPage", () => {
     // Step 2: progress bar visible
     fireEvent.click(screen.getByText("次へ"));
     expect(screen.getByText(/ステップ 2 \/ 6/)).toBeTruthy();
+  });
+
+  // ★M51-02c(D-1240 ・指示書 §4.4): Step 4 の初期選択は言語に合わせる。英語なら SRK、日本語は今のまま。
+  describe("Step 4 の初期選択(M51-02c)", () => {
+    afterEach(async () => {
+      localStorage.clear();
+      await i18n.changeLanguage("ja");
+    });
+
+    function goToStep4(language: "ja" | "en") {
+      render(<WizardPage />, { wrapper: createWrapper() });
+      // Step 1 → 2
+      fireEvent.click(screen.getByText("次へ"));
+      fireEvent.click(screen.getByTestId(`wizard-language-${language}`));
+      // Step 2 → 3 → 4(言語を替えた後は文言が替わるので、ボタンは位置で押す)
+      fireEvent.click(screen.getAllByRole("button").at(-1)!);
+      fireEvent.click(screen.getAllByRole("button").at(-1)!);
+    }
+
+    it("英語を選ぶと Step 4 の初期選択は SRK(id 5)", () => {
+      goToStep4("en");
+      expect(screen.getByTestId("preset-selected").textContent).toBe("5");
+    });
+
+    it("日本語なら今のまま(config の既定＝id 1)", () => {
+      goToStep4("ja");
+      expect(screen.getByTestId("preset-selected").textContent).toBe("1");
+    });
+
+    it("Step 4 で選び直したら、その値に従う(英語でも SRK へ戻さない)", () => {
+      goToStep4("en");
+      fireEvent.click(screen.getByTestId("preset-pick-3"));
+      expect(screen.getByTestId("preset-selected").textContent).toBe("3");
+    });
   });
 });

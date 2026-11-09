@@ -23,7 +23,10 @@ import { type KeyboardEvent } from "react";
  *   ★★M37-01 で 9 → 13 欄になった(始動位置マス数・同パーセント・運び量マス数・
  *     同パーセント)。⇒ 「9 欄」と書いていた旧記述は失効している。
  *   ★★M47-02 でセットプレイ自動提案の条件パネルの 4 欄(重ねる持続の位置 最小・最大 ／
- *     空振りの位置 最小・最大)にも配った(`SetplaySuggestionSection.tsx`)。
+ *     空振りの位置 最小・最大)にも配った。その後、有利調整モードの「調整後の有利」の欄にも
+ *     配ったため、条件パネルでは 5 欄である(旧記述「4 欄」は失効。置き場は
+ *     `features/setplay/components/SetplayRangeFields.tsx`。分ける前は
+ *     `SetplaySuggestionSection.tsx` の中に在った)。
  *     ⇒ 基本情報タブ以外の面でも使われている。
  *
  * ★★`type="number"` は外さない。外すと携帯の数値キーボード・`min`/`max` 属性・

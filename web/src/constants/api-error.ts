@@ -95,6 +95,15 @@ export const API_ERROR_CODE_CROSS_ORIGIN_REJECTED = "cross_origin_rejected";
  */
 export const API_ERROR_CODE_HOST_NOT_ALLOWED = "host_not_allowed";
 
+// ─── パスワードの照合の一時拒否(M53-03) ─────────────────────────────────────────
+
+/**
+ * 同じアクセス元からパスワードの照合に続けて失敗したため、待ちが明けるまで照合を受け付けない(HTTP 429)。
+ * internal/model.ErrorCodeTooManyAttempts と同値。待ち時間の秒は Retry-After ヘッダにある。
+ * ★429 以外の失敗は理由を区別しない invalid_password のままである。
+ */
+export const API_ERROR_CODE_TOO_MANY_ATTEMPTS = "too_many_attempts";
+
 // ─── 誰として操作するかが決まらない(M48-05 / CHANGE-249) ───────────────────────
 
 /**

@@ -38,17 +38,19 @@ import {
   type DupAction,
 } from "@/features/combo-io/types";
 import {
-  SETUP_PARENT_OUTCOME_LABELS,
+  SETUP_PARENT_OUTCOME_LABEL_KEYS,
   setupParentOutcome,
 } from "@/features/combo-io/setup-parent-outcome";
 import { usePreviewNames } from "@/features/combo-io/usePreviewNames";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 // 重複時の選択肢(B-6)。配列 map で描画するため要素数に依存しない。
 // 将来「上書き(M13-i 繰越)」を足す場合は DupAction 型(types.ts)に "overwrite" を加え、
 // ここに 1 要素 push するだけで 3 択化できる(現状は UI 非表示=構造のみ予約)。
-const DUP_OPTIONS: { value: DupAction; label: string }[] = [
-  { value: "skip", label: "スキップ(既定)" },
-  { value: "setups_only", label: "セットプレイのみ取込" },
+// ★M51-02b: label は i18n キー(importCsv.*)。
+const DUP_OPTIONS: { value: DupAction; labelKey: string }[] = [
+  { value: "skip", labelKey: "importCsv.dupSkip" },
+  { value: "setups_only", labelKey: "importCsv.dupSetupsOnly" },
 ];
 
 // 画面14: インポート(DES-005 §5.14)。入口は「zip または コンボ CSV(セットプレイ CSV 同時可)」に
@@ -162,7 +164,11 @@ export default function ComboImportPage() {
           setReport(data);
           // B-5: 完了トースト(成功/スキップ/エラーの件数要約)。
           toast.success(
-            `取込完了: 成功 ${data.summary.success} 件 / スキップ ${data.summary.skipped} 件 / エラー ${data.summary.failed} 件`,
+            t("importCsv.toastDone", {
+              success: data.summary.success,
+              skipped: data.summary.skipped,
+              failed: data.summary.failed,
+            }),
           );
         },
       },
@@ -194,22 +200,18 @@ export default function ComboImportPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-6" data-page-width="fixed">
         <div>
-          <PageTitle className="text-xl font-bold">取込(CSV)</PageTitle>
-          <p className="text-sm text-slate-600 mt-1 sm:mt-0">
-            コンボ CSV(または zip)を読み込み、プレビューで確認してから取り込みます。
-            書き出した zip をそのままコンボ CSV 欄に指定すると自動展開します。
-            セットプレイ CSV はコンボ CSV に添付して同時に取り込めます。
-          </p>
+          <PageTitle className="text-xl font-bold">{t("importCsv.title")}</PageTitle>
+          <p className="text-sm text-muted-foreground mt-1 sm:mt-0">{t("importCsv.intro")}</p>
         </div>
 
         {/* ファイル選択(入口は「zip または コンボ CSV(+ 任意でセットプレイ CSV)」に一本化) */}
         <div className="grid gap-3 sm:grid-cols-2 max-w-3xl">
           <div className="space-y-1">
-            <Label htmlFor="comboFile">コンボ CSV / zip(必須)</Label>
+            <Label htmlFor="comboFile">{t("importCsv.comboFileLabel")}</Label>
             <Input
               id="comboFile"
               type="file"
@@ -223,7 +225,7 @@ export default function ComboImportPage() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="setupFile">セットプレイ CSV(コンボ CSV に添付・任意)</Label>
+            <Label htmlFor="setupFile">{t("importCsv.setupFileLabel")}</Label>
             <Input
               id="setupFile"
               type="file"
@@ -235,38 +237,36 @@ export default function ComboImportPage() {
               }}
             />
             {!comboFile && (
-              <p className="text-xs text-slate-500">
-                コンボ CSV を選ぶと添付できます(セットプレイのみの取込はできません)。
-              </p>
+              <p className="text-xs text-muted-foreground">{t("importCsv.setupFileHint")}</p>
             )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={handlePreview} disabled={!comboFile || previewM.isPending}>
-            {previewM.isPending ? "解析中…" : "プレビュー"}
+            {previewM.isPending ? t("importCsv.previewPending") : t("importCsv.preview")}
           </Button>
           {/* コンボ CSV 未選択時はプレビュー不可。理由を明示する(無音の無効化を避ける)。 */}
           {!comboFile && (
-            <p className="text-sm text-amber-700" role="status">
-              コンボ CSV(または zip)を選択するとプレビューできます。
+            <p className="text-sm text-warning" role="status">
+              {t("importCsv.previewNeedsFile")}
             </p>
           )}
         </div>
 
         {previewM.isError && (
-          <p className="text-sm text-red-600" role="alert">
-            プレビューに失敗しました: {previewM.error.message}
+          <p className="text-sm text-destructive" role="alert">
+            {t("importCsv.previewFailed", { reason: apiErrorReason(previewM.error, t) })}
           </p>
         )}
         {preview?.comboFileError && (
-          <p className="text-sm text-red-600" role="alert">
-            コンボ CSV を取り込めません: {formatIssue(preview.comboFileError, 0, t)}
+          <p className="text-sm text-destructive" role="alert">
+            {t("importCsv.comboFileError", { reason: formatIssue(preview.comboFileError, 0, t) })}
           </p>
         )}
         {preview?.setupFileError && (
-          <p className="text-sm text-red-600" role="alert">
-            セットプレイ CSV を取り込めません: {formatIssue(preview.setupFileError, 0, t)}
+          <p className="text-sm text-destructive" role="alert">
+            {t("importCsv.setupFileError", { reason: formatIssue(preview.setupFileError, 0, t) })}
           </p>
         )}
 
@@ -274,23 +274,27 @@ export default function ComboImportPage() {
         {preview && preview.combos.length > 0 && (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-600">
-                {preview.combos.length} 行中 {selectedLocalIds.length} 行を取込対象に選択中
-                (OK {preview.summary.comboOk} / 警告 {preview.summary.comboWarning} / エラー{" "}
-                {preview.summary.comboError})
+              <p className="text-sm text-muted-foreground">
+                {t("importCsv.selectionSummary", {
+                  total: preview.combos.length,
+                  selected: selectedLocalIds.length,
+                  ok: preview.summary.comboOk,
+                  warning: preview.summary.comboWarning,
+                  error: preview.summary.comboError,
+                })}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="outline" size="sm" onClick={() => toggleAll(true)}>
-                  全選択
+                  {t("importCsv.selectAll")}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => toggleAll(false)}>
-                  全解除
+                  {t("importCsv.deselectAll")}
                 </Button>
                 <Button
                   onClick={() => setConfirmOpen(true)}
                   disabled={selectedLocalIds.length === 0 || commitM.isPending}
                 >
-                  {commitM.isPending ? "取込中…" : "取込実行"}
+                  {commitM.isPending ? t("importCsv.commitPending") : t("importCsv.commit")}
                 </Button>
               </div>
             </div>
@@ -299,24 +303,24 @@ export default function ComboImportPage() {
                 = 出さないと「取り込んだつもりの行が入っていない」が起きる。 */}
             {excludedDraftCount > 0 && (
               <p
-                className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+                className="rounded border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground"
                 data-testid="import-draft-excluded"
               >
-                仮登録の {excludedDraftCount} 行を取込対象から除外しました(仮登録は取り込みません)。
+                {t("importCsv.draftExcluded", { n: excludedDraftCount })}
               </p>
             )}
 
             {/* 実行中の進行表示(B-5・無音にしない) */}
             {commitM.isPending && (
-              <p className="text-sm text-slate-600" role="status">
-                取込中… 完了までお待ちください。
+              <p className="text-sm text-muted-foreground" role="status">
+                {t("importCsv.commitProgress")}
               </p>
             )}
 
             {/* 重複時の動作(B-6。skip / セットプレイのみ取込。配列 map=要素数非依存) */}
             <fieldset className="flex flex-wrap items-center gap-4 text-sm">
-              <legend className="sr-only">重複時の動作</legend>
-              <span className="text-slate-600">重複時:</span>
+              <legend className="sr-only">{t("importCsv.dupLegend")}</legend>
+              <span className="text-muted-foreground">{t("importCsv.dupLabel")}</span>
               {DUP_OPTIONS.map((opt) => (
                 <label key={opt.value} className="flex items-center gap-1">
                   <input
@@ -325,21 +329,21 @@ export default function ComboImportPage() {
                     checked={dupAction === opt.value}
                     onChange={() => setDupAction(opt.value)}
                   />
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </label>
               ))}
             </fieldset>
 
-            <div className="overflow-x-auto rounded border border-slate-200 bg-white">
+            <div className="overflow-x-auto rounded border border-border bg-card text-card-foreground">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10" aria-label="選択" />
-                    <TableHead>キャラ</TableHead>
-                    <TableHead>始動技</TableHead>
-                    <TableHead className="text-right">ステップ</TableHead>
-                    <TableHead>仮登録</TableHead>
-                    <TableHead>要確認 / エラー</TableHead>
+                    <TableHead className="w-10" aria-label={t("importCsv.colSelect")} />
+                    <TableHead>{t("importCsv.colCharacter")}</TableHead>
+                    <TableHead>{t("importCsv.colStarter")}</TableHead>
+                    <TableHead className="text-right">{t("importCsv.colSteps")}</TableHead>
+                    <TableHead>{t("importCsv.colDraft")}</TableHead>
+                    <TableHead>{t("importCsv.colIssues")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -349,7 +353,7 @@ export default function ComboImportPage() {
                       <TableRow
                         key={r.localId}
                         data-needs-confirmation={highlight}
-                        className={highlight ? "bg-amber-50" : undefined}
+                        className={highlight ? "bg-warning-subtle" : undefined}
                       >
                         <TableCell>
                           <Checkbox
@@ -358,7 +362,7 @@ export default function ComboImportPage() {
                             onCheckedChange={(v) =>
                               setChecked((prev) => ({ ...prev, [r.localId]: v === true }))
                             }
-                            aria-label={`${r.rowNumber}行目を取込対象にする`}
+                            aria-label={t("importCsv.rowCheckbox", { row: r.rowNumber })}
                           />
                         </TableCell>
                         <TableCell>{names.resolveCharacter(r.characterCode)}</TableCell>
@@ -371,17 +375,20 @@ export default function ComboImportPage() {
                         <TableCell>{r.isDraft ? "○" : "—"}</TableCell>
                         <TableCell className="space-x-1 space-y-1">
                           {isDraftExcluded(r) && (
-                            <Badge variant="secondary">仮登録のため取込対象外</Badge>
+                            <Badge variant="secondary">{t("importCsv.draftNotImported")}</Badge>
                           )}
                           {r.duplicate && (
                             <IssueBadge
                               raw={
                                 r.warnings.find((w) => w.includes(VAL_C02_DUPLICATE_COMBO)) ??
-                                `既存コンボ(ID ${r.duplicateComboId ?? "?"})と重複(${VAL_C02_DUPLICATE_COMBO})`
+                                t("importCsv.duplicateRaw", {
+                                  id: r.duplicateComboId ?? "?",
+                                  code: VAL_C02_DUPLICATE_COMBO,
+                                })
                               }
                               row={r.rowNumber}
                               variant="secondary"
-                              label={`既存コンボ(ID ${r.duplicateComboId ?? "?"})と重複`}
+                              label={t("importCsv.duplicateLabel", { id: r.duplicateComboId ?? "?" })}
                             />
                           )}
                           {/* 重複警告(VAL-C02)は上の専用バッジで表示済みのため一般 warnings からは除く */}
@@ -410,15 +417,11 @@ export default function ComboImportPage() {
             ★全行エラーは 0 件ではない(行は返るので上の表が理由を説明する)。 */}
         {preview && !preview.comboFileError && preview.combos.length === 0 && (
           <section
-            className="rounded border border-dashed border-slate-300 bg-white px-4 py-6 text-center"
+            className="rounded border border-dashed border-input bg-card text-card-foreground px-4 py-6 text-center"
             data-testid="import-empty-preview"
           >
-            <p className="text-sm font-medium text-slate-700">
-              取り込めるコンボ行がありません(0 件)。
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              ファイルが空か、見出し行だけの可能性があります。
-            </p>
+            <p className="text-sm font-medium text-foreground">{t("importCsv.emptyTitle")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("importCsv.emptyHint")}</p>
           </section>
         )}
 
@@ -426,17 +429,17 @@ export default function ComboImportPage() {
         {preview && preview.setups.length > 0 && (
           <section className="space-y-2">
             <h2 className="text-base font-semibold">
-              セットプレイ({preview.setups.length} 件・選択コンボに紐づいて取込)
+              {t("importCsv.setupsHeading", { n: preview.setups.length })}
             </h2>
-            <div className="overflow-x-auto rounded border border-slate-200 bg-white">
+            <div className="overflow-x-auto rounded border border-border bg-card text-card-foreground">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>親コンボ</TableHead>
-                    <TableHead>名称</TableHead>
-                    <TableHead className="text-right">ステップ</TableHead>
-                    <TableHead>親解決</TableHead>
-                    <TableHead>要確認 / エラー</TableHead>
+                    <TableHead>{t("importCsv.colParent")}</TableHead>
+                    <TableHead>{t("importCsv.colName")}</TableHead>
+                    <TableHead className="text-right">{t("importCsv.colSteps")}</TableHead>
+                    <TableHead>{t("importCsv.colParentOutcome")}</TableHead>
+                    <TableHead>{t("importCsv.colIssues")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -452,12 +455,12 @@ export default function ComboImportPage() {
                     return (
                       <TableRow
                         key={`${r.rowNumber}`}
-                        className={highlight ? "bg-amber-50" : undefined}
+                        className={highlight ? "bg-warning-subtle" : undefined}
                       >
                         <TableCell>{parentLabel(r.parentComboLocalId)}</TableCell>
                         <TableCell>{r.name || "—"}</TableCell>
                         <TableCell className="text-right">{r.stepCount}</TableCell>
-                        <TableCell>{SETUP_PARENT_OUTCOME_LABELS[outcome]}</TableCell>
+                        <TableCell>{t(SETUP_PARENT_OUTCOME_LABEL_KEYS[outcome])}</TableCell>
                         <TableCell className="space-x-1 space-y-1">
                           {r.warnings.map((w, i) => (
                             <IssueBadge key={`w${i}`} raw={w} row={r.rowNumber} variant="secondary" />
@@ -476,33 +479,36 @@ export default function ComboImportPage() {
         )}
 
         {commitM.isError && (
-          <p className="text-sm text-red-600" role="alert">
-            取込に失敗しました: {commitM.error.message}
+          <p className="text-sm text-destructive" role="alert">
+            {t("importCsv.commitFailed", { reason: apiErrorReason(commitM.error, t) })}
           </p>
         )}
 
         {/* 行単位レポート */}
         {report && (
-          <section className="space-y-2" aria-label="取込結果" ref={reportRef}>
-            <h2 className="text-lg font-semibold">取込結果</h2>
-            <p className="text-sm text-slate-700">
-              成功 {report.summary.success} / スキップ {report.summary.skipped} / 失敗{" "}
-              {report.summary.failed}
+          <section className="space-y-2" aria-label={t("importCsv.reportTitle")} ref={reportRef}>
+            <h2 className="text-lg font-semibold">{t("importCsv.reportTitle")}</h2>
+            <p className="text-sm text-foreground">
+              {t("importCsv.reportSummary", {
+                success: report.summary.success,
+                skipped: report.summary.skipped,
+                failed: report.summary.failed,
+              })}
             </p>
-            <div className="overflow-x-auto rounded border border-slate-200 bg-white">
+            <div className="overflow-x-auto rounded border border-border bg-card text-card-foreground">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>種別</TableHead>
-                    <TableHead className="text-right">行</TableHead>
-                    <TableHead>結果</TableHead>
-                    <TableHead>理由</TableHead>
+                    <TableHead>{t("importCsv.colKind")}</TableHead>
+                    <TableHead className="text-right">{t("importCsv.colRow")}</TableHead>
+                    <TableHead>{t("importCsv.colResult")}</TableHead>
+                    <TableHead>{t("importCsv.colReason")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {report.results.map((res, i) => (
                     <TableRow key={`${res.kind}-${res.rowNumber}-${i}`}>
-                      <TableCell>{res.kind === "combo" ? "コンボ" : "セットプレイ"}</TableCell>
+                      <TableCell>{res.kind === "combo" ? t("importCsv.kindCombo") : t("importCsv.kindSetup")}</TableCell>
                       <TableCell className="text-right">{res.rowNumber}</TableCell>
                       <TableCell>
                         <Badge
@@ -515,10 +521,10 @@ export default function ComboImportPage() {
                           }
                         >
                           {res.status === "created"
-                            ? "取込"
+                            ? t("importCsv.statusCreated")
                             : res.status === "failed"
-                              ? "失敗"
-                              : "スキップ"}
+                              ? t("importCsv.statusFailed")
+                              : t("importCsv.statusSkipped")}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs">{res.reason || "—"}</TableCell>
@@ -564,7 +570,7 @@ function IssueBadge({
       <summary className="list-none cursor-pointer">
         <Badge variant={variant}>{shown}</Badge>
       </summary>
-      <div className="mt-1 font-mono text-[10px] text-slate-500 break-all">{raw}</div>
+      <div className="mt-1 font-mono text-[10px] text-muted-foreground break-all">{raw}</div>
     </details>
   );
 }

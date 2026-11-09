@@ -1,10 +1,14 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
+// ★M51-02a: 本行の語も locale を引くようになったため、実物の i18n(ja)を読む
+//   (旧: キーをそのまま返す react-i18next のモック。本行が直書きの日本語だった頃の形)。
+import "@/lib/i18n";
+import { jaLabel } from "@/test/ja-label";
 import { SetupInputRow } from "./SetupInputRow";
 import type { CreateSetupInput } from "@/features/setup/types";
 import type { Move } from "@/features/moves/types";
-import { RECIPE_EMPTY_LABEL } from "../recipeDisplay";
+import { RECIPE_EMPTY_LABEL_KEY } from "../recipeDisplay";
 
 vi.mock("@/features/setup/components/SetupRecipeEditor", () => ({
   SetupRecipeEditor: ({ onChange }: { onChange: (v: unknown[]) => void }) => (
@@ -23,11 +27,6 @@ const baseValue: CreateSetupInput = {
   steps: [],
 };
 
-// M19-07 で VerifiedConditionsField(i18n を使う)を載せたため、i18next インスタンス
-// 未初期化の警告を避けてキーをそのまま返す(SetupResultGrid.test.tsx と同じ流儀)。
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
 
 // M19-07: この行は親コンボが未発番の面に載るため、保存経路を叩いてはならない
 // (DES-005 §5.6 の v3 原則。即時保存は M19-01 の再発)。fetch を監視して固定する。
@@ -195,10 +194,10 @@ describe("SetupInputRow", () => {
     );
     expect(
       screen.getByTestId("setup-input-recipe-summary-0").textContent,
-    // ★M24-07: 空表示の文言を既存定数 RECIPE_EMPTY_LABEL へ寄せた
+    // ★M24-07: 空表示の文言を既存定数 RECIPE_EMPTY_LABEL へ寄せた(M51-02c で写しは撤去。今はキーから jaLabel で引く)
     //   (半角括弧の `(レシピ未入力)` は廃止)。★リテラルではなく定数を主張する
     //   ——正典が動いたときにテストが一緒に動く形にしておくため。
-    ).toContain(RECIPE_EMPTY_LABEL);
+    ).toContain(jaLabel(RECIPE_EMPTY_LABEL_KEY));
   });
 
   // ★M19-07: 同梱セットプレイの「確認できた条件」。

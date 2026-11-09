@@ -83,14 +83,14 @@ export function ModifierOdVariantFields({ flags, onToggle, move, layout }: Props
             return layout === "dialog" ? (
               <label
                 key={f.value}
-                className="flex items-center gap-2 text-sm text-gray-800"
+                className="flex items-center gap-2 text-sm text-foreground"
               >
                 <Checkbox
                   checked={checked}
                   disabled={disabled}
                   onCheckedChange={() => onToggle(f.value)}
                 />
-                {f.label}
+                {t(f.labelKey)}
               </label>
             ) : (
               <label key={f.value} className="flex items-center gap-1 text-xs">
@@ -100,7 +100,7 @@ export function ModifierOdVariantFields({ flags, onToggle, move, layout }: Props
                   disabled={disabled}
                   onChange={() => onToggle(f.value)}
                 />
-                {f.label}
+                {t(f.labelKey)}
               </label>
             );
           })}

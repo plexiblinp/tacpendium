@@ -1,9 +1,11 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
-  MOVE_CATEGORY_LABEL_JA,
   MOVE_CATEGORY_ORDER,
+  moveCategoryLabel,
 } from "@/features/moves/types";
+import type { Translate } from "@/lib/translate";
 import type { PresetAliasDetail } from "../types";
 
 // ★カテゴリのラベルと表示順は技セレクタと共有する(moves/types.ts)。
@@ -29,8 +31,12 @@ export interface AliasGroup {
  * 「技ごと、キャラ別にグループ化」と定めており、キャラを選んでから
  * その中をカテゴリで束ねる形にした(1 キャラで最大 77 行あり、
  * カテゴリで束ねないと目的の技に辿り着けない)。
+ * ★M51-02a: 見出しの語は translate(画面では t)で引く。★M51-02c で必須にした(旧＝省略すると日本語)。
  */
-export function groupByCategory(details: PresetAliasDetail[]): AliasGroup[] {
+export function groupByCategory(
+  details: PresetAliasDetail[],
+  translate: Translate,
+): AliasGroup[] {
   const byCategory = new Map<string, PresetAliasDetail[]>();
   for (const d of details) {
     const list = byCategory.get(d.moveCategory);
@@ -41,7 +47,7 @@ export function groupByCategory(details: PresetAliasDetail[]): AliasGroup[] {
     .sort((a, b) => categoryRank(a[0]) - categoryRank(b[0]))
     .map(([category, items]) => ({
       category,
-      label: MOVE_CATEGORY_LABEL_JA[category] ?? category,
+      label: moveCategoryLabel(category, translate),
       items,
     }));
 }
@@ -69,12 +75,13 @@ export default function PresetAliasEditor({
   onChange,
   readOnly = false,
 }: Props) {
-  const groups = useMemo(() => groupByCategory(details), [details]);
+  const { t } = useTranslation();
+  const groups = useMemo(() => groupByCategory(details, t), [details, t]);
 
   if (details.length === 0) {
     return (
-      <p className="text-sm text-slate-500" data-testid="alias-editor-empty">
-        このキャラクターのエイリアスはありません。
+      <p className="text-sm text-muted-foreground" data-testid="alias-editor-empty">
+        {t("preset.aliasEditor.empty")}
       </p>
     );
   }
@@ -83,26 +90,28 @@ export default function PresetAliasEditor({
     <div className="space-y-6">
       {groups.map((g) => (
         <section key={g.category} data-testid={`alias-group-${g.category}`}>
-          <h3 className="mb-2 text-sm font-bold text-slate-700">{g.label}</h3>
-          <div className="overflow-x-auto rounded border border-slate-200 bg-white">
+          <h3 className="mb-2 text-sm font-bold text-foreground">{g.label}</h3>
+          <div className="overflow-x-auto rounded border border-border bg-card">
             <table className="w-full min-w-[32rem] text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500">
+              <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">技</th>
-                  <th className="px-3 py-2 font-medium">このプリセットでの表記</th>
+                  <th className="px-3 py-2 font-medium">{t("preset.aliasEditor.colMove")}</th>
+                  <th className="px-3 py-2 font-medium">
+                    {t("preset.aliasEditor.colAlias")}
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {g.items.map((d) => {
                   const value = edits[d.moveId] ?? d.aliasText;
                   const dirty = edits[d.moveId] !== undefined && edits[d.moveId] !== d.aliasText;
                   return (
                     <tr key={d.moveId} data-testid={`alias-row-${d.moveId}`}>
                       <td className="px-3 py-2 align-top">
-                        <div className="text-slate-800">
+                        <div className="text-foreground">
                           {d.officialAliasText ?? d.moveCode}
                         </div>
-                        <div className="text-xs text-slate-400">{d.moveCode}</div>
+                        <div className="text-xs text-muted-foreground">{d.moveCode}</div>
                       </td>
                       <td className="px-3 py-2">
                         <input
@@ -111,12 +120,16 @@ export default function PresetAliasEditor({
                           readOnly={readOnly}
                           disabled={readOnly}
                           onChange={(e) => onChange(d.moveId, e.target.value)}
-                          aria-label={`${d.officialAliasText ?? d.moveCode} の表記`}
+                          aria-label={t("preset.aliasEditor.inputAria", {
+                            move: d.officialAliasText ?? d.moveCode,
+                          })}
                           data-testid={`alias-input-${d.moveId}`}
                           className={[
                             "w-full rounded border px-2 py-1 text-sm",
-                            dirty ? "border-blue-400 bg-blue-50" : "border-slate-300",
-                            readOnly ? "bg-slate-100 text-slate-500" : "",
+                            dirty ? "border-info-border bg-info-subtle" : "border-input",
+                            // ★M50-04: 地を書かない素の <input> は、ブラウザが color-scheme に従って描く既定の地になる
+                            //   (暗い配色では灰色)。⇒ components/ui/input と同じ bg-background を明示して揃える。
+                            readOnly ? "bg-muted text-muted-foreground" : dirty ? "" : "bg-background",
                           ].join(" ")}
                         />
                       </td>

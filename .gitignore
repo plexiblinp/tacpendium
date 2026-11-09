@@ -4,6 +4,11 @@
 # git worktree(リポジトリ直下配置・並列作業用。wt- 接頭辞の予約名前空間)
 /wt-*/
 
+# 別プロジェクト(devContainer で隣に置いている tacpendium-comboauction)。
+# 2026-11-05 の 8e7de83 で gitlink(mode 160000)として誤って取り込まれた(中身は入っていない)。
+# 外すのは開発者の手番＝git rm --cached tacpendium-comboauction(改善レーン 束 6)。再発を防ぐために無視する。
+/tacpendium-comboauction/
+
 # Go
 *.exe
 *.dll
@@ -115,3 +120,5 @@ autopilot-workspace/
 autopilot-combomgr/
 /recurfold/
 /tacpendium-setplay/
+/world205x/
+/tacpendium-comboauction/

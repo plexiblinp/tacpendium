@@ -3,7 +3,7 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
@@ -13,7 +13,7 @@ const messageCrossOriginRejected = "他のサイトのページからの書き�
 
 // CrossOrigin は、他のサイトのページから利用者のブラウザ経由で送られた書き込み系の要求を
 // 403 cross_origin_rejected で拒むミドルウェアを返す(M42-06 / CHANGE-250)。
-// ★main.go は e.Use で全経路に掛ける(/api に限らない。静的配信は GET だけなので当たらない)。
+// ★cmd/tacpendium/http_chain.go は e.Use で全経路に掛ける(/api に限らない。静的配信は GET だけなので当たらない)。
 //
 // 判定は標準ライブラリの net/http.CrossOriginProtection に任せる(新規依存なし):
 //   - GET ・HEAD ・OPTIONS は常に通す(★GET で利用者の入力を書く経路を持たない前提。
@@ -39,7 +39,7 @@ const messageCrossOriginRejected = "他のサイトのページからの書き�
 func CrossOrigin() echo.MiddlewareFunc {
 	protection := http.NewCrossOriginProtection()
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			if err := protection.Check(c.Request()); err != nil {
 				return c.JSON(http.StatusForbidden,
 					model.NewAPIError(model.ErrorCodeCrossOriginRejected, messageCrossOriginRejected))

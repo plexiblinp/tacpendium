@@ -21,6 +21,7 @@ import {
   okiOptionLabel,
 } from "@/constants/oki";
 import { useCharacters } from "@/features/character/hooks/useCharacters";
+import { characterDisplayName } from "@/lib/character-sort";
 import type { ComboDetail, OkiOption } from "../types";
 import { useRecipeFullView } from "../hooks/useRecipeFullView";
 import RecipeText from "./RecipeText";
@@ -53,9 +54,9 @@ interface CompareTableProps {
 function OkiYesNo({ value }: { value: boolean | undefined | null }) {
   if (value === undefined || value === null) return <span>-</span>;
   return value ? (
-    <span className="text-emerald-600 font-medium">✓</span>
+    <span className="text-success font-medium">✓</span>
   ) : (
-    <span className="text-slate-400">✗</span>
+    <span className="text-muted-foreground">✗</span>
   );
 }
 
@@ -85,19 +86,22 @@ export default function CompareTable({
   const { fullView } = useRecipeFullView(false);
 
   // M24-03 §4.2(SM-061): 比較表にキャラ名を出す。
-  // ★値は name_ja。DES-005 §4.3 の並び順と同じ語彙であり、第 2 の語彙を作らない。
-  const characterNameOf = (combo: ComboDetail): string =>
-    characters?.find((c) => c.id === combo.characterId)?.nameJa ?? "";
+  // ★M51-02c: 値は characterDisplayName(画面の言語。en は name_en)。旧＝name_ja 固定で、英語でも
+  //   「リュウ」と出ていた(本サブの E2E が検出)。並び順と同じ語彙(character-sort)であり、第 2 の語彙を作らない。
+  const characterNameOf = (combo: ComboDetail): string => {
+    const c = characters?.find((x) => x.id === combo.characterId);
+    return c ? characterDisplayName(c, i18n.language) : "";
+  };
 
   // ★M44-02(CHANGE-239 e・開発者選択 10 比較 案A): 行見出しの列は、狭い幅(639px 以下)でだけ
   //   細くして折り返しを許す。★640px 以上(sm:)は従来どおり 1 行(nowrap)で幅は中身なり。
   //   ★着手前は全幅で nowrap であり、幅 390 で行見出しの列が 267px を取り、コンボの列に
   //     使えるのが約 89px しか無かった(M44-01 報告 §1.8)。
   const labelCellClass =
-    "sticky left-0 z-[1] bg-slate-50 px-2 py-2 text-[11px] leading-tight font-semibold text-slate-600 w-20 min-w-20 max-w-20 whitespace-normal break-words border-r border-slate-200 sm:px-3 sm:text-xs sm:leading-normal sm:w-auto sm:min-w-0 sm:max-w-none sm:whitespace-nowrap";
-  const dataCellClass = "px-3 py-2 text-sm text-slate-800 align-top";
+    "sticky left-0 z-[1] bg-muted/40 px-2 py-2 text-[11px] leading-tight font-semibold text-muted-foreground w-20 min-w-20 max-w-20 whitespace-normal break-words border-r border-border sm:px-3 sm:text-xs sm:leading-normal sm:w-auto sm:min-w-0 sm:max-w-none sm:whitespace-nowrap";
+  const dataCellClass = "px-3 py-2 text-sm text-foreground align-top";
   const headerCellClass =
-    "px-3 py-2 text-sm font-semibold text-center border-b border-slate-200";
+    "px-3 py-2 text-sm font-semibold text-center border-b border-border";
 
   const renderSituationTags = (combo: ComboDetail) => {
     const tags: string[] = [];
@@ -116,7 +120,7 @@ export default function CompareTable({
         {tags.map((tag, i) => (
           <span
             key={i}
-            className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-xs"
+            className="bg-muted text-foreground px-1.5 py-0.5 rounded text-xs"
           >
             {tag}
           </span>
@@ -141,7 +145,7 @@ export default function CompareTable({
         {resolved.map((s) => (
           <span
             key={`${s.code}-${s.kind}`}
-            className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-xs"
+            className="bg-muted text-foreground px-1.5 py-0.5 rounded text-xs"
           >
             {typeof s.value === "number"
               ? `${s.label}: ${customStateValueText(s)}`
@@ -175,7 +179,7 @@ export default function CompareTable({
         {filteredTags.map((tag) => (
           <span
             key={tag.id}
-            className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded text-xs"
+            className="bg-info-subtle text-info px-1.5 py-0.5 rounded text-xs"
           >
             {tag.name}
           </span>
@@ -190,7 +194,7 @@ export default function CompareTable({
   ) => {
     if (errors[index]) {
       return (
-        <TableCell key={ids[index]} className={`${dataCellClass} text-red-500`}>
+        <TableCell key={ids[index]} className={`${dataCellClass} text-destructive`}>
           {t("compare.fetchErrorPartial")}
         </TableCell>
       );
@@ -198,7 +202,7 @@ export default function CompareTable({
     if (loadings[index]) {
       return (
         <TableCell key={ids[index]} className={dataCellClass}>
-          <div className="h-4 bg-slate-200 rounded animate-pulse" />
+          <div className="h-4 bg-secondary rounded animate-pulse" />
         </TableCell>
       );
     }
@@ -346,11 +350,11 @@ export default function CompareTable({
   ];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+    <div className="bg-card border border-border rounded-lg overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow className="bg-slate-50">
-            <TableHead className={`${labelCellClass} border-b border-slate-200`} />
+          <TableRow className="bg-muted/40">
+            <TableHead className={`${labelCellClass} border-b border-border`} />
             {ids.map((id, index) => (
               <TableHead key={id} className={headerCellClass}>
                 <div className="flex items-center justify-center gap-2">
@@ -358,7 +362,7 @@ export default function CompareTable({
                   <button
                     type="button"
                     onClick={() => onRemove(id)}
-                    className="text-slate-400 hover:text-red-500 text-xs"
+                    className="text-muted-foreground hover:text-destructive text-xs"
                     aria-label={t("compare.removeCombo")}
                     title={t("compare.removeCombo")}
                   >
@@ -366,7 +370,7 @@ export default function CompareTable({
                   </button>
                 </div>
                 {loadings[index] ? (
-                  <div className="h-3 w-20 mx-auto bg-slate-200 rounded animate-pulse mt-1" />
+                  <div className="h-3 w-20 mx-auto bg-secondary rounded animate-pulse mt-1" />
                 ) : (
                   !errors[index] &&
                   combos[index] && (
@@ -377,13 +381,13 @@ export default function CompareTable({
                             (空の行が一瞬出る＝M24-03 レビュー 低-4)。 */}
                       {characterNameOf(combos[index]!) !== "" && (
                         <div
-                          className="text-xs font-semibold text-slate-700 mt-1"
+                          className="text-xs font-semibold text-foreground mt-1"
                           data-testid="compare-character-name"
                         >
                           {characterNameOf(combos[index]!)}
                         </div>
                       )}
-                      <div className="text-xs text-slate-400 font-normal mt-0.5">
+                      <div className="text-xs text-muted-foreground font-normal mt-0.5">
                         {formatStarterStatus(combos[index], t)}
                       </div>
                       {/* ★★M24-03 §4.2(SM-003): 比較中コンボの詳細へ行く導線。
@@ -400,7 +404,7 @@ export default function CompareTable({
                       <div className="mt-2 text-left">
                         <Link
                           to={`/combos/${id}`}
-                          className="text-xs font-normal text-blue-600 hover:underline"
+                          className="text-xs font-normal text-info hover:underline"
                           data-testid="compare-open-detail"
                         >
                           {t("compare.openDetail")} →
@@ -417,7 +421,7 @@ export default function CompareTable({
           {rows.map((row, rowIndex) => (
             <TableRow
               key={row.labelKey}
-              className={rowIndex % 2 === 0 ? "" : "bg-slate-50/50"}
+              className={rowIndex % 2 === 0 ? "" : "bg-muted/20"}
             >
               <TableCell className={labelCellClass}>
                 {row.label ?? t(row.labelKey)}

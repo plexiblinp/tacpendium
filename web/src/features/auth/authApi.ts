@@ -5,6 +5,9 @@ import type {
   SetPasswordRequest,
 } from "./types";
 
+/** 照合を一時的に受け付けないときの HTTP ステータス(M53-03)。 */
+export const HTTP_TOO_MANY_REQUESTS = 429;
+
 /**
  * AuthApiError は認証経路の失敗を status 付きで運ぶ。
  *
@@ -14,16 +17,38 @@ import type {
 export class AuthApiError extends Error {
   status: number;
   body: AuthErrorResponse | null;
+  /**
+   * 429(照合を一時的に受け付けない。M53-03)のときの Retry-After の秒。
+   * ★429 以外、またはヘッダが読めないときは null。
+   */
+  retryAfterSeconds: number | null;
 
-  constructor(status: number, body: AuthErrorResponse | null, message: string) {
+  constructor(
+    status: number,
+    body: AuthErrorResponse | null,
+    message: string,
+    retryAfterSeconds: number | null = null,
+  ) {
     super(message);
     this.status = status;
     this.body = body;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 
   get code(): string | undefined {
     return this.body?.error.code;
   }
+}
+
+/**
+ * parseRetryAfter は Retry-After の値を秒へ読む(M53-03)。
+ * ★サーバは秒の整数だけを返す。日付の形・負の値・読めない値は null(待ち時間が分からない)。
+ */
+export function parseRetryAfter(value: string | null): number | null {
+  if (value === null) return null;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  return Number.parseInt(trimmed, 10);
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -39,7 +64,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // JSON パース失敗時は body=null のまま
     }
-    throw new AuthApiError(res.status, body, `HTTP ${res.status}`);
+    const retryAfter =
+      res.status === HTTP_TOO_MANY_REQUESTS ? parseRetryAfter(res.headers.get("Retry-After")) : null;
+    throw new AuthApiError(res.status, body, `HTTP ${res.status}`, retryAfter);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

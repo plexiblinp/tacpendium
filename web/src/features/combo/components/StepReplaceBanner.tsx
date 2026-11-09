@@ -16,7 +16,7 @@ export function StepReplaceBanner({ index, onCancel }: Props) {
     <div
       role="status"
       data-testid="step-list-replace-banner"
-      className="flex items-center gap-2 rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+      className="flex items-center gap-2 rounded border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground"
     >
       <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span className="flex-1">
@@ -26,7 +26,7 @@ export function StepReplaceBanner({ index, onCancel }: Props) {
         type="button"
         onClick={onCancel}
         data-testid="step-list-replace-cancel"
-        className="shrink-0 rounded border border-amber-400 bg-white px-2 py-0.5 text-xs hover:bg-amber-100"
+        className="shrink-0 rounded border border-warning-border bg-card px-2 py-0.5 text-xs hover:bg-warning-subtle"
       >
         {t("comboEditor.stepList.replacingCancel")}
       </button>

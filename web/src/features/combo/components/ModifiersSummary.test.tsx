@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 
+// M51-02a: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import "@/lib/i18n";
 import { ModifiersSummary } from "./ModifiersSummary";
 
 // ★★M24-05(SM-052): コンボ側とセットプレイ側で食い違っていた 5 点を、

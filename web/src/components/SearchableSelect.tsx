@@ -103,7 +103,7 @@ interface SingleProps<V extends SearchableSelectValue> extends BaseProps<V> {
 type Props<V extends SearchableSelectValue> = MultiProps<V> | SingleProps<V>;
 
 const TRIGGER_CLASS =
-  "flex items-center gap-1 border border-slate-300 rounded px-2 py-1 text-sm bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed";
+  "flex items-center gap-1 border border-input rounded px-2 py-1 text-sm bg-card text-card-foreground hover:bg-muted/40 disabled:opacity-50 disabled:cursor-not-allowed";
 
 export function SearchableSelect<V extends SearchableSelectValue>(
   props: Props<V>,
@@ -177,7 +177,7 @@ export function SearchableSelect<V extends SearchableSelectValue>(
         {count > 0 && (
           <span
             data-testid={testId ? `${testId}-count` : undefined}
-            className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold leading-none text-white"
+            className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-info px-1.5 text-[11px] font-bold leading-none text-info-foreground"
           >
             {count}
           </span>
@@ -198,7 +198,7 @@ export function SearchableSelect<V extends SearchableSelectValue>(
         {current.shortLabel ?? current.label}
       </span>
     ) : (
-      <span className="text-slate-400">{props.placeholder}</span>
+      <span className="text-muted-foreground">{props.placeholder}</span>
     );
   }
 
@@ -221,7 +221,7 @@ export function SearchableSelect<V extends SearchableSelectValue>(
           className={cn(TRIGGER_CLASS, triggerClassName)}
         >
           {triggerContent}
-          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
+          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
 
@@ -229,7 +229,7 @@ export function SearchableSelect<V extends SearchableSelectValue>(
         align={align}
         className={cn("w-64 p-0", contentClassName)}
       >
-        <div className="border-b border-slate-100 p-2">
+        <div className="border-b border-border p-2">
           <Input
             autoFocus
             type="text"
@@ -261,8 +261,8 @@ export function SearchableSelect<V extends SearchableSelectValue>(
                   aria-selected={selected}
                   onClick={() => handlePick(option.value)}
                   className={cn(
-                    "flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50",
-                    selected && "bg-blue-50 font-semibold text-blue-800",
+                    "flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted/40",
+                    selected && "bg-info-subtle font-semibold text-info-subtle-foreground",
                   )}
                 >
                   {option.colorDot && (
@@ -273,26 +273,26 @@ export function SearchableSelect<V extends SearchableSelectValue>(
                     />
                   )}
                   <span className="flex-1 text-left">{option.label}</span>
-                  {selected && <span aria-hidden="true" className="text-blue-600">✓</span>}
+                  {selected && <span aria-hidden="true" className="text-info">✓</span>}
                 </button>
               </li>
             );
           })}
 
           {matching.length === 0 && (
-            <li className="px-3 py-2 text-sm text-slate-400">{emptyMessage}</li>
+            <li className="px-3 py-2 text-sm text-muted-foreground">{emptyMessage}</li>
           )}
         </ul>
 
         {props.mode === "multi" &&
           props.clearLabel &&
           props.selected.length > 0 && (
-            <div className="border-t border-slate-100 p-1.5">
+            <div className="border-t border-border p-1.5">
               {/* ★閉じた状態から解除へ至る経路を 1 つ残す(指示書 §4.1)。 */}
               <button
                 type="button"
                 onClick={() => props.onChange([])}
-                className="w-full px-2 py-1 text-left text-xs text-blue-600 hover:underline"
+                className="w-full px-2 py-1 text-left text-xs text-info hover:underline"
               >
                 {props.clearLabel(props.selected.length)}
               </button>

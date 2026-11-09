@@ -13,6 +13,8 @@ import {
   passwordRuleMessageKey,
   validateNewPassword,
 } from "./passwordRules";
+import TooManyAttemptsMessage from "./TooManyAttemptsMessage";
+import { useRetryCountdown } from "./useRetryCountdown";
 import { useSetPassword } from "./useSetPassword";
 
 interface Props {
@@ -37,6 +39,8 @@ export default function PasswordChangeForm({ onCancel }: Props) {
   const [masked, setMasked] = useState(false);
   const [done, setDone] = useState(false);
   const changePassword = useSetPassword();
+  // M53-03: 現在のパスワードの照合が続けて失敗すると 429 になる。待ちが明けるまで押せなくする。
+  const countdown = useRetryCountdown(changePassword.error);
 
   // ★★検査は「新しいパスワード」欄にだけ掛ける(M22-08 §4.1-2＝最重要ゲート 1)。
   // 「いまのパスワード」欄へ掛けてはならない——既に非 ASCII や短いパスワードで
@@ -49,6 +53,7 @@ export default function PasswordChangeForm({ onCancel }: Props) {
     if (changePassword.isPending) return;
     if (current === "" || next === "") return;
     if (violation !== null) return;
+    if (countdown.remaining > 0) return;
     changePassword.mutate(
       { currentPassword: current, newPassword: next },
       { onSuccess: () => setDone(true) },
@@ -110,18 +115,18 @@ export default function PasswordChangeForm({ onCancel }: Props) {
 
       {/* ★入力できる文字は「新しいパスワード」欄にだけ掛かる規則である。 */}
       <p
-        className="text-sm text-gray-600"
+        className="text-sm text-muted-foreground"
         data-testid="auth-change-password-rule"
       >
         {t("auth.setPassword.rule")}
       </p>
 
-      <p className="text-sm text-gray-600">{t("auth.changePassword.warning")}</p>
+      <p className="text-sm text-muted-foreground">{t("auth.changePassword.warning")}</p>
 
       {/* ★規則違反は「なぜ弾くか」まで書く(M22-08 §4.4 末尾)。 */}
       {showViolation && (
         <p
-          className="text-sm text-red-600 whitespace-pre-line"
+          className="text-sm text-destructive whitespace-pre-line"
           role="alert"
           data-testid="auth-change-password-rule-error"
         >
@@ -134,13 +139,19 @@ export default function PasswordChangeForm({ onCancel }: Props) {
         </p>
       )}
 
-      {changePassword.isError && (
-        <p className="text-sm text-red-600" role="alert" data-testid="auth-change-password-error">
-          {wrongCurrent
-            ? t("auth.changePassword.wrongCurrent")
-            : t("auth.setPassword.failed")}
-        </p>
-      )}
+      {changePassword.isError &&
+        (countdown.tooMany ? (
+          <TooManyAttemptsMessage
+            remaining={countdown.remaining}
+            testId="auth-change-password-error"
+          />
+        ) : (
+          <p className="text-sm text-destructive" role="alert" data-testid="auth-change-password-error">
+            {wrongCurrent
+              ? t("auth.changePassword.wrongCurrent")
+              : t("auth.setPassword.failed")}
+          </p>
+        ))}
 
       <div className="flex gap-2">
         <Button
@@ -149,7 +160,8 @@ export default function PasswordChangeForm({ onCancel }: Props) {
             current === "" ||
             next === "" ||
             violation !== null ||
-            changePassword.isPending
+            changePassword.isPending ||
+            countdown.remaining > 0
           }
           data-testid="auth-change-password-submit"
         >

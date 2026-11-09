@@ -1,5 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -12,14 +11,19 @@ import {
   isOnSpecialTab,
   surfaceBuckets,
 } from "./moveSurfacing";
+import { CHARACTER_FILES, loadCharacter } from "./seedRoster.fixture";
 
 // ★★M30-01 §2.1 の実測を回帰で固定するテスト(seed CSV 由来の行のみ)。
 //
 // ★★★母集団の限界を先に書く(2026-09-08 の是正)。本テストが読むのは
 //   `character_data/*.csv` であり、**実 DB の moves と一致しない**。
-//   実測: CSV 2743 行 / 実 DB 3026 行。差の 283 行は**マイグレーションが直接投入する行**で、
+//   実測(2026-10-21・main `9fa3186`・マイグレーションを全適用した使い捨て DB の `SELECT COUNT(*) FROM moves`):
+//   **CSV 2827 行 / 実 DB 3151 行・差 324 行**。差は**マイグレーションが直接投入する行**で、
 //   その大半は移動系の system 技(`forward` / `back` / `micro_*` / `jump_*` の 7 code ×
-//   31 キャラ = 217 行。投入元は 000004_data_seed_moves)である。
+//   32 キャラ = 224 行。同日実測)である。
+//   ★件数は時点つきの実測であり、キャラ ・マイグレーションが増えれば動く。**写すときは時点ごと写すこと。**
+//     (旧記述「CSV 2743 行 / 実 DB 3026 行・差 283 行」は `M30-03` 時点の値。`000109` の drive_reversal と
+//      アルジュンの追加で失効していた＝followup `roster-test-db-row-count-stale`)
 //
 // ★★この食い違いが実害を出した。初版の本テストは CSV を「seed の正本」と見なして
 //   「未分類は 330 行」と固定したが、**実 DB では 551 行**であり、
@@ -41,73 +45,12 @@ import {
 //       (着手時点 87 行。M30-01 が測った 251 行は M30-02 着手前の値であり失効した)。
 const NO_ENTRIES: CommandIndexEntries = {};
 
-// vitest の cwd は web/(vitest.config の root)。seed CSV はリポジトリルート直下。
-const SEED_DIR = join(process.cwd(), "..", "character_data");
-
-/** RFC4180 の最小サブセット(引用符内のカンマ・改行・"" を扱う)。 */
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i += 1;
-        } else quoted = false;
-      } else field += c;
-      continue;
-    }
-    if (c === '"') quoted = true;
-    else if (c === ",") {
-      row.push(field);
-      field = "";
-    } else if (c === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else if (c !== "\r") field += c;
-  }
-  if (field !== "" || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows;
-}
-
-/** 1 キャラ分の seed CSV を Move[] へ写す(id は行順＝moves.id の昇順に相当)。 */
-function loadCharacter(file: string): Move[] {
-  const rows = parseCsv(readFileSync(join(SEED_DIR, file), "utf8"));
-  const header = rows[0];
-  const col = (name: string) => header.indexOf(name);
-  const iCode = col("move_code");
-  const iCat = col("category");
-  const iAerial = col("is_aerial");
-  const iDerived = col("is_derived");
-  const iName = col("name_ja");
-  return rows.slice(1).map((r, idx) => ({
-    id: idx + 1,
-    characterId: 1,
-    code: r[iCode],
-    category: r[iCat],
-    isAerial: r[iAerial] === "true",
-    setupOnly: false,
-    // ★M30-04: 並び順の判定に使うため CSV の値を写す(旧版は false 固定だった)。
-    isDerived: r[iDerived] === "true",
-    nameJa: r[iName] || null,
-  }));
-}
-
-const CHARACTER_FILES = readdirSync(SEED_DIR)
-  .filter((f) => f.endsWith(".csv"))
-  .sort();
+// ★seed CSV のローダは `seedRoster.fixture.ts` の 1 本を使う(2026-10-21 統合・followup
+//   `seed-roster-loader-duplicated`)。旧版は同型のローダをモジュール内に持っていた。
+//   ⇒ 片方だけ直すと静かにずれるため 1 本にした。M30-04 の isDerived の写しも fixture 側が持つ。
 
 describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
-  it("走査対象は 32 キャラ / 2827 行である(★実 DB は 3026 行。差はマイグレ由来)", () => {
+  it("走査対象は 32 キャラ / 2827 行である(★実 DB は 3151 行＝2026-10-21 実測。差はマイグレ由来)", () => {
     expect(CHARACTER_FILES).toHaveLength(32);
     const total = CHARACTER_FILES.reduce(
       (n, f) => n + loadCharacter(f).length,
@@ -144,7 +87,7 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
     // M35-02 の基底 code 是正で rush_axe_kick も解決され、さらに 1 件減る(39 - 1 = 38)。
     let n = 0;
     for (const f of CHARACTER_FILES) {
-      n += surfaceBuckets(loadCharacter(f), NO_ENTRIES).unclassified.length;
+      n += surfaceBuckets(loadCharacter(f), NO_ENTRIES, [], "combo").unclassified.length;
     }
     expect(n).toBe(38);
   });
@@ -152,7 +95,7 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
   it("★未分類の内訳は category で 3 種に割れる(special は 1 件も残らない)", () => {
     const byCategory: Record<string, number> = {};
     for (const f of CHARACTER_FILES) {
-      for (const m of surfaceBuckets(loadCharacter(f), NO_ENTRIES).unclassified) {
+      for (const m of surfaceBuckets(loadCharacter(f), NO_ENTRIES, [], "combo").unclassified) {
         byCategory[m.category] = (byCategory[m.category] ?? 0) + 1;
       }
     }
@@ -217,7 +160,7 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
     for (const f of CHARACTER_FILES) {
       const moves = loadCharacter(f);
       for (const m of moves) if (m.category === "special") specials += 1;
-      for (const m of surfaceBuckets(moves, NO_ENTRIES).unclassified) {
+      for (const m of surfaceBuckets(moves, NO_ENTRIES, [], "combo").unclassified) {
         if (m.category === "special") leftover.push(`${basename(f, ".csv")}/${m.code}`);
       }
     }
@@ -399,7 +342,7 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
   it("★ターゲットコンボタブは seed 全体で 132 行を引き受ける", () => {
     let tc = 0;
     for (const f of CHARACTER_FILES) {
-      tc += surfaceBuckets(loadCharacter(f), NO_ENTRIES).targetCombo.length;
+      tc += surfaceBuckets(loadCharacter(f), NO_ENTRIES, [], "combo").targetCombo.length;
     }
     // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】126 → 132(＋アルジュン 6 行)。
     expect(tc).toBe(132);
@@ -409,6 +352,8 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
     const hidden = surfaceBuckets(
       loadCharacter("jamie.csv"),
       NO_ENTRIES,
+      [],
+      "combo",
     ).unclassified.map((m) => m.code);
     // ★並びは seed CSV の行順(＝moves.id 昇順)である。
     // ★★M30-02(P4M-016)で 13 → 4 になった。落ちたのは強度を持たない必殺技 9 件
@@ -450,6 +395,8 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
       actual[basename(f, ".csv")] = surfaceBuckets(
         loadCharacter(f),
         NO_ENTRIES,
+        [],
+        "combo",
       ).unclassified.length;
     }
     // ★★M30-03 後の実測。0 のキャラが 11 → 17 になった。

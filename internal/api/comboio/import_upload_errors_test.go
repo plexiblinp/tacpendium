@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	comboiohandler "github.com/plexiblinp/tacpendium/internal/api/comboio"
 	comboiosvc "github.com/plexiblinp/tacpendium/internal/service/comboio"

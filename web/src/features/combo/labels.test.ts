@@ -1,19 +1,61 @@
 import { describe, it, expect } from "vitest";
 
+import type { Translate } from "@/lib/translate";
+import { jaLabel } from "@/test/ja-label";
+import en from "@/locales/en.json";
+
 import {
-  GAUGE_AT_START_LABEL_JA,
-  GAUGE_CONSUMED_LABEL_JA,
+  GAUGE_AT_START_LABEL_KEYS,
+  GAUGE_CONSUMED_LABEL_KEYS,
   MODIFIER_FLAGS,
   MODIFIER_FLAGS_COMMON,
   MODIFIER_NON_MOVE_TYPES,
   MODIFIER_OD_VARIANT_FLAGS,
-  gaugeFieldLabelJa,
+  gaugeFieldLabel,
+  type GaugeKind,
+  type GaugeSide,
 } from "./labels";
+
+// ★M51-02a: ゲージ欄のラベルは解決関数(画面では t)で引く。ja は jaLabel、en は en.json を直接引く。
+const enT: Translate = (key, vars) => {
+  let cur: unknown = en;
+  for (const part of key.split(".")) {
+    if (typeof cur !== "object" || cur === null) return key;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  if (typeof cur !== "string") return key;
+  return cur.replace(/\{\{(\w+)\}\}/g, (w, n: string) =>
+    vars && n in vars ? String(vars[n]) : w,
+  );
+};
+const gaugeFieldLabelJa = (side: GaugeSide, kind: GaugeKind) =>
+  gaugeFieldLabel(side, kind, jaLabel);
 
 // M24-04(SM-007 / SM-101): ゲージ欄のラベルは 4 通り(始動側・消費側 × ドライブ・SA)ある。
 // 従来は 4 通りが別々の場所に散っており、片側だけ直す事故が繰り返された(CHANGE-137 §3-3)。
 // ⇒ 1 か所で組み立てる形にしたので、4 通りの出力をここで固定する。
-describe("gaugeFieldLabelJa(4 通りの正典)", () => {
+describe("gaugeFieldLabel(4 通りの正典)", () => {
+  // ★M51-02a: en は英語で組み立つ(括弧の前に空白・日本語が残らない)。
+  it("★en: 4 通りが英語で組み立つ", () => {
+    expect(gaugeFieldLabel("start", "drive", enT)).toBe(
+      `${enT("comboDetail.metadata.driveGauge")} (0–6.0 bars)`,
+    );
+    expect(gaugeFieldLabel("start", "sa", enT)).toBe(
+      `${enT("comboDetail.metadata.saGauge")} (0–3 bars)`,
+    );
+    expect(gaugeFieldLabel("consumed", "sa", enT)).toBe(
+      `${enT("comboDetail.metadata.saGaugeConsumed")} (0–6 bars)`,
+    );
+    expect(gaugeFieldLabel("consumed", "drive", enT)).toBe(
+      enT("comboDetail.metadata.driveGaugeConsumed"),
+    );
+    for (const side of ["start", "consumed"] as const) {
+      for (const kind of ["drive", "sa"] as const) {
+        expect(gaugeFieldLabel(side, kind, enT)).not.toMatch(/[ぁ-んァ-ヶ一-龠〜]/);
+      }
+    }
+  });
+
   // ★★M24-12(D-582): スピナー撤廃で「0.5刻み」は事実でなくなった。
   //   `6.0` の `.0` が「小数が入る」を伝える(先例＝`ドライブダメージ(-6.0〜6.0)`)。
   it("★ドライブ始動側は上限に根拠があるので書く(小数は 6.0 の形で示す)", () => {
@@ -71,16 +113,16 @@ describe("gaugeFieldLabelJa(4 通りの正典)", () => {
 
   it("語幹の定数と組み立て結果が食い違わない(第 2 の語彙を作らない)", () => {
     expect(gaugeFieldLabelJa("start", "drive")).toContain(
-      GAUGE_AT_START_LABEL_JA.drive,
+      jaLabel(GAUGE_AT_START_LABEL_KEYS.drive),
     );
     expect(gaugeFieldLabelJa("start", "sa")).toContain(
-      GAUGE_AT_START_LABEL_JA.sa,
+      jaLabel(GAUGE_AT_START_LABEL_KEYS.sa),
     );
     expect(gaugeFieldLabelJa("consumed", "drive")).toContain(
-      GAUGE_CONSUMED_LABEL_JA.drive,
+      jaLabel(GAUGE_CONSUMED_LABEL_KEYS.drive),
     );
     expect(gaugeFieldLabelJa("consumed", "sa")).toContain(
-      GAUGE_CONSUMED_LABEL_JA.sa,
+      jaLabel(GAUGE_CONSUMED_LABEL_KEYS.sa),
     );
   });
 });
@@ -145,7 +187,7 @@ describe("M37-06 modifier flags の全数(選択肢 14 / 引き当て 17)", () =
       ["neutral_jump", "垂直ジャンプ中"],
       ["forward_jump", "前ジャンプ中"],
     ]) {
-      expect(MODIFIER_FLAGS.find((f) => f.value === value)?.label).toBe(label);
+      expect(MODIFIER_FLAGS.find((f) => f.value === value)?.serverText).toBe(label);
     }
   });
 
@@ -157,11 +199,11 @@ describe("M37-06 modifier flags の全数(選択肢 14 / 引き当て 17)", () =
   // ★表示語の重複が無いこと。⇒ 重複すると splitStepSegments の逆引き(表示語 → バッジ)が
   //   どちらの flag か決められない(M37-06 案 C)。
   it("★表示語が 17 件すべて相異なる", () => {
-    expect(new Set(MODIFIER_FLAGS.map((f) => f.label)).size).toBe(17);
+    expect(new Set(MODIFIER_FLAGS.map((f) => f.serverText)).size).toBe(17);
   });
 
   it("★low_jump の表示語は「低空」・コードは変えていない(CHANGE-057)", () => {
-    expect(MODIFIER_FLAGS.find((f) => f.value === "low_jump")?.label).toBe("低空");
+    expect(MODIFIER_FLAGS.find((f) => f.value === "low_jump")?.serverText).toBe("低空");
   });
 
   // ★★link(難易度の注記)と no_cancel(接続の事実)は別の flag である(D-873・指示書 §0.3)。
@@ -170,15 +212,15 @@ describe("M37-06 modifier flags の全数(選択肢 14 / 引き当て 17)", () =
     const values = selectable.map((f) => f.value);
     expect(values).toContain("link");
     expect(values).toContain("no_cancel");
-    expect(MODIFIER_FLAGS.find((f) => f.value === "link")?.label).toBe("目押し");
-    expect(MODIFIER_FLAGS.find((f) => f.value === "no_cancel")?.label).toBe(
+    expect(MODIFIER_FLAGS.find((f) => f.value === "link")?.serverText).toBe("目押し");
+    expect(MODIFIER_FLAGS.find((f) => f.value === "no_cancel")?.serverText).toBe(
       "ノーキャン",
     );
   });
 
   // ★指示書 §3-7:「最速キャンセル」「連打キャンセル」「溜め」等を足していないこと。
   it("★開発者が不要と述べた flag を足していない", () => {
-    const labels = MODIFIER_FLAGS.map((f) => f.label);
+    const labels = MODIFIER_FLAGS.map((f) => f.serverText);
     for (const forbidden of ["最速キャンセル", "連打キャンセル", "溜め"]) {
       expect(labels).not.toContain(forbidden);
     }
@@ -187,11 +229,26 @@ describe("M37-06 modifier flags の全数(選択肢 14 / 引き当て 17)", () =
   // ★M37-06 §2.6-3: type 2 値は両方残す。表記は parry のみ「生ラッシュ」へ寄せた。
   it("★type は 2 値のまま。parry_drive_rush の表記は「生ラッシュ」", () => {
     expect(MODIFIER_NON_MOVE_TYPES).toHaveLength(2);
-    expect(
-      MODIFIER_NON_MOVE_TYPES.find((t) => t.value === "parry_drive_rush")?.label,
-    ).toBe("生ラッシュ");
-    expect(
-      MODIFIER_NON_MOVE_TYPES.find((t) => t.value === "cancel_drive_rush")?.label,
-    ).toBe("キャンセルドライブラッシュ");
+    const ja = (v: string) =>
+      jaLabel(MODIFIER_NON_MOVE_TYPES.find((t) => t.value === v)?.labelKey ?? "");
+    expect(ja("parry_drive_rush")).toBe("生ラッシュ");
+    expect(ja("cancel_drive_rush")).toBe("キャンセルドライブラッシュ");
+  });
+
+  // ★★★M51-02a: 表示語(labelKey＝ja.json)と照合語(serverText＝Go flagText と同じ)は
+  //   ja で 1 文字も違わない。⇒ 日本語の画面ではバッジ(照合)と選択肢(表示)が同じ語で出る。
+  //   ★serverText と Go の一致は modifier-flag-labels.sync.test.ts が見る。
+  it("★★★17 件すべてで ja の表示語が照合語(serverText)と一致する", () => {
+    for (const f of MODIFIER_FLAGS) {
+      expect(jaLabel(f.labelKey), f.value).toBe(f.serverText);
+    }
+  });
+
+  it("★★en の表示語は 17 件とも引けて、日本語を含まない", () => {
+    for (const f of MODIFIER_FLAGS) {
+      const text = enT(f.labelKey);
+      expect(text, f.value).not.toBe(f.labelKey);
+      expect(text, f.value).not.toMatch(/[ぁ-んァ-ヶ一-龠]/);
+    }
   });
 });

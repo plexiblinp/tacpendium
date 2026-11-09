@@ -93,13 +93,13 @@ export default function ComparePage() {
     combos.find((c) => c != null)?.characterId ?? resolvedCharacterId;
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
 
       {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-7xl)。px-4 は残す */}
       <div className="max-w-none mx-auto px-4 py-6" data-page-width="table">
         <div className="flex items-center justify-between mb-4">
-          <PageTitle className="text-lg font-bold text-slate-800">
+          <PageTitle className="text-lg font-bold text-foreground">
             {t("compare.title")}
           </PageTitle>
           {/* ★M44-05: 見出しが sr-only になっても右寄せを保つ(ml-auto)。 */}
@@ -112,8 +112,8 @@ export default function ComparePage() {
               disabled={isAtMax}
               className={`text-sm font-medium px-4 py-2 rounded shadow-sm ${
                 isAtMax
-                  ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                  : "bg-blue-600 hover:bg-blue-700 text-white"
+                  ? "bg-secondary text-muted-foreground cursor-not-allowed"
+                  : "bg-info hover:bg-info/90 text-info-foreground"
               }`}
               title={
                 isAtMax ? t("compare.maxItems", { max: MAX_COMPARE_COMBOS }) : undefined
@@ -125,12 +125,12 @@ export default function ComparePage() {
         </div>
 
         {ids.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-lg px-6 py-16 text-center">
-            <p className="text-slate-500 mb-4">{t("compare.empty")}</p>
+          <div className="bg-card border border-border rounded-lg px-6 py-16 text-center">
+            <p className="text-muted-foreground mb-4">{t("compare.empty")}</p>
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded shadow-sm"
+              className="bg-info hover:bg-info/90 text-info-foreground text-sm font-medium px-4 py-2 rounded shadow-sm"
             >
               {t("compare.addCombo")}
             </button>
@@ -158,7 +158,7 @@ export default function ComparePage() {
         <div className="mt-6">
           <Link
             to="/combos"
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-info hover:underline"
           >
             ← {t("compare.backToList")}
           </Link>

@@ -73,32 +73,59 @@ warn_no_claude_branch() {
     "") cur="detached HEAD" ;;
     *) return 0 ;;
   esac
-  printf 'session-start: ★claude/ ブランチがありません（現在: %s）。作業を始める前に開発者へ「claude/<案> を作ってよいか」を聞いてください（docs/process/remote-ops.md §6.1.1）。\n' "$cur"
+  # ★2026-11-06(D-1272・改善レーン 束 6): 案内を「開発者に聞く」から「git switch -c で作る」へ替えた
+  #   (git-switch-guard.sh がこの単一形だけを通す)。名前が既に在るときだけ開発者へ回す。
+  printf 'session-start: ★claude/ ブランチがありません（現在: %s）。作業を始める前に `git switch -c claude/<名前>` を単独の呼び出しで打ってください（製造ならサブの ID の小文字。名前が既に在るときだけ開発者へ。docs/process/remote-ops.md §6.1.1）。\n' "$cur"
 }
 
 # ---------------------------------------------------------------------------
 # 1. markdown-it-py
 #
-# ★版を固定していない理由(2026-08-19 レビュー指摘 中-3)。
-#   govulncheck は版を固定し(v1.1.4)、pnpm は --frozen-lockfile を使うのに、ここだけ非対称である。
-#   固定しないのは **devContainer 側と揃えるため**——あちらは apt の python3-markdown-it
-#   (`.devcontainer/Dockerfile:58`)であり、**apt も版を指定していない**。
-#   ここで pip 側だけ固定すると、かえって両環境で版がずれる。
-#   ⇒ 揃えるべき相手が「固定していない」ので、こちらも固定しない。
+# ★版を 4.2.0 に固定する(2026-10-22 開発者承認＝AGENTS.md §6 の版の固定)。
+#   旧版は「devContainer と揃えるため」に固定しなかった(2026-08-19 レビュー指摘 中-3)。
+#   devContainer も 4.2.0 に固定した(2026-10-22。.devcontainer/Dockerfile の「markdown-it-py」の段)ので、こちらも固定する。
+#   理由＝scripts/check-md-emphasis.sh の床(ベースライン)は 4.2.0 で測った値であり、版が違うと行数が変わって
+#   比べられない(同スクリプトは版がベースラインと違うと exit 3 で止まる＝改善レーン 束 4)。
+#   ⇒ 入っていても版が違えば入れ直す。
 #   なお用途は CommonMark の描画結果を読むだけで、markdown-it-py の API 依存は最小である
 #   (`scripts/check-md-emphasis.sh:89-95` の `MarkdownIt("commonmark")` と token 走査のみ)。
+#
+# ★入れ方は pip(2026-10-22)。D-1199 の B1 で入れた「apt を先に試す」はやめた——apt の版は配布元で決まり
+#   (Ubuntu 24.04 は 3.0.0 ・Debian bookworm は 2.1.0)、4.2.0 にならないため。
+# ★pip を先に PIP_MIN_VERSION 以上へ上げる。依存の凍結(D-1193)の「Python は pip >= 26.2.2 の環境でだけ解除」を
+#   満たすため(eMudhra の中間 CA の鍵の漏えい)。本導入は凍結の例外(2026-10-22 開発者承認)。
+# ★venv の中(devContainer は /opt/venv)では --user を付けない(venv では --user が使えない)。
+# ★上限はステップ全体で 120 秒のまま(pip 60 ＋ markdown-it-py 60)。run_capped の上の配分の注記を参照。
 # ---------------------------------------------------------------------------
+MARKDOWN_IT_PY_VERSION="4.2.0"
+PIP_MIN_VERSION="26.2.2"
+
 ensure_markdown_it() {
   command -v python3 >/dev/null 2>&1 || return 0
-  python3 -c 'import markdown_it' >/dev/null 2>&1 && return 0
+  local cur
+  cur="$(python3 -c 'import markdown_it; print(markdown_it.__version__)' 2>/dev/null)"
+  [ "$cur" = "$MARKDOWN_IT_PY_VERSION" ] && return 0
+
+  local user_flag="--user"
+  python3 -c 'import sys; sys.exit(0 if sys.prefix != sys.base_prefix else 1)' 2>/dev/null && user_flag=""
 
   local out
-  if out="$(run_capped 120 python3 -m pip install --user --quiet --disable-pip-version-check \
-              markdown-it-py 2>&1)"; then
-    warn "installed markdown-it-py (scripts/check-md-emphasis.sh の前提)"
+  if ! python3 -c "import sys, pip; v = tuple(int(x) for x in pip.__version__.split('.')[:3]); sys.exit(0 if v >= tuple(int(x) for x in '${PIP_MIN_VERSION}'.split('.')) else 1)" 2>/dev/null; then
+    if ! out="$(run_capped 60 python3 -m pip install $user_flag --quiet --disable-pip-version-check \
+                  "pip==${PIP_MIN_VERSION}" 2>&1)"; then
+      warn "WARN: pip を ${PIP_MIN_VERSION} へ上げられませんでした。markdown-it-py は入れません(凍結の例外の条件＝D-1193)。"
+      warn "      check-md-emphasis.sh は「未実行」または「比べられない」を返します。"
+      printf '%s\n' "$out" | tail -3 >&2
+      return 0
+    fi
+  fi
+
+  if out="$(run_capped 60 python3 -m pip install $user_flag --quiet --disable-pip-version-check \
+              "markdown-it-py==${MARKDOWN_IT_PY_VERSION}" 2>&1)" \
+     && [ "$(python3 -c 'import markdown_it; print(markdown_it.__version__)' 2>/dev/null)" = "$MARKDOWN_IT_PY_VERSION" ]; then
+    warn "installed markdown-it-py ${MARKDOWN_IT_PY_VERSION} via pip (前: ${cur:-なし}。scripts/check-md-emphasis.sh の前提)"
   else
-    warn "WARN: markdown-it-py を導入できませんでした。check-md-emphasis.sh は「未実行」を返します。"
-    warn "      Debian 系(PEP 668)では apt の python3-markdown-it を使ってください。"
+    warn "WARN: markdown-it-py ${MARKDOWN_IT_PY_VERSION} を導入できませんでした(今: ${cur:-なし})。check-md-emphasis.sh は「未実行」または「比べられない」を返します。"
     printf '%s\n' "$out" | tail -3 >&2
   fi
 }

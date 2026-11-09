@@ -53,7 +53,7 @@ export function TrashList({ combos, selectedIds, onSelectionChange, onComboChang
 
   if (combos.length === 0) {
     return (
-      <p className="py-8 text-center text-slate-500">{t("trash.combo.empty")}</p>
+      <p className="py-8 text-center text-muted-foreground">{t("trash.combo.empty")}</p>
     );
   }
 

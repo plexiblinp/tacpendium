@@ -56,7 +56,7 @@ export default function AuthGate({ children }: Props) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-gray-500">{t("common.loading")}</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       </div>
     );
   }

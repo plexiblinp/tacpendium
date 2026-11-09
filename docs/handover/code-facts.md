@@ -1,6 +1,6 @@
 # code-facts.md(自動生成 — **手編集禁止**)
 
-生成: 2026-10-16 / commit `b56df48` / `scripts/generate-code-facts.sh`
+生成: 2026-10-31 / commit `9a1b3c2` / `scripts/generate-code-facts.sh`
 
 本資料は設計担当(Web 版 Claude)が指示書を書く際の **機械的事実の参照元** です。
 retrospective-log.md §1 パターン A/C「実コード確認の省略」を防ぐため、Props・queryKey・
@@ -60,6 +60,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | PasswordChangeForm | web/src/features/auth/PasswordChangeForm.tsx | Props | onCancel: () => void; |
 | PasswordField | web/src/features/auth/PasswordField.tsx | Props | label: string; value: string; onChange: (value: string) => void; testIdPrefix: string; autoFocus?: boolean; disabled?: boolean; masked: boolean; onMaskedChange: (masked: boolean) => void; |
 | PasswordSetForm | web/src/features/auth/PasswordSetForm.tsx | Props | onDone: () => void; onSkip?: () => void; |
+| TooManyAttemptsMessage | web/src/features/auth/TooManyAttemptsMessage.tsx | Props | remaining: number; testId: string; |
 | RestoreBackupDialog | web/src/features/backup/RestoreBackupDialog.tsx | RestoreBackupDialogProps | open: boolean; onClose: () => void; waitDeps?: WaitDeps; onRestarted?: () => void; |
 | ExportDialog | web/src/features/combo-io/components/ExportDialog.tsx | Props | open: boolean; onOpenChange: (open: boolean) => void; comboIds: number[]; isSelectionActive: boolean; comboTotalCount: number; |
 | ImportCommitConfirmDialog | web/src/features/combo-io/components/ImportCommitConfirmDialog.tsx | Props | open: boolean; targetCount: number; excludedDraftCount: number; onOpenChange: (open: boolean) => void; onConfirm: () => void; |
@@ -98,7 +99,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | PresetSwitcher | web/src/features/combo/components/PresetSwitcher.tsx | PresetSwitcherProps | presets: Preset[]; selectedId: number \| undefined; onChange: (presetId: number) => void; disabled?: boolean; |
 | PromoteToFinalButton | web/src/features/combo/components/PromoteToFinalButton.tsx | Props | combo: Combo; onPromoted?: (updatedCombo: Combo) => void; onValidationError?: (result: ValidationResult \| null) => void; |
 | PutConfirmDialog | web/src/features/combo/components/PutConfirmDialog.tsx | Props | open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void; |
-| RecipeBuilder | web/src/features/combo/components/RecipeBuilder.tsx | Props | characterId: number; steps: Step[]; moves: Move[]; movesLoading: boolean; onChange: (next: Step[]) => void; onSave?: () => void; canSave?: boolean; |
+| RecipeBuilder | web/src/features/combo/components/RecipeBuilder.tsx | Props | characterId: number; steps: Step[]; moves: Move[]; movesLoading: boolean; onChange: (next: Step[]) => void; onSave?: () => void; canSave?: boolean; lockedCount?: number; |
 | RecipeText | web/src/features/combo/components/RecipeText.tsx | RecipeTextProps | recipe: string \| null \| undefined; fullView: boolean; compactClassName?: string; className?: string; |
 | RecipeText | web/src/features/combo/components/RecipeText.tsx | MemoFirstLineProps | memo: string \| null \| undefined; className?: string; |
 | RecipeViewToggle | web/src/features/combo/components/RecipeViewToggle.tsx | RecipeViewToggleProps | surfaceDefault: boolean; className?: string; |
@@ -106,7 +107,9 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | SetupRegistrationSection | web/src/features/combo/components/SetupRegistrationSection.tsx | Props | value: CreateSetupInput[]; onChange: (setups: CreateSetupInput[]) => void; characterId: number; knockdownAdvantage: number \| null; linkedSetups: SetupSummary[]; onLinkedSetupsChange: (setups: SetupSummary[]) => void; moves?: Move[]; aliasLookup?: AliasLookup; |
 | SetupSelectorModal | web/src/features/combo/components/SetupSelectorModal.tsx | Props | open: boolean; characterId: number; knockdownAdvantage: number \| null; excludeSetupIds: number[]; onSelect: (setup: SetupSummary) => void; onOpenChange: (open: boolean) => void; |
 | SetupTreeRow | web/src/features/combo/components/SetupTreeRow.tsx | SetupTreeRowProps | setups: SetupSummary[]; colSpan: number; onSetupClick?: (setupId: number) => void; |
-| StepRow | web/src/features/combo/components/StepRow.tsx | Props | step: Step; index: number; total: number; movesById: Map<number, Move>; onMoveUp: () => void; onMoveDown: () => void; onDelete: () => void; onEdit: () => void; aliasLookup?: AliasLookup; |
+| SortableStepList | web/src/features/combo/components/SortableStepList.tsx | Props | count: number; onMove: (from: number, to: number) => void; onDragStart?: () => void; lockedCount?: number; renderOverlay: (index: number) => ReactNode; children: ReactNode; |
+| StepReplaceBanner | web/src/features/combo/components/StepReplaceBanner.tsx | Props | index: number \| null; onCancel: () => void; |
+| StepRow | web/src/features/combo/components/StepRow.tsx | Props | step: Step; index: number; total: number; movesById: Map<number, Move>; sortableId: string; replacing: boolean; locked?: boolean; moveUpBlocked?: boolean; onMoveUp: () => void; onMoveDown: () => void; onReplace: () => void; onDelete: () => void; onEdit: () => void; aliasLookup?: AliasLookup; label?: string; |
 | TrashBulkActions | web/src/features/combo/components/TrashBulkActions.tsx | Props | selectedCombos: ComboSummary[]; selectedSetups: SetupResponse[]; onComplete: () => void; |
 | TrashList | web/src/features/combo/components/TrashList.tsx | Props | combos: ComboSummary[]; selectedIds: number[]; onSelectionChange: (ids: number[]) => void; onComboChanged: () => void; |
 | TrashListRow | web/src/features/combo/components/TrashListRow.tsx | Props | combo: ComboSummary; selected: boolean; onSelectionChange: (id: number, selected: boolean) => void; onComboChanged: () => void; |
@@ -118,7 +121,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | HitBoxLayout | web/src/features/combo/components/VirtualController/HitBoxLayout.tsx | Props | moves: Move[]; entries: CommandIndexEntries; direction: NumpadDirection; onDirectionChange: (direction: NumpadDirection) => void; rushOn: boolean; onRushToggle: () => void; onAdd: (moveId: number) => void; heldDirection?: NumpadDirection \| null; heldAttacks?: ReadonlySet<string>; |
 | RushToggleRow | web/src/features/combo/components/VirtualController/RushToggleRow.tsx | Props | checked: boolean; onToggle: () => void; ariaLabel: string; label: string; hint: string; testId: string; |
 | SpecialMovePanel | web/src/features/combo/components/VirtualController/SpecialMovePanel.tsx | Props | moves: Move[]; onAdd: (moveId: number, flags?: string[]) => void; aliasLookup?: AliasLookup; |
-| VirtualController | web/src/features/combo/components/VirtualController/VirtualController.tsx | Props | characterId: number; moves: Move[]; context: RecipeInputContext; onStepAdd: (step: StepInput) => void; onStepDelete: () => void; onSave?: () => void; canSave?: boolean; onOpenLastStepModifiers?: () => void; stepCount: number; |
+| VirtualController | web/src/features/combo/components/VirtualController/VirtualController.tsx | Props | characterId: number; moves: Move[]; context: RecipeInputContext; onStepAdd: (step: StepInput) => void; onStepDelete: () => void; onSave?: () => void; canSave?: boolean; onOpenLastStepModifiers?: () => void; stepCount: number; replacing?: boolean; |
 | LanModeConfirmDialog | web/src/features/config/LanModeConfirmDialog.tsx | Props | open: boolean; passwordSet: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void; |
 | QRCodeModal | web/src/features/config/QRCodeModal.tsx | QRCodeModalProps | url: string; onClose: () => void; |
 | SettingsHeaderInfo | web/src/features/config/SettingsHeaderInfo.tsx | Props | config: ConfigResponse; |
@@ -234,6 +237,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useImportComboPreview` | web/src/features/combo-io/api.ts |
 | `useIntakeBuildCsv` | web/src/features/intake/api.ts |
 | `useIntakeResolve` | web/src/features/intake/api.ts |
+| `useInvalidatePunish` | web/src/features/punish/api.ts |
 | `useInvalidateRecipeCacheConsumers` | web/src/features/preset/api.ts |
 | `useIsMobile` | web/src/hooks/useIsMobile.ts |
 | `useKeyboardBindings` | web/src/features/keyboard/useKeyboardBindings.ts |
@@ -258,6 +262,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `usePhysicalInputSurfaceId` | web/src/features/physical-input/PhysicalInputProvider.tsx |
 | `usePhysicalRecipeInput` | web/src/features/physical-input/usePhysicalRecipeInput.ts |
 | `usePostponeGameUpdateNotice` | web/src/features/game-update/api.ts |
+| `usePrefersReducedMotion` | web/src/hooks/usePrefersReducedMotion.ts |
 | `usePresetAliases` | web/src/features/preset/api.ts |
 | `usePresets` | web/src/features/preset/api.ts |
 | `usePreviewNames` | web/src/features/combo-io/usePreviewNames.ts |
@@ -275,6 +280,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useResolvedCharacterId` | web/src/features/combo/hooks/useResolvedCharacterId.ts |
 | `useRestoreCombo` | web/src/features/combo/hooks/useRestoreCombo.ts |
 | `useRestoreSetup` | web/src/features/setup/hooks/useRestoreSetup.ts |
+| `useRetryCountdown` | web/src/features/auth/useRetryCountdown.ts |
 | `useSelectMode` | web/src/features/combo/hooks/useSelectMode.ts |
 | `useSelectUser` | web/src/features/user/useUsers.ts |
 | `useSessionStorage` | web/src/hooks/useSessionStorage.ts |
@@ -288,6 +294,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useSetupCandidatesByKnockdown` | web/src/features/setup/hooks/useSetupCandidatesByKnockdown.ts |
 | `useSetupResultMutations` | web/src/features/setup/hooks/useSetupResults.ts |
 | `useStepDetection` | web/src/features/gamepad/useStepDetection.ts |
+| `useStepListEditing` | web/src/features/combo/hooks/useStepListEditing.ts |
 | `useTagFormDialog` | web/src/features/tag/hooks/useTagFormDialog.ts |
 | `useTagManagement` | web/src/features/tag/hooks/useTagManagement.ts |
 | `useTagSelectorForm` | web/src/features/tag/hooks/useTagSelectorForm.ts |
@@ -440,6 +447,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | DELETE /api/debug/notices/game-update | `debug.Handler.ClearGameUpdateNotice` | debug |
 | DELETE /api/debug/notices/app-update | `debug.Handler.ClearAppUpdateNotice` | debug |
 | DELETE /api/debug/users/:id | `debug.Handler.DeleteUser` | debug |
+| POST /api/debug/combo-punishes/legacy | `debug.Handler.SeedLegacyPunish` | debug |
 | GET /api/characters/:characterId/command-index | `inputresolve.Handler.CommandIndex` | inputresolve |
 | GET /api/characters/:characterId/motion-commands | `inputresolve.Handler.MotionCommands` | inputresolve |
 | POST /api/intake/resolve | `intake.Handler.Resolve` | intake |
@@ -511,7 +519,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 
 > TOML セクション = ネスト構造体。設定画面の項目はここに無いフィールドを前提にしないこと(M6-4)。
 
-- **[server]** (`ServerConfig`): Mode string `mode`; Port int `port`
+- **[server]** (`ServerConfig`): Mode string `mode`; Port int `port`; AllowedHosts []string `allowed_hosts,omitempty`
 - **[database]** (`DatabaseConfig`): Path string `path`
 - **[logging]** (`LoggingConfig`): Level string `level`; File string `file`; MaxSizeMB int `max_size_mb`; MaxBackups int `max_backups`; MaxAgeDays int `max_age_days`
 - **[security]** (`SecurityConfig`): PasswordEnabled bool `password_enabled`; PasswordHash string `password_hash`
@@ -619,6 +627,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `config.Handler.Update` | `UpdateConfigRequest` |
 | `debug.Handler.SetMoveGameVersion` | `setMoveGameVersionRequest` |
 | `debug.Handler.SetComboBaselineVersion` | `setComboBaselineRequest` |
+| `debug.Handler.SeedLegacyPunish` | `seedLegacyPunishRequest` |
 | `intake.Handler.Resolve` | `resolveRequest` |
 | `intake.Handler.BuildCSV` | `buildCSVRequest` |
 | `move.Handler.Update` | `UpdateMoveRequest` |
@@ -663,6 +672,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 - **UpdateConfigRequest** (`internal/api/config/dto.go`): server,omitempty `*ServerUpdateDTO` / database,omitempty `*DatabaseUpdateDTO` / logging,omitempty `*LoggingUpdateDTO` / security,omitempty `*SecurityUpdateDTO` / defaults,omitempty `*DefaultsUpdateDTO`
 - **setMoveGameVersionRequest** (`internal/api/debug/game_version.go`): lastChangedGameVersion `string`
 - **setComboBaselineRequest** (`internal/api/debug/game_version.go`): baselineVersion `string`
+- **seedLegacyPunishRequest** (`internal/api/debug/legacy_punish.go`): comboId `int64` / opponentMoveId `int64` / note `*string`
 - **resolveRequest** (`internal/api/intake/dto.go`): characterCode `string` / text `string`
 - **buildCSVRequest** (`internal/api/intake/dto.go`): characterCode `string` / combos `[]buildComboDTO`
 - **UpdateMoveRequest** (`internal/api/move/dto.go`): total,omitempty `*int` / startup,omitempty `*int` / active,omitempty `*int` / onHit,omitempty `*int` / onBlock,omitempty `*int` / damage,omitempty `*int` / recovery,omitempty `*int` / isAerial,omitempty `*bool` / rawData,omitempty `*string`
@@ -708,6 +718,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 - **PresetAlias** (`internal/model/preset.go`): ID `int64` (db:id, json:id) / PresetID `int64` (db:preset_id, json:presetId) / MoveID `int64` (db:move_id, json:moveId) / AliasText `string` (db:alias_text, json:aliasText)
 - **PresetAliasDetail** (`internal/model/preset.go`): MoveID `int64` (db:—, json:moveId) / MoveCode `string` (db:—, json:moveCode) / MoveCategory `string` (db:—, json:moveCategory) / CharacterID `int64` (db:—, json:characterId) / AliasText `string` (db:—, json:aliasText) / AliasTextEn `*string` (db:—, json:aliasTextEn,omitempty) / OfficialAliasText `*string` (db:—, json:officialAliasText,omitempty)
 - **AliasEntry** (`internal/model/preset.go`): MoveCode `string` / AliasText `string` / AliasTextEn `*string`
+- **punishTabHitTypes** (`internal/model/punish.go`): normal `string` / driveImpact `string`
 - **SetupStep** (`internal/model/setup.go`): ID `int64` (db:id, json:id) / SetupID `int64` (db:setup_id, json:-) / StepOrder `int` (db:step_order, json:stepOrder) / MoveID `*int64` (db:move_id, json:moveId,omitempty) / MoveCode `*string` (db:-, json:moveCode,omitempty) / Modifiers `*Modifiers` (db:-, json:modifiers,omitempty)
 - **Setup** (`internal/model/setup.go`): ID `int64` (db:id, json:id) / CharacterID `int64` (db:character_id, json:characterId) / Name `*string` (db:name, json:name,omitempty) / Description `*string` (db:description, json:description,omitempty) / StepCount `int` (db:step_count, json:stepCount) / RecipeCache `*string` (db:recipe_cache, json:-) / Version `int` (db:version, json:version) / CreatedAt `time.Time` (db:created_at, json:createdAt) / UpdatedAt `time.Time` (db:updated_at, json:updatedAt) / DeletedAt `*time.Time` (db:deleted_at, json:-) / Steps `[]SetupStep` (db:-, json:steps,omitempty)
 - **ComboSetup** (`internal/model/setup.go`): ComboID `int64` (db:combo_id, json:comboId) / SetupID `int64` (db:setup_id, json:setupId)
@@ -775,6 +786,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | 000012 | data_preset_aliases_derived_priority | ✓ | ✓ |
 | 000013 | data_fix_air_throw_fastest_unreachable | ✓ | ✓ |
 | 000014 | data_preset_aliases_tc_aerial_and_kimberly_derivations | ✓ | ✓ |
+| 000015 | data_seed_arjun | ✓ | ✓ |
 
 ### 10-2. 各 up マイグレーションの DDL 操作
 
@@ -1039,4 +1051,11 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 - **000014_data_preset_aliases_tc_aerial_and_kimberly_derivations**
   - UPDATE `preset_aliases`(データ更新)
   - INSERT INTO `preset_aliases`(データ投入)
+  - INSERT INTO `move_derivations`(データ投入)
+- **000015_data_seed_arjun**
+  - INSERT INTO `characters`(データ投入)
+  - INSERT INTO `moves`(データ投入)
+  - UPDATE `moves`(データ更新)
+  - INSERT INTO `preset_aliases`(データ投入)
+  - INSERT INTO `move_commands`(データ投入)
   - INSERT INTO `move_derivations`(データ投入)

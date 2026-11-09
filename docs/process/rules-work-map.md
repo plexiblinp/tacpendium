@@ -4,7 +4,7 @@
 |------|------|
 | 文書ID | RULES-WORK-MAP |
 | 文書種別 | **規約の分冊**（`AGENTS.md` §5 から指す。**★正本は本書**。`AGENTS.md` 側はポインタ 1 行だけを持つ） |
-| バージョン | **1.2.0**（2026-10-16。1.2.0＝改善レーン 見直し 1 回目の束（followup `rules-work-map-version-after-bundle-2`＝束 2 ・`M45-02` のマージ後に版を上げる、を兼ねる）。1.1.1 の後に規則の文書が変わった 4 つの手番を受けた——**束 2**（2026-10-04〜05。プロセス見直しの手順 `docs/process/20261004-process-review-cadence.md` ・playbook 3.2.0）／ **`M45-02`**（2026-10-04。Go のテストの `-count=1` ・`pnpm typecheck:e2e` ・CI の debug タグ。本書の §1.2 と §2.2 はマージの時点で反映済み）／ **束 3**（2026-10-11。`playwright.config.ts` が `pnpm typecheck:e2e` の対象へ）／ **本束**（`check-change-number-sync.sh` の新設 ・`/next_milestone_kit` の `old/` への退避 ・`check-go-test-count1.sh` の PR checks への結線）。本書で変えたのは 3 行＝`web/` のその他（`playwright.config.ts`）・設計卓 CHANGE（`check-change-number-sync.sh`）・設計卓 起動キット（`/next_milestone_kit`）。1.1.1＝2026-09-25。1.1.1＝`M46-04`：設計卓の 4 行と §1.1 の冒頭に、digest の作業の種類ごとのファイルを名指した（索引 ＋ 作業のファイル）。1.1.0＝2026-09-24・`M46-03`：§1.2 に設計卓の 4 行を埋めた ／ §1.1 に `rules-verify-and-report.md` を足した ／ §4 に playbook から §4.46・§4.47 を移した。1.0.0＝2026-09-23・`M46-02`） |
+| バージョン | **1.3.0**（2026-10-21。§4.46 の表の行 2 に `web/src/` を足した＝`E-773`・`D-1187`）／ **1.2.0**（2026-10-16。1.2.0＝改善レーン 見直し 1 回目の束（followup `rules-work-map-version-after-bundle-2`＝束 2 ・`M45-02` のマージ後に版を上げる、を兼ねる）。1.1.1 の後に規則の文書が変わった 4 つの手番を受けた——**束 2**（2026-10-04〜05。プロセス見直しの手順 `docs/process/20261004-process-review-cadence.md` ・playbook 3.2.0）／ **`M45-02`**（2026-10-04。Go のテストの `-count=1` ・`pnpm typecheck:e2e` ・CI の debug タグ。本書の §1.2 と §2.2 はマージの時点で反映済み）／ **束 3**（2026-10-11。`playwright.config.ts` が `pnpm typecheck:e2e` の対象へ）／ **本束**（`check-change-number-sync.sh` の新設 ・`/next_milestone_kit` の `old/` への退避 ・`check-go-test-count1.sh` の PR checks への結線）。本書で変えたのは 3 行＝`web/` のその他（`playwright.config.ts`）・設計卓 CHANGE（`check-change-number-sync.sh`）・設計卓 起動キット（`/next_milestone_kit`）。1.1.1＝2026-09-25。1.1.1＝`M46-04`：設計卓の 4 行と §1.1 の冒頭に、digest の作業の種類ごとのファイルを名指した（索引 ＋ 作業のファイル）。1.1.0＝2026-09-24・`M46-03`：§1.2 に設計卓の 4 行を埋めた ／ §1.1 に `rules-verify-and-report.md` を足した ／ §4 に playbook から §4.46・§4.47 を移した。1.0.0＝2026-09-23・`M46-02`） |
 | 由来 | `M46-02`（`D-968`）／ 開発者決定 `D-966`・`D-967`（テストは 3 段 ／ 導線は `AGENTS.md` のポインタ ＋ 製造 CLI の手順 ／ debug タグのテストはサブ完了の段で回す）／ 材料＝`docs/progress/M46-RESEARCH-01-report.md` |
 | **★いつ読むか** | **計画を立てる前**（作業の種類と触る面を決め、その行の「回すテスト」を計画に書く）**・完了報告を書く前**（段 (ii) を回したかを確かめる）**・レビューの前**（完了報告が段 (ii) を満たしているかを見る） |
 | 改訂 | 自由改訂（CHANGE 不要の運用文書）。**★内容を直すときは本書を直す。`AGENTS.md` 側には書き足さない**（`E-76`）。**★書くテストの基準（何のテストを書くか）は `SUPP-001` §5.5 が正本であり、本書は変えない。** 本書が決めるのは「**いつ・何を回すか**」だけである |
@@ -131,7 +131,7 @@ make test-web-related F="src/lib/a.ts src/components/B.tsx"
 ```
 
 - **パスは `web/` からの相対**で渡す（先頭の `web/` は Makefile が外すため、リポジトリのルートからのパスでもよい）。**★1 件も当たらなければ赤で終わる**（`--passWithNoTests=false`。付けないと `No test files found` のまま EXIT=0 になる）。`vitest related` は import を推移的にたどって関係するテストを選ぶ（Vitest の標準機能。新規依存なし。導入時は 3.2.7、`M45-05` で 4.1.11 へ上げた後も同じ形で動き、`--passWithNoTests=false` も 1 件も当たらなければ赤で終わる＝2026-10-11 実測）。
-- 中身は `cd web && pnpm exec vitest related --run --passWithNoTests=false $(patsubst web/%,%,$(F))`。**★`pnpm exec` はローカルの vitest を解決するため、`pnpm` 本体の版**（`packageManager` は 9.13.0、クラウドのセッションでは 10.33.0 を実測＝`M46-RESEARCH-01` §0.4）**の食い違いに影響されない。**
+- 中身は `cd web && pnpm exec vitest related --run --passWithNoTests=false $(patsubst web/%,%,$(F))`。**★`pnpm exec` はローカルの vitest を解決するため、`pnpm` 本体の版**（`packageManager` は 10.34.8＝`M53-05`。クラウドのセッションの備え付けは 10.28.0 を実測＝`M53-05`、`M46-RESEARCH-01` §0.4 の時点は 10.33.0）**の食い違いに影響されない。**
 
 ### 3.3 E2E——画面（ルート）から spec を引く
 
@@ -183,7 +183,7 @@ bash scripts/e2e-specs-for-route.sh /combos/:id /compare   # 複数（和集合�
 | # | 規則 | 理由 |
 |---|---|---|
 | 1 | **基準値は前景で回し終えてから編集に入る** | 新しい spec が基準値に混ざる（`E-671`） |
-| 2 | **裏で回すなら、別のディレクトリ（worktree）で回す。** 同じ作業ツリーで裏で回している間は **Go のファイルを編集しない** | E2E のバックエンドは `go run` で起動するため、編集が基準値に入る（`E-678`） |
+| 2 | **裏で回すなら、別のディレクトリ（worktree）で回す。** 同じ作業ツリーで裏で回している間は **Go のファイルと `web/src/` を編集しない** | E2E のバックエンドは `go run` で起動し、画面は Vite が生のソースを配るため、編集が基準値に入る（`E-678` ・`E-773`。`web/src/` は 2026-10-21 に足した＝playbook 3.4.0） |
 | 3 | **判定表の「直前のマージが 1 本か 2 本以上か」は `git log --merges` で数えてから判定する** | 記憶で数えて誤った（`E-676`） |
 
 **★★あわせて、判断の前提になった事実を明記する**——**E2E は `pr-checks.yml` にも `nightly-crossbuild.yml` にも載っていない**（`M24-13` 製造の実測）。**⇒ main の E2E が緑かを知る経路は、人間が書いた完了報告の文言しかない。**

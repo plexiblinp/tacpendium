@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import "@/lib/i18n";
 import type { UnresolvedReason } from "@/features/gamepad/recipeInputResolution";
 import type { ReadoutEntry } from "@/features/physical-input/usePhysicalRecipeInput";
 

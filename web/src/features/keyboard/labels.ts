@@ -1,20 +1,27 @@
 // 登録対象の表示ラベルと test-id 用の識別子（M21-05）。
 //
 // ★**ラベルの表を新しく作らない**（`E-76`）。技側は Gamepad の登録案内が既に持っている表
-//   （`calibrationTargetLabel`）を、操作側は `M21-04` の `ACTION_LABEL` をそのまま引く。
+//   （`calibrationTargetLabelKey`）を、操作側は `M21-04` の `ACTION_LABEL_KEY` をそのまま引く。
 //   ここで書き写すと、同じ語が 3 か所になり片方だけ古くなる。
+// ★M51-02a: 表は i18n のキーを持つ。訳文は画面の `t` を渡して引く。
 
-import { calibrationTargetLabel, calibrationTargetSlug } from "@/features/gamepad/logicalButtons";
-import { ACTION_LABEL } from "@/features/gamepad/shortcut";
+import {
+  calibrationTargetLabelKey,
+  calibrationTargetSlug,
+} from "@/features/gamepad/logicalButtons";
+import { ACTION_LABEL_KEY } from "@/features/gamepad/shortcut";
+import type { Translate } from "@/lib/translate";
 
 import { isActionTarget } from "./types";
 import type { KeyboardTarget } from "./types";
 
-/** 登録対象の表示名。 */
-export function keyboardTargetLabel(target: KeyboardTarget): string {
-  return isActionTarget(target)
-    ? ACTION_LABEL[target]
-    : calibrationTargetLabel(target);
+/** 登録対象の表示名（画面の `t` を渡す）。 */
+export function keyboardTargetLabel(target: KeyboardTarget, t: Translate): string {
+  return t(
+    isActionTarget(target)
+      ? ACTION_LABEL_KEY[target]
+      : calibrationTargetLabelKey(target),
+  );
 }
 
 /**
@@ -39,6 +46,6 @@ export function keyboardTargetSlug(target: KeyboardTarget): string {
  * ★**操作は「技を出さない」ことを明示する。** 書かないと、利用者は削除キーを技のボタンだと
  *   思って登録し、入力中に押して驚く。
  */
-export function keyboardTargetKindLabel(target: KeyboardTarget): string {
-  return isActionTarget(target) ? "操作（技は出ません）" : "技";
+export function keyboardTargetKindLabel(target: KeyboardTarget, t: Translate): string {
+  return t(isActionTarget(target) ? "keyboard.targetKind.action" : "keyboard.targetKind.move");
 }

@@ -1,0 +1,3202 @@
+[
+  {
+    "Name": "empty-request",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "sections-present-fields-nil",
+    "Request": {
+      "Server": {
+        "Mode": null,
+        "Port": null
+      },
+      "Database": {
+        "Path": null
+      },
+      "Logging": {
+        "Level": null,
+        "File": null,
+        "MaxSizeMB": null,
+        "MaxBackups": null,
+        "MaxAgeDays": null
+      },
+      "Security": {
+        "PasswordEnabled": null
+      },
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "server-mode-lan-restart",
+    "Request": {
+      "Server": {
+        "Mode": "lan",
+        "Port": null
+      },
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "lan",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "192.168.1.100",
+        "LanUrl": "http://192.168.1.100:47318"
+      },
+      "Issues": null,
+      "RestartRequired": true,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"lan\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "lan",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "server-mode-same-no-restart",
+    "Request": {
+      "Server": {
+        "Mode": "local",
+        "Port": null
+      },
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "server-port-lan-url-uses-new-port",
+    "Request": {
+      "Server": {
+        "Mode": null,
+        "Port": 49001
+      },
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "lan",
+          "Port": 49001,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "10.0.0.5",
+        "LanUrl": "http://10.0.0.5:49001"
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"lan\"\n  port = 49001\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "lan",
+        "Port": 49001,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "lan-resolver-failure-logs-warn",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 4,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "lan",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 4,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"lan\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 4\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "lan",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 4,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": "level=WARN msg=\"config: failed to resolve LAN IP\" error=\"no LAN IP\"\nlevel=INFO msg=\"WARN config: failed to resolve LAN IP error=\\\"no LAN IP\\\"\"\n"
+  },
+  {
+    "Name": "database-path-restart",
+    "Request": {
+      "Server": null,
+      "Database": {
+        "Path": "data/relocated.db"
+      },
+      "Logging": null,
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "data/relocated.db"
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": true,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"data/relocated.db\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "data/relocated.db"
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "logging-all-fields",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/other.log",
+        "MaxSizeMB": 5,
+        "MaxBackups": 2,
+        "MaxAgeDays": 7
+      },
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "debug",
+          "File": "logs/other.log",
+          "MaxSizeMB": 5,
+          "MaxBackups": 2,
+          "MaxAgeDays": 7
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": true,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"debug\"\n  file = \"logs/other.log\"\n  max_size_mb = 5\n  max_backups = 2\n  max_age_days = 7\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/other.log",
+        "MaxSizeMB": 5,
+        "MaxBackups": 2,
+        "MaxAgeDays": 7
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "logging-file-only-restart",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": {
+        "Level": null,
+        "File": "logs/moved.log",
+        "MaxSizeMB": null,
+        "MaxBackups": null,
+        "MaxAgeDays": null
+      },
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/moved.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": true,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/moved.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/moved.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "logging-rotation-only-no-restart",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": {
+        "Level": null,
+        "File": null,
+        "MaxSizeMB": 1,
+        "MaxBackups": 0,
+        "MaxAgeDays": 90
+      },
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 1,
+          "MaxBackups": 0,
+          "MaxAgeDays": 90
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 1\n  max_backups = 0\n  max_age_days = 90\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 1,
+        "MaxBackups": 0,
+        "MaxAgeDays": 90
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "defaults-character",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 5,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 5,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 5\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 5,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "all-sections-at-once",
+    "Request": {
+      "Server": {
+        "Mode": "lan",
+        "Port": 48000
+      },
+      "Database": {
+        "Path": "data/all.db"
+      },
+      "Logging": {
+        "Level": "error",
+        "File": "logs/all.log",
+        "MaxSizeMB": 3,
+        "MaxBackups": 4,
+        "MaxAgeDays": 5
+      },
+      "Security": {
+        "PasswordEnabled": true
+      },
+      "Defaults": {
+        "CharacterID": 8,
+        "PresetID": 6
+      }
+    },
+    "Calls": [
+      "presetExists(6)",
+      "onDefaultPresetChanged(6)"
+    ],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "lan",
+          "Port": 48000,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "data/all.db"
+        },
+        "Logging": {
+          "Level": "error",
+          "File": "logs/all.log",
+          "MaxSizeMB": 3,
+          "MaxBackups": 4,
+          "MaxAgeDays": 5
+        },
+        "Security": {
+          "PasswordEnabled": true,
+          "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+        },
+        "Defaults": {
+          "CharacterID": 8,
+          "PresetID": 6
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "192.168.0.9",
+        "LanUrl": "http://192.168.0.9:48000"
+      },
+      "Issues": null,
+      "RestartRequired": true,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"lan\"\n  port = 48000\n\n[database]\n  path = \"data/all.db\"\n\n[logging]\n  level = \"error\"\n  file = \"logs/all.log\"\n  max_size_mb = 3\n  max_backups = 4\n  max_age_days = 5\n\n[security]\n  password_enabled = true\n  password_hash = \"pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA\"\n\n[defaults]\n  character_id = 8\n  preset_id = 6\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "lan",
+        "Port": 48000,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "data/all.db"
+      },
+      "Logging": {
+        "Level": "error",
+        "File": "logs/all.log",
+        "MaxSizeMB": 3,
+        "MaxBackups": 4,
+        "MaxAgeDays": 5
+      },
+      "Security": {
+        "PasswordEnabled": true,
+        "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+      },
+      "Defaults": {
+        "CharacterID": 8,
+        "PresetID": 6
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": true,
+      "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+    },
+    "PresetIDAfter": 6,
+    "Logs": "",
+    "FileAtCallback": "[server]\n  mode = \"lan\"\n  port = 48000\n\n[database]\n  path = \"data/all.db\"\n\n[logging]\n  level = \"error\"\n  file = \"logs/all.log\"\n  max_size_mb = 3\n  max_backups = 4\n  max_age_days = 5\n\n[security]\n  password_enabled = true\n  password_hash = \"pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA\"\n\n[defaults]\n  character_id = 8\n  preset_id = 6\n\n[update_check]\n  enabled = true\n"
+  },
+  {
+    "Name": "security-enable-with-hash",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": {
+        "PasswordEnabled": true
+      },
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": true,
+          "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = true\n  password_hash = \"pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": true,
+        "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": true,
+      "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "security-enable-without-hash",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": {
+        "PasswordEnabled": true
+      },
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "security.passwordEnabled",
+          "message": "password is not set; set a password before enabling password protection"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "security-disable",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": {
+        "PasswordEnabled": false
+      },
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": "pbkdf2-sha256$600000$c2FsdA$ZGVyaXZlZA"
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "security-inconsistent-unrelated-change",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": {
+        "Level": "warn",
+        "File": null,
+        "MaxSizeMB": null,
+        "MaxBackups": null,
+        "MaxAgeDays": null
+      },
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "warn",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": true,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"warn\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = true\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "warn",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": true,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": true,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "security-inconsistent-explicit-true",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": {
+        "PasswordEnabled": true
+      },
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "security.passwordEnabled",
+          "message": "password is not set; set a password before enabling password protection"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": true,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": true,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "preset-switch-exists-callback-ok",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 3
+      }
+    },
+    "Calls": [
+      "presetExists(3)",
+      "onDefaultPresetChanged(3)"
+    ],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 3
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 3\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 3
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 3,
+    "Logs": "",
+    "FileAtCallback": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 3\n\n[update_check]\n  enabled = true\n"
+  },
+  {
+    "Name": "preset-switch-no-exists-func",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 3
+      }
+    },
+    "Calls": [
+      "onDefaultPresetChanged(3)"
+    ],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 3
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 3\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 3
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 3,
+    "Logs": "",
+    "FileAtCallback": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 3\n\n[update_check]\n  enabled = true\n"
+  },
+  {
+    "Name": "preset-switch-no-callback",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 3
+      }
+    },
+    "Calls": [
+      "presetExists(3)"
+    ],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 3
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 3\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 3
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 3,
+    "Logs": ""
+  },
+  {
+    "Name": "preset-switch-missing",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 9
+      }
+    },
+    "Calls": [
+      "presetExists(9)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "defaults.presetId",
+          "message": "preset 9 does not exist"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "preset-switch-exists-error",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 9
+      }
+    },
+    "Calls": [
+      "presetExists(9)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": "config: check preset exists: db down"
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "preset-same-not-checked",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 4
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47318,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": ""
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 1,
+          "PresetID": 4
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 4\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 4
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 4,
+    "Logs": ""
+  },
+  {
+    "Name": "preset-switch-callback-error-after-persist",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 3
+      }
+    },
+    "Calls": [
+      "presetExists(3)",
+      "onDefaultPresetChanged(3)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": "config: recompute recipe cache for preset 3: recompute failed"
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 3\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 3
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 3,
+    "Logs": "",
+    "FileAtCallback": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 1\n  preset_id = 3\n\n[update_check]\n  enabled = true\n"
+  },
+  {
+    "Name": "preset-switch-with-other-issue-no-callback",
+    "Request": {
+      "Server": {
+        "Mode": "wan",
+        "Port": null
+      },
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 3
+      }
+    },
+    "Calls": [
+      "presetExists(3)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "server.mode",
+          "message": "invalid server.mode \"wan\" (want \"local\" or \"lan\")"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "overlap-every-stage",
+    "Request": {
+      "Server": {
+        "Mode": "bogus",
+        "Port": 0
+      },
+      "Database": {
+        "Path": "../../victim.db"
+      },
+      "Logging": {
+        "Level": null,
+        "File": "../escape.log",
+        "MaxSizeMB": null,
+        "MaxBackups": null,
+        "MaxAgeDays": null
+      },
+      "Security": {
+        "PasswordEnabled": true
+      },
+      "Defaults": {
+        "CharacterID": 0,
+        "PresetID": 0
+      }
+    },
+    "Calls": [
+      "presetExists(0)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "server.mode",
+          "message": "invalid server.mode \"bogus\" (want \"local\" or \"lan\")"
+        },
+        {
+          "field": "server.port",
+          "message": "invalid server.port 0 (want 1-65535)"
+        },
+        {
+          "field": "defaults.characterId",
+          "message": "invalid defaults.characterId 0 (want \u003e= 1)"
+        },
+        {
+          "field": "defaults.presetId",
+          "message": "invalid defaults.presetId 0 (want \u003e= 1)"
+        },
+        {
+          "field": "database.path",
+          "message": "パスに \"..\" を含めることはできません(アプリ管轄外への書き込み防止)"
+        },
+        {
+          "field": "logging.file",
+          "message": "パスに \"..\" を含めることはできません(アプリ管轄外への書き込み防止)"
+        },
+        {
+          "field": "defaults.presetId",
+          "message": "preset 0 does not exist"
+        },
+        {
+          "field": "security.passwordEnabled",
+          "message": "password is not set; set a password before enabling password protection"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47590\n\n[database]\n  path = \"data/dev.db\"\n\n[logging]\n  level = \"warn\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 2\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "overlap-preset-missing-and-password",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": {
+        "PasswordEnabled": true
+      },
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 12
+      }
+    },
+    "Calls": [
+      "presetExists(12)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "defaults.presetId",
+          "message": "preset 12 does not exist"
+        },
+        {
+          "field": "security.passwordEnabled",
+          "message": "password is not set; set a password before enabling password protection"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "overlap-range-and-password-no-exists-func",
+    "Request": {
+      "Server": {
+        "Mode": null,
+        "Port": 70000
+      },
+      "Database": null,
+      "Logging": null,
+      "Security": {
+        "PasswordEnabled": true
+      },
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": -1
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "server.port",
+          "message": "invalid server.port 70000 (want 1-65535)"
+        },
+        {
+          "field": "defaults.presetId",
+          "message": "invalid defaults.presetId -1 (want \u003e= 1)"
+        },
+        {
+          "field": "security.passwordEnabled",
+          "message": "password is not set; set a password before enabling password protection"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-all-set-existing-file",
+    "Request": {
+      "Server": {
+        "Mode": null,
+        "Port": 47400
+      },
+      "Database": {
+        "Path": "data/changed.db"
+      },
+      "Logging": {
+        "Level": "error",
+        "File": null,
+        "MaxSizeMB": null,
+        "MaxBackups": null,
+        "MaxAgeDays": null
+      },
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 5,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47400,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "data/changed.db"
+        },
+        "Logging": {
+          "Level": "error",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 5,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": true,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47590\n\n[database]\n  path = \"data/dev.db\"\n\n[logging]\n  level = \"warn\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 5\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47400,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "data/changed.db"
+      },
+      "Logging": {
+        "Level": "error",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 5,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-all-set-file-absent",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 6,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47390,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+        },
+        "Logging": {
+          "Level": "debug",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 6,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47318\n\n[database]\n  path = \"\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 6\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47390,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+      },
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 6,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-port-only",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": {
+        "Level": "info",
+        "File": null,
+        "MaxSizeMB": null,
+        "MaxBackups": null,
+        "MaxAgeDays": null
+      },
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47390,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+        },
+        "Logging": {
+          "Level": "info",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 2,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47590\n\n[database]\n  path = \"web/e2e/.tmp/tacpendium-e2e.db\"\n\n[logging]\n  level = \"info\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 2\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47390,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 2,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-empty-strings-not-override",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 7,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47390,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+        },
+        "Logging": {
+          "Level": "debug",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 7,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47390\n\n[database]\n  path = \"web/e2e/.tmp/tacpendium-e2e.db\"\n\n[logging]\n  level = \"debug\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 7\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47390,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+      },
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 7,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-invalid-port-not-override",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 7,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47390,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+        },
+        "Logging": {
+          "Level": "debug",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 7,
+          "PresetID": 1
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47390\n\n[database]\n  path = \"web/e2e/.tmp/tacpendium-e2e.db\"\n\n[logging]\n  level = \"debug\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 7\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47390,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+      },
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 7,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-set-broken-file-decode-error",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 3,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": "config: decode \"\u003cdir\u003e/config.toml\": toml: line 2: expected '.' or ']' to end table name, but got '\\n' instead"
+    },
+    "FileAfter": "[server\nmode = = \n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47390,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+      },
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 2,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-set-path-is-dir-read-error",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": 3,
+        "PresetID": null
+      }
+    },
+    "Calls": [],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": "config: read \"\u003cdir\u003e/config.toml\": read \u003cdir\u003e/config.toml: is a directory"
+    },
+    "FileAfter": "\u003cdirectory\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47390,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+      },
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 2,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "env-set-preset-switch-callback-sees-file",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 2
+      }
+    },
+    "Calls": [
+      "presetExists(2)",
+      "onDefaultPresetChanged(2)"
+    ],
+    "Return": {
+      "Config": {
+        "Server": {
+          "Mode": "local",
+          "Port": 47390,
+          "AllowedHosts": null
+        },
+        "Database": {
+          "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+        },
+        "Logging": {
+          "Level": "debug",
+          "File": "logs/tacpendium.log",
+          "MaxSizeMB": 10,
+          "MaxBackups": 5,
+          "MaxAgeDays": 30
+        },
+        "Security": {
+          "PasswordEnabled": false,
+          "PasswordHash": ""
+        },
+        "Defaults": {
+          "CharacterID": 2,
+          "PresetID": 2
+        },
+        "UpdateCheck": {
+          "Enabled": true
+        }
+      },
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47590\n\n[database]\n  path = \"data/dev.db\"\n\n[logging]\n  level = \"warn\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 2\n  preset_id = 2\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47390,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "web/e2e/.tmp/tacpendium-e2e.db"
+      },
+      "Logging": {
+        "Level": "debug",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 2,
+        "PresetID": 2
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 2,
+    "Logs": "",
+    "FileAtCallback": "[server]\n  mode = \"local\"\n  port = 47590\n\n[database]\n  path = \"data/dev.db\"\n\n[logging]\n  level = \"warn\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 2\n  preset_id = 2\n\n[update_check]\n  enabled = true\n"
+  },
+  {
+    "Name": "save-fails-path-is-dir",
+    "Request": {
+      "Server": null,
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 5
+      }
+    },
+    "Calls": [
+      "presetExists(5)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": "config: rename tmp: rename \u003cdir\u003e/config.toml.tmp \u003cdir\u003e/config.toml: file exists"
+    },
+    "FileAfter": "\u003cdirectory\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "save-fails-no-parent",
+    "Request": {
+      "Server": {
+        "Mode": "lan",
+        "Port": null
+      },
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": {
+        "CharacterID": null,
+        "PresetID": 5
+      }
+    },
+    "Calls": [
+      "presetExists(5)"
+    ],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": null,
+      "RestartRequired": false,
+      "Err": "config: create tmp: open \u003cdir\u003e/missing/config.toml.tmp: no such file or directory"
+    },
+    "FileAfter": "\u003cabsent\u003e",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47318,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": ""
+      },
+      "Logging": {
+        "Level": "info",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 1,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  },
+  {
+    "Name": "validation-failure-keeps-existing-file",
+    "Request": {
+      "Server": {
+        "Mode": null,
+        "Port": -5
+      },
+      "Database": null,
+      "Logging": null,
+      "Security": null,
+      "Defaults": null
+    },
+    "Calls": [],
+    "Return": {
+      "Config": null,
+      "Network": {
+        "PrimaryLanIp": "",
+        "LanUrl": ""
+      },
+      "Issues": [
+        {
+          "field": "server.port",
+          "message": "invalid server.port -5 (want 1-65535)"
+        }
+      ],
+      "RestartRequired": false,
+      "Err": ""
+    },
+    "FileAfter": "[server]\n  mode = \"local\"\n  port = 47590\n\n[database]\n  path = \"data/dev.db\"\n\n[logging]\n  level = \"warn\"\n  file = \"logs/tacpendium.log\"\n  max_size_mb = 10\n  max_backups = 5\n  max_age_days = 30\n\n[security]\n  password_enabled = false\n  password_hash = \"\"\n\n[defaults]\n  character_id = 2\n  preset_id = 1\n\n[update_check]\n  enabled = true\n",
+    "TmpExists": false,
+    "MemoryAfter": {
+      "Server": {
+        "Mode": "local",
+        "Port": 47590,
+        "AllowedHosts": null
+      },
+      "Database": {
+        "Path": "data/dev.db"
+      },
+      "Logging": {
+        "Level": "warn",
+        "File": "logs/tacpendium.log",
+        "MaxSizeMB": 10,
+        "MaxBackups": 5,
+        "MaxAgeDays": 30
+      },
+      "Security": {
+        "PasswordEnabled": false,
+        "PasswordHash": ""
+      },
+      "Defaults": {
+        "CharacterID": 2,
+        "PresetID": 1
+      },
+      "UpdateCheck": {
+        "Enabled": true
+      }
+    },
+    "SecurityAfter": {
+      "PasswordEnabled": false,
+      "PasswordHash": ""
+    },
+    "PresetIDAfter": 1,
+    "Logs": ""
+  }
+]

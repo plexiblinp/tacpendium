@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	resolvesvc "github.com/plexiblinp/tacpendium/internal/service/inputresolve"
@@ -57,7 +57,7 @@ func NewHandler(service resolvesvc.Service) *Handler {
 }
 
 // CommandIndex は GET /api/characters/:characterId/command-index を処理する。
-func (h *Handler) CommandIndex(c echo.Context) error {
+func (h *Handler) CommandIndex(c *echo.Context) error {
 	raw := c.Param("characterId")
 	characterID, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || characterID <= 0 {
@@ -80,7 +80,7 @@ func (h *Handler) CommandIndex(c echo.Context) error {
 //
 // ★CommandIndex と同じ 400 / 500 の扱いに揃えてある。未 seed キャラは 200 ＋ 空配列で、
 // 「壊れない」流儀(DES-005 §6.4)を踏襲する。
-func (h *Handler) MotionCommands(c echo.Context) error {
+func (h *Handler) MotionCommands(c *echo.Context) error {
 	raw := c.Param("characterId")
 	characterID, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || characterID <= 0 {

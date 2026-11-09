@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -14,6 +15,7 @@ import {
   useUpdatePreset,
 } from "@/features/preset/api";
 import PresetAliasEditor from "@/features/preset/components/PresetAliasEditor";
+import { presetDisplayName } from "@/features/preset/displayName";
 import { presetErrorMessage } from "@/features/preset/errorMessage";
 
 /**
@@ -46,6 +48,7 @@ export function collectDirtyAliases(
  * サービス層が 403 で行っており(D-290)、ここは案内であって防御ではない。
  */
 export default function PresetEditPage() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const presetId = Number(id);
   const navigate = useNavigate();
@@ -73,7 +76,7 @@ export default function PresetEditPage() {
 
   const [name, setName] = useState("");
   useEffect(() => {
-    if (preset) setName(preset.name);
+    if (preset) setName(preset.name); // preset-name-raw: 編集の状態(利用者のプリセットの名前＝DB のまま)
   }, [preset]);
 
   // moveId → 編集中の値。★キャラを切り替えても保持する(キャラを跨いで
@@ -104,7 +107,7 @@ export default function PresetEditPage() {
     () => collectDirtyAliases(edits, original),
     [edits, original],
   );
-  const nameDirty = preset != null && name.trim() !== preset.name;
+  const nameDirty = preset != null && name.trim() !== preset.name; // preset-name-raw: 変更の有無の照合
   const hasChanges = nameDirty || dirtyAliases.length > 0;
 
   const handleSave = () => {
@@ -126,31 +129,31 @@ export default function PresetEditPage() {
             return next;
           });
           setEdits({});
-          toast.success("プリセットを保存しました");
+          toast.success(t("preset.edit.toast.saved"));
         },
         onError: (err) =>
-          toast.error(presetErrorMessage(err, "プリセットの保存に失敗しました")),
+          toast.error(presetErrorMessage(err, t("preset.edit.error.saveFailed"))),
       },
     );
   };
 
   if (presetsQuery.isLoading) {
     return (
-      <main className="min-h-screen bg-slate-50">
+      <main className="min-h-screen bg-muted/40">
         <Header />
-        <p className="p-6 text-sm text-slate-500">読み込み中...</p>
+        <p className="p-6 text-sm text-muted-foreground">{t("common.loading")}</p>
       </main>
     );
   }
 
   if (!preset) {
     return (
-      <main className="min-h-screen bg-slate-50">
+      <main className="min-h-screen bg-muted/40">
         <Header />
         <div className="mx-auto max-w-5xl px-4 py-6">
-          <p className="text-sm text-red-600">プリセットが見つかりません。</p>
-          <Link to="/presets" className="text-sm text-blue-600 underline">
-            プリセット一覧へ戻る
+          <p className="text-sm text-destructive">{t("preset.edit.notFound")}</p>
+          <Link to="/presets" className="text-sm text-info underline">
+            {t("preset.edit.backToPresetList")}
           </Link>
         </div>
       </main>
@@ -158,24 +161,25 @@ export default function PresetEditPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
       <div className="mx-auto max-w-5xl px-4 py-6" data-page-width="fixed">
         <div className="mb-4 flex items-center justify-between">
-          <PageTitle className="text-lg font-bold text-slate-800">プリセット編集</PageTitle>
+          <PageTitle className="text-lg font-bold text-foreground">
+            {t("preset.edit.title")}
+          </PageTitle>
           {/* ★M44-05: 見出しが sr-only になっても右寄せを保つ(ml-auto)。 */}
-          <Link to="/presets" className="ml-auto text-sm text-blue-600 underline">
-            一覧へ戻る
+          <Link to="/presets" className="ml-auto text-sm text-info underline">
+            {t("preset.edit.backToList")}
           </Link>
         </div>
 
         {readOnly && (
           <p
-            className="mb-4 rounded border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800"
+            className="mb-4 rounded border border-warning-border bg-warning-subtle p-3 text-sm text-warning-subtle-foreground"
             data-testid="preset-readonly-notice"
           >
-            組み込みプリセットは編集できません。変更したい場合は一覧から
-            「コピー」でカスタムプリセットを作ってください。
+            {t("preset.edit.readOnlyNotice")}
           </p>
         )}
 
@@ -191,98 +195,98 @@ export default function PresetEditPage() {
               rebuildCache.mutate(preset.id, {
                 onSuccess: () => {
                   invalidateRecipeConsumers();
-                  toast.success("このプリセットのレシピキャッシュを再構築しました");
+                  toast.success(t("preset.edit.toast.rebuilt"));
                 },
-                onError: () =>
-                  toast.error("レシピキャッシュの再構築に失敗しました"),
+                onError: () => toast.error(t("preset.edit.toast.rebuildFailed")),
               });
             }}
             disabled={rebuildCache.isPending}
             data-testid="preset-cache-rebuild"
-            className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="rounded border border-input px-3 py-1.5 text-sm text-foreground hover:bg-muted disabled:opacity-50"
           >
-            {rebuildCache.isPending
-              ? "再構築中…"
-              : "レシピキャッシュを再構築"}
+            {rebuildCache.isPending ? t("preset.edit.rebuilding") : t("preset.edit.rebuild")}
           </button>
-          <span className="text-xs text-slate-500">
-            表記を直した後、レシピの表示が古いままのときに使います。
+          <span className="text-xs text-muted-foreground">
+            {t("preset.edit.rebuildHint")}
           </span>
         </div>
 
-        <div className="mb-6 space-y-3 rounded border border-slate-200 bg-white p-4">
+        <div className="mb-6 space-y-3 rounded border border-border bg-card p-4">
           <div>
             <label
               htmlFor="preset-name"
-              className="mb-1 block text-sm font-medium text-slate-700"
+              className="mb-1 block text-sm font-medium text-foreground"
             >
-              プリセット名
+              {t("preset.nameLabel")}
             </label>
             <input
               id="preset-name"
               type="text"
-              value={name}
+              // ★M51-02c: 組み込み(読み取り専用)だけ名前を画面の言語で出す(presetDisplayName)。
+              //   編集できるのは利用者のプリセットであり、その名前は DB のまま(状態も DB の名前で持つ。
+              //   言語を切り替えても編集中の名前を書き戻さない＝レビュー 中-3)。
+              value={readOnly && preset ? presetDisplayName(preset, t) : name}
               readOnly={readOnly}
               disabled={readOnly}
               onChange={(e) => setName(e.target.value)}
               data-testid="preset-name-input"
-              className="w-full max-w-md rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500"
+              className="w-full max-w-md rounded border border-input bg-background px-3 py-2 text-sm disabled:bg-muted disabled:text-muted-foreground"
             />
           </div>
           <div>
-            <span className="mb-1 block text-sm font-medium text-slate-700">
-              ベースプリセット
+            <span className="mb-1 block text-sm font-medium text-foreground">
+              {t("preset.edit.baseLabel")}
             </span>
-            <span className="text-sm text-slate-500" data-testid="preset-base-code">
+            <span className="text-sm text-muted-foreground" data-testid="preset-base-code">
               {preset.basePresetCode ?? "—"}
             </span>
-            <p className="mt-1 text-xs text-slate-400">
-              ベースプリセット・連結子・未定義時のフォールバック挙動・技の追加削除は変更できません。
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("preset.edit.baseNote")}
             </p>
           </div>
         </div>
 
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div>
-            <span className="mb-1 block text-sm font-medium text-slate-700">
-              キャラクター
+            <span className="mb-1 block text-sm font-medium text-foreground">
+              {t("preset.edit.characterLabel")}
             </span>
             <CharacterSelector
               selectedCharacterId={characterId ?? null}
               onChange={setCharacterId}
-              ariaLabel="編集するキャラクター"
+              ariaLabel={t("preset.edit.characterAria")}
             />
           </div>
           <div className="ml-auto flex items-center gap-2">
             {hasChanges && (
-              <span className="text-xs text-blue-700" data-testid="preset-dirty-count">
-                未保存の変更 {dirtyAliases.length + (nameDirty ? 1 : 0)} 件
+              <span className="text-xs text-info" data-testid="preset-dirty-count">
+                {t("preset.edit.dirtyCount", { n: dirtyAliases.length + (nameDirty ? 1 : 0) })}
               </span>
             )}
             <button
               type="button"
               onClick={() => navigate("/presets")}
-              className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+              className="rounded border border-input px-3 py-1.5 text-sm"
             >
-              キャンセル
+              {t("common.cancel")}
             </button>
             <button
               type="button"
               onClick={handleSave}
               disabled={readOnly || !hasChanges || updateMutation.isPending}
-              className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded bg-info px-3 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90 disabled:opacity-50"
               data-testid="preset-save"
             >
-              {updateMutation.isPending ? "保存中..." : "保存"}
+              {updateMutation.isPending ? t("preset.edit.saving") : t("common.save")}
             </button>
           </div>
         </div>
 
         {aliasesQuery.isLoading && (
-          <p className="text-sm text-slate-500">エイリアスを読み込み中...</p>
+          <p className="text-sm text-muted-foreground">{t("preset.edit.aliasesLoading")}</p>
         )}
         {aliasesQuery.isError && (
-          <p className="text-sm text-red-600">エイリアスの取得に失敗しました。</p>
+          <p className="text-sm text-destructive">{t("preset.edit.aliasesFailed")}</p>
         )}
         {aliasesQuery.data && (
           <PresetAliasEditor

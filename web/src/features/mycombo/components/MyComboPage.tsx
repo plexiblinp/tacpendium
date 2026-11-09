@@ -37,6 +37,7 @@ import { useUpdateMyComboStatus } from "../hooks/useUpdateMyComboStatus";
 import ComboTable from "@/features/combo/components/ComboTable";
 import ComboSortDisplayRow from "@/features/combo/components/ComboSortDisplayRow";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
+import { apiErrorReason } from "@/lib/api-error-message";
 import CharacterSelector from "./CharacterSelector";
 import MyComboStatusTabs from "./MyComboStatusTabs";
 
@@ -260,7 +261,7 @@ export default function MyComboPage() {
       : t("export.buttonAll", { count: exportTotalCount });
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
 
       {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-7xl)。px-4 は残す */}
@@ -280,15 +281,15 @@ export default function MyComboPage() {
               data-testid="export-open-button"
               className={`text-sm font-medium px-3 py-1.5 rounded shadow-sm border ${
                 exportButtonDisabled
-                  ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
-                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                  ? "bg-muted text-muted-foreground border-border cursor-not-allowed"
+                  : "bg-card text-foreground border-input hover:bg-muted/40"
               }`}
             >
               {exportButtonLabel}
             </button>
             {isSelectMode ? (
               <>
-                <span className="text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded">
+                <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
                   {t("selectMode.countPlain", { current: selectedIds.length })}
                 </span>
                 <button
@@ -302,8 +303,8 @@ export default function MyComboPage() {
                   }
                   className={`text-sm font-medium px-3 py-1.5 rounded shadow-sm ${
                     compareDisabled
-                      ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                      : "bg-purple-600 hover:bg-purple-700 text-white"
+                      ? "bg-secondary text-muted-foreground cursor-not-allowed"
+                      : "bg-highlight hover:bg-highlight/90 text-highlight-foreground"
                   }`}
                 >
                   {t("selectMode.compare")}
@@ -311,7 +312,7 @@ export default function MyComboPage() {
                 <button
                   type="button"
                   onClick={exitSelectMode}
-                  className="text-sm text-slate-600 hover:text-slate-800 px-3 py-1.5 border border-slate-300 rounded"
+                  className="text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 border border-input rounded"
                 >
                   {t("selectMode.exit")}
                 </button>
@@ -320,7 +321,7 @@ export default function MyComboPage() {
               <button
                 type="button"
                 onClick={enterSelectMode}
-                className="text-sm text-slate-600 hover:text-blue-600 px-3 py-1.5 border border-slate-300 rounded"
+                className="text-sm text-muted-foreground hover:text-info px-3 py-1.5 border border-input rounded"
               >
                 {t("selectMode.enter")}
               </button>
@@ -329,7 +330,7 @@ export default function MyComboPage() {
         </div>
 
         {countsLoading || !statusCounts ? (
-          <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+          <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
             {t("common.loading")}
           </div>
         ) : (
@@ -351,7 +352,7 @@ export default function MyComboPage() {
                 ★★本画面は ComboTable / ComboTableRow を一覧と共有しているため、レシピの見せ方も
                   一覧と同じ規則で描かれる ⇒ 要約表示のトグルもここに在る(M24-03 レビュー 中-1)。 */}
             <div
-              className="bg-white border border-slate-200 rounded-lg px-4 py-3 mb-4"
+              className="bg-card border border-border rounded-lg px-4 py-3 mb-4"
               data-testid="mycombo-sort-panel"
             >
               <ComboSortDisplayRow
@@ -366,17 +367,14 @@ export default function MyComboPage() {
             </div>
 
             {(combosQuery.isLoading || tagId === undefined) && (
-              <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+              <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
                 {t("common.loading")}
               </div>
             )}
             {combosQuery.isError && tagId !== undefined && (
-              <div className="bg-red-50 border border-red-200 rounded-lg px-6 py-4 text-red-700">
+              <div className="bg-destructive-subtle border border-destructive-border rounded-lg px-6 py-4 text-destructive">
                 {t("common.error", {
-                  message:
-                    combosQuery.error instanceof Error
-                      ? combosQuery.error.message
-                      : String(combosQuery.error),
+                  message: apiErrorReason(combosQuery.error, t),
                 })}
               </div>
             )}
@@ -385,8 +383,8 @@ export default function MyComboPage() {
                 role="status"
                 className={`rounded p-3 text-sm mb-4 ${
                   selectModeMessage.kind === "error"
-                    ? "border border-red-300 bg-red-50 text-red-800"
-                    : "border border-green-300 bg-green-50 text-green-800"
+                    ? "border border-destructive-border bg-destructive-subtle text-destructive-subtle-foreground"
+                    : "border border-success-border bg-success-subtle text-success-subtle-foreground"
                 }`}
               >
                 {selectModeMessage.text}

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 const maxDumpRows = 100
@@ -30,12 +30,12 @@ func NewHandler(db *sql.DB, dir string) *Handler {
 //
 // GET /api/debug/tables
 // レスポンス: {"tables": [{"name": "combos", "count": 5}, ...]}
-func (h *Handler) ListTables(c echo.Context) error {
+func (h *Handler) ListTables(c *echo.Context) error {
 	ctx := c.Request().Context()
 
 	tables, err := listValidTables(ctx, h.db)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError)
+		return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 	}
 
 	type tableInfo struct {
@@ -49,7 +49,7 @@ func (h *Handler) ListTables(c echo.Context) error {
 		// name は sqlite_master から取得したホワイトリスト値のため安全。
 		row := h.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM "%s"`, name))
 		if err := row.Scan(&count); err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError)
+			return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 		}
 		infos = append(infos, tableInfo{Name: name, Count: count})
 	}
@@ -62,17 +62,17 @@ func (h *Handler) ListTables(c echo.Context) error {
 // GET /api/debug/dump/:table
 // レスポンス: {"table": "combos", "count": 5, "truncated": false, "rows": [...]}
 // 上限 100 件。超過時は truncated=true をセット。
-func (h *Handler) DumpTable(c echo.Context) error {
+func (h *Handler) DumpTable(c *echo.Context) error {
 	ctx := c.Request().Context()
 	table := c.Param("table")
 
 	validTables, err := listValidTables(ctx, h.db)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError)
+		return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 	}
 
 	if !contains(validTables, table) {
-		return echo.NewHTTPError(http.StatusNotFound)
+		return echo.NewHTTPError(http.StatusNotFound, http.StatusText(http.StatusNotFound))
 	}
 
 	// 総レコード数取得(truncated 判定用)。
@@ -80,18 +80,18 @@ func (h *Handler) DumpTable(c echo.Context) error {
 	var total int64
 	countRow := h.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM "%s"`, table))
 	if err := countRow.Scan(&total); err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError)
+		return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 	}
 
 	rows, err := h.db.QueryContext(ctx, fmt.Sprintf(`SELECT * FROM "%s" ORDER BY rowid LIMIT %d`, table, maxDumpRows))
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError)
+		return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 	}
 	defer rows.Close()
 
 	cols, err := rows.Columns()
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError)
+		return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 	}
 
 	result := make([]map[string]any, 0)
@@ -102,7 +102,7 @@ func (h *Handler) DumpTable(c echo.Context) error {
 			ptrs[i] = &vals[i]
 		}
 		if err := rows.Scan(ptrs...); err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError)
+			return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 		}
 		rec := make(map[string]any, len(cols))
 		for i, col := range cols {
@@ -111,7 +111,7 @@ func (h *Handler) DumpTable(c echo.Context) error {
 		result = append(result, rec)
 	}
 	if err := rows.Err(); err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError)
+		return echo.NewHTTPError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{

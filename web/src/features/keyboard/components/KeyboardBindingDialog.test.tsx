@@ -6,6 +6,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import "@/lib/i18n";
+
 import KeyboardBindingDialog from "./KeyboardBindingDialog";
 import { createEmptyBindings, withBinding } from "../types";
 import type { KeyboardBindings } from "../types";

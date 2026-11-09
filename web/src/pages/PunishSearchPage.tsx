@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import Header from "@/components/Header";
@@ -8,11 +9,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   PUNISH_GUARD_TYPE_BLOCK,
   PUNISH_GUARD_TYPE_JUST_PARRY,
-  PUNISH_GUARD_TYPE_LABELS,
+  punishGuardTypeLabel,
 } from "@/constants/punish";
 import { useResolvedCharacterId } from "@/features/combo/hooks/useResolvedCharacterId";
 import { usePunishTree } from "@/features/punish/api";
 import { PunishTree } from "@/features/punish/components/PunishTree";
+import { apiErrorReason } from "@/lib/api-error-message";
 import {
   hasPunishReturnParams,
   parsePunishReturnTarget,
@@ -31,6 +33,7 @@ function parseIdParam(raw: string | null): number | null {
 // これにより新規登録から戻った際に同じ文脈が復元される。
 export default function PunishSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation();
 
   // ★★M31-01(P4M-015): 自キャラの既定値。
   //   逐語＝「確定反撃の自キャラはデフォルト、または、前回選択キャラを自動で出したい。
@@ -59,6 +62,7 @@ export default function PunishSearchPage() {
   };
 
   // ★M43-14: 成立ツリーから新規登録して戻ったときの目印(開くノード ・保存したコンボ)。
+  //   ★M43-15: 手動確認レーンの「登録して採用」から戻ったときも同じ目印を読む(focusLane=manual)。
   //   最初の描画で 1 回だけ読み、URL からは消す(再読込 ・URL の共有で印が再び出ないため)。
   //   ★読み終えた値はこの画面に居るあいだだけ持つ(ブラウザストレージは使わない＝§10.X)。
   //   ★目印は戻った文脈(自キャラ ・相手キャラ ・タブ)にだけ効く。文脈を変えたら捨てる
@@ -80,11 +84,11 @@ export default function PunishSearchPage() {
   const treeQ = usePunishTree(self, opp, guard);
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
       {/* ★M48-07(CHANGE-255 a): 広めのページ(wide)。長い技名が改行しにくいよう、旧 max-w-4xl から広げた。画面いっぱい(表のページ)ではない */}
       <div className="mx-auto max-w-7xl px-4 py-6" data-page-width="wide">
-      <PageTitle className="mb-4 text-xl font-semibold">確定反撃サーチ</PageTitle>
+      <PageTitle className="mb-4 text-xl font-semibold">{t("punish.search.title")}</PageTitle>
 
       {/* 本機能の前提と限界。キャラ選択前のみ表示し、両キャラ選択で項目ごと消える
           (走査結果の邪魔にならないよう折り畳みではなく条件表示)。注意を読んでから走査する導線。 */}
@@ -92,18 +96,20 @@ export default function PunishSearchPage() {
           ★★`self == null` を残すと死んだ条件になる——常に false であり、
             次の担当が「自キャラ未選択の分岐が在る」と読み違える。 */}
       {opp == null && (
-        <div className="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
-          <p className="font-medium text-slate-700">
-            はじめに: この機能の前提と限界(お読みください)
-          </p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-600">
+        <div className="mb-4 rounded border border-border bg-card p-3 text-sm">
+          <p className="font-medium text-foreground">{t("punish.search.introHeading")}</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
             <li>
-              <span className="font-medium">距離は判定していません。</span>
-              フレーム上は届いても、実際の間合いでは届かないことがあります。実戦で確かめ、採用/不採用を記録してください。
+              <Trans
+                i18nKey="punish.search.introDistance"
+                components={{ b: <span className="font-medium" /> }}
+              />
             </li>
             <li>
-              <span className="font-medium">フレームデータに基づく候補です。</span>
-              データが未整備の技は「自動判定できない相手技」に回ります(消さずに残します)。
+              <Trans
+                i18nKey="punish.search.introData"
+                components={{ b: <span className="font-medium" /> }}
+              />
             </li>
           </ul>
         </div>
@@ -111,7 +117,7 @@ export default function PunishSearchPage() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-gray-600">自キャラ</span>
+          <span className="text-muted-foreground">{t("punish.page.self")}</span>
           <CharacterSelector
             selectedCharacterId={self}
             onChange={(id) => setParam("self", String(id))}
@@ -119,17 +125,17 @@ export default function PunishSearchPage() {
                  CharacterSelector は `placeholder !== undefined` を pick モードの判定に
                  使っており、外すとキャラが 1 体しか無い DB で自キャラ欄が無効化される。
                  ⇒ 表示文言としてではなく、モード指定として効いている。 */
-            placeholder="自キャラを選択"
-            ariaLabel="自キャラ"
+            placeholder={t("punish.page.selfPlaceholder")}
+            ariaLabel={t("punish.page.self")}
           />
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-gray-600">相手キャラ</span>
+          <span className="text-muted-foreground">{t("punish.page.opponent")}</span>
           <CharacterSelector
             selectedCharacterId={opp}
             onChange={(id) => setParam("opp", String(id))}
-            placeholder="相手キャラを選択"
-            ariaLabel="相手キャラ"
+            placeholder={t("punish.search.opponentPlaceholder")}
+            ariaLabel={t("punish.page.opponent")}
           />
         </label>
       </div>
@@ -141,23 +147,21 @@ export default function PunishSearchPage() {
       >
         <TabsList>
           <TabsTrigger value={PUNISH_GUARD_TYPE_BLOCK}>
-            {PUNISH_GUARD_TYPE_LABELS[PUNISH_GUARD_TYPE_BLOCK]}
+            {punishGuardTypeLabel(PUNISH_GUARD_TYPE_BLOCK, t)}
           </TabsTrigger>
           <TabsTrigger value={PUNISH_GUARD_TYPE_JUST_PARRY}>
-            {PUNISH_GUARD_TYPE_LABELS[PUNISH_GUARD_TYPE_JUST_PARRY]}
+            {punishGuardTypeLabel(PUNISH_GUARD_TYPE_JUST_PARRY, t)}
           </TabsTrigger>
         </TabsList>
       </Tabs>
 
       {opp == null ? (
-        <p className="text-sm text-gray-500">
-          相手キャラを選択すると、確定反撃の候補を走査します。
-        </p>
+        <p className="text-sm text-muted-foreground">{t("punish.search.selectOpponent")}</p>
       ) : treeQ.isLoading ? (
-        <p className="text-sm text-gray-500">走査中...</p>
+        <p className="text-sm text-muted-foreground">{t("punish.search.scanning")}</p>
       ) : treeQ.isError ? (
-        <p className="text-sm text-red-600">
-          走査に失敗しました: {treeQ.error.message}
+        <p className="text-sm text-destructive">
+          {t("punish.search.scanFailed", { reason: apiErrorReason(treeQ.error, t) })}
         </p>
       ) : treeQ.data ? (
         <PunishTree

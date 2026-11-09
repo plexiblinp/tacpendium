@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
@@ -35,7 +35,7 @@ func newAuthServer(v *stubValidator) *echo.Echo {
 	e.Use(mw.CrossOrigin())
 	e.Use(mw.Auth(v))
 
-	ok := func(c echo.Context) error { return c.String(http.StatusOK, "reached") }
+	ok := func(c *echo.Context) error { return c.String(http.StatusOK, "reached") }
 	e.GET("/api/health", ok)
 	e.GET("/api/combos", ok)
 	e.GET("/api/config", ok)
@@ -104,7 +104,7 @@ func TestAuth_Disabled_DoesNotTouchResponse(t *testing.T) {
 	without.Use(mw.RequestID())
 	without.Use(mw.Logger())
 	without.Use(mw.CORS([]string{"http://localhost:5173"}))
-	without.GET("/api/combos", func(c echo.Context) error { return c.String(http.StatusOK, "reached") })
+	without.GET("/api/combos", func(c *echo.Context) error { return c.String(http.StatusOK, "reached") })
 
 	got := doRequest(withAuth, http.MethodGet, "/api/combos", nil)
 	want := doRequest(without, http.MethodGet, "/api/combos", nil)

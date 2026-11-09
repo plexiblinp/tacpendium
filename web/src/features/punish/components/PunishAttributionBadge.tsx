@@ -11,9 +11,11 @@
 //
 // ★ラベルを足すだけであり、並び・階層・レイアウトは変えない(指示書 §1.6-7)。
 
+import { useTranslation } from "react-i18next";
+
 import {
-  PUNISH_ATTRIBUTION_OPPONENT_MOVE_LABEL,
-  PUNISH_ATTRIBUTION_OWN_STARTER_LABEL,
+  PUNISH_ATTRIBUTION_OPPONENT_MOVE_LABEL_KEY,
+  PUNISH_ATTRIBUTION_OWN_STARTER_LABEL_KEY,
 } from "@/constants/punish";
 
 interface PunishAttributionBadgeProps {
@@ -24,18 +26,19 @@ interface PunishAttributionBadgeProps {
 export default function PunishAttributionBadge({
   side,
 }: PunishAttributionBadgeProps) {
+  const { t } = useTranslation();
   const isOpponent = side === "opponent";
   return (
     <span
       className={
         isOpponent
-          ? "rounded bg-rose-50 px-1 py-0.5 text-[0.65rem] font-medium text-rose-700"
-          : "rounded bg-sky-50 px-1 py-0.5 text-[0.65rem] font-medium text-sky-700"
+          ? "rounded bg-destructive-subtle px-1 py-0.5 text-[0.65rem] font-medium text-destructive"
+          : "rounded bg-info-subtle px-1 py-0.5 text-[0.65rem] font-medium text-info"
       }
     >
       {isOpponent
-        ? PUNISH_ATTRIBUTION_OPPONENT_MOVE_LABEL
-        : PUNISH_ATTRIBUTION_OWN_STARTER_LABEL}
+        ? t(PUNISH_ATTRIBUTION_OPPONENT_MOVE_LABEL_KEY)
+        : t(PUNISH_ATTRIBUTION_OWN_STARTER_LABEL_KEY)}
     </span>
   );
 }

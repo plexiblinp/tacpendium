@@ -38,15 +38,15 @@ export function RushToggleRow({
   testId,
 }: Props) {
   return (
-    <div className="flex items-center gap-2 border-t border-gray-200 pt-2">
+    <div className="flex items-center gap-2 border-t border-border pt-2">
       <Switch
         checked={checked}
         onCheckedChange={() => onToggle()}
         aria-label={ariaLabel}
         data-testid={testId}
       />
-      <span className="text-xs font-medium text-gray-700">{label}</span>
-      <span className="text-xs text-gray-500">({hint})</span>
+      <span className="text-xs font-medium text-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">({hint})</span>
     </div>
   );
 }

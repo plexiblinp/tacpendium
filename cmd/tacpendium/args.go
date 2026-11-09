@@ -9,7 +9,9 @@ import (
 )
 
 // argUsage は引数の扱いを利用者へ伝える 1 行。★エラー本文にも -h の応答にも使う。
-const argUsage = "本アプリは起動オプションを取りません。引数なしで起動してください。"
+// ★日英併記(M51-01)。起動時はフロントの言語を読めない。
+const argUsage = "本アプリは起動オプションを取りません。引数なしで起動してください。" +
+	" / This app takes no command-line options. Start it without arguments."
 
 // parseArgs はコマンドライン引数を検査する(M34-02 段 2)。
 //
@@ -39,7 +41,7 @@ func parseArgs(args []string) error {
 		return fmt.Errorf("%s (%w)", argUsage, err)
 	}
 	if fs.NArg() > 0 {
-		return fmt.Errorf("%s 受け取った引数: %s", argUsage, strings.Join(fs.Args(), " "))
+		return fmt.Errorf("%s 受け取った引数 / Arguments received: %s", argUsage, strings.Join(fs.Args(), " "))
 	}
 	return nil
 }

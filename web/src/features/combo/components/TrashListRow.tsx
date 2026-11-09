@@ -13,6 +13,7 @@ import { useRestoreCombo } from "../hooks/useRestoreCombo";
 import { usePermanentDelete } from "../hooks/usePermanentDelete";
 import { PermanentDeleteConfirm } from "./PermanentDeleteConfirm";
 import { formatRestoreWarnings } from "@/features/trash/restoreWarnings";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 function formatDeletedAt(deletedAt: string): string {
   const d = new Date(deletedAt);
@@ -61,7 +62,7 @@ export function TrashListRow({ combo, selected, onSelectionChange, onComboChange
     } catch (err: unknown) {
       setRowError(
         t("trash.combo.restoreError", {
-          message: err instanceof Error ? err.message : t("trash.common.unknownError"),
+          message: apiErrorReason(err, t),
         }),
       );
     }
@@ -77,7 +78,7 @@ export function TrashListRow({ combo, selected, onSelectionChange, onComboChange
       setConfirmOpen(false);
       setRowError(
         t("trash.combo.permanentDeleteError", {
-          message: err instanceof Error ? err.message : t("trash.common.unknownError"),
+          message: apiErrorReason(err, t),
         }),
       );
     }
@@ -100,7 +101,7 @@ export function TrashListRow({ combo, selected, onSelectionChange, onComboChange
           />
         </TableCell>
         <TableCell onClick={(e) => e.stopPropagation()}>
-          <Link to={`/trash/combos/${combo.id}`} className="text-blue-600 hover:underline">
+          <Link to={`/trash/combos/${combo.id}`} className="text-info hover:underline">
             {formatStarterStatus(combo, t)}
           </Link>
         </TableCell>
@@ -114,7 +115,7 @@ export function TrashListRow({ combo, selected, onSelectionChange, onComboChange
             maxVisible={3}
           />
         </TableCell>
-        <TableCell className="text-slate-600 tabular-nums">
+        <TableCell className="text-muted-foreground tabular-nums">
           {deletedAt ? formatDeletedAt(deletedAt) : "-"}
         </TableCell>
         <TableCell className="whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -122,7 +123,7 @@ export function TrashListRow({ combo, selected, onSelectionChange, onComboChange
             type="button"
             onClick={handleRestore}
             disabled={restoreMutation.isPending}
-            className="mr-3 text-blue-600 hover:underline disabled:opacity-50"
+            className="mr-3 text-info hover:underline disabled:opacity-50"
           >
             {t("trash.combo.restore")}
           </button>
@@ -130,7 +131,7 @@ export function TrashListRow({ combo, selected, onSelectionChange, onComboChange
             type="button"
             onClick={() => setConfirmOpen(true)}
             disabled={permanentDeleteMutation.isPending}
-            className="text-red-600 hover:underline disabled:opacity-50"
+            className="text-destructive hover:underline disabled:opacity-50"
           >
             {t("trash.combo.permanentDelete")}
           </button>
@@ -139,7 +140,7 @@ export function TrashListRow({ combo, selected, onSelectionChange, onComboChange
       {rowError && (
         <TableRow>
           <TableCell colSpan={6}>
-            <div role="alert" className="px-3 py-1 text-sm text-red-600">
+            <div role="alert" className="px-3 py-1 text-sm text-destructive">
               {rowError}
             </div>
           </TableCell>

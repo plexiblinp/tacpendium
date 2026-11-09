@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,8 +31,8 @@ interface Props {
 // ★共有プリミティブ(components/ui/alert-dialog)を土台にすること(規則9)。
 //   自作オーバーレイにすると M21-07 の物理入力抑止(lib/modal-presence)に乗らない。
 //
-// ★文言は固定 ja。ComboImportPage は可視文言をすべて直書きしており(i18n は VAL コードの
-//   写像だけ)、DES-005 §5.19 も import/export 系を固定 ja の流儀としている。新しい流儀を作らない。
+// ★M51-02b: 文言は i18n キー(importCsv.confirm.*)へ移した(ja は移す前と同じ)。
+//   本文は除外件数の有無で 2 キーに分け、断片を連結しない。
 export function ImportCommitConfirmDialog({
   open,
   targetCount,
@@ -38,21 +40,24 @@ export function ImportCommitConfirmDialog({
   onOpenChange,
   onConfirm,
 }: Props) {
+  const { t } = useTranslation();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>コンボを取り込みます</AlertDialogTitle>
+          <AlertDialogTitle>{t("importCsv.confirm.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {targetCount} 件のコンボを取り込みます。
-            {excludedDraftCount > 0 &&
-              `仮登録の ${excludedDraftCount} 件は取り込みません。`}
-            この操作は取り消せません。
+            {excludedDraftCount > 0
+              ? t("importCsv.confirm.bodyWithDrafts", {
+                  n: targetCount,
+                  drafts: excludedDraftCount,
+                })
+              : t("importCsv.confirm.body", { n: targetCount })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>キャンセル</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>取り込む</AlertDialogAction>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{t("importCsv.confirm.action")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

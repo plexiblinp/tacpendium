@@ -1,6 +1,8 @@
 import { AlertCircle, AlertTriangle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { translateValidationIssue } from "@/lib/api-error-message";
 import type { ValidationResult } from "../types";
 
 interface Props {
@@ -16,6 +18,8 @@ interface Props {
 }
 
 export function ValidationDisplay({ result, fieldLabel }: Props) {
+  // M51-01: issue の文面はコードから訳文を引く(訳文が無いコードはサーバの message のまま)。
+  const { t } = useTranslation();
   const labelOf = fieldLabel ?? ((field: string) => field);
   if (!result || result.issues.length === 0) {
     return null;
@@ -26,16 +30,16 @@ export function ValidationDisplay({ result, fieldLabel }: Props) {
   return (
     <div className="space-y-2">
       {errors.length > 0 && (
-        <Card className="border-red-300 bg-red-50">
+        <Card className="border-destructive-border bg-destructive-subtle">
           <CardContent className="p-3">
-            <ul className="space-y-1 text-sm text-red-800">
+            <ul className="space-y-1 text-sm text-destructive-subtle-foreground">
               {errors.map((e, idx) => (
                 <li key={`err-${idx}`} className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                   <span>
                     <Badge variant="destructive" className="mr-1 text-xs font-mono">{e.code}</Badge>
                     {e.field ? <span className="font-semibold">{labelOf(e.field)}: </span> : null}
-                    {e.message}
+                    {translateValidationIssue(e, t)}
                   </span>
                 </li>
               ))}
@@ -44,16 +48,16 @@ export function ValidationDisplay({ result, fieldLabel }: Props) {
         </Card>
       )}
       {warnings.length > 0 && (
-        <Card className="border-yellow-300 bg-yellow-50">
+        <Card className="border-warning-border bg-warning-subtle">
           <CardContent className="p-3">
-            <ul className="space-y-1 text-sm text-yellow-800">
+            <ul className="space-y-1 text-sm text-warning-subtle-foreground">
               {warnings.map((w, idx) => (
                 <li key={`warn-${idx}`} className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                   <span>
-                    <Badge variant="secondary" className="mr-1 text-xs font-mono bg-yellow-200 text-yellow-800">{w.code}</Badge>
+                    <Badge variant="secondary" className="mr-1 text-xs font-mono bg-warning-subtle text-warning-subtle-foreground">{w.code}</Badge>
                     {w.field ? <span className="font-semibold">{labelOf(w.field)}: </span> : null}
-                    {w.message}
+                    {translateValidationIssue(w, t)}
                   </span>
                 </li>
               ))}

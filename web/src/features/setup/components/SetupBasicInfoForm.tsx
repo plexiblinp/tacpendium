@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { useCharacterName } from "@/features/character/hooks/useCharacters";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,48 +13,49 @@ interface Props {
 }
 
 export function SetupBasicInfoForm({ characterId, name, description, onChange }: Props) {
+  const { t } = useTranslation();
   const characterName = useCharacterName(characterId);
 
   return (
-    <fieldset className="space-y-3 rounded-lg border border-gray-300 p-4">
-      <legend className="px-2 text-sm font-semibold">基本情報</legend>
+    <fieldset className="space-y-3 rounded-lg border border-input p-4">
+      <legend className="px-2 text-sm font-semibold">{t("setup.basicInfo.legend")}</legend>
 
       <div className="space-y-1">
-        <Label>キャラクター</Label>
-        <p className="rounded border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-700">
-          {characterName || "未選択"}
+        <Label>{t("setup.basicInfo.character")}</Label>
+        <p className="rounded border border-border bg-muted/40 px-3 py-1.5 text-sm text-foreground">
+          {characterName || t("setup.basicInfo.characterUnselected")}
         </p>
       </div>
 
       <div className="space-y-1">
         {/* C-03: セットプレイ名を必須化(VAL-S06)。 */}
         <Label>
-          名前{" "}
-          <span className="font-normal text-red-500">必須</span>
+          {t("setup.basicInfo.name")}{" "}
+          <span className="font-normal text-destructive">{t("setup.basicInfo.required")}</span>
         </Label>
         <Input
           type="text"
           value={name ?? ""}
           onChange={(e) => onChange({ name: e.target.value || null })}
-          placeholder="セットプレイ名"
+          placeholder={t("setup.basicInfo.namePlaceholder")}
           required
           aria-required="true"
         />
         {(name == null || name.trim() === "") && (
-          <p className="text-xs text-red-500">セットプレイ名は必須です</p>
+          <p className="text-xs text-destructive">{t("setup.basicInfo.nameRequired")}</p>
         )}
       </div>
 
       <div className="space-y-1">
         <Label>
-          説明{" "}
-          <span className="font-normal text-gray-400">(任意)</span>
+          {t("setup.basicInfo.description")}{" "}
+          <span className="font-normal text-muted-foreground">{t("setup.basicInfo.optional")}</span>
         </Label>
         <Textarea
           rows={3}
           value={description ?? ""}
           onChange={(e) => onChange({ description: e.target.value || null })}
-          placeholder="セットプレイの説明"
+          placeholder={t("setup.basicInfo.descriptionPlaceholder")}
         />
       </div>
     </fieldset>

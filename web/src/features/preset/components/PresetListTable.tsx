@@ -2,13 +2,8 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import PresetSamplePreview from "./PresetSamplePreview";
+import { presetDisplayName } from "../displayName";
 import { PRESET_TOTAL_LIMIT, type Preset } from "../types";
-
-// ★件数は定数から組み立てる。VAL-P05 の値は M20-01 で 10 → 8 へ変わった実績が
-// あり、リテラルで書くと文面だけが古い数字のまま残る。
-const LIMIT_REACHED_HINT =
-  `プリセットは全体で ${PRESET_TOTAL_LIMIT} 件までです。` +
-  `不要なカスタムプリセットを削除してください`;
 
 interface Props {
   builtins: Preset[];
@@ -57,6 +52,9 @@ export default function PresetListTable({
   ownerName,
 }: Props) {
   const { t } = useTranslation();
+  // ★件数は定数から補間する。VAL-P05 の値は M20-01 で 10 → 8 へ変わった実績が
+  // あり、リテラルで書くと文面だけが古い数字のまま残る。
+  const limitReachedHint = t("preset.table.limitReachedHint", { limit: PRESET_TOTAL_LIMIT });
   // ★FR013 後半: タグ・プリセットは作成者のみ編集・削除できる。
   // プリセットは「見えるが編集できない」形である(List は絞らず、書き込みを
   // authorizeMutation が VAL-P07 で弾く)。★タグはこれと形が違い、そもそも
@@ -65,30 +63,30 @@ export default function PresetListTable({
     p.userId != null && currentUserId != null && p.userId !== currentUserId;
   const useButton = (p: Preset) =>
     currentPresetId === p.id ? (
-      <span className="text-xs font-medium text-green-700">使用中</span>
+      <span className="text-xs font-medium text-success">{t("preset.table.inUse")}</span>
     ) : (
       <button
         type="button"
         onClick={() => onUse(p)}
         disabled={isApplying}
-        className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-50"
+        className="rounded border border-input px-2 py-1 text-xs hover:bg-muted/40 disabled:opacity-50"
         data-testid={`preset-use-${p.id}`}
       >
-        使用する
+        {t("preset.table.use")}
       </button>
     );
 
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="mb-2 text-sm font-bold text-slate-700">
-          組み込みプリセット（{builtins.length}）
+        <h2 className="mb-2 text-sm font-bold text-foreground">
+          {t("preset.table.builtinHeading", { n: builtins.length })}
         </h2>
-        <p className="mb-2 text-xs text-slate-500">
-          組み込みプリセットは編集・削除できません。変更したい場合はコピーしてカスタムプリセットを作成してください。
+        <p className="mb-2 text-xs text-muted-foreground">
+          {t("preset.table.builtinNote")}
         </p>
 
-        <ul className="divide-y divide-slate-200 rounded border border-slate-200 bg-white">
+        <ul className="divide-y divide-border rounded border border-border bg-card">
           {builtins.map((p) => (
             <li
               key={p.id}
@@ -96,7 +94,7 @@ export default function PresetListTable({
               data-testid={`preset-row-${p.id}`}
             >
               <div className="min-w-0">
-                <div className="text-sm font-medium text-slate-800">{p.name}</div>
+                <div className="text-sm font-medium text-foreground">{presetDisplayName(p, t)}</div>
                 <div className="mt-0.5 truncate">
                   {sampleCharacterId != null && (
                     <PresetSamplePreview
@@ -112,11 +110,11 @@ export default function PresetListTable({
                   type="button"
                   onClick={() => onCopy(p)}
                   disabled={limitReached}
-                  title={limitReached ? LIMIT_REACHED_HINT : undefined}
-                  className="rounded bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  title={limitReached ? limitReachedHint : undefined}
+                  className="rounded bg-info px-2 py-1 text-xs font-medium text-info-foreground hover:bg-info/90 disabled:cursor-not-allowed disabled:opacity-50"
                   data-testid={`preset-copy-${p.id}`}
                 >
-                  コピー
+                  {t("common.copy")}
                 </button>
               </div>
             </li>
@@ -125,19 +123,19 @@ export default function PresetListTable({
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-bold text-slate-700">
-          カスタムプリセット（{customs.length}）
+        <h2 className="mb-2 text-sm font-bold text-foreground">
+          {t("preset.table.customHeading", { n: customs.length })}
         </h2>
 
         {customs.length === 0 ? (
           <p
-            className="rounded border border-dashed border-slate-300 p-4 text-sm text-slate-500"
+            className="rounded border border-dashed border-input p-4 text-sm text-muted-foreground"
             data-testid="preset-custom-empty"
           >
-            カスタムプリセットはまだありません。組み込みプリセットの「コピー」から作れます。
+            {t("preset.table.customEmpty")}
           </p>
         ) : (
-          <ul className="divide-y divide-slate-200 rounded border border-slate-200 bg-white">
+          <ul className="divide-y divide-border rounded border border-border bg-card">
             {customs.map((p) => (
               <li
                 key={p.id}
@@ -146,25 +144,25 @@ export default function PresetListTable({
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-slate-800">{p.name}</span>
+                    <span className="text-sm font-medium text-foreground">{presetDisplayName(p, t)}</span>
                     {isOthers(p) && (
                       <span
-                        className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600"
+                        className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
                         data-testid={`preset-other-owner-${p.id}`}
                       >
                         {t("user.otherOwner.presetShort")}
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-500">
-                    ベース: {p.basePresetCode ?? "—"}
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {t("preset.table.base", { code: p.basePresetCode ?? "—" })}
                   </div>
                   {/* ★押せるのに何も起きない形にしない。失敗だけが出る形にもしない
                       ——「なぜできないか」が分からないのが最も分かりにくい
                       (CHANGE-113 §3.10)。⇒ ボタンを出さず、理由を書く。 */}
                   {isOthers(p) && (
                     <p
-                      className="mt-1 text-xs text-slate-500"
+                      className="mt-1 text-xs text-muted-foreground"
                       data-testid={`preset-other-owner-note-${p.id}`}
                     >
                       {t("user.otherOwner.preset", {
@@ -179,18 +177,18 @@ export default function PresetListTable({
                     <>
                       <Link
                         to={`/presets/${p.id}/edit`}
-                        className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
+                        className="rounded border border-input px-2 py-1 text-xs hover:bg-muted/40"
                         data-testid={`preset-edit-${p.id}`}
                       >
-                        編集
+                        {t("common.edit")}
                       </Link>
                       <button
                         type="button"
                         onClick={() => onDelete(p)}
-                        className="rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+                        className="rounded border border-destructive-border px-2 py-1 text-xs text-destructive hover:bg-destructive-subtle"
                         data-testid={`preset-delete-${p.id}`}
                       >
-                        削除
+                        {t("common.delete")}
                       </button>
                     </>
                   )}

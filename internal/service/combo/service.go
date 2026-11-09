@@ -281,6 +281,9 @@ type Service interface {
 	// ★★M31-01: 戻り値に ValidationResult を足した。生成物は本登録になりうるため
 	//   VAL-C15(本登録の必須欄。★M38-01 以降は damage / knockdownAdvantage の 2 欄)が掛かる。⇒ 検証エラーは err ではなく結果で返し、
 	//   ハンドラが 400 validation_failed へ落とす(Create / UpdateWithKeyChange と同型)。
+	// ★★M43-16: VAL-C19(damage の値域 0〜99999)も掛かる。生成物の damage はサーバが計算する
+	//   (基底 ＋ 始動技 ÷ 5)ため、上限を超えうる。★VAL-C19 は仮登録の生成物にも掛かる
+	//   (VAL-C15 は本登録だけ)。⇒ 仮登録の基底からの生成でも 400 になりうる。
 	Materialize(ctx context.Context, input MaterializeInput) (*MaterializeResult, validation.ValidationResult, error)
 }
 

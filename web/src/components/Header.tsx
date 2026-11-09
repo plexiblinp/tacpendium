@@ -1,10 +1,18 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, User } from "lucide-react";
+import { Globe, Menu, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { findCurrentNavLink, type NavMatch } from "@/lib/nav-current";
 import { cn } from "@/lib/utils";
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGE_META,
+  SUPPORTED_LANGUAGES,
+  normalizeLanguage,
+  selectLanguage,
+} from "@/lib/language";
 import { useCurrentUser } from "@/features/user/CurrentUserProvider";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   Sheet,
   SheetClose,
@@ -13,10 +21,18 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface NavLink {
   to: string;
-  label: string;
+  /** 画面に出す語の i18n キー(M51-02c。旧は日本語の直書き)。 */
+  labelKey: `header.nav.${string}`;
 }
 
 // ★M20-04(2026-08-13): 「プリセット管理」が最後の disabled リンクだった。
@@ -24,28 +40,28 @@ interface NavLink {
 // span + cursor-not-allowed の分岐は到達不能になり削除した。
 // 再び未実装リンクを置くときは Git 履歴から戻せる。
 const NAV_LINKS: NavLink[] = [
-  { to: "/combos", label: "コンボ一覧" },
-  { to: "/mycombo", label: "マイコンボ" },
-  { to: "/compare", label: "コンボ比較" },
-  { to: "/punish/search", label: "確定反撃サーチ" },
-  { to: "/punish/list", label: "確定反撃マイリスト" },
-  { to: "/tags/manage", label: "タグ管理" },
+  { to: "/combos", labelKey: "header.nav.combos" },
+  { to: "/mycombo", labelKey: "header.nav.mycombo" },
+  { to: "/compare", labelKey: "header.nav.compare" },
+  { to: "/punish/search", labelKey: "header.nav.punishSearch" },
+  { to: "/punish/list", labelKey: "header.nav.punishList" },
+  { to: "/tags/manage", labelKey: "header.nav.tags" },
   // ★M24-07(SM-110): 「インポート」→「取込」へ統一(開発者判断 2026-08-30)。
   //   画面表示の実数は「取込」約 43 件に対し「インポート」3 件であり、少数側を寄せた。
   // ★取込ヘルパーは「引っ越し取込」へ改称——他のアプリ・メモ・表計算で管理していた
   //   コンボを本アプリへ移すための支援機能である、という目的を名前に出す。
   // ★★M38-02(2026-09-17・D-892): その「引っ越し取込」を「他から引っ越し」へ再改称した
   //   (2 度目の改名)。旧名が書き戻らないよう retired-words.test.ts が見張っている。
-  { to: "/import/combo", label: "取込" },
-  { to: "/import/combo/helper", label: "他から引っ越し" },
+  { to: "/import/combo", labelKey: "header.nav.import" },
+  { to: "/import/combo/helper", labelKey: "header.nav.importHelper" },
   // ★★M38-02(2026-09-17・D-892): 技編集(/moves/edit)のナビをここから外した。
   //   理由は「利用者に見せない」であり、技データの是正はマイグレーションで行う。
   //   ★ルートと画面を残したのは、削除コストが高かったからである。
   //   ⇒ 「導線が無い＝不要」ではない(詳細は MovesEditGridPage.tsx 冒頭)。
   //   URL 直打ちでは従来どおり着ける。
-  { to: "/presets", label: "プリセット管理" },
-  { to: "/trash", label: "ゴミ箱" },
-  { to: "/settings", label: "設定" },
+  { to: "/presets", labelKey: "header.nav.presets" },
+  { to: "/trash", labelKey: "header.nav.trash" },
+  { to: "/settings", labelKey: "header.nav.settings" },
 ];
 
 const NAV_LINK_PATHS = NAV_LINKS.map((link) => link.to);
@@ -60,6 +76,54 @@ function navLinkState(match: NavMatch | null, to: string) {
   return match.kind === "page"
     ? { active: true, disabled: true, ariaCurrent: "page" as const }
     : { active: true, disabled: false, ariaCurrent: "true" as const };
+}
+
+/**
+ * LanguageMenu は共通ヘッダの言語の切り替え(M51-02c・DES-005 §4.1「言語切替」)。
+ *
+ * ★形はアイコンのボタンから開くメニュー(開発者の決定＝指示書 §9.4-2 (b))。ナビは既に横に
+ *   はみ出しており(DES-005 §4.1 の注記)、選択肢を常に並べると幅を取る。言語が増えても形は変わらない。
+ * ★保存は設定画面 ・初回ウィザードと同じ selectLanguage(台帳 #14 `ui-language-v1`)。
+ *   切り替えは再読み込みなしで全体と `<html lang>` に及ぶ(lib/i18n の languageChanged)。
+ */
+function LanguageMenu() {
+  const { t, i18n } = useTranslation();
+  // ★i18n が無いとき(react-i18next を `{ t }` だけでモックした既存のテスト)も描けるようにする。
+  const current = normalizeLanguage(i18n?.resolvedLanguage ?? i18n?.language) ?? DEFAULT_LANGUAGE;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="flex items-center gap-1 shrink-0 p-1 rounded text-muted-foreground hover:text-info hover:bg-muted/40"
+        aria-label={t("header.language.button", { current: t(LANGUAGE_META[current].labelKey) })}
+        title={t("header.language.button", { current: t(LANGUAGE_META[current].labelKey) })}
+        data-testid="header-language"
+      >
+        <Globe className="h-5 w-5" aria-hidden="true" />
+        {/* M51-03: コードではなく短い略号(LANGUAGE_META.badge)。コードを大文字にすると ZH-HANS と長い。 */}
+        <span className="text-xs">{LANGUAGE_META[current].badge}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup
+          value={current}
+          onValueChange={(v) => {
+            const lang = normalizeLanguage(v);
+            if (lang && i18n) selectLanguage(i18n, lang);
+          }}
+        >
+          {SUPPORTED_LANGUAGES.map((lang) => (
+            <DropdownMenuRadioItem
+              key={lang}
+              value={lang}
+              data-testid={`header-language-${lang}`}
+            >
+              {/* ★M51-02c: 言語名は各言語の自称で出す(ja の選択肢は英語の画面でも「日本語」＝no-japanese-in-en の例外)。lang を付け、英語の見張りからは data-i18n-data で外す。 */}
+              <span lang={lang} data-i18n-data="language-name">{t(LANGUAGE_META[lang].labelKey)}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 interface HeaderProps {
@@ -103,7 +167,7 @@ export default function Header({ sticky }: HeaderProps) {
   return (
     <header
       className={cn(
-        "bg-white border-b border-slate-200 shadow-sm",
+        "bg-card border-b border-border shadow-sm",
         sticky && "sticky top-0 z-10"
       )}
     >
@@ -111,7 +175,7 @@ export default function Header({ sticky }: HeaderProps) {
           表のページだけが広がるため(§4.1)、帯の幅をページに合わせると画面を移るたびに
           ロゴとナビの位置が動く。⇒ 帯は常に同じ幅にする。 */}
       <div className="px-4 h-14 flex items-center justify-between">
-        <Link to="/combos" className="font-bold text-lg text-slate-800">
+        <Link to="/combos" className="font-bold text-lg text-foreground">
           Tacpendium
         </Link>
 
@@ -130,14 +194,14 @@ export default function Header({ sticky }: HeaderProps) {
                 key={link.to}
                 to={link.to}
                 className={cn(
-                  "text-sm text-slate-600 hover:text-blue-600",
-                  state.active && "font-bold text-blue-600",
+                  "text-sm text-muted-foreground hover:text-info",
+                  state.active && "font-bold text-info",
                   state.disabled && "pointer-events-none"
                 )}
                 aria-current={state.ariaCurrent}
                 data-nav-current={state.active ? "" : undefined}
               >
-                {link.label}
+                {t(link.labelKey)}
               </Link>
             );
           })}
@@ -153,7 +217,7 @@ export default function Header({ sticky }: HeaderProps) {
               onClick={reselect}
               aria-label={t("user.headerAria", { name: current.name })}
               title={t("user.reselect")}
-              className="flex items-center gap-1 shrink-0 max-w-[8rem] px-2 py-1 rounded text-sm text-slate-600 hover:text-blue-600 hover:bg-slate-50"
+              className="flex items-center gap-1 shrink-0 max-w-[8rem] px-2 py-1 rounded text-sm text-muted-foreground hover:text-info hover:bg-muted/40"
               data-testid="header-current-user"
             >
               <User className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -161,13 +225,17 @@ export default function Header({ sticky }: HeaderProps) {
             </button>
           )}
 
+          {/* ★M50-01: 配色の切り替えは仮置き(`D-1247` B)。外すときはこの 1 行と import を消す。 */}
+          <ThemeToggle />
+          <LanguageMenu />
+
           <Sheet>
-            <SheetTrigger className="sm:hidden p-1" aria-label="メニューを開く">
+            <SheetTrigger className="sm:hidden p-1" aria-label={t("header.openMenu")}>
               <Menu className="h-6 w-6" />
             </SheetTrigger>
             <SheetContent side="right">
               <SheetHeader>
-                <SheetTitle>メニュー</SheetTitle>
+                <SheetTitle>{t("header.menuTitle")}</SheetTitle>
               </SheetHeader>
               <nav className="mt-4 flex flex-col gap-2">
                 {NAV_LINKS.map((link) => {
@@ -177,13 +245,13 @@ export default function Header({ sticky }: HeaderProps) {
                       <Link
                         to={link.to}
                         className={cn(
-                          "py-2 text-slate-700 hover:text-blue-600",
-                          state.active && "font-bold text-blue-600",
+                          "py-2 text-foreground hover:text-info",
+                          state.active && "font-bold text-info",
                           state.disabled && "pointer-events-none"
                         )}
                         aria-current={state.ariaCurrent}
                       >
-                        {link.label}
+                        {t(link.labelKey)}
                       </Link>
                     </SheetClose>
                   );

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
@@ -21,6 +21,7 @@ import (
 	tagrepo "github.com/plexiblinp/tacpendium/internal/repository/tag"
 	userrepo "github.com/plexiblinp/tacpendium/internal/repository/user"
 	authsvc "github.com/plexiblinp/tacpendium/internal/service/auth"
+	"github.com/plexiblinp/tacpendium/internal/service/loginlimit"
 	tagsvc "github.com/plexiblinp/tacpendium/internal/service/tag"
 	usersessionsvc "github.com/plexiblinp/tacpendium/internal/service/usersession"
 	"github.com/plexiblinp/tacpendium/internal/testutil/dbtest"
@@ -73,7 +74,7 @@ func newServer(t *testing.T, password string) server {
 	e.Use(mw.Auth(auth))
 	e.Use(mw.UserContext(sessions))
 	api := e.Group("/api")
-	authapi.RegisterRoutes(api, authapi.NewHandler(auth))
+	authapi.RegisterRoutes(api, authapi.NewHandler(auth, loginlimit.New(loginlimit.Options{})))
 	usersessionapi.RegisterRoutes(api, usersessionapi.NewHandler(sessions))
 	taghandler.RegisterRoutes(api, taghandler.NewHandler(tagsvc.New(tagrepo.New(db))))
 	return server{db: db, e: e}

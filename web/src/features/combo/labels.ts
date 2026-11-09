@@ -1,45 +1,72 @@
-// 状況コード値の表示用ラベルマップ(SUPP-001 §3.2)。
+// 状況コード値の選択肢(SUPP-001 §3.2)と、エディタの共通の語。
 // CHANGE-003: opponent_stance に "any" を追加。
 // CHANGE-006: counter_type → hit_type にリネーム。
 //
-// ★★本ファイルは「エディタだけが読む」定義である。一覧・詳細・比較・出力・フィルタ・
-//   重複警告・utils の 7 面は constants/combo-list.ts の LABELS 群を読む。
-//   ⇒ 同じ値の呼び名を持つマップが 2 本ある状態であり、2026-08-28 の実測では
-//     17 値中 3 値が割れていた〔any / normal / counter〕。
-//   ★M24-12 で any を正典へ寄せた(開発者指示)。
-//   ★★M24-08 で normal / counter も「通常 / カウンター」へ寄せて決着した
-//     (開発者裁定 2026-08-30)。⇒ 3 値の割れはすべて解消した。
-//     判断材料は 3 つ:
-//       (1) 読み手が 7 面 対 1 面で、短い側が多数派である
-//       (2) 同じマップの他の値が「パニッシュカウンター」であり「ヒット」を
-//           付けていない。長い側は同一マップ内で接尾が不揃いだった
-//       (3) 英語は元から 1 系統(Normal / Counter)である
-//     ★併せて確定させたこと: followup `combo-labels-normal-counter-split` は
-//       「ComboEditorBasicFields 236 行の直書きを触らずには畳めない」と書いていたが、
-//       これは失効している。同ファイルは実測 910 行で直書きは無く、
-//       本ファイルの HIT_TYPE_OPTIONS を import している。
-//   ★★2 本のマップの統合そのものは横断リファクタであり、本サブでも行わない。
+// ★★★【M51-02a】エディタも i18n を通るようになった。⇒ 本ファイルは**語を持たない**。
+//   持つのは「値 → i18n キー」の対応(選択肢の並び)だけであり、語の源泉は locale(ja.json /
+//   en.json)である。画面は `t(labelKey)` で引くか、`translateOptions(options, t)` で
+//   `{ value, label }` の形へ解く。
+//   ★以下は失効した記述:「本ファイルは『エディタだけが読む』定義であり、同じ値の呼び名を
+//     持つマップが 2 本ある(constants/combo-list.ts の LABELS 群と本ファイルの *_LABEL_JA)」。
+//     ⇒ 状況 4 軸のエディタの語は constants/combo-list.ts の *_LABEL_KEYS を直接引く。
+//       写しの表(POSITION_LABEL_JA / OPPONENT_STANCE_LABEL_JA / HIT_TYPE_LABEL_JA /
+//       OPPONENT_SIZE_LABEL_JA)は消した。**2 本のマップの割れ**は構造から起きなくなった。
+//   ★M24-08 / M24-12 で決着した語の寄せ(any＝「不問」・normal / counter＝「通常 /
+//     カウンター」)は ja.json の situation.* がそのまま持つ。
 
 import {
+  HIT_TYPE_LABEL_KEYS,
+  HIT_TYPE_VALUES,
   type HitType,
-  OPPONENT_STANCE_LABELS,
+  OPPONENT_SIZE_LABEL_KEYS,
+  OPPONENT_SIZE_VALUES,
+  OPPONENT_STANCE_LABEL_KEYS,
+  POSITION_LABEL_KEYS,
   POSITION_VALUES,
 } from "@/constants/combo-list";
+import type { LabelKeyMap, Translate } from "@/lib/translate";
+
+/** 選択肢 1 つ(値と、その語の i18n キー)。 */
+export interface LabelKeyOption {
+  value: string;
+  labelKey: string;
+}
+
+/** 語を解いた後の選択肢(OptionButtonGroup 等が受け取る形)。 */
+export interface LabelOption {
+  value: string;
+  label: string;
+}
+
+/** キーの選択肢を、解決関数(画面では `useTranslation` の `t`)で語へ解く。 */
+export function translateOptions(
+  options: ReadonlyArray<LabelKeyOption>,
+  t: Translate,
+): LabelOption[] {
+  return options.map((o) => ({ value: o.value, label: t(o.labelKey) }));
+}
+
+function optionsOf(
+  values: readonly string[],
+  keys: LabelKeyMap,
+): ReadonlyArray<LabelKeyOption> {
+  return values.map((value) => ({ value, labelKey: keys[value] }));
+}
 
 /**
- * 中立の選択肢の呼び名。
+ * 中立の選択肢の呼び名(i18n キー)。ja＝「不問」。
  * ★2026-08-28 開発者指示で「未指定」→「不問」。値は空文字(保存時 NULL)のまま。
  */
-export const UNSPECIFIED_LABEL = "不問";
+export const UNSPECIFIED_LABEL_KEY = "situation.unspecified";
 
 /**
- * 旧データ(NULL)を読み込んだときだけ出す空選択肢の呼び名。
+ * 旧データ(NULL)を読み込んだときだけ出す空選択肢の呼び名(i18n キー)。ja＝「(未指定)」。
  *
  * ★★★【M38-01】**使う欄が 2 つになった。**
  *   ★以下は失効した記述:「『相手の状態』の空選択肢の呼び名」——
  *     `hitTypeOptionsFor` も本定数を使う。
  *
- * ★★`UNSPECIFIED_LABEL`("不問")と別にしてある理由は**欄ごとに違う**。
+ * ★★`UNSPECIFIED_LABEL_KEY`(「不問」)と別にしてある理由は**欄ごとに違う**。
  *   - **相手の状態**: 同じ欄に「不問」が 2 つ並ぶのを避けるため。この欄の中立は
  *     `"any"`(不問)であり、空文字は「M24-04 より前に保存された値」を表すだけの
  *     後方互換の選択肢である。
@@ -50,46 +77,18 @@ export const UNSPECIFIED_LABEL = "不問";
  *
  * ★どちらの欄でも意味は同じ ——「この値は選べる状態ではなく、読み込んだ値である」。
  */
-export const LEGACY_UNSPECIFIED_LABEL = "(未指定)";
+export const LEGACY_UNSPECIFIED_LABEL_KEY = "situation.legacyUnspecified";
 
-// ★★M28-02a: 5 → 7 区分(D-733)。新値は mid_self / mid_opponent。
-//   ★語の源泉は ja.json であり、本表はそこからの写しである
-//   (label-keys.test.ts が両者の一致を機械検査する)。
-export const POSITION_LABEL_JA: Record<string, string> = {
-  corner_self: "自分画面端",
-  corner_self_near: "自分画面端寄り",
-  mid_self: "自分中央寄り",
-  mid_screen: "画面中央",
-  mid_opponent: "相手中央寄り",
-  corner_opponent_near: "相手画面端寄り",
-  corner_opponent: "相手画面端",
-};
-
+// ★★M28-02a: 7 区分(D-733)。新値は mid_self / mid_opponent。
 // ★★並び順は POSITION_VALUES(constants/combo-list.ts)から導出する。
 //   ★★着手前は本配列が独立した写しであり、一覧フィルタと エディタ で
 //     並び順が別々に定義されていた。⇒ 片方だけ直すと静かにずれる。
 //   ★エディタのボタン並びと数字キー割当(1..9,0)は本配列の index で決まるため、
 //     順序は表示順の正本(POSITION_VALUES)に従わせる。
-export const POSITION_OPTIONS: ReadonlyArray<{
-  value: string;
-  label: string;
-}> = POSITION_VALUES.map((value) => ({
-  value,
-  label: POSITION_LABEL_JA[value],
-}));
-
-export const OPPONENT_STANCE_LABEL_JA: Record<string, string> = {
-  standing: "立ち",
-  crouching: "しゃがみ",
-  airborne: "空中",
-  // ★★M24-12: 「どちらでも可」はエディタだけの呼び名だった。
-  //   一覧・詳細・比較・出力・フィルタ・重複警告・utils の 7 面は、正典
-  //   (constants/combo-list.ts の OPPONENT_STANCE_LABELS)の「不問」を表示している。
-  //   ⇒ 正典を参照して割れを解く(2026-08-28 開発者指示＝「未指定は不問に変えたい」)。
-  //   ★ここを直接 "不問" と書かないのは、同じ値の呼び名を 2 か所に持つと
-  //     また割れるためである。
-  any: OPPONENT_STANCE_LABELS.any,
-};
+export const POSITION_OPTIONS: ReadonlyArray<LabelKeyOption> = optionsOf(
+  POSITION_VALUES,
+  POSITION_LABEL_KEYS,
+);
 
 // ★★M24-12: 中立の選択肢(不問 = any)を一番左へ置く(2026-08-28 開発者指示)。
 //   ★「相手の状態」だけ中立の値が 2 つある——空文字(保存時 NULL)と "any"。
@@ -97,18 +96,15 @@ export const OPPONENT_STANCE_LABEL_JA: Record<string, string> = {
 //     (DES-006 §2.4。空文字へ戻すと保存値が変わり、重複判定キーと一覧フィルタで
 //      別の値になる)。⇒ 中立を兼ねるのは "any" の側であり、空文字の選択肢は
 //     既定では出さない(旧データを読み込んだときだけ出す＝下記 stanceOptionsFor)。
-export const OPPONENT_STANCE_OPTIONS: ReadonlyArray<{
-  value: string;
-  label: string;
-}> = [
-  { value: "any", label: OPPONENT_STANCE_LABEL_JA.any },
-  { value: "standing", label: OPPONENT_STANCE_LABEL_JA.standing },
-  { value: "crouching", label: OPPONENT_STANCE_LABEL_JA.crouching },
-  { value: "airborne", label: OPPONENT_STANCE_LABEL_JA.airborne },
-];
+// ★★M24-12: 「どちらでも可」はエディタだけの呼び名だった。⇒ 正典(situation.opponentStance.any
+//   ＝「不問」)を引く。★本ファイルに語を書かないので、割れは構造から起きない。
+export const OPPONENT_STANCE_OPTIONS: ReadonlyArray<LabelKeyOption> = optionsOf(
+  ["any", "standing", "crouching", "airborne"],
+  OPPONENT_STANCE_LABEL_KEYS,
+);
 
 /**
- * 「相手の状態」の選択肢。
+ * 「相手の状態」の選択肢(語を解いた形)。
  *
  * ★★現在値が空文字のときだけ「(未指定)」を足す。
  *   M24-04 より前に保存されたコンボは opponent_stance が NULL であり、読み込むと
@@ -118,60 +114,23 @@ export const OPPONENT_STANCE_OPTIONS: ReadonlyArray<{
  */
 export function stanceOptionsFor(
   currentValue: string,
-): ReadonlyArray<{ value: string; label: string }> {
-  if (currentValue !== "") return OPPONENT_STANCE_OPTIONS;
-  return [
-    ...OPPONENT_STANCE_OPTIONS,
-    { value: "", label: LEGACY_UNSPECIFIED_LABEL },
-  ];
+  t: Translate,
+): ReadonlyArray<LabelOption> {
+  const options = translateOptions(OPPONENT_STANCE_OPTIONS, t);
+  if (currentValue !== "") return options;
+  return [...options, { value: "", label: t(LEGACY_UNSPECIFIED_LABEL_KEY) }];
 }
 
-// ★M27-01: 8 値(M43-12 で 9 値)。並びは constants/combo-list.ts の HIT_TYPE_VALUES と同じにする
+// ★M27-01: 8 値(M43-12 で 9 値)。並びは constants/combo-list.ts の HIT_TYPE_VALUES から導出する
 //   ——エディタの数字キーは配列の順に 1..9 が割り当たるため、他面と並びが違うと
 //   「一覧では 5 番目なのにエディタでは 7 番目」が起きる。
-export const HIT_TYPE_LABEL_JA: Record<string, string> = {
-  normal: "通常",
-  counter: "カウンター",
-  punish_counter: "パニッシュカウンター",
-  just_parry_punish_counter: "パニッシュカウンター(ジャストパリィ反撃)",
-  drive_impact_wall_splat_hit: "インパクト壁やられ(ヒット)",
-  drive_impact_wall_splat_block: "インパクト壁やられ(ガード)",
-  drive_impact_punish_counter: "パニッシュカウンター(インパクト)",
-  stun: "スタン",
-  drive_impact_just_parry_punish_counter:
-    "パニッシュカウンター(インパクト、ジャストパリィ反撃)",
-};
-
-export const HIT_TYPE_OPTIONS: ReadonlyArray<{
-  value: string;
-  label: string;
-}> = [
-  { value: "normal", label: HIT_TYPE_LABEL_JA.normal },
-  { value: "counter", label: HIT_TYPE_LABEL_JA.counter },
-  { value: "punish_counter", label: HIT_TYPE_LABEL_JA.punish_counter },
-  {
-    value: "just_parry_punish_counter",
-    label: HIT_TYPE_LABEL_JA.just_parry_punish_counter,
-  },
-  {
-    value: "drive_impact_wall_splat_hit",
-    label: HIT_TYPE_LABEL_JA.drive_impact_wall_splat_hit,
-  },
-  {
-    value: "drive_impact_wall_splat_block",
-    label: HIT_TYPE_LABEL_JA.drive_impact_wall_splat_block,
-  },
-  {
-    value: "drive_impact_punish_counter",
-    label: HIT_TYPE_LABEL_JA.drive_impact_punish_counter,
-  },
-  { value: "stun", label: HIT_TYPE_LABEL_JA.stun },
-  // M43-12。★ラベルが長いため、エディタでは行の幅いっぱいに置く(HIT_TYPE_FULL_ROW_VALUES)。
-  {
-    value: "drive_impact_just_parry_punish_counter",
-    label: HIT_TYPE_LABEL_JA.drive_impact_just_parry_punish_counter,
-  },
-];
+//   ★M51-02a: 着手前は値と語を手で並べた写しだった。値域の正本から導出する形へ寄せた。
+// ★M43-12 の drive_impact_just_parry_punish_counter はラベルが長いため、エディタでは
+//   行の幅いっぱいに置く(HIT_TYPE_FULL_ROW_VALUES)。
+export const HIT_TYPE_OPTIONS: ReadonlyArray<LabelKeyOption> = optionsOf(
+  HIT_TYPE_VALUES,
+  HIT_TYPE_LABEL_KEYS,
+);
 
 // エディタのヒット種別の格子で、1 行を丸ごと使わせる値(M43-12・開発者選択 §9.4-2 (a))。
 // ★他のボタンの大きさを変えないため(OptionButtonGroup の fullRowValues)。
@@ -181,7 +140,7 @@ export const HIT_TYPE_FULL_ROW_VALUES: readonly HitType[] = [
 ];
 
 /**
- * 「ヒット種別」の選択肢。
+ * 「ヒット種別」の選択肢(語を解いた形)。
  *
  * ★★★【M38-01・射程 5】着手前、本欄は `withUnspecifiedFirst()` を通しており
  *   **値域に無い「不問」が先頭かつ既定**で出ていた(M24-12・2026-08-28 開発者指示で
@@ -207,31 +166,20 @@ export const HIT_TYPE_FULL_ROW_VALUES: readonly HitType[] = [
  */
 export function hitTypeOptionsFor(
   currentValue: string,
-): ReadonlyArray<{ value: string; label: string }> {
-  if (currentValue !== "") return HIT_TYPE_OPTIONS;
-  return [...HIT_TYPE_OPTIONS, { value: "", label: LEGACY_UNSPECIFIED_LABEL }];
+  t: Translate,
+): ReadonlyArray<LabelOption> {
+  const options = translateOptions(HIT_TYPE_OPTIONS, t);
+  if (currentValue !== "") return options;
+  return [...options, { value: "", label: t(LEGACY_UNSPECIFIED_LABEL_KEY) }];
 }
 
 // ★M27-01: 3 値 → 4 値。medium → standard へ改名し、large を新設した。
 // ★large1 / large2 のラベルに例示キャラを入れたのは開発者指示(2026-09-02)であり、
-//   **全面で同じラベルを出す**——エディタだけ長くして他面を短くすると、同じ値が
-//   画面によって違う名前で出る。⇒ locale(ja.json)側と 1 文字も違えないこと。
-export const OPPONENT_SIZE_LABEL_JA: Record<string, string> = {
-  standard: "標準",
-  large: "大",
-  large1: "大1(ザンギエフ等)",
-  large2: "大2(マリーザ等)",
-};
-
-export const OPPONENT_SIZE_OPTIONS: ReadonlyArray<{
-  value: string;
-  label: string;
-}> = [
-  { value: "standard", label: OPPONENT_SIZE_LABEL_JA.standard },
-  { value: "large", label: OPPONENT_SIZE_LABEL_JA.large },
-  { value: "large1", label: OPPONENT_SIZE_LABEL_JA.large1 },
-  { value: "large2", label: OPPONENT_SIZE_LABEL_JA.large2 },
-];
+//   **全面で同じラベルを出す**——語は situation.opponentSize.* の 1 か所にしか無い。
+export const OPPONENT_SIZE_OPTIONS: ReadonlyArray<LabelKeyOption> = optionsOf(
+  OPPONENT_SIZE_VALUES,
+  OPPONENT_SIZE_LABEL_KEYS,
+);
 
 // modifiers.flags の選択肢と表示語。
 // ★M45-04 で定義を web/src/constants/modifier-flag.ts へ移した(AGENTS.md §4 の定数の置き場)。
@@ -262,13 +210,15 @@ export {
 //   UI「キャンセルドライブラッシュ」)。**本サブでは触らない** —— 指示書が名指ししたのは
 //   parry の 1 件だけであり、開発者が 2026-09-14 に「そのままでよい」と裁定した。
 //   ⇒ 事実として残す。畳むなら別サブで両側をまとめて決めること。
-export const MODIFIER_NON_MOVE_TYPES: ReadonlyArray<{
-  value: string;
-  label: string;
-}> = [
-  { value: "parry_drive_rush", label: "生ラッシュ" },
-  { value: "cancel_drive_rush", label: "キャンセルドライブラッシュ" },
+//
+// ★M51-02a: 語は locale の modifier.type.* に移した(画面は t(labelKey))。
+export const MODIFIER_NON_MOVE_TYPES: ReadonlyArray<LabelKeyOption> = [
+  { value: "parry_drive_rush", labelKey: "modifier.type.parry_drive_rush" },
+  { value: "cancel_drive_rush", labelKey: "modifier.type.cancel_drive_rush" },
 ];
+
+/** 非技ステップの type が分からないときの呼び名(i18n キー)。ja＝「(不明なステップ)」。 */
+export const UNKNOWN_STEP_LABEL_KEY = "modifier.unknownStep";
 
 // M24-04(SM-112): 非技ステップの optgroup / 区分フィルタの呼び名。
 //
@@ -284,8 +234,9 @@ export const MODIFIER_NON_MOVE_TYPES: ReadonlyArray<{
 // ★★振り分けの原則(どの技がどちらへ入るか)は M16-04 のまま。変えていない。
 // ★★この 2 つは RecipeBuilder と SetupRecipeEditor の 2 か所に出る。定数を 1 本にして
 //   片側だけ直る事故を塞ぐ(旧称は 4 箇所へリテラルで複製されていた)。
-export const NON_MOVE_GROUP_LABEL_JA = "技以外（ドライブラッシュ）";
-export const MOVE_SELECT_PLACEHOLDER_JA = "技・ドライブラッシュを選択";
+// ★M51-02a: 語は locale へ移した。定数はキーを持つ(画面は t(KEY))。
+export const NON_MOVE_GROUP_LABEL_KEY = "modifier.nonMoveGroup";
+export const MOVE_SELECT_PLACEHOLDER_KEY = "modifier.moveSelectPlaceholder";
 
 /** プルダウンの区分フィルタで「非技ステップ」のみ表示する擬似区分値。 */
 export const NON_MOVE_FILTER = "__nonmove__";
@@ -293,43 +244,43 @@ export const NON_MOVE_FILTER = "__nonmove__";
 // 起き攻めのラベルは M16-03 正規化で web/src/constants/oki.ts へ集約済み
 // (OKI_ATTACK_TYPE_LABELS / OKI_TECH_TYPE_LABELS / okiOptionLabel)。従来の OKI_FIELDS(6 bool 用)は撤去。
 
-// M16-06(A-3/FB⑨⑪⑬): 始動ゲージ残量ラベルの正典(ja)。
+// M16-06(A-3/FB⑨⑪⑬): 始動ゲージ残量ラベルの正典。
 // 従来「始動残量」(比較)/「開始残量」(詳細・エクスポート)の 2 表記が並立していたのを
 // 「コンボ開始時の◯◯ゲージ残量」へ統一(開発者確定 2026-07-07)。誤解を防ぐための長ラベル。
-// i18n サーフェス(詳細/比較)はロケールファイルが SSOT。本定数は t() を使えない
-// 非コンポーネント文脈(エクスポート export-items/export-model)および入力欄で参照し、綴りの散在を防ぐ。
-// ★2026-08-28(M24-04)で撤回した——消費側も下の GAUGE_CONSUMED_LABEL_JA として
-//   定数化した。旧記述「消費側は既に一貫のため定数化不要」はもう当たらない。
-export const GAUGE_AT_START_LABEL_JA = {
-  drive: "コンボ開始時のドライブゲージ残量",
-  sa: "コンボ開始時のSAゲージ残量",
+// ★★M51-02a: 語の源泉は locale(comboDetail.metadata.*)の 1 つである。本ファイルはキーを持つ。
+//   ★*_LABEL_JA は ja.json から導出した日本語の写しである。★M51-02b で書き出し(export-items /
+//     export-model)も *_LABEL_KEYS を t で引くようになり、**本番の読み手は 0**(テストだけ。撤去の候補＝
+//     後続のサブ＝M51-overview §3 への申し送り)。画面(エディタのエラーの欄名 `fieldLabel` を含む)は *_LABEL_KEYS を t で引く。
+// ★2026-08-28(M24-04)で撤回した——消費側も GAUGE_CONSUMED_* として定数化した。
+//   旧記述「消費側は既に一貫のため定数化不要」はもう当たらない。
+export const GAUGE_AT_START_LABEL_KEYS = {
+  drive: "comboDetail.metadata.driveGauge",
+  sa: "comboDetail.metadata.saGauge",
 } as const;
 
 // M24-04(SM-007 / SM-101): ゲージ欄のラベルは 4 通り(始動側・消費側 × ドライブ・SA)ある。
 // 従来は始動側だけが上の定数を持ち、消費側と括弧の注記は入力欄への直書きだった。
 // ⇒ 4 通りを 1 か所で組み立てる形へ寄せた(第 2 の語彙を作らない。CHANGE-137 §3-3)。
-export const GAUGE_CONSUMED_LABEL_JA = {
-  drive: "ドライブゲージ消費",
-  sa: "SAゲージ消費",
+export const GAUGE_CONSUMED_LABEL_KEYS = {
+  drive: "comboDetail.metadata.driveGaugeConsumed",
+  sa: "comboDetail.metadata.saGaugeConsumed",
 } as const;
 
-export type GaugeKind = keyof typeof GAUGE_AT_START_LABEL_JA;
+export type GaugeKind = keyof typeof GAUGE_AT_START_LABEL_KEYS;
 export type GaugeSide = "start" | "consumed";
 
-const GAUGE_STEM_JA: Record<GaugeSide, Record<GaugeKind, string>> = {
-  start: GAUGE_AT_START_LABEL_JA,
-  consumed: GAUGE_CONSUMED_LABEL_JA,
+// ★M51-02c: 日本語の写し(GAUGE_AT_START_LABEL_JA ・GAUGE_CONSUMED_LABEL_JA)を撤去した(本番の読み手が 0 ＝M51-02b)。
+
+const GAUGE_STEM_KEYS: Record<GaugeSide, Record<GaugeKind, string>> = {
+  start: GAUGE_AT_START_LABEL_KEYS,
+  consumed: GAUGE_CONSUMED_LABEL_KEYS,
 };
 
-// 括弧の中の注記。
+// 括弧の中の注記(i18n キー。null は注記なし)。
 // ★★上限をラベルに書くのは、その上限に根拠が説明できるときだけにする(CHANGE-137 判断10・
 //   2026-08-27 開発者裁定)。ドライブ始動の 6 は実機のゲージ本数、SA の 3 は SA の本数で
 //   根拠が説明できる。ドライブ消費の 20 は根拠が薄いため「書かない」——実際の上限 20 は
 //   変えていない(UI クランプ側に残る。DES-006 §2.5 のとおり VAL は非連動)。
-// ★★M24-12(D-582)で失効: 旧規則は「『0.5刻み』は上限ではなく入力の作法なので書く」だった。
-//   スピナー撤廃で 0.5 刻みという作法自体が無くなったため、この行は成り立たない。
-//   ⇒ 置き換わった規則は下の段落にある（小数は上限を書ける欄でだけ `6.0` の形で示す）。
-//
 // ★★M24-12(D-582・2026-08-29): スピナーを撤廃したため「0.5刻み」は事実でなくなった。
 //   ★★不変条件そのものが消えている——`step=0.5` だけが 0.5 刻みを担保しており、
 //     BE は範囲しか検証していない(DES-003 / DES-006 VAL-C04)。⇒ `1.3` が保存される。
@@ -338,28 +289,35 @@ const GAUGE_STEM_JA: Record<GaugeSide, Record<GaugeKind, string>> = {
 //     (先例＝`ドライブダメージ(-6.0〜6.0)`。DES-005 §5.7)。
 //   ★★ドライブ消費は注記が空になる——上限 20 に根拠が薄く書けず(上記)、
 //     小数を伝える器も無いためである。**これは許容する**(指示書 §4.9.2)。
-//   ★SA 2 欄は変えない(開発者が名指ししていない＝指示書 §9.1)。
 //
 // ★★M29-01(開発者裁定 3-A・2026-09-06): SA 始動へも「本」を付けた。
 //   ★着手前は同じ SA ゲージが始動側「(0〜3)」・消費側「(0〜6本)」で割れていた。
-//     SM-007(2026-08-27)が名指ししたのが SA 消費の 1 件だけだったためである。
 //   ⇒ 「本」を付ける側(＝SM-007 が選んだ側)へ揃えた。sa_available_at_start は
 //     INTEGER(0〜3)であり、本数表記が意味的にも正しい。
-//   ★ドライブ消費の注記が空のままなのは D-582 の裁定どおりである(上限 20 に
-//     根拠が説明できない)。⇒ 「揃っていない」と読んで足さないこと。
-const GAUGE_NOTE_JA: Record<GaugeSide, Record<GaugeKind, string>> = {
-  start: { drive: "0〜6.0本", sa: "0〜3本" },
-  consumed: { drive: "", sa: "0〜6本" },
+//   ★ドライブ消費の注記が空のままなのは D-582 の裁定どおりである。⇒ 「揃っていない」と読んで足さないこと。
+const GAUGE_NOTE_KEYS: Record<GaugeSide, Record<GaugeKind, string | null>> = {
+  start: {
+    drive: "comboEditor.gaugeField.note.startDrive",
+    sa: "comboEditor.gaugeField.note.startSa",
+  },
+  consumed: { drive: null, sa: "comboEditor.gaugeField.note.consumedSa" },
 };
 
 /**
- * ゲージ入力欄の日本語ラベルを組み立てる(4 通りの正典)。
+ * ゲージ入力欄のラベルを組み立てる(4 通りの正典)。
  *
- * ★★注記が空のときは括弧ごと出さない。`ドライブゲージ消費()` になるのを防ぐ
+ * ★M51-02a: 旧名 gaugeFieldLabelJa。語を解決関数(画面では t)から引く形にした。
+ *   語幹と注記の並べ方(括弧・空白)は言語ごとに comboEditor.gaugeField.withNote が決める。
+ * ★★注記が無いときは括弧ごと出さない。`ドライブゲージ消費()` になるのを防ぐ
  *   (M24-12・D-582 でドライブ消費の注記が空になった)。
  */
-export function gaugeFieldLabelJa(side: GaugeSide, kind: GaugeKind): string {
-  const note = GAUGE_NOTE_JA[side][kind];
-  const stem = GAUGE_STEM_JA[side][kind];
-  return note === "" ? stem : `${stem}(${note})`;
+export function gaugeFieldLabel(
+  side: GaugeSide,
+  kind: GaugeKind,
+  t: Translate,
+): string {
+  const stem = t(GAUGE_STEM_KEYS[side][kind]);
+  const noteKey = GAUGE_NOTE_KEYS[side][kind];
+  if (noteKey === null) return stem;
+  return t("comboEditor.gaugeField.withNote", { label: stem, note: t(noteKey) });
 }

@@ -89,7 +89,8 @@ describe("M37-06 flag 表示語の Go ⇄ フロント一致(CHANGE-199 の 3 �
   });
 
   it("★★★17 件すべてでコードと表示語が一致する", () => {
-    const frontFlags = new Map(MODIFIER_FLAGS.map((f) => [f.value, f.label]));
+    // ★M51-02a: 照合語は serverText(表示は labelKey＝locale)。Go と比べるのは serverText である。
+    const frontFlags = new Map(MODIFIER_FLAGS.map((f) => [f.value, f.serverText]));
 
     // ★両向きで見る。片向きだけだと「フロントにだけ在る値」を見逃す。
     expect([...frontFlags.keys()].sort()).toEqual([...goFlags.keys()].sort());

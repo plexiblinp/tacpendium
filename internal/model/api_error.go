@@ -87,6 +87,16 @@ const ErrorCodeCrossOriginRejected = "cross_origin_rejected"
 // config.toml の [server] allowed_hosts に書く。
 const ErrorCodeHostNotAllowed = "host_not_allowed"
 
+// ─── パスワードの照合の一時拒否(M53-03) ─────────────────────────────────────────
+// ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
+
+// ErrorCodeTooManyAttempts は、同じアクセス元からパスワードの照合に続けて失敗したため、
+// 待ちが明けるまで照合を受け付けないことを表す(HTTP 429。待ち時間の秒は Retry-After)。
+// POST /api/auth/login と POST /api/auth/password(変更時の現在のパスワード)で返る。
+// ★受け付けない間は正しいパスワードでも照合しない。★429 以外の失敗は理由を区別しない
+// invalid_password のままである(DES-002 §8.1)。
+const ErrorCodeTooManyAttempts = "too_many_attempts"
+
 // ─── 誰として操作するかが決まらない(M48-05 / CHANGE-249) ───────────────────────
 // ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
 

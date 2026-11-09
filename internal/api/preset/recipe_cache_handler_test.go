@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	presethandler "github.com/plexiblinp/tacpendium/internal/api/preset"
 	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
@@ -39,8 +39,7 @@ func postRebuild(t *testing.T, h *presethandler.Handler, id string) *httptest.Re
 	req := httptest.NewRequest(http.MethodPost, "/api/presets/"+id+"/recipe-cache/rebuild", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("id")
-	c.SetParamValues(id)
+	c.SetPathValues(echo.PathValues{{Name: "id", Value: id}})
 	if err := h.RebuildRecipeCache(c); err != nil {
 		t.Fatalf("RebuildRecipeCache: %v", err)
 	}

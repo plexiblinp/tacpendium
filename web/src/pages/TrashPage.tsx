@@ -72,7 +72,7 @@ export function TrashPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-muted/40">
       <Header sticky />
 
       {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-5xl)。px-4 は残す */}
@@ -83,13 +83,13 @@ export function TrashPage() {
               セットプレイ側だけに効くように見え、まさに「片方だけ直した」と
               誤読される形になる。 */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <PageTitle className="text-xl font-bold text-slate-800">{t("trash.heading")}</PageTitle>
+          <PageTitle className="text-xl font-bold text-foreground">{t("trash.heading")}</PageTitle>
           {/* ★M44-05(開発者の手動確認 2026-09-26): PC 幅では見出しが sr-only になり、キャラ選択が
               帯の先頭(左端)に来る。★右寄せ(ml-auto)にしない——外枠が画面いっぱいになったため、
               右寄せだと画面の右端まで離れる(開発者「左端から右端へ移動したように見える。戻して」)。
               スマホ幅は見出しが見えるので、従来どおり見出しの右に並ぶ(justify-between)。 */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-muted-foreground">
               {t("trash.characterLabel")}
             </span>
             <CharacterSelector
@@ -100,14 +100,14 @@ export function TrashPage() {
             />
           </div>
         </div>
-        <p className="mb-4 text-xs text-slate-400">{t("trash.characterNote")}</p>
+        <p className="mb-4 text-xs text-muted-foreground">{t("trash.characterNote")}</p>
 
         {isLoading && (
-          <p className="py-8 text-center text-slate-500">{t("trash.loading")}</p>
+          <p className="py-8 text-center text-muted-foreground">{t("trash.loading")}</p>
         )}
 
         {error && (
-          <p className="py-8 text-center text-red-500">
+          <p className="py-8 text-center text-destructive">
             {t("trash.combo.loadError")}
           </p>
         )}
@@ -122,16 +122,16 @@ export function TrashPage() {
         )}
 
         <section className="mt-10">
-          <h2 className="mb-3 text-lg font-bold text-slate-800">
+          <h2 className="mb-3 text-lg font-bold text-foreground">
             {t("trash.setup.heading")}
           </h2>
 
           {setupsLoading && (
-            <p className="py-6 text-center text-slate-500">{t("trash.loading")}</p>
+            <p className="py-6 text-center text-muted-foreground">{t("trash.loading")}</p>
           )}
 
           {setupsError && (
-            <p className="py-6 text-center text-red-500">
+            <p className="py-6 text-center text-destructive">
               {t("trash.setup.loadError")}
             </p>
           )}

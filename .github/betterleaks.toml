@@ -28,6 +28,8 @@ paths = [
   '''^internal/api/middleware/middleware_test\.go$''',
   '''^internal/api/middleware/auth_test\.go$''',
   '''^internal/service/auth/service_test\.go$''',
+  '''^internal/api/auth/ratelimit_test\.go$''',
+  '''^cmd/tacpendium/client_ip_test\.go$''',
 ]
 
 # --- 2. 認証のテスト(フロント ・E2E)の固定値 -------------------------------------------------
@@ -44,12 +46,16 @@ paths = [
 
 # --- 3. i18n の文言 --------------------------------------------------------------------------
 # キー名が Password で終わる画面の文言(「パスワードを入力」等)。値は人が読む文であって秘密ではない。
+# ★M51-03 で足した中国語(簡体 ・繁体)・韓国語のロケールも同じ(「密码」「비밀번호」等の文言)。
 [[allowlists]]
-description = "i18n の文言(キー名が Password で終わる)(M53-01)"
+description = "i18n の文言(キー名が Password で終わる)(M53-01 ・M51-03 で 3 言語を追加)"
 targetRules = ["generic-password"]
 paths = [
   '''^web/src/locales/ja\.json$''',
   '''^web/src/locales/en\.json$''',
+  '''^web/src/locales/zh-Hans\.json$''',
+  '''^web/src/locales/zh-Hant\.json$''',
+  '''^web/src/locales/ko\.json$''',
 ]
 
 # --- 4. URL のパスの定数 -----------------------------------------------------------------------

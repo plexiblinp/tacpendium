@@ -28,6 +28,7 @@ import { useRestoreCombo } from "@/features/combo/hooks/useRestoreCombo";
 import { usePermanentDelete } from "@/features/combo/hooks/usePermanentDelete";
 import { RECIPE_EMPTY_LABEL_KEY } from "@/features/combo/recipeDisplay";
 import { formatRestoreWarnings } from "@/features/trash/restoreWarnings";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 export default function TrashComboDetailPage() {
   const { t } = useTranslation();
@@ -66,7 +67,7 @@ export default function TrashComboDetailPage() {
     } catch (err: unknown) {
       setActionError(
         t("trash.combo.restoreError", {
-          message: err instanceof Error ? err.message : t("trash.common.unknownError"),
+          message: apiErrorReason(err, t),
         }),
       );
     }
@@ -83,19 +84,19 @@ export default function TrashComboDetailPage() {
       setConfirmOpen(false);
       setActionError(
         t("trash.combo.permanentDeleteError", {
-          message: err instanceof Error ? err.message : t("trash.common.unknownError"),
+          message: apiErrorReason(err, t),
         }),
       );
     }
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
 
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-6" data-page-width="fixed">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link to="/trash" className="text-sm text-blue-600 hover:underline">
+          <Link to="/trash" className="text-sm text-info hover:underline">
             ← {t("trash.detail.backToTrash")}
           </Link>
           {isInTrash && (
@@ -104,7 +105,7 @@ export default function TrashComboDetailPage() {
                 type="button"
                 onClick={handleRestore}
                 disabled={restoreMutation.isPending}
-                className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="rounded bg-info px-3 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90 disabled:opacity-50"
               >
                 {t("trash.combo.restore")}
               </button>
@@ -112,7 +113,7 @@ export default function TrashComboDetailPage() {
                 type="button"
                 onClick={() => setConfirmOpen(true)}
                 disabled={permanentDeleteMutation.isPending}
-                className="rounded border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
+                className="rounded border border-destructive-border bg-destructive-subtle px-3 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/15 disabled:opacity-50"
               >
                 {t("trash.combo.permanentDelete")}
               </button>
@@ -127,7 +128,7 @@ export default function TrashComboDetailPage() {
         {isInTrash && (
           <div
             role="note"
-            className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800"
+            className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-2 text-sm text-warning-subtle-foreground"
           >
             {t("trash.detail.readOnlyNotice")}
           </div>
@@ -137,12 +138,12 @@ export default function TrashComboDetailPage() {
         {comboQuery.data && !isInTrash && (
           <div
             role="note"
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
+            className="rounded-lg border border-border bg-card px-4 py-2 text-sm text-foreground"
           >
             {t("trash.detail.notInTrashNotice")}{" "}
             <Link
               to={`/combos/${comboQuery.data.id}`}
-              className="text-blue-600 hover:underline"
+              className="text-info hover:underline"
             >
               {t("trash.detail.openNormalDetail")}
             </Link>
@@ -150,18 +151,18 @@ export default function TrashComboDetailPage() {
         )}
 
         {actionError && (
-          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+          <div role="alert" className="rounded-lg border border-destructive-border bg-destructive-subtle px-4 py-2 text-sm text-destructive">
             {actionError}
           </div>
         )}
 
         {comboQuery.isLoading && (
-          <div className="rounded-lg border border-slate-200 bg-white px-6 py-12 text-center text-slate-500">
+          <div className="rounded-lg border border-border bg-card px-6 py-12 text-center text-muted-foreground">
             {t("trash.loading")}
           </div>
         )}
         {comboQuery.isError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-6 py-4 text-red-700">
+          <div className="rounded-lg border border-destructive-border bg-destructive-subtle px-6 py-4 text-destructive">
             {t("trash.detail.loadError")}
           </div>
         )}
@@ -170,7 +171,7 @@ export default function TrashComboDetailPage() {
           <>
             <ComboDetailHeader combo={comboQuery.data} />
 
-            <section className="rounded-lg border border-slate-200 bg-white p-4">
+            <section className="rounded-lg border border-border bg-card p-4">
               <h2 className="mb-3 text-lg font-semibold">
                 {t("comboDetail.recipe.heading")}
               </h2>
@@ -184,11 +185,13 @@ export default function TrashComboDetailPage() {
                     主張していた**——この分岐は `!defaultRecipe` であり、
                     ステップが 0 件のコンボでも真になるためである。 */}
               {comboQuery.data.defaultRecipe ? (
-                <p className="whitespace-pre-wrap break-words font-mono text-base">
+                // ★M51-02c: サーバが組むレシピの文字列(データ。修飾 ・非技ステップの語を含む＝§9.4-3 (b) の範囲外)。
+                //   英語の見張りはこの要素の中を見ない(確定反撃のレシピと同じ印)。
+                <p className="whitespace-pre-wrap break-words font-mono text-base" data-i18n-data="recipe">
                   {comboQuery.data.defaultRecipe}
                 </p>
               ) : (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   {t(RECIPE_EMPTY_LABEL_KEY)}
                 </p>
               )}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	inputresolvehandler "github.com/plexiblinp/tacpendium/internal/api/inputresolve"
 	movecommandrepo "github.com/plexiblinp/tacpendium/internal/repository/movecommand"
@@ -41,8 +41,7 @@ func doRequest(t *testing.T, h *inputresolvehandler.Handler, characterID string)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	c.SetPath("/api/characters/:characterId/command-index")
-	c.SetParamNames("characterId")
-	c.SetParamValues(characterID)
+	c.SetPathValues(echo.PathValues{{Name: "characterId", Value: characterID}})
 	if err := h.CommandIndex(c); err != nil {
 		t.Fatalf("handler returned error: %v", err)
 	}
@@ -107,8 +106,7 @@ func doMotionRequest(t *testing.T, h *inputresolvehandler.Handler, characterID s
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	c.SetPath("/api/characters/:characterId/motion-commands")
-	c.SetParamNames("characterId")
-	c.SetParamValues(characterID)
+	c.SetPathValues(echo.PathValues{{Name: "characterId", Value: characterID}})
 	if err := h.MotionCommands(c); err != nil {
 		t.Fatalf("handler returned error: %v", err)
 	}

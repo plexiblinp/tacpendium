@@ -6,13 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ★M30-02 レビュー 中-5: 新設文言を locale へ寄せたため、実 ja.json を引く
 //   (VirtualController.test.tsx と同じ流儀)。
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 import type { Move } from "@/features/moves/types";
 import { queryKeys } from "@/lib/query-keys";
 
+import { jaLabel } from "@/test/ja-label";
 import { RecipeBuilder } from "./RecipeBuilder";
 import type { Step } from "../types";
-import { RECIPE_EMPTY_LABEL } from "../recipeDisplay";
+import { RECIPE_EMPTY_LABEL_KEY } from "../recipeDisplay";
 
 // M17-03: RecipeBuilder は VirtualController(useCommandIndex)を実体描画するため
 // QueryClientProvider でラップする。解決表は空 entries を注入(段階1 のみ = 本ファイルの
@@ -60,7 +61,7 @@ describe("RecipeBuilder draftNotes 警告", () => {
     await expandPulldown(user);
     const input = screen.getByPlaceholderText("ステップメモ(任意)") as HTMLInputElement;
     await user.type(input, "あ".repeat(50));
-    expect(input.className).not.toMatch(/border-red/);
+    expect(input.className.split(" ")).not.toContain("border-destructive-border");
     expect(screen.queryByText(/50文字超です/)).toBeNull();
   });
 
@@ -70,7 +71,7 @@ describe("RecipeBuilder draftNotes 警告", () => {
     await expandPulldown(user);
     const input = screen.getByPlaceholderText("ステップメモ(任意)") as HTMLInputElement;
     await user.type(input, "あ".repeat(51));
-    expect(input.className).toMatch(/border-red/);
+    expect(input.className.split(" ")).toContain("border-destructive-border");
   });
 
   it("notes 51文字以上で文字数メッセージが表示される", async () => {
@@ -354,10 +355,10 @@ describe("RecipeBuilder レシピサマリ/折りたたみ(M15-05 追補・一�
     );
     expect(
       screen.getByTestId("combo-editor-recipe-summary").textContent,
-    // ★M24-07: 空表示の文言を既存定数 RECIPE_EMPTY_LABEL へ寄せた
+    // ★M24-07: 空表示の文言を既存定数 RECIPE_EMPTY_LABEL へ寄せた(M51-02c で写しは撤去。今はキーから jaLabel で引く)
     //   (半角括弧の `(レシピ未入力)` は廃止)。★リテラルではなく定数を主張する
     //   ——正典が動いたときにテストが一緒に動く形にしておくため。
-    ).toContain(RECIPE_EMPTY_LABEL);
+    ).toContain(jaLabel(RECIPE_EMPTY_LABEL_KEY));
   });
 
   it("見出しクリックでレシピ節を折りたためるが、サマリは常時残る", () => {
@@ -1041,5 +1042,108 @@ describe("★M43-13: 先頭の固定の手(確定反撃サーチから新規登�
     const del = rows()[0].querySelector('button[aria-label="削除"]') as HTMLButtonElement;
     fireEvent.click(del);
     expect(screen.getByTestId("ids").textContent).toBe("20,30");
+  });
+});
+
+// ============================================================================
+// M51-02a(B): レシピ入力の文言は言語に従う。★ja の期待は移す前の文言そのまま。
+// ★仮想コントローラ(別の担当)の中身は見ない。本部品が自分で描く語だけを見る。
+// ============================================================================
+describe("RecipeBuilder の言語(M51-02a)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  const JAPANESE = /[ぁ-んァ-ヶ一-龠]/;
+  const steps: Step[] = [{ stepOrder: 1, moveId: 1 } as Step];
+  const moves = [makeMove(1, "5lp", "normal", "立ち弱P")];
+
+  async function renderOpen(withSteps: boolean) {
+    const user = userEvent.setup();
+    render(
+      <RecipeBuilder
+        characterId={1}
+        steps={withSteps ? steps : []}
+        moves={withSteps ? moves : []}
+        movesLoading={false}
+        onChange={vi.fn()}
+      />,
+    );
+    return user;
+  }
+
+  /** 本部品が自分で描く語(仮想コントローラ・技名を除く)。 */
+  function ownTexts(): string[] {
+    const toggle = screen.getByTestId("recipe-pulldown-toggle");
+    const filter = screen.getByTestId("recipe-category-filter");
+    const select = screen.getByTestId("recipe-move-select");
+    return [
+      toggle.textContent ?? "",
+      toggle.nextElementSibling?.textContent ?? "",
+      filter.parentElement?.firstChild?.textContent ?? "",
+      filter.querySelector('option[value="all"]')?.textContent ?? "",
+      select.querySelector('option[value=""]')?.textContent ?? "",
+      screen.getByTestId("modifier-flags-inline").firstElementChild?.textContent ?? "",
+      screen.getByTestId("recipe-add-step").textContent ?? "",
+      (document.querySelector("input[maxlength='200']") as HTMLInputElement).placeholder,
+    ];
+  }
+
+  it("ja: 移す前の文言", async () => {
+    await i18n.changeLanguage("ja");
+    const user = await renderOpen(false);
+    expect(screen.getByTestId("combo-editor-recipe-summary").textContent).toBe("（レシピなし）");
+    expect(screen.getByTestId("combo-recipe-steps-empty").textContent).toBe(
+      "まだステップがありません。技を選んで追加してください。",
+    );
+    expect(screen.getByTestId("recipe-pulldown-toggle").textContent).toBe("▶ 全技一覧から選ぶ");
+    await expandPulldown(user);
+    expect(screen.getAllByText("レシピ").length).toBeGreaterThan(0);
+    expect(ownTexts()).toEqual([
+      "▼ 全技一覧を閉じる",
+      "ボタンで入れられない細かい技名はこちら",
+      "区分で絞り込み:",
+      "すべて",
+      "技・ドライブラッシュを選択",
+      "補足:",
+      "追加",
+      "ステップメモ(任意)",
+    ]);
+    const input = screen.getByPlaceholderText("ステップメモ(任意)");
+    fireEvent.change(input, { target: { value: "a".repeat(51) } });
+    expect(screen.getByText("51 文字 — 50文字超です")).toBeTruthy();
+  });
+
+  it("ja: 要約の開閉ボタンは移す前の文言", async () => {
+    await i18n.changeLanguage("ja");
+    const user = await renderOpen(true);
+    const toggle = screen.getByTestId("combo-editor-recipe-summary-toggle");
+    expect(toggle.textContent).toBe("全文");
+    await user.click(toggle);
+    expect(toggle.textContent).toBe("1 行");
+  });
+
+  it("en: 英語になる", async () => {
+    await i18n.changeLanguage("en");
+    const user = await renderOpen(false);
+    expect(screen.getByTestId("combo-editor-recipe-summary").textContent).not.toMatch(JAPANESE);
+    expect(screen.getByTestId("combo-recipe-steps-empty").textContent).not.toMatch(JAPANESE);
+    expect(screen.queryByText("レシピ")).toBeNull();
+    expect(screen.getAllByText("Recipe").length).toBeGreaterThan(0);
+    await expandPulldown(user);
+    for (const text of ownTexts()) expect(text, text).not.toMatch(JAPANESE);
+    const input = document.querySelector("input[maxlength='200']") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "a".repeat(51) } });
+    expect(input.nextElementSibling?.textContent).not.toMatch(JAPANESE);
+    expect(input.nextElementSibling?.textContent).toContain("51");
+  });
+
+  it("en: 要約の開閉ボタンが英語になる", async () => {
+    await i18n.changeLanguage("en");
+    const user = await renderOpen(true);
+    const toggle = screen.getByTestId("combo-editor-recipe-summary-toggle");
+    expect(toggle.textContent).not.toMatch(JAPANESE);
+    await user.click(toggle);
+    expect(toggle.textContent).not.toMatch(JAPANESE);
   });
 });

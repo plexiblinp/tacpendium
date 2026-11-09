@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
 
+import { jaLabel } from "@/test/ja-label";
+import en from "@/locales/en.json";
+
 import {
   adjacentTabs,
   COMBO_EDITOR_TABS,
-  COMBO_EDITOR_TAB_LABEL_JA,
+  COMBO_EDITOR_TAB_LABEL_KEYS,
   countErrorsByTab,
   tabOfIssueField,
 } from "./editorTabs";
@@ -23,13 +26,21 @@ const ZERO = { basic: 0, customStates: 0, recipe: 0, oki: 0, links: 0 };
 // M44-03(CHANGE-240): 5 タブの並びと名前。
 describe("COMBO_EDITOR_TABS", () => {
   it("基本情報 → キャラ固有状態 → レシピ → 起き攻め → リンク・メディア の順", () => {
-    expect(COMBO_EDITOR_TABS.map((t) => COMBO_EDITOR_TAB_LABEL_JA[t])).toEqual([
+    expect(COMBO_EDITOR_TABS.map((t) => jaLabel(COMBO_EDITOR_TAB_LABEL_KEYS[t]))).toEqual([
       "基本情報",
       "キャラ固有状態",
       "レシピ",
       "起き攻め",
       "リンク・メディア",
     ]);
+  });
+
+  // ★M51-02a: en は英語(タブの名前は locale の comboEditor.tab.*)。
+  it("en: Basic info → Character states → Recipe → Okizeme → Links & media", () => {
+    const tab = (en as { comboEditor: { tab: Record<string, string> } }).comboEditor.tab;
+    expect(
+      COMBO_EDITOR_TABS.map((t) => tab[COMBO_EDITOR_TAB_LABEL_KEYS[t].split(".")[2]]),
+    ).toEqual(["Basic info", "Character states", "Recipe", "Okizeme", "Links & media"]);
   });
 });
 

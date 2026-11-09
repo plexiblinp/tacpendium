@@ -2,7 +2,9 @@
 // ★ground＝[始動技] ／ dash＝[前ステップ, 始動技] ／ jump＝[ジャンプ, 始動技]。
 // ★ジャンプは始動技が垂直ジャンプの攻撃(code が neutral_jumping_ で始まる)なら垂直ジャンプ、
 //   それ以外は前ジャンプ(開発者の決定＝指示書 §9.4-2 (a))。
-// ★ツリーの「登録済み」は combos.starter_move_id だけで照合する(BE punishfinder)。
+// ★ツリーは combos.starter_move_id で始動技を引き、M43-15 からレシピの先頭の形でレーンも照合する
+//   (BE punishfinder の comboLane。規則は本ファイルの recipeLeadLane と同じ。★ただし BE の jump のノードは
+//   移動を持たないレシピも受ける＝空中技の飛び込みコンボ。BE の laneMatches)。
 //   ⇒ 保存する始動技は固定の手の始動技にする(先頭の移動を始動技にしない)。
 
 import {
@@ -14,6 +16,7 @@ import {
   PUNISH_LANE_DASH,
   PUNISH_LANE_GROUND,
   PUNISH_LANE_JUMP,
+  type PunishLane,
 } from "@/constants/punish";
 import type { Move } from "@/features/moves/types";
 
@@ -23,16 +26,19 @@ import type { Step } from "./types";
 const NEUTRAL_JUMP_ATTACK_CODE_PREFIX = "neutral_jumping_";
 
 /**
- * 始動技の前に置く移動の code。★「保存済みの始動技を保つ」判定(`anchoredStarterMoveId`)も
+ * 始動技の前に置く移動の code と、そのレーン。★「保存済みの始動技を保つ」判定(`anchoredStarterMoveId`)も
  * この 3 つだけを移動として扱う(後ろステップ・後ろジャンプは確定反撃のレーンに無い)。
+ * ★M43-15: BE の成立ツリーの照合(punishfinder の leadMovementLanes)が同じ対応を持つ。
+ *   同じ入力で同じ答えになることを、両側のテストが同じ表(internal/service/punishfinder/testdata/
+ *   combo_lane_cases.json)を読んで確かめる。
  */
-const LEAD_MOVEMENT_CODES: ReadonlySet<string> = new Set([
-  MOVE_CODE_DASH_FORWARD,
-  MOVE_CODE_JUMP_FORWARD,
-  MOVE_CODE_JUMP_NEUTRAL,
+const LEAD_MOVEMENT_LANES: ReadonlyMap<string, PunishLane> = new Map<string, PunishLane>([
+  [MOVE_CODE_DASH_FORWARD, PUNISH_LANE_DASH],
+  [MOVE_CODE_JUMP_FORWARD, PUNISH_LANE_JUMP],
+  [MOVE_CODE_JUMP_NEUTRAL, PUNISH_LANE_JUMP],
 ]);
 
-/** 遷移の state で渡す形(`PunishTree` の「このコンボを新規登録する」が作る)。 */
+/** 遷移の state で渡す形(確定反撃サーチの結果ツリーの「このコンボを新規登録する」が作る＝`PunishStarterRow` が渡し `usePunishTreeActions` の `goNewCombo` が載せる)。 */
 export interface PunishLockedLeadState {
   lane: string;
   starterMoveId: number;
@@ -137,9 +143,22 @@ export function isAnchoredRecipe(
   moves: readonly Move[] | undefined,
   anchorMoveId: number | null | undefined,
 ): boolean {
-  if (anchorMoveId == null || moves == null || steps.length < 2) return false;
+  return recipeLeadLane(steps, moves, anchorMoveId) !== PUNISH_LANE_GROUND;
+}
+
+/**
+ * レシピが始動技 `anchorMoveId` をどのレーンで出すか(M43-15。CHANGE-274 a の表)。
+ * [前ステップ, 始動技, …] なら dash ／ [前ジャンプ ・垂直ジャンプ, 始動技, …] なら jump ／ それ以外は ground。
+ * ★レシピに無い移動を推測で足さない(始動技から始まるレシピは ground)。
+ */
+export function recipeLeadLane(
+  steps: readonly Step[],
+  moves: readonly Move[] | undefined,
+  anchorMoveId: number | null | undefined,
+): PunishLane {
+  if (anchorMoveId == null || moves == null || steps.length < 2) return PUNISH_LANE_GROUND;
   const [first, second] = steps;
-  if (first.moveId == null || second.moveId !== anchorMoveId) return false;
+  if (first.moveId == null || second.moveId !== anchorMoveId) return PUNISH_LANE_GROUND;
   const movement = moves.find((m) => m.id === first.moveId);
-  return movement != null && LEAD_MOVEMENT_CODES.has(movement.code);
+  return (movement && LEAD_MOVEMENT_LANES.get(movement.code)) ?? PUNISH_LANE_GROUND;
 }

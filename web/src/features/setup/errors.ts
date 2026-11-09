@@ -11,7 +11,7 @@ export interface ParsedSetupError {
   // Error 由来でない場合は null(呼び出し元が独自の i18n フォールバックを使う)。
   //
   // ★404 を含める。この画面の 404 は「親コンボが見つからない」か「本当に削除された」
-  //   であり、競合モーダルへ寄せない(SetupEditorPage の handleError に理由がある)。
+  //   であり、競合モーダルへ寄せない(useSetupSaveRejection の handleError に理由がある)。
   //   ⇒ ここで null にすると、画面に何も出ないまま黙って失敗する。
   fatalMessage: string | null;
   // 同一レシピ重複(duplicate_setup)のとき、既存のセットプレイの id(M45-03 §4.4)。それ以外は null。

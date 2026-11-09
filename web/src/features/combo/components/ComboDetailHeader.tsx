@@ -33,7 +33,8 @@ export default function ComboDetailHeader({ combo }: ComboDetailHeaderProps) {
   const characterName = useCharacterName(combo.characterId);
   const displayName = characterName || t("common.unknown");
 
-  // キャラ固有状態(custom_states)の表示。対象コンボのキャラ定義で code→name_ja を解決する(M11-01)。
+  // キャラ固有状態(custom_states)の表示。対象コンボのキャラ定義で code→名前を解決する(M11-01。
+  //   名前は画面の言語＝en は name_en・空なら name_ja。flag も M51-02b から言語に従う)。
   const { data: characters } = useCharacters();
   const customStateDefs = parseCustomStateDefs(
     characters?.find((c) => c.id === combo.characterId)?.customStates,
@@ -46,36 +47,36 @@ export default function ComboDetailHeader({ combo }: ComboDetailHeaderProps) {
   );
 
   return (
-    <header className="bg-white border border-slate-200 rounded-lg p-4">
+    <header className="bg-card border border-border rounded-lg p-4">
       <div className="flex items-center gap-3 mb-3 flex-wrap">
-        <div className="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center text-lg font-bold text-slate-500">
+        <div className="w-12 h-12 bg-secondary rounded-full flex items-center justify-center text-lg font-bold text-muted-foreground">
           {displayName.charAt(0)}
         </div>
         <div>
           <div className="text-lg font-bold">{displayName}</div>
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-muted-foreground">
             {t("comboDetail.idLabel")}: #{combo.id}
           </div>
         </div>
         <div className="ml-auto">
           {combo.isDraft ? (
-            <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-xs">
+            <span className="bg-provisional-subtle text-provisional-subtle-foreground px-2 py-0.5 rounded text-xs">
               {t("comboList.draftBadge")}
             </span>
           ) : (
-            <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs">
+            <span className="bg-success-subtle text-success-subtle-foreground px-2 py-0.5 rounded text-xs">
               {t("comboList.officialBadge")}
             </span>
           )}
         </div>
       </div>
 
-      <h3 className="text-sm font-semibold text-slate-700 mb-2">
+      <h3 className="text-sm font-semibold text-foreground mb-2">
         {t("comboDetail.situation.heading")}
       </h3>
       <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
         <div>
-          <dt className="text-xs text-slate-500">
+          <dt className="text-xs text-muted-foreground">
             {t("comboDetail.situation.position")}
           </dt>
           <dd>
@@ -85,28 +86,28 @@ export default function ComboDetailHeader({ combo }: ComboDetailHeaderProps) {
                 ★未入力なら何も足さない(区分だけの旧データが大半である)。 */}
             {combo.startPositionMass != null && (
               <span
-                className="ml-1 text-xs text-slate-400 not-italic"
+                className="ml-1 text-xs text-muted-foreground not-italic"
                 data-testid="combo-detail-start-position-mass"
               >
-                {formatPositionMass(combo.startPositionMass)}
+                {formatPositionMass(combo.startPositionMass, t)}
               </span>
             )}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">
+          <dt className="text-xs text-muted-foreground">
             {t("comboDetail.situation.opponentStance")}
           </dt>
           <dd>{labelFor(OPPONENT_STANCE_LABEL_KEYS, combo.opponentStance, t)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">
+          <dt className="text-xs text-muted-foreground">
             {t("comboDetail.situation.hitType")}
           </dt>
           <dd>{labelFor(HIT_TYPE_LABEL_KEYS, combo.hitType, t)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">
+          <dt className="text-xs text-muted-foreground">
             {t("comboDetail.situation.opponentSize")}
           </dt>
           <dd>{labelFor(OPPONENT_SIZE_LABEL_KEYS, combo.opponentSize, t)}</dd>
@@ -115,7 +116,7 @@ export default function ComboDetailHeader({ combo }: ComboDetailHeaderProps) {
             ★列は NOT NULL であり「不問」が無いため、常に はい / いいえ のどちらかが出る。
             ★md:grid-cols-4 のため本項は 2 行目の 1 項目として並ぶ。 */}
         <div>
-          <dt className="text-xs text-slate-500">
+          <dt className="text-xs text-muted-foreground">
             {t("comboDetail.situation.starterMeaty")}
           </dt>
           <dd data-testid="combo-detail-starter-meaty">
@@ -130,13 +131,13 @@ export default function ComboDetailHeader({ combo }: ComboDetailHeaderProps) {
 
       {resolvedCustomStates.length > 0 && (
         <>
-          <h3 className="text-sm font-semibold text-slate-700 mb-2 mt-4">
+          <h3 className="text-sm font-semibold text-foreground mb-2 mt-4">
             {t("comboDetail.customStates.heading")}
           </h3>
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-sm">
             {resolvedCustomStates.map((s) => (
               <div key={`${s.code}-${s.kind}`}>
-                <dt className="text-xs text-slate-500">{s.label}</dt>
+                <dt className="text-xs text-muted-foreground">{s.label}</dt>
                 <dd>
                   {typeof s.value === "number"
                     ? customStateValueText(s)

@@ -44,7 +44,7 @@ export default function ColumnVisibilityMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-1 border border-slate-300 rounded px-2 py-1 text-sm bg-white hover:bg-slate-50"
+          className="flex items-center gap-1 border border-input rounded px-2 py-1 text-sm bg-card hover:bg-muted/40"
           aria-label={t("comboList.filter.columnVisibility")}
         >
           <Settings size={14} />
@@ -67,10 +67,10 @@ export default function ColumnVisibilityMenu({
         {changedLabels.length > 0 && (
           <p
             data-testid="column-visibility-changed"
-            className="px-2 py-1 text-xs text-amber-800"
+            className="px-2 py-1 text-xs text-warning-subtle-foreground"
           >
             {t("comboList.filter.columnsChangedFromDefault", {
-              columns: changedLabels.join("・"),
+              columns: changedLabels.join(t("comboList.filter.columnsSeparator")),
             })}
           </p>
         )}
@@ -80,7 +80,7 @@ export default function ColumnVisibilityMenu({
         <button
           type="button"
           onClick={onReset}
-          className="w-full px-2 py-1.5 text-left text-xs text-blue-600 hover:underline"
+          className="w-full px-2 py-1.5 text-left text-xs text-info hover:underline"
         >
           {t("comboList.filter.resetColumns")}
         </button>

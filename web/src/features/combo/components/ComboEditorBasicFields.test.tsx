@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import type { KeyboardEvent, ReactNode } from "react";
 import React from "react";
+
+import i18n from "@/lib/i18n";
 
 import {
   ALL_BASIC_FIELDS_SECTIONS,
@@ -13,18 +15,24 @@ import {
   type BasicFieldsValue,
 } from "./ComboEditorBasicFields";
 import {
-  OKI_NO_GAUGE_LABEL,
+  OKI_NO_GAUGE_LABEL_KEY,
   OKI_OPTION_SPECS,
   okiOptionTestValue,
   okiTechAndGaugeLabel,
 } from "@/constants/oki";
 import { HIT_TYPE_NORMAL, HIT_TYPE_VALUES } from "@/constants/combo-list";
-import { POSITION_LABEL_JA, gaugeFieldLabelJa } from "../labels";
+import { jaLabel } from "@/test/ja-label";
+import { gaugeFieldLabel, POSITION_OPTIONS, type GaugeKind, type GaugeSide } from "../labels";
 import type { CustomStateDef } from "../customStates";
 import {
   ComboDraftToggleField,
-  DRAFT_TOGGLE_LABEL,
+  draftToggleLabel,
 } from "./ComboDraftToggleField";
+
+// ★M51-02a: エディタは i18n を通る。ja の期待は ja.json の語(移す前の文言と同じ)で書く。
+const gaugeFieldLabelJa = (side: GaugeSide, kind: GaugeKind) =>
+  gaugeFieldLabel(side, kind, jaLabel);
+const POSITION_LABELS_JA: readonly string[] = POSITION_OPTIONS.map((o) => jaLabel(o.labelKey));
 
 // 起き攻めオプションの test-id(M16-03): combo-editor-oki-<attackType>-<techType>-<dr|nogauge>。
 // ★M24-12(レビュー 中-8): 書式の正典は constants/oki.ts の okiOptionTestValue である。
@@ -1457,14 +1465,14 @@ describe("ComboEditorBasicFields 起き攻めオプション(M16-03 正規化)",
       expect(
         section.textContent,
         `${JSON.stringify(spec)} のラベルが正典と一致しない(インライン組み立てに戻っていないか)`,
-      ).toContain(okiTechAndGaugeLabel(spec));
+      ).toContain(okiTechAndGaugeLabel(spec, jaLabel));
     }
   });
 
   it("★ノーゲージ版も入力面でゲージ区分を名乗る(読む面と表記が割れない)", () => {
     renderFields([]);
     const section = screen.getByTestId("combo-editor-oki-section");
-    expect(section.textContent).toContain(OKI_NO_GAUGE_LABEL);
+    expect(section.textContent).toContain(jaLabel(OKI_NO_GAUGE_LABEL_KEY));
   });
 });
 
@@ -1536,6 +1544,16 @@ describe("ComboEditorBasicFields 仮登録トグル(C-15 / showDraftToggle)", ()
   it("showDraftToggle=true では仮登録トグルを描画する", () => {
     renderWithDraft(true);
     expect(screen.getByTestId("combo-editor-draft-checkbox")).toBeTruthy();
+  });
+
+  // M50-03(D-1268): オンの色は仮登録の印と同じ琥珀(provisional)。Switch の既定(bg-primary)は twMerge で外れる。
+  it("仮登録トグルのオンの色は provisional(Switch の既定の primary は残らない)", () => {
+    renderWithDraft(true);
+    const classes = screen.getByTestId("combo-editor-draft-checkbox").className.split(" ");
+    expect(classes).toContain("data-[state=checked]:bg-provisional");
+    expect(classes).not.toContain("data-[state=checked]:bg-primary");
+    // オフの色は既定のまま。
+    expect(classes).toContain("data-[state=unchecked]:bg-input");
   });
 
   it("showDraftToggle=false では仮登録トグルを描画しない(保存ボタンの行へ移譲。M48-02 まで最上部)", () => {
@@ -1763,7 +1781,7 @@ describe("M24-12 実機確認で見つかった穴", () => {
     const stop = screen
       .getByTestId(FIRST_OKI_TESTID)
       .closest("[data-seq-stop]") as HTMLElement;
-    expect(stop.className).toContain("focus-within:bg-sky-100");
+    expect(stop.className).toContain("focus-within:bg-info-subtle");
   });
 });
 
@@ -1902,8 +1920,11 @@ describe("M24-12 仮登録トグルのラベル(§4.10.2)", () => {
     );
     const inline = norm(b.container.textContent ?? "");
     // ★非 inline 版は legend「仮登録モード」を持つため、ラベル部分の包含で比べる。
-    expect(nonInline).toContain(norm(DRAFT_TOGGLE_LABEL));
-    expect(inline).toContain(norm(DRAFT_TOGGLE_LABEL));
+    // ★M51-02a: 正典は locale へ移った(draftToggleLabel が組み立てる)。ja は移す前の文言のまま。
+    const label = draftToggleLabel(i18n.t.bind(i18n));
+    expect(label).toBe("仮登録として保存(重複コンボの登録等を許容)");
+    expect(nonInline).toContain(norm(label));
+    expect(inline).toContain(norm(label));
     b.unmount();
   });
 
@@ -2028,9 +2049,10 @@ describe("M37-01 入力方式を選んで 1 項目だけ入力させる(2026-09-
     // ★形が違う —— 方式は丸ピル、値は角丸長方形。
     expect(modePill.className).toContain("rounded-full");
     expect(valueBtn.className).not.toContain("rounded-full");
-    // ★選択色も分ける —— 値は青、方式は slate。
-    expect(modePill.className).toContain("slate-700");
-    expect(valueBtn.className).toContain("blue-600");
+    // ★選択色も分ける —— 値は青(info)、方式は濃い灰(surface-strong)。M50-02 で意味の色の名前へ、
+    //   M50-03 で濃い地を surface-strong へ(明るい配色の値は info ＝ blue-600 相当 ・surface-strong ＝ slate-700 相当〔どちらも旧と同じ〕)。
+    expect(modePill.className.split(" ")).toContain("bg-surface-strong");
+    expect(valueBtn.className.split(" ")).toContain("bg-info");
   });
 
   it("★「入力方式」と言葉でも書いてある", () => {
@@ -2152,7 +2174,7 @@ describe("M37-01 入力方式を選んで 1 項目だけ入力させる(2026-09-
     //   (combo-editor-position-mode)を巻き込まない。
     const group = screen.getByTestId("combo-editor-position");
     expect(group.querySelectorAll('[role="radio"]')).toHaveLength(
-      Object.keys(POSITION_LABEL_JA).length + 1, // 7 区分 + 不問
+      POSITION_LABELS_JA.length + 1, // 7 区分 + 不問
     );
   });
 });
@@ -2172,14 +2194,14 @@ describe("M37-01 運び量に区分は付けられない(D-731 不変条件 2・
 
   it("★運び量の欄に区分名が 1 つも出ない", () => {
     render(<ThreeWayHarness />);
-    // ★語の一覧はハードコピーせず POSITION_LABEL_JA から引く
+    // ★語の一覧はハードコピーせず POSITION_OPTIONS(ja.json)から引く
     //   —— 区分名が増減したときに、この検査だけ古い集合を見る状態にしないため。
-    for (const label of Object.values(POSITION_LABEL_JA)) {
+    for (const label of POSITION_LABELS_JA) {
       expect(carryField().textContent).not.toContain(label);
     }
     // ★パーセンテージへ切り替えても同じ。
     pickCarryMode("percent");
-    for (const label of Object.values(POSITION_LABEL_JA)) {
+    for (const label of POSITION_LABELS_JA) {
       expect(carryField().textContent).not.toContain(label);
     }
   });
@@ -2523,5 +2545,255 @@ describe("M48-02 追補② 最後の欄から群へ", () => {
     fireEvent.keyDown(memo, { key: "ArrowDown" });
     expect(onEnd).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(memo);
+  });
+});
+
+// ============================================================================
+// M51-02a: 共通の語(状況の選択肢・不問・ゲージ欄・マイコンボ)は言語に従う。
+// ★ja は移す前の文言そのまま(上の既存テストが見ている)。ここでは en を見る。
+// ============================================================================
+describe("M51-02a 共通の語の言語", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 始動位置・相手の大きさの先頭は「不問」、マイコンボは「使用中 / マイコンボから外す」", async () => {
+    await i18n.changeLanguage("ja");
+    renderFields([]);
+    expect(screen.getByTestId("combo-editor-position-unspecified").textContent).toContain("不問");
+    expect(screen.getByTestId("combo-editor-position-mid_screen").textContent).toContain("画面中央");
+    expect(screen.getByText("コンボ開始時のドライブゲージ残量(0〜6.0本)")).toBeTruthy();
+    expect(screen.getByText("ドライブゲージ消費")).toBeTruthy();
+    const mycombo = screen.getByTestId("combo-editor-mycombo-status");
+    expect(mycombo.textContent).toContain("使用中");
+    expect(mycombo.textContent).toContain("マイコンボから外す");
+  });
+
+  it("en: 選択肢・ゲージ欄・マイコンボの語が英語になる", async () => {
+    await i18n.changeLanguage("en");
+    renderFields([]);
+    expect(screen.getByTestId("combo-editor-position-unspecified").textContent).toContain("Any");
+    expect(screen.getByTestId("combo-editor-position-mid_screen").textContent).not.toMatch(
+      /[ぁ-んァ-ヶ一-龠]/,
+    );
+    expect(screen.getByTestId("combo-editor-opponent-size").textContent).not.toMatch(
+      /[ぁ-んァ-ヶ一-龠]/,
+    );
+    expect(screen.getByTestId("combo-editor-hit-type").textContent).not.toMatch(
+      /[ぁ-んァ-ヶ一-龠]/,
+    );
+    expect(screen.getByText(gaugeFieldLabel("start", "drive", i18n.t.bind(i18n)))).toBeTruthy();
+    const mycombo = screen.getByTestId("combo-editor-mycombo-status");
+    expect(mycombo.textContent).toContain("In use");
+    expect(mycombo.textContent).toContain("Remove from My Combos");
+    expect(mycombo.textContent).not.toMatch(/[ぁ-んァ-ヶ一-龠]/);
+  });
+});
+
+// ============================================================================
+// M51-02a(B): エディタの欄名・節・aria-label・プレースホルダ・確認の文は言語に従う。
+// ★ja の期待は移す前の文言(直書きだった文字列)そのままである。
+// ============================================================================
+describe("M51-02a エディタの欄の言語", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  const JAPANESE = /[ぁ-んァ-ヶ一-龠]/;
+  // en で見るキャラ固有状態は名前を英字にしておく(名前はデータであり訳さないため)。
+  const enFlagDef: CustomStateDef = {
+    code: "flag_x",
+    name_ja: "FlagX",
+    type: "flag",
+    value_definition: { kind: "boolean" },
+  };
+  const enIntDef: CustomStateDef = {
+    code: "int_x",
+    name_ja: "IntX",
+    name_en: "IntX",
+    type: "level",
+    show_delta: true,
+    value_definition: { kind: "integer", min: 0, max: 4 },
+  };
+
+  function renderAll(defs: CustomStateDef[], value: BasicFieldsValue) {
+    return render(
+      <ComboEditorBasicFields value={value} customStateDefs={defs} onChange={vi.fn()} />,
+      { wrapper: qcWrapper() },
+    );
+  }
+
+  it("ja: 節・欄・aria-label・プレースホルダ・選択肢は移す前の文言", async () => {
+    await i18n.changeLanguage("ja");
+    const v = baseValue();
+    v.customStates = { sun_crest: { start_min: 1, end: 3 } };
+    renderAll([flagDef, intDeltaDef], v);
+    for (const text of [
+      "基本情報",
+      "キャラ固有状態",
+      "起き攻め",
+      "マイコンボ・タグ・メモ",
+      "リンク・メディア",
+      "この節の値はコンボ開始時の状態を表します。",
+      "この節では、印の無い欄は任意です。",
+      "ダメージ",
+      "有利フレーム",
+      "始動位置",
+      "相手の状態",
+      "ヒット種別",
+      "持続当て（始動技）",
+      "相手の大きさ",
+      "運び量",
+      "ドライブダメージ(-6.0〜6.0)",
+      "マイコンボ",
+      "タグ",
+      "メモ",
+      "リンク",
+      "動画パス",
+      "画像パス",
+      "複数選択可",
+      "起き攻めを調べた",
+      "通常入力",
+      "パーセンテージ",
+      "マス目",
+      "サンシンボル：始動時に必要な最低のストック数(0〜4)",
+      "サンシンボル：終了時のストック数(0〜4)",
+      "投げ重ね",
+    ]) {
+      expect(screen.getAllByText(text).length, text).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByText("入力方式")).toHaveLength(2);
+    expect(screen.getByTestId("field-requirement-damage").textContent).toBe("必須");
+    expect(
+      screen.getByTestId("combo-editor-custom-state-sun_crest-delta").textContent,
+    ).toBe("サンシンボル：ストック増減: +2");
+    const flag = screen.getByTestId(`combo-editor-custom-state-${flagDef.code}`);
+    expect(flag.textContent).toContain("はい");
+    expect(flag.textContent).toContain("いいえ");
+    const meaty = screen.getByTestId("combo-editor-starter-meaty");
+    expect(meaty.textContent).toContain("はい");
+    expect(meaty.textContent).toContain("いいえ");
+    for (const label of [
+      "始動位置の入力方式",
+      "トレーニングモードのマス目の説明",
+      "始動位置",
+      "相手の状態",
+      "ヒット種別",
+      "持続当て（始動技）",
+      "相手の大きさ",
+      "相手の大きさの説明",
+      "運び量の入力方式",
+      "運び量(トレーニングモードのマス目)",
+      "ドライブダメージの説明",
+      "マイコンボ",
+      "起き攻め: 投げ重ね",
+    ]) {
+      expect(document.querySelector(`[aria-label="${label}"]`), label).not.toBeNull();
+    }
+    for (const ph of [
+      "このコンボに関するメモ(任意)",
+      "解説ページ等の URL(任意・http/https のみリンク化)",
+      "動画ファイルの相対パス(任意・表示のみ)",
+      "画像ファイルの相対パス(任意・表示のみ)",
+    ]) {
+      expect(screen.getByPlaceholderText(ph)).toBeTruthy();
+    }
+    expect(screen.getByText("タグを選択、または、新規登録")).toBeTruthy();
+    // 方式をマス目へ切り替えると aria-label も変わる
+    fireEvent.click(screen.getByTestId("combo-editor-position-mode-mass"));
+    expect(
+      document.querySelector('[aria-label="始動位置(トレーニングモードのマス目)"]'),
+    ).not.toBeNull();
+    expect(screen.getAllByText("/ 160 マス").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId("combo-editor-position-mode-percent"));
+    fireEvent.click(screen.getByTestId("combo-editor-carry-mode-percent"));
+    expect(document.querySelector('[aria-label="始動位置(パーセンテージ)"]')).not.toBeNull();
+    expect(document.querySelector('[aria-label="運び量(パーセンテージ)"]')).not.toBeNull();
+  });
+
+  it("ja: 「調べた」を外す確認の文は移す前の文言", async () => {
+    await i18n.changeLanguage("ja");
+    renderAll([], {
+      ...baseValue(),
+      okiVerified: true,
+      okiOptions: [{ attackType: "shimmy", techType: "back_tech", usesDr: true }],
+    });
+    fireEvent.click(screen.getByTestId("combo-editor-oki-verified"));
+    const dialog = await screen.findByTestId("combo-editor-oki-verified-confirm");
+    expect(dialog.textContent).toContain("「起き攻めを調べた」を外しますか?");
+    expect(dialog.textContent).toContain(
+      "起き攻めにチェックが付いています。外すと「まだ調べていない」扱いになり、詳細画面でもそう表示されます。チェックはそのまま残ります。",
+    );
+    expect(dialog.textContent).toContain("キャンセル");
+    expect(dialog.textContent).toContain("未検証に戻す");
+  });
+
+  it("en: 画面の語が英語になる(データの名前を英字にした状態で日本語が 1 字も無い)", async () => {
+    await i18n.changeLanguage("en");
+    const v = baseValue();
+    v.customStates = { int_x: { start_min: 1, end: 3 } };
+    const { container } = renderAll([enFlagDef, enIntDef], v);
+    expect(container.textContent).not.toMatch(JAPANESE);
+    for (const el of Array.from(container.querySelectorAll("[aria-label], [placeholder]"))) {
+      const attr = `${el.getAttribute("aria-label") ?? ""}${el.getAttribute("placeholder") ?? ""}`;
+      expect(attr, attr).not.toMatch(JAPANESE);
+    }
+    expect(screen.getByText("Damage")).toBeTruthy();
+    expect(screen.getByText("Memo")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("combo-editor-position-mode-mass"));
+    expect(container.textContent).not.toMatch(JAPANESE);
+  });
+
+  it("en: 「調べた」を外す確認の文が英語になる", async () => {
+    await i18n.changeLanguage("en");
+    renderAll([], {
+      ...baseValue(),
+      okiVerified: true,
+      okiOptions: [{ attackType: "shimmy", techType: "back_tech", usesDr: true }],
+    });
+    fireEvent.click(screen.getByTestId("combo-editor-oki-verified"));
+    const dialog = await screen.findByTestId("combo-editor-oki-verified-confirm");
+    expect(dialog.textContent).not.toMatch(JAPANESE);
+  });
+});
+
+// ★M51-02a(開発者の確認で判明): キャラ固有状態の名前 ・選択肢は、データの name_en / label_en を英語で出す。
+//   着手時のエディタは flag の名前と選択肢だけ name_ja / label_ja を直に描いており、英語でも日本語のまま出ていた。
+describe("M51-02a キャラ固有状態の名前 ・選択肢の言語", () => {
+  const flagEn: CustomStateDef = { ...flagDef, name_en: "Denjin Charge" };
+  const optDef: CustomStateDef = {
+    code: "trap",
+    name_ja: "設置",
+    name_en: "Trap",
+    type: "level",
+    value_definition: {
+      kind: "integer",
+      min: 0,
+      max: 1,
+      options: [
+        { value: 0, label_ja: "なし", label_en: "None" },
+        { value: 1, label_ja: "設置中", label_en: "Placed" },
+      ],
+    },
+  } as CustomStateDef;
+
+  afterEach(async () => {
+    await i18n.changeLanguage("ja");
+  });
+
+  it("ja: 日本語の名前 ・選択肢(今と同じ)", () => {
+    renderFields([flagEn, optDef]);
+    expect(screen.getAllByText("電刃錬気").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("設置中").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Denjin Charge")).toBeNull();
+  });
+
+  it("en: 英語の名前 ・選択肢", async () => {
+    await i18n.changeLanguage("en");
+    renderFields([flagEn, optDef]);
+    expect(screen.getAllByText("Denjin Charge").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Placed").length).toBeGreaterThan(0);
+    expect(screen.queryByText("電刃錬気")).toBeNull();
+    expect(screen.queryByText("設置中")).toBeNull();
   });
 });

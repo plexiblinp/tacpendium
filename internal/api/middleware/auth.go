@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	authapi "github.com/plexiblinp/tacpendium/internal/api/auth"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -50,7 +50,7 @@ var unprotectedPaths = map[string]struct{}{
 // NotFoundHandler を副作用で登録するため、経路表が変わってしまう(OFF でも変わる)。
 func Auth(validator SessionValidator) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			// ★経路の判定を先に行う。isProtected は文字列比較だけで済むのに対し、
 			// Enabled() は設定サービスの mutex を取る。順序を逆にすると、
 			// 静的アセット 1 枚ごとに共有ロックを通ることになる——そのロックは

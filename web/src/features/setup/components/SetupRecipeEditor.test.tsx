@@ -3,11 +3,12 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 
+import { jaLabel } from "@/test/ja-label";
 import { SetupRecipeEditor } from "./SetupRecipeEditor";
 import type { SetupStepInput } from "../types";
 
 import "@/lib/i18n";
-import { RECIPE_STEPS_EMPTY_LABEL } from "@/features/combo/recipeDisplay";
+import { RECIPE_STEPS_EMPTY_KEY } from "@/features/combo/recipeDisplay";
 import { queryKeys } from "@/lib/query-keys";
 
 vi.mock("@/features/moves/api", () => ({
@@ -104,7 +105,7 @@ describe("SetupRecipeEditor", () => {
     // ★★M29-01: 文言ではなく data-testid で掴む(M27-03 教訓 7)。
     //   文面そのものは源泉の定数で主張する。
     const empty = screen.getByTestId("setup-recipe-steps-empty");
-    expect(empty.textContent).toBe(RECIPE_STEPS_EMPTY_LABEL);
+    expect(empty.textContent).toBe(jaLabel(RECIPE_STEPS_EMPTY_KEY));
   });
 
   it("VC追加でステップが追加される", () => {
@@ -445,7 +446,7 @@ describe("SetupRecipeEditor — M44-04 追補: ステップ一覧のプリセッ
 
 // ★★M43-11(§9.4-3 = (a)): セットプレイのレシピにもコンボと同じ技変更・補足のボタン。
 describe("SetupRecipeEditor — 技変更・補足のボタン(M43-11)", () => {
-  // ★親が onChange の値で steps を差し替える形(SetupEditorPage の setSteps と同じ)。
+  // ★親が onChange の値で steps を差し替える形(SetupEditorPage が useSetupEditorForm の setSteps を渡すのと同じ)。
   function Harness({
     initial,
     spy,

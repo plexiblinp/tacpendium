@@ -12,7 +12,7 @@ import { switchEditorTab } from "./support/editor-input";
 //          既存コンボ seed・永続 dev DB 残渣に一切依存しない(送信・保存はしない)。
 
 // 起き攻めオプションの test-id(M16-03 正規化): combo-editor-oki-<attackType>-<techType>-<dr|nogauge>。
-// source: ComboEditorBasicFields.tsx / constants/oki.ts。self-contained のため spec 内でローカル定義する。
+// source: OkiSection.tsx(ComboEditorBasicFields の起き攻めの節)/ constants/oki.ts。self-contained のため spec 内でローカル定義する。
 const OKI_ATTACK_TYPES = ["throw_meaty", "shimmy", "strike_meaty"] as const;
 const OKI_TECH_TYPES = ["neutral_tech", "back_tech"] as const;
 // 正準 12 通り(attack_type × tech_type × uses_dr)。

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
@@ -14,7 +14,7 @@ import (
 // HeaderRequestID はリクエスト ID の HTTP ヘッダ名。
 const HeaderRequestID = "X-Request-ID"
 
-// requestIDContextKey は echo.Context に request_id を保存するキー。
+// requestIDContextKey は *echo.Context に request_id を保存するキー。
 const requestIDContextKey = "request_id"
 
 // RequestID は受信リクエストごとに request_id を採番し、ヘッダ・コンテキストに付与する。
@@ -23,7 +23,7 @@ const requestIDContextKey = "request_id"
 // google/uuid を依存に追加していないため crypto/rand 由来の hex 文字列で代用する(M1-01 範囲)。
 func RequestID() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			req := c.Request()
 			id := req.Header.Get(HeaderRequestID)
 			if id == "" {
@@ -42,22 +42,22 @@ func RequestID() echo.MiddlewareFunc {
 // SUPP-001 §5.6 のログ戦略に沿う(センシティブ情報は出力しない)。
 func Logger() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			start := time.Now()
 			err := next(c)
 			latency := time.Since(start)
 			req := c.Request()
-			res := c.Response()
+			status, size := responseStatusAndSize(c)
 
 			rid, _ := c.Get(requestIDContextKey).(string)
 
-			level := accessLogLevel(res.Status)
+			level := accessLogLevel(status)
 
 			attrs := []slog.Attr{
 				slog.String("method", req.Method),
 				slog.String("path", req.URL.Path),
-				slog.Int("status", res.Status),
-				slog.Int64("bytes", res.Size),
+				slog.Int("status", status),
+				slog.Int64("bytes", size),
 				slog.Int64("latency_ms", latency.Milliseconds()),
 				slog.String("remote_ip", c.RealIP()),
 				slog.String("request_id", rid),
@@ -70,6 +70,19 @@ func Logger() echo.MiddlewareFunc {
 			return err
 		}
 	}
+}
+
+// responseStatusAndSize は応答のステータスと書いたバイト数を返す(M53-06)。
+//
+// ★Echo v5 の c.Response() は http.ResponseWriter を返す。Status ・Size は echo.UnwrapResponse で
+// *echo.Response まで辿って読む。★辿れない書き手(Unwrap を持たない差し替え)は 0 ・0 を返す
+// (アクセスログは info で残る。推測: 本アプリには書き手を差し替えるミドルウェアが無いため起きない)。
+func responseStatusAndSize(c *echo.Context) (int, int64) {
+	res, err := echo.UnwrapResponse(c.Response())
+	if err != nil {
+		return 0, 0
+	}
+	return res.Status, res.Size
 }
 
 // accessLogLevel はアクセスログの水準をステータスから決める。
@@ -90,8 +103,8 @@ func accessLogLevel(status int) slog.Level {
 	}
 }
 
-// RequestIDFromContext は echo.Context に格納された request_id を取得する。
-func RequestIDFromContext(c echo.Context) string {
+// RequestIDFromContext は *echo.Context に格納された request_id を取得する。
+func RequestIDFromContext(c *echo.Context) string {
 	if v, ok := c.Get(requestIDContextKey).(string); ok {
 		return v
 	}

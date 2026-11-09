@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 )
 
 // gameUpdateNoticeFileName はゲーム更新の告知の「延期」を残すファイル。
@@ -45,7 +47,7 @@ func gameUpdateNoticePath(dir string) string {
 // ★書き方は .migration-notice.json と同じ tmp → rename である
 // (途中で落ちても壊れた JSON を残さない)。
 func WriteGameUpdateNotice(dir string, n GameUpdateNotice) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fsperm.MkdirAll(dir); err != nil {
 		return fmt.Errorf("datadir: mkdir %q: %w", dir, err)
 	}
 	data, err := json.MarshalIndent(n, "", "  ")
@@ -54,7 +56,7 @@ func WriteGameUpdateNotice(dir string, n GameUpdateNotice) error {
 	}
 	path := gameUpdateNoticePath(dir)
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, fsperm.File); err != nil {
 		return fmt.Errorf("datadir: write game update notice: %w", err)
 	}
 	if err := os.Rename(tmp, path); err != nil {

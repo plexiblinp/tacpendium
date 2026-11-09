@@ -22,6 +22,7 @@ import { useDeleteSetup } from "@/features/setup/hooks/useDeleteSetup";
 import type { SetupSummary } from "@/features/setup/types";
 import { useLeaveWithoutConfirm } from "@/features/navigation-guard/useUnsavedChangesGuard";
 import { readGameUpdateReturnState } from "@/features/game-update/return-to";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 export default function ComboDetailPage() {
   const { t } = useTranslation();
@@ -115,7 +116,7 @@ export default function ComboDetailPage() {
         onError: (err: unknown) => {
           toast.error(
             t("setup.delete.failed", {
-              message: err instanceof Error ? err.message : t("trash.common.unknownError"),
+              message: apiErrorReason(err, t),
             }),
           );
         },
@@ -132,7 +133,7 @@ export default function ComboDetailPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
 
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-4" data-page-width="fixed">
@@ -141,7 +142,7 @@ export default function ComboDetailPage() {
             to="/combos"
             onClick={handleBack}
             data-testid="combo-detail-back"
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-info hover:underline"
           >
             ← {t("common.back")}
           </Link>
@@ -150,13 +151,13 @@ export default function ComboDetailPage() {
               <Link
                 to={`/combos/${comboQuery.data.id}/edit`}
                 state={editReturnState}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3 py-1.5 rounded"
+                className="bg-info hover:bg-info/90 text-info-foreground text-sm font-medium px-3 py-1.5 rounded"
               >
                 {t("common.edit")}
               </Link>
               <Link
                 to={`/combos/new?copyFrom=${comboQuery.data.id}`}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-1.5 rounded border border-slate-200"
+                className="bg-muted hover:bg-secondary text-foreground text-sm font-medium px-3 py-1.5 rounded border border-border"
               >
                 {t("common.copy")}
               </Link>
@@ -173,7 +174,7 @@ export default function ComboDetailPage() {
               <button
                 type="button"
                 onClick={handleDelete}
-                className="bg-red-50 hover:bg-red-100 text-red-700 text-sm font-medium px-3 py-1.5 rounded border border-red-200"
+                className="bg-destructive-subtle hover:bg-destructive/15 text-destructive text-sm font-medium px-3 py-1.5 rounded border border-destructive-border"
               >
                 {t("comboDetail.deleteCombo")}
               </button>
@@ -186,17 +187,14 @@ export default function ComboDetailPage() {
 
 
         {comboQuery.isLoading && (
-          <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+          <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
             {t("common.loading")}
           </div>
         )}
         {comboQuery.isError && (
-          <div className="bg-red-50 border border-red-200 rounded-lg px-6 py-4 text-red-700">
+          <div className="bg-destructive-subtle border border-destructive-border rounded-lg px-6 py-4 text-destructive">
             {t("common.error", {
-              message:
-                comboQuery.error instanceof Error
-                  ? comboQuery.error.message
-                  : String(comboQuery.error),
+              message: apiErrorReason(comboQuery.error, t),
             })}
           </div>
         )}
@@ -211,7 +209,7 @@ export default function ComboDetailPage() {
             <ComboDetailMetadata combo={comboQuery.data} />
 
             {/* セットプレイ展開セクション(DES-005 §5.6 item 8) */}
-            <section className="rounded-lg border border-slate-200 bg-white p-4">
+            <section className="rounded-lg border border-border bg-card p-4">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-lg font-semibold">
                   {t("comboDetail.setups.heading")}
@@ -219,9 +217,9 @@ export default function ComboDetailPage() {
                 <div className="flex gap-2">
                   <Link
                     to={`/combos/${comboQuery.data.id}/setups/new`}
-                    className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700"
+                    className="rounded bg-info px-3 py-1 text-sm text-info-foreground hover:bg-info/90"
                   >
-                    セットプレイ追加
+                    {t("comboDetail.setups.add")}
                   </Link>
                 </div>
               </div>
@@ -244,7 +242,7 @@ export default function ComboDetailPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   {t("comboDetail.setups.placeholder")}
                 </p>
               )}
@@ -260,7 +258,7 @@ export default function ComboDetailPage() {
                 ★★0 件でも出す(length > 0 の条件を外した)。消したままだと紐付けの面が
                 画面から丸ごと消え、「機能が無くなった」と読まれる。 */}
             {candidatesQuery.data && (
-              <section className="rounded-lg border border-slate-200 bg-white p-4">
+              <section className="rounded-lg border border-border bg-card p-4">
                 <SetupCandidateList
                   parentComboId={comboQuery.data!.id}
                   candidates={candidatesQuery.data}

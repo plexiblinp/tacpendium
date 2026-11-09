@@ -1,0 +1,64 @@
+[
+  {
+    "name": "unknown-flag",
+    "args": [
+      "-bogus"
+    ],
+    "code": 2,
+    "stdout": "",
+    "stderr": "flag provided but not defined: -bogus\nUsage of seedgen:\n  -alias-report string\n    \t-mode aliases の内訳レポート出力先(省略時は出さない)\n  -chars string\n    \t対象キャラ code(カンマ区切り。省略時は第一波固定順)。-out と対で指定\n  -check\n    \t生成物と既存ファイルの差分のみ確認(書かない)\n  -data string\n    \t手入力 CSV ディレクトリ (default \"character_data\")\n  -index-report string\n    \t索引ダンプの出力先(省略時は出さない)\n  -migrations string\n    \tマイグレ出力ディレクトリ (default \"migrations\")\n  -mode string\n    \t生成モード(moves / derived-backfill / move-commands / aliases / game-version。M17-02 §4.6/§4.1、M20-02、M28-02a) (default \"moves\")\n  -movement-chars string\n    \t-mode aliases で移動系 9 code を投入するキャラ code(カンマ区切り。省略時は -chars と同じ)\n  -noinput-only\n    \t-mode aliases で層 C-3(何も押さずに派生する技・P-34)だけを出す(M20-06)\n  -note string\n    \t生成 SQL ヘッダ 2 行目の説明(例 \"M14-03c: ryu 正規再 seed\")。-chars 指定時のみ使用\n  -out string\n    \t出力ファイル名 stem(例 000010_data_seed_moves_xxx)。-chars と対で指定\n  -preset string\n    \t-mode aliases の対象プリセット code(numeric / srk)\n"
+  },
+  {
+    "name": "flag-value-missing",
+    "args": [
+      "-mode"
+    ],
+    "code": 2,
+    "stdout": "",
+    "stderr": "flag needs an argument: -mode\nUsage of seedgen:\n  -alias-report string\n    \t-mode aliases の内訳レポート出力先(省略時は出さない)\n  -chars string\n    \t対象キャラ code(カンマ区切り。省略時は第一波固定順)。-out と対で指定\n  -check\n    \t生成物と既存ファイルの差分のみ確認(書かない)\n  -data string\n    \t手入力 CSV ディレクトリ (default \"character_data\")\n  -index-report string\n    \t索引ダンプの出力先(省略時は出さない)\n  -migrations string\n    \tマイグレ出力ディレクトリ (default \"migrations\")\n  -mode string\n    \t生成モード(moves / derived-backfill / move-commands / aliases / game-version。M17-02 §4.6/§4.1、M20-02、M28-02a) (default \"moves\")\n  -movement-chars string\n    \t-mode aliases で移動系 9 code を投入するキャラ code(カンマ区切り。省略時は -chars と同じ)\n  -noinput-only\n    \t-mode aliases で層 C-3(何も押さずに派生する技・P-34)だけを出す(M20-06)\n  -note string\n    \t生成 SQL ヘッダ 2 行目の説明(例 \"M14-03c: ryu 正規再 seed\")。-chars 指定時のみ使用\n  -out string\n    \t出力ファイル名 stem(例 000010_data_seed_moves_xxx)。-chars と対で指定\n  -preset string\n    \t-mode aliases の対象プリセット code(numeric / srk)\n"
+  },
+  {
+    "name": "bad-bool-value",
+    "args": [
+      "-check=maybe"
+    ],
+    "code": 2,
+    "stdout": "",
+    "stderr": "invalid boolean value \"maybe\" for -check: parse error\nUsage of seedgen:\n  -alias-report string\n    \t-mode aliases の内訳レポート出力先(省略時は出さない)\n  -chars string\n    \t対象キャラ code(カンマ区切り。省略時は第一波固定順)。-out と対で指定\n  -check\n    \t生成物と既存ファイルの差分のみ確認(書かない)\n  -data string\n    \t手入力 CSV ディレクトリ (default \"character_data\")\n  -index-report string\n    \t索引ダンプの出力先(省略時は出さない)\n  -migrations string\n    \tマイグレ出力ディレクトリ (default \"migrations\")\n  -mode string\n    \t生成モード(moves / derived-backfill / move-commands / aliases / game-version。M17-02 §4.6/§4.1、M20-02、M28-02a) (default \"moves\")\n  -movement-chars string\n    \t-mode aliases で移動系 9 code を投入するキャラ code(カンマ区切り。省略時は -chars と同じ)\n  -noinput-only\n    \t-mode aliases で層 C-3(何も押さずに派生する技・P-34)だけを出す(M20-06)\n  -note string\n    \t生成 SQL ヘッダ 2 行目の説明(例 \"M14-03c: ryu 正規再 seed\")。-chars 指定時のみ使用\n  -out string\n    \t出力ファイル名 stem(例 000010_data_seed_moves_xxx)。-chars と対で指定\n  -preset string\n    \t-mode aliases の対象プリセット code(numeric / srk)\n"
+  },
+  {
+    "name": "help",
+    "args": [
+      "-h"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": "Usage of seedgen:\n  -alias-report string\n    \t-mode aliases の内訳レポート出力先(省略時は出さない)\n  -chars string\n    \t対象キャラ code(カンマ区切り。省略時は第一波固定順)。-out と対で指定\n  -check\n    \t生成物と既存ファイルの差分のみ確認(書かない)\n  -data string\n    \t手入力 CSV ディレクトリ (default \"character_data\")\n  -index-report string\n    \t索引ダンプの出力先(省略時は出さない)\n  -migrations string\n    \tマイグレ出力ディレクトリ (default \"migrations\")\n  -mode string\n    \t生成モード(moves / derived-backfill / move-commands / aliases / game-version。M17-02 §4.6/§4.1、M20-02、M28-02a) (default \"moves\")\n  -movement-chars string\n    \t-mode aliases で移動系 9 code を投入するキャラ code(カンマ区切り。省略時は -chars と同じ)\n  -noinput-only\n    \t-mode aliases で層 C-3(何も押さずに派生する技・P-34)だけを出す(M20-06)\n  -note string\n    \t生成 SQL ヘッダ 2 行目の説明(例 \"M14-03c: ryu 正規再 seed\")。-chars 指定時のみ使用\n  -out string\n    \t出力ファイル名 stem(例 000010_data_seed_moves_xxx)。-chars と対で指定\n  -preset string\n    \t-mode aliases の対象プリセット code(numeric / srk)\n"
+  },
+  {
+    "name": "run-error",
+    "args": [
+      "-mode",
+      "bogus"
+    ],
+    "code": 1,
+    "stdout": "",
+    "stderr": "seedgen: 不明な -mode \"bogus\"(moves / derived-backfill / move-commands / aliases / game-version のいずれか)\n"
+  },
+  {
+    "name": "success",
+    "args": [
+      "-mode",
+      "game-version",
+      "-chars",
+      "ken",
+      "-out",
+      "000099_mark_wip",
+      "-note",
+      "n"
+    ],
+    "code": 0,
+    "stdout": "wrote migrations/000099_mark_wip.up.sql\nwrote migrations/000099_mark_wip.down.sql\n投入 moves 合計 = 0 / 索引キャラ数 = 0 / 索引非搭載(記録)= 0 / drop 移動move = 0\n",
+    "stderr": ""
+  }
+]

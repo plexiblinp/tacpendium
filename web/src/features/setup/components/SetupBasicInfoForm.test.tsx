@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 
+import "@/lib/i18n";
+
 import { SetupBasicInfoForm } from "./SetupBasicInfoForm";
 
 vi.mock("@/features/character/hooks/useCharacters", () => ({

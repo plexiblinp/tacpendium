@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useConfig } from "@/features/config/useConfig";
 import { useUpdateConfig } from "@/features/config/useUpdateConfig";
+import { usePresets } from "@/features/preset/api";
+import { initialWizardPresetId } from "@/features/wizard/initialPreset";
 import WizardProgress from "@/features/wizard/WizardProgress";
 import Step01Welcome from "@/features/wizard/Step01Welcome";
 import Step02Language from "@/features/wizard/Step02Language";
@@ -12,16 +14,30 @@ import Step05Network from "@/features/wizard/Step05Network";
 import Step06LanInfo from "@/features/wizard/Step06LanInfo";
 import Step07Password from "@/features/wizard/Step07Password";
 import Step07Complete from "@/features/wizard/Step07Complete";
+import { DEFAULT_LANGUAGE, normalizeLanguage } from "@/lib/language";
 
 export default function WizardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { data: config } = useConfig();
   const updateConfig = useUpdateConfig();
 
   const [step, setStep] = useState(1);
   const [characterId, setCharacterId] = useState(config?.defaults.characterId ?? 1);
-  const [presetId, setPresetId] = useState(config?.defaults.presetId ?? 1);
+  const { data: presets } = usePresets();
+  // ★M51-02c: Step 4 の初期選択はその時点の言語で決める(英語なら SRK。initialPreset.ts)。
+  //   利用者が Step 4 で選んだら、その値を使う(null＝まだ選んでいない)。
+  const [chosenPresetId, setPresetId] = useState<number | null>(null);
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language) ?? DEFAULT_LANGUAGE;
+  const presetId =
+    chosenPresetId ??
+    initialWizardPresetId({
+      language,
+      // ★config を読む前は「初期化済み」側に倒す(言語で既定を書き換えない側。レビュー 低-1)。
+      isInitialized: config?.isInitialized ?? true,
+      configPresetId: config?.defaults.presetId ?? 1,
+      presets,
+    });
   const [lanEnabled, setLanEnabled] = useState(config?.server.mode === "lan");
 
   // 段の構成: 1 ようこそ / 2 言語 / 3 キャラ / 4 プリセット / 5 LAN 共有 /
@@ -71,9 +87,9 @@ export default function WizardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg shadow-md p-8 max-w-lg w-full">
-        <h1 className="text-center text-lg font-semibold text-gray-500 mb-4">
+    <div className="min-h-screen bg-muted/40 flex items-center justify-center p-4">
+      <div className="bg-card text-card-foreground rounded-lg shadow-md p-8 max-w-lg w-full">
+        <h1 className="text-center text-lg font-semibold text-muted-foreground mb-4">
           {t("wizard.title")}
         </h1>
         {step > 1 && (

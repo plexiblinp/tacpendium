@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // newTestServer は fstest.MapFS をフロントエンドに見立てた echo を構築する。
@@ -21,7 +21,7 @@ func newTestServer() *echo.Echo {
 	}
 	e := echo.New()
 	// 実 API ルート(具体ルートは catch-all より優先される)。
-	e.GET("/api/health", func(c echo.Context) error {
+	e.GET("/api/health", func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 	})
 	Register(e, dist)

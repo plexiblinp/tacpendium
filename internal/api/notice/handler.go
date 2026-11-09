@@ -2,12 +2,14 @@
 package notice
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/infra/datadir"
+	"github.com/plexiblinp/tacpendium/internal/model"
 )
 
 // Response はデータ移行の告知。JSON タグは camelCase(CLAUDE.md §4)。
@@ -49,13 +51,13 @@ func NewHandler(dir string) *Handler {
 
 // Get は GET /api/notices/data-migration を処理する。
 // 告知が無い、または既に閉じられていれば 204 を返す。
-func (h *Handler) Get(c echo.Context) error {
+func (h *Handler) Get(c *echo.Context) error {
 	if h.dir == "" {
 		return c.NoContent(http.StatusNoContent)
 	}
 	n, ok, err := datadir.ReadNotice(h.dir)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		return noticeInternalError(c, err)
 	}
 	if !ok || n.Acknowledged {
 		return c.NoContent(http.StatusNoContent)
@@ -77,12 +79,22 @@ func (h *Handler) Get(c echo.Context) error {
 }
 
 // Ack は POST /api/notices/data-migration/ack を処理する。
-func (h *Handler) Ack(c echo.Context) error {
+func (h *Handler) Ack(c *echo.Context) error {
 	if h.dir == "" {
 		return c.NoContent(http.StatusNoContent)
 	}
 	if err := datadir.AckNotice(h.dir, h.now()); err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		return noticeInternalError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)
+}
+
+// noticeInternalError は告知の読み書きの失敗を、共通のエラーの形(DES-002 §4.3)の 500 で返す(M53-06 §9.4-2 (b))。
+//
+// ★以前は Echo の既定の形({"message": <err.Error()>})で返し、データディレクトリの絶対パスを
+// 含むエラー文がそのまま本文に出ていた。⇒ 原因はログにだけ残し、本文は兄弟の app_update と同じ文言にする。
+func noticeInternalError(c *echo.Context, err error) error {
+	slog.ErrorContext(c.Request().Context(), "data migration notice", slog.String("err", err.Error()))
+	return c.JSON(http.StatusInternalServerError,
+		model.NewAPIError("internal_error", "サーバーエラーが発生しました"))
 }

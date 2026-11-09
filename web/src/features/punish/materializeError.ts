@@ -1,4 +1,7 @@
+import i18next, { type TFunction } from "i18next";
+
 import type { ValidationResult } from "@/features/combo/types";
+import { translateApiErrorCode, translateValidationIssue } from "@/lib/api-error-message";
 
 // ★★M31-01 レビュー(高-1): materialize の失敗理由を画面へ届ける。
 //
@@ -23,19 +26,23 @@ import type { ValidationResult } from "@/features/combo/types";
 const HTTP_ERROR_PREFIX = /^HTTP \d+: /;
 
 interface ErrorBody {
-  error?: { message?: string; details?: { validations?: ValidationResult } };
+  error?: { code?: string; message?: string; details?: { validations?: ValidationResult } };
 }
 
 /**
  * materializeErrorMessage は materialize の失敗を利用者向けの 1 行にする。
  *
- * 検証エラー(400 + details.validations)なら各 issue の message を並べ、
- * それ以外は元の message をそのまま返す(情報を捨てない)。
+ * 検証エラー(400 + details.validations)なら各 issue の文面を並べ、
+ * それ以外は元の message を返す(情報を捨てない)。★文面はコードに訳文が在れば訳文(M51-01)。
  */
-export function materializeErrorMessage(err: unknown): string {
+export function materializeErrorMessage(err: unknown, t?: TFunction): string {
   return punishMutationErrorMessage(
     err,
-    "パニッシュカウンター版の生成に失敗しました",
+    {
+      plain: "punish.materialize.failed",
+      withReason: "punish.materialize.failedWithReason",
+    },
+    t,
   );
 }
 
@@ -43,12 +50,30 @@ export function materializeErrorMessage(err: unknown): string {
  * adoptErrorMessage は確定反撃の採用(POST /api/combo-punishes)の失敗を 1 行にする(M43-10)。
  * ★VAL-C17(パニッシュカウンター版でないコンボの採用)の理由を捨てない。
  */
-export function adoptErrorMessage(err: unknown): string {
-  return punishMutationErrorMessage(err, "確定反撃に採用できませんでした");
+export function adoptErrorMessage(err: unknown, t?: TFunction): string {
+  return punishMutationErrorMessage(
+    err,
+    {
+      plain: "punish.materialize.adoptFailed",
+      withReason: "punish.materialize.adoptFailedWithReason",
+    },
+    t,
+  );
 }
 
-// punishMutationErrorMessage は fetchJSON の失敗を「fallback: 理由」の 1 行にする(上の 2 つの本体)。
-function punishMutationErrorMessage(err: unknown, fallback: string): string {
+// 前置きの文の i18n キー(M51-02b)。理由が在れば withReason(`{{reason}}` を差し込む)、無ければ plain。
+interface PrefixKeys {
+  plain: string;
+  withReason: string;
+}
+
+// punishMutationErrorMessage は fetchJSON の失敗を「前置き: 理由」の 1 行にする(上の 2 つの本体)。
+// ★t を省略したときはアプリの i18n の今の言語で引く(`lib/api-error-message.ts` の defaultT と同じ理由で、
+//   `@/lib/i18n` ではなく i18next の既定のインスタンスを直に使う)。
+function punishMutationErrorMessage(err: unknown, keys: PrefixKeys, t?: TFunction): string {
+  const tt = t ?? (i18next.t.bind(i18next) as TFunction);
+  const fallback = tt(keys.plain);
+  const withReason = (reason: string) => tt(keys.withReason, { reason });
   if (!(err instanceof Error)) return fallback;
 
   const raw = err.message.replace(HTTP_ERROR_PREFIX, "");
@@ -57,20 +82,23 @@ function punishMutationErrorMessage(err: unknown, fallback: string): string {
     body = JSON.parse(raw) as ErrorBody;
   } catch {
     // JSON でない(通信エラー等)。★握り潰さず、元の message を出す。
-    return `${fallback}: ${err.message}`;
+    return withReason(err.message);
   }
 
   const issues = body?.error?.details?.validations?.issues ?? [];
   const messages = issues
     .filter((i) => i.severity === "error")
-    .map((i) => i.message)
+    // M51-01: コードに訳文が在れば訳文(無ければサーバの message)。
+    .map((i) => translateValidationIssue(i, tt))
     .filter((m) => m.length > 0);
-  if (messages.length > 0) return `${fallback}: ${messages.join(" / ")}`;
+  if (messages.length > 0) return withReason(messages.join(" / "));
 
-  // ★検証エラー以外の API エラー(例: hit_type_not_materializable)は
-  //   サーバの message をそのまま出す。
+  // ★検証エラー以外の API エラー(例: hit_type_not_materializable)は、コードに訳文が在れば
+  //   訳文、無ければサーバの message をそのまま出す(M51-01)。
   const apiMessage = body?.error?.message ?? "";
-  if (apiMessage.length > 0) return `${fallback}: ${apiMessage}`;
+  if (apiMessage.length > 0) {
+    return withReason(translateApiErrorCode(body?.error?.code, apiMessage, tt));
+  }
 
   // ★★ここまで来たら、本文は解釈できたが出せる理由が無い。
   //   ⇒ 生の JSON を利用者へ投げない(warning しか無い応答の本文などが漏れる)。

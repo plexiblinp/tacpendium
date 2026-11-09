@@ -27,6 +27,7 @@ import type { ComboSummary } from "@/features/combo/types";
 import ComboTable from "@/features/combo/components/ComboTable";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
 import { useUpdateMyComboStatus } from "@/features/mycombo/hooks/useUpdateMyComboStatus";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 export default function ComboListPage() {
   const { t } = useTranslation();
@@ -164,7 +165,7 @@ export default function ComboListPage() {
       : t("export.buttonAll", { count: exportTotalCount });
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-muted/40 text-foreground">
       <Header />
 
       {/* ★M44-05(CHANGE-244 a): 表のページ。デスクトップの幅では画面いっぱい(旧 max-w-7xl)。px-4 は残す */}
@@ -181,7 +182,7 @@ export default function ComboListPage() {
           <AppUpdateBanner />
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-card border border-border rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
           {/* M24-01 §4.1-4(SM-119): 対象キャラの選択。
               ★フィルタ欄からヘッダのキャラクター欄へ移した(2026-08-25 開発者判断)。
                 「一覧のフィルタのプルダウンが新規登録の対象キャラ選択も兼ねている」のが
@@ -194,7 +195,7 @@ export default function ComboListPage() {
                 同じ名前を出しており、同じ情報が 2 か所に並ぶだけになる。
                 アイコン → 対象キャラ → 登録件数 の順に並べる。 */}
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center text-lg font-bold text-slate-500">
+            <div className="w-12 h-12 bg-secondary rounded-full flex items-center justify-center text-lg font-bold text-muted-foreground">
               {selectedCharacterName.charAt(0) || "?"}
             </div>
             <div>
@@ -204,7 +205,7 @@ export default function ComboListPage() {
                   ★共有部品にしたことで、検索・ロケール依存の昇順が他の 11 コントロールと
                     同時に揃う(§3.3-12 の実測 = 14 コントロール / 13 ファイル)。
                   ★キャラ一覧が未取得のときの受け皿(「---」)は共有部品側が持つ。 */}
-              <Label className="block text-xs text-slate-500 mb-1">
+              <Label className="block text-xs text-muted-foreground mb-1">
                 {t("comboList.characterScope.label")}
               </Label>
               <CharacterSelector
@@ -219,11 +220,11 @@ export default function ComboListPage() {
                 ariaLabel={t("comboList.characterScope.label")}
                 data-testid="combo-list-character-scope"
               />
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {t("comboList.characterScope.note")}
               </p>
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-muted-foreground">
               {combosQuery.data
                 ? t("comboList.registeredCount", {
                     count: combosQuery.data.count,
@@ -247,15 +248,15 @@ export default function ComboListPage() {
               data-testid="export-open-button"
               className={`text-sm font-medium px-3 py-1.5 rounded shadow-sm border ${
                 exportButtonDisabled
-                  ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
-                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                  ? "bg-muted text-muted-foreground border-border cursor-not-allowed"
+                  : "bg-card text-foreground border-input hover:bg-muted/40"
               }`}
             >
               {exportButtonLabel}
             </button>
             {isSelectMode ? (
               <>
-                <span className="text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded">
+                <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
                   {t("selectMode.countPlain", { current: selectedIds.length })}
                 </span>
                 <button
@@ -269,8 +270,8 @@ export default function ComboListPage() {
                   }
                   className={`text-sm font-medium px-3 py-1.5 rounded shadow-sm ${
                     compareDisabled
-                      ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                      : "bg-purple-600 hover:bg-purple-700 text-white"
+                      ? "bg-secondary text-muted-foreground cursor-not-allowed"
+                      : "bg-highlight hover:bg-highlight/90 text-highlight-foreground"
                   }`}
                 >
                   {t("selectMode.compare")}
@@ -278,7 +279,7 @@ export default function ComboListPage() {
                 <button
                   type="button"
                   onClick={exitSelectMode}
-                  className="text-sm text-slate-600 hover:text-slate-800 px-3 py-1.5 border border-slate-300 rounded"
+                  className="text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 border border-input rounded"
                 >
                   {t("selectMode.exit")}
                 </button>
@@ -288,13 +289,13 @@ export default function ComboListPage() {
                 <button
                   type="button"
                   onClick={enterSelectMode}
-                  className="text-sm text-slate-600 hover:text-blue-600 px-3 py-1.5 border border-slate-300 rounded"
+                  className="text-sm text-muted-foreground hover:text-info px-3 py-1.5 border border-input rounded"
                 >
                   {t("selectMode.enter")}
                 </button>
                 <Link
                   to={newComboHref}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded shadow-sm"
+                  className="bg-info hover:bg-info/90 text-info-foreground text-sm font-medium px-4 py-2 rounded shadow-sm"
                 >
                   {t("common.new")}
                 </Link>
@@ -319,17 +320,14 @@ export default function ComboListPage() {
         />
 
         {combosQuery.isLoading && (
-          <div className="bg-white border border-slate-200 rounded-lg px-6 py-12 text-center text-slate-500">
+          <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
             {t("common.loading")}
           </div>
         )}
         {combosQuery.isError && (
-          <div className="bg-red-50 border border-red-200 rounded-lg px-6 py-4 text-red-700">
+          <div className="bg-destructive-subtle border border-destructive-border rounded-lg px-6 py-4 text-destructive">
             {t("common.error", {
-              message:
-                combosQuery.error instanceof Error
-                  ? combosQuery.error.message
-                  : String(combosQuery.error),
+              message: apiErrorReason(combosQuery.error, t),
             })}
           </div>
         )}
@@ -338,8 +336,8 @@ export default function ComboListPage() {
             role="status"
             className={`rounded p-3 text-sm mb-4 ${
               selectModeMessage.kind === "error"
-                ? "border border-red-300 bg-red-50 text-red-800"
-                : "border border-green-300 bg-green-50 text-green-800"
+                ? "border border-destructive-border bg-destructive-subtle text-destructive-subtle-foreground"
+                : "border border-success-border bg-success-subtle text-success-subtle-foreground"
             }`}
           >
             {selectModeMessage.text}

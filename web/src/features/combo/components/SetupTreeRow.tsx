@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { SetupSummary } from "@/features/setup/types";
 
@@ -14,7 +15,7 @@ export default function SetupTreeRow({ setups, colSpan, onSetupClick }: SetupTre
   if (setups.length === 0) return null;
 
   return (
-    <TableRow className="bg-slate-50">
+    <TableRow className="bg-muted/40">
       <TableCell colSpan={colSpan} className="px-4 py-2 pl-12 text-sm">
         <SetupTreeItems setups={setups} onSetupClick={onSetupClick} />
       </TableCell>
@@ -33,6 +34,7 @@ export function SetupTreeItems({
   onSetupClick,
 }: Omit<SetupTreeRowProps, "colSpan">) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const handleClick = (setupId: number) => {
     if (onSetupClick) {
@@ -47,18 +49,18 @@ export function SetupTreeItems({
       {setups.map((setup) => (
         <div
           key={setup.id}
-          className="flex items-center gap-2 py-1 cursor-pointer hover:underline text-slate-700"
+          className="flex items-center gap-2 py-1 cursor-pointer hover:underline text-foreground"
           role="button"
           tabIndex={0}
           onClick={() => handleClick(setup.id)}
           onKeyDown={(e) => e.key === "Enter" && handleClick(setup.id)}
         >
-          <span className="text-slate-400">└</span>
-          <span className="font-medium">{setup.name ?? `セットプレイ #${setup.id}`}</span>
+          <span className="text-muted-foreground">└</span>
+          <span className="font-medium">{setup.name ?? t("setup.candidate.fallbackName", { id: setup.id })}</span>
           {/* ★M24-05 §4.2: RecipeText を通す。★角括弧は本行固有の装飾なので
               呼び手に残す(共通部品へ持ち込むとコンボ側の面にも括弧が付く)。
               ★compact では RecipeText 自身が title に全文を入れる。 */}
-          <span className="text-slate-500 font-mono text-xs">
+          <span className="text-muted-foreground font-mono text-xs">
             [
             <RecipeText
               recipe={setup.defaultRecipe}

@@ -3,7 +3,7 @@ package usersession
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 )
@@ -16,7 +16,7 @@ import (
 //   - Path=/: /api/* へ送る。
 //   - Secure: 付けない。LAN 構成は平文 HTTP であり(DES-002 §3)、付けると保存されない。
 //   - MaxAge 0: ブラウザを閉じるまで。サーバ側はメモリに持つため再起動で失効する。
-func issueUserSession(c echo.Context, sessionID string) {
+func issueUserSession(c *echo.Context, sessionID string) {
 	c.SetCookie(&http.Cookie{
 		Name:     mw.UserSessionCookieName,
 		Value:    sessionID,

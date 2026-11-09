@@ -51,7 +51,7 @@ import (
 
 // appServices は runOnce が組み立てる依存(リポジトリ ・サービス ・ハンドラ)の束である(M45-01)。
 //
-// ★ハンドラ群は runOnce がルートへ登録する。validDeps / setupValidDeps / defaultPresetID は
+// ★ハンドラ群は routes.go がルートへ登録する。validDeps / setupValidDeps / defaultPresetID は
 // 本番の配線を起動のスモークテスト(wiring_test.go)が観測するために持つ。
 type appServices struct {
 	comboRepo comborepo.Repository
@@ -87,7 +87,7 @@ type appServices struct {
 // 持たせるため。NewService は副作用を持たない)。
 //
 // ★cfg は config.Load の結果を渡す。本関数を抜けた後に cfg を書いてよいのは、HTTP の
-// 待ち受けを始める前の単一 goroutine の間だけである(runOnce の L-04 ポート書き換え)。
+// 待ち受けを始める前の単一 goroutine の間だけである(listen.go の L-04 ポート書き換え)。
 // 配信が始まった後の読み書きは configService を通すこと(followup preset-config-unsynchronized-read)。
 func wireServices(ctx context.Context, sqlDB *sql.DB, cfg *config.Config, configPath string) (*appServices, error) {
 	// M1-03: コンボ CRUD のレイヤーを DI 配線する。
@@ -109,7 +109,7 @@ func wireServices(ctx context.Context, sqlDB *sql.DB, cfg *config.Config, config
 	// ★config.toml へは書き戻さない(推測: env 上書き値の焼き付き followup
 	// `config-toml-write-back-env-asymmetry` に触れないため。倒すのはメモリ上の値だけ)。
 	// ★configService の生成より前に置く(生成順を元の main.go から変えないため)。
-	// ★cfg を直接書くのはここだけではない——runOnce の L-04 も、本関数の後で
+	// ★cfg を直接書くのはここだけではない——listen.go の L-04 も、本関数の後で
 	// cfg.Server.Port を書く。どちらも HTTP の待ち受けを始める前の単一 goroutine である
 	// (上の godoc)。
 	if err := ensureDefaultPresetExists(ctx, presetRepo, cfg); err != nil {

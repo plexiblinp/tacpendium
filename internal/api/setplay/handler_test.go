@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	setplaysvc "github.com/plexiblinp/tacpendium/internal/service/setplay"
 )
@@ -34,10 +34,9 @@ func doReq(t *testing.T, h *Handler, target string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 	// :comboId を抽出(target は /api/combos/5/setplay-suggestions?... 形式)。
-	c.SetParamNames("comboId")
 	// path から comboId を雑に取得。
 	parts := strings.Split(strings.TrimPrefix(strings.SplitN(target, "?", 2)[0], "/api/combos/"), "/")
-	c.SetParamValues(parts[0])
+	c.SetPathValues(echo.PathValues{{Name: "comboId", Value: parts[0]}})
 	if err := h.GetSuggestions(c); err != nil {
 		t.Fatalf("handler error: %v", err)
 	}

@@ -5,7 +5,7 @@ package debug
 import (
 	"database/sql"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // Handler は本番ビルド用の no-op 実装。

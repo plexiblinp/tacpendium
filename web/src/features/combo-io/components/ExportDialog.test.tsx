@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import type { ReactNode } from "react";
 
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 import ExportDialog from "./ExportDialog";
 
 vi.mock("@/features/character/hooks/useCharacters", () => ({
@@ -547,6 +547,63 @@ describe("ExportDialog", () => {
 
       expect(toast.warning).toHaveBeenCalledWith(
         expect.stringContaining("取込"),
+      );
+    });
+  });
+
+  // ★M51-02b(§9.4-2): 項目名 ・形式の区切りは画面の言語。書き出しには画面の言語を渡す。
+  describe("言語(M51-02b)", () => {
+    afterEach(async () => {
+      await i18n.changeLanguage("ja");
+    });
+
+    async function runPdfAndCsv() {
+      runExportMock.mockResolvedValue({
+        results: [
+          { format: "csv", status: "success" },
+          { format: "pdf", status: "success" },
+        ],
+      });
+      const user = userEvent.setup();
+      render(
+        <ExportDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          comboIds={[1]}
+          comboTotalCount={1}
+          isSelectionActive={true}
+        />,
+        { wrapper: createWrapper() },
+      );
+      await user.click(screen.getByTestId("export-format-pdf"));
+      const recipeLabel =
+        screen.getByTestId("export-item-recipe").parentElement?.textContent;
+      await user.click(
+        screen.getByRole("button", { name: i18n.t("export.dialog.run") }),
+      );
+      return recipeLabel;
+    }
+
+    it("ja: 項目名は今の文言 ・形式の区切りは「・」", async () => {
+      const recipeLabel = await runPdfAndCsv();
+      expect(recipeLabel).toBe("レシピ");
+      expect(toast.success).toHaveBeenCalledWith(
+        "書き出しが完了しました（CSV・PDF）。",
+      );
+      expect(runExportMock).toHaveBeenCalledWith(
+        expect.objectContaining({ lang: "ja" }),
+      );
+    });
+
+    it("en: 項目名は英語 ・形式の区切りは「, 」・runExport へ en を渡す", async () => {
+      await i18n.changeLanguage("en");
+      const recipeLabel = await runPdfAndCsv();
+      expect(recipeLabel).toBe("Recipe");
+      expect(toast.success).toHaveBeenCalledWith(
+        expect.stringContaining("CSV, PDF"),
+      );
+      expect(runExportMock).toHaveBeenCalledWith(
+        expect.objectContaining({ lang: "en", t: expect.any(Function) }),
       );
     });
   });

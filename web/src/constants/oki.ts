@@ -1,4 +1,4 @@
-import { jaLabel, type Translate } from "@/lib/ja-label";
+import type { Translate } from "@/lib/translate";
 
 // 起き攻めオプションの列挙定数・ラベル(M16-03 正規化)。
 // バックエンド internal/model/combo.go の OkiAttackType* / OkiTechType* 定数と同期する
@@ -37,30 +37,17 @@ export const OKI_TECH_TYPE_LABEL_KEYS: Record<OkiTechType, string> = {
 export const OKI_USES_DR_LABEL_KEY = "oki.usesDr";
 export const OKI_NO_GAUGE_LABEL_KEY = "oki.noGauge";
 
-// ★i18n を通らない画面(エディタ / PDF・画像出力)向けの日本語の写し。
-//   源泉は同じ ja.json であり、語を 2 か所に書いてはいない。
-export const OKI_ATTACK_TYPE_LABELS: Record<OkiAttackType, string> = {
-  throw_meaty: jaLabel(OKI_ATTACK_TYPE_LABEL_KEYS.throw_meaty),
-  shimmy: jaLabel(OKI_ATTACK_TYPE_LABEL_KEYS.shimmy),
-  strike_meaty: jaLabel(OKI_ATTACK_TYPE_LABEL_KEYS.strike_meaty),
-};
-
-export const OKI_TECH_TYPE_LABELS: Record<OkiTechType, string> = {
-  neutral_tech: jaLabel(OKI_TECH_TYPE_LABEL_KEYS.neutral_tech),
-  back_tech: jaLabel(OKI_TECH_TYPE_LABEL_KEYS.back_tech),
-};
-
-export const OKI_USES_DR_LABEL = jaLabel(OKI_USES_DR_LABEL_KEY);
-export const OKI_NO_GAUGE_LABEL = jaLabel(OKI_NO_GAUGE_LABEL_KEY);
+// ★★M51-02c: 日本語の写し(OKI_ATTACK_TYPE_LABELS ・OKI_TECH_TYPE_LABELS ・OKI_USES_DR_LABEL ・OKI_NO_GAUGE_LABEL)を撤去した。
+//   全画面 ・書き出しが *_LABEL_KEYS を t で引くようになり、本番の読み手が 0 になったため(lib/ja-label.ts も消した)。
+//   ★語の正本は locale(ja.json / en.json)である。テストで日本語を見るときは src/test/ja-label.ts の jaLabel で引く。
 
 // ★★M27-02b(P4M-011): 「起き攻めを一度でも調べたか」の表示語。
-//   ★源泉は ja.json。語を 2 か所に書かない(OKI_ATTACK_TYPE_LABELS と同じ考え方)。
+//   ★語の正本は locale。画面は t(OKI_VERIFIED_LABEL_KEY) で引く。
 export const OKI_VERIFIED_LABEL_KEY = "oki.verified.label";
-export const OKI_VERIFIED_LABEL = jaLabel(OKI_VERIFIED_LABEL_KEY);
 
 // ★★M27-02b 追補: 詳細画面に出す**状態名**(「検証済み」/「未検証」)。
 //
-// ★★上の OKI_VERIFIED_LABEL とは別キーである。あちらはエディタの**トグルの操作名**
+// ★★上の OKI_VERIFIED_LABEL_KEY とは別キーである。あちらはエディタの**トグルの操作名**
 //   (「起き攻めを調べた」)であり、こちらは詳細で読む**状態名**である。
 //   ⇒ 同じ語を 2 用途へ兼ねると、片方の文言を直したとき他方が黙って変わる。
 // ★語は constants/setup-result.ts の既存語(「未検証」)に揃えてある——新語を作らない
@@ -68,11 +55,6 @@ export const OKI_VERIFIED_LABEL = jaLabel(OKI_VERIFIED_LABEL_KEY);
 export const OKI_VERIFIED_STATE_LABEL_KEYS = {
   verified: "oki.verified.stateVerified",
   unverified: "oki.verified.stateUnverified",
-} as const;
-
-export const OKI_VERIFIED_STATE_LABELS = {
-  verified: jaLabel(OKI_VERIFIED_STATE_LABEL_KEYS.verified),
-  unverified: jaLabel(OKI_VERIFIED_STATE_LABEL_KEYS.unverified),
 } as const;
 
 // 起き攻めオプション 1 件の最小形(API 型 OkiOption と構造互換・key/label ヘルパの引数)。
@@ -117,18 +99,17 @@ export function okiOptionKey(o: OkiOptionLike): string {
 // 受け身種別 ＋ ゲージ区分。例: "その場受け身・ノーゲージ" / "後ろ受け身・ドライブラッシュ"。
 //
 // ★★これを切り出してあるのは「攻撃種別を前置きしない面があるから」である——
-//   エディタ(ComboEditorBasicFields)は攻撃種別ごとにグルーピングして見出しへ出すため、
+//   エディタ(ComboEditorBasicFields の起き攻めの節＝OkiSection)は攻撃種別ごとにグルーピングして見出しへ出すため、
 //   チェックボックス行には受け身種別とゲージ区分しか出さない。
 //   ⇒ okiOptionLabel をそのまま呼べない。だからといってインラインで組み立てると、
 //     入力面と読む面で表記が割れる(M24-03 のレビュー 高-2 で実際に起きた)。
 //   ★★ゲージ区分を足す・変えるときは本関数だけを直せば全面に効く。
-//   ★★M24-07: 第 2 引数に文言の解決関数を取る。既定は日本語固定であり、
-//     i18n を通らない画面(エディタ / PDF・画像出力)は呼び出しを変えなくてよい。
-//     i18n を通る画面(詳細 / 比較)は react-i18next の `t` を渡す。
+//   ★★M24-07: 第 2 引数に文言の解決関数を取る。画面(詳細 / 比較 ・エディタ)・書き出しは react-i18next の `t` を渡す。
+//     ★M51-02c: 既定の引数(日本語固定の jaLabel)を外し、必須にした(省略すると英語の画面に日本語が出る経路だったため)。
 // 区切り記号。★locale が正典(ja = 和文中黒 / en = スラッシュ)。
 export const OKI_SEPARATOR_KEY = "oki.separator";
 
-export function okiTechAndGaugeLabel(o: OkiOptionLike, translate: Translate = jaLabel): string {
+export function okiTechAndGaugeLabel(o: OkiOptionLike, translate: Translate): string {
   const techKey = OKI_TECH_TYPE_LABEL_KEYS[o.techType as OkiTechType];
   const tech = techKey ? translate(techKey) : o.techType;
   const gauge = translate(o.usesDr ? OKI_USES_DR_LABEL_KEY : OKI_NO_GAUGE_LABEL_KEY);
@@ -143,16 +124,16 @@ export function okiTechAndGaugeLabel(o: OkiOptionLike, translate: Translate = ja
 // 表示ラベル。例: "投げ重ね(その場受け身・ノーゲージ)" / "シミー(後ろ受け身・ドライブラッシュ)"。
 //
 // ★★M24-03 §4.5(SM-097): ノーゲージ版にも「ノーゲージ」を付ける。
-//   OKI_NO_GAUGE_LABEL は定義だけあって参照 0 件だった(実査で裏取り済み)。
+//   ノーゲージの語(当時の OKI_NO_GAUGE_LABEL)は定義だけあって参照 0 件だった(実査で裏取り済み)。
 //   ★付与は okiTechAndGaugeLabel の中で 1 回だけ行う。呼び元ごとに足さない(指示書 §4.5)。
 //   ★★ラベルを組み立てている箇所は 4 件である(M24-03 レビュー 高-2 で 3 → 4 へ是正)——
 //     詳細 ComboDetailMetadata / 比較 CompareTable / 出力 export-model が okiOptionLabel を、
-//     エディタ ComboEditorBasicFields が okiTechAndGaugeLabel を通る。
+//     エディタ OkiSection(ComboEditorBasicFields の起き攻めの節)が okiTechAndGaugeLabel を通る。
 //     ★「okiOptionLabel の呼び元」だけを数えるとエディタを取りこぼす。
 //   ★★出力(エクスポート)にも効く。ラベルの生成規則は DES-005 §5.6 項目6 に逐語で
 //     書かれているため、CHANGE-134 の射程が §5.6 へ及ぶものとして設計卓へ報告する。
 //   ★日本語のまま足す。constants/oki.ts の i18n 化は M24-07 の手番である。
-export function okiOptionLabel(o: OkiOptionLike, translate: Translate = jaLabel): string {
+export function okiOptionLabel(o: OkiOptionLike, translate: Translate): string {
   const attackKey = OKI_ATTACK_TYPE_LABEL_KEYS[o.attackType as OkiAttackType];
   const attack = attackKey ? translate(attackKey) : o.attackType;
   return `${attack}(${okiTechAndGaugeLabel(o, translate)})`;

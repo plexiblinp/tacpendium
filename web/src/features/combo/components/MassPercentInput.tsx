@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -24,7 +25,8 @@ import { NO_SPINNER, blockNonNumericKeys, clampNumericString } from "../numericI
  *
  * ★★【2026-09-13 開発者裁定で作り替えた】着手当初は 2 欄を並べて連動させていたが、
  *   **「入力方式を選んだ後、1 項目だけ入力させる」**形へ変えた。⇒ 本部品は `mode` の
- *   ぶんだけを描く。方式の選択そのものは呼び出し側(ComboEditorBasicFields)が持つ。
+ *   ぶんだけを描く。方式の選択そのものは呼び出し側が持つ(ComboEditorBasicFields。state は
+ *   hooks/useStartPositionInput.ts、描画は BasicInfoSection.tsx)。
  *   ★保存する値は `mode` に依らず**マス数 1 本**である(`D-731`)。⇒ パーセントで
  *     入力しても、外へ出るのはマス数である。
  *
@@ -97,6 +99,7 @@ export function MassPercentInput({
   disabled = false,
   onBlur,
 }: MassPercentInputProps) {
+  const { t } = useTranslation();
   /**
    * 入力途中のパーセント表記。
    *
@@ -127,7 +130,9 @@ export function MassPercentInput({
           onBlur={onBlur}
           onKeyDown={blockNonNumericKeys(false)}
         />
-        <span className="text-xs text-slate-500">/ {MAX_POSITION_MASS} マス</span>
+        <span className="text-xs text-muted-foreground">
+          {t("comboEditor.massPercent.ofMax", { max: MAX_POSITION_MASS })}
+        </span>
       </div>
     );
   }
@@ -173,7 +178,7 @@ export function MassPercentInput({
         }}
         onKeyDown={blockNonNumericKeys(false, true)}
       />
-      <span className="text-xs text-slate-500">%</span>
+      <span className="text-xs text-muted-foreground">%</span>
     </div>
   );
 }

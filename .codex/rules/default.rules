@@ -9,6 +9,13 @@
 # `git push origin claude/*` via a hook; that branch-scoped shape cannot be
 # expressed as a prefix rule, so Codex keeps push fully forbidden — stricter,
 # not looser, than the Claude side).
+#
+# Sync note (2026-11-06, D-1272): .claude/settings.json no longer denies
+# `git switch`; Claude allows only `git switch -c claude/<name>` from main /
+# detached HEAD, enforced by .claude/hooks/git-switch-guard.sh. That single
+# shape cannot be expressed as a prefix rule, and Codex cannot push the branch
+# anyway (push is forbidden here), so `switch` stays forbidden for Codex —
+# stricter, not looser. Codex sessions leave branch preparation to the developer.
 
 prefix_rule(
     pattern = ["git", [

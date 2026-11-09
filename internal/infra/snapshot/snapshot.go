@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/plexiblinp/tacpendium/internal/infra/fsperm"
 	_ "modernc.org/sqlite" // sql.Open("sqlite", ...) 用にドライバを登録
 )
 
@@ -152,7 +153,7 @@ func take(ctx context.Context, dbPath string, schemaVersion uint, kind Kind) (In
 		return Info{}, wrapErr("stat source db", err)
 	}
 	dir := Dir(dbPath)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fsperm.MkdirAll(dir); err != nil {
 		return Info{}, wrapErr("create snapshot dir", err)
 	}
 	// ★書き込み試験 —— VACUUM INTO が書けないときに返す SQLITE_CANTOPEN は、権限と
@@ -172,6 +173,7 @@ func take(ctx context.Context, dbPath string, schemaVersion uint, kind Kind) (In
 		removeQuietly(ctx, dst)
 		return Info{}, err
 	}
+	tightenOutput(ctx, dst)
 	if err := verifyIntegrity(ctx, dst); err != nil {
 		removeQuietly(ctx, dst)
 		return Info{}, err
@@ -348,7 +350,7 @@ func LatestAtMost(list []Info, maxVersion uint) (Info, bool) {
 // ★呼び手は DB への接続をすべて閉じてから呼ぶこと(Windows では開いているファイルを rename できない)。
 func Restore(ctx context.Context, dbPath string, snap Info, currentVersion uint) (string, error) {
 	dir := Dir(dbPath)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fsperm.MkdirAll(dir); err != nil {
 		return "", wrapErr("create snapshot dir", err)
 	}
 	if _, err := os.Stat(snap.Path); err != nil {
@@ -405,7 +407,7 @@ func Restore(ctx context.Context, dbPath string, snap Info, currentVersion uint)
 // ★呼び手は DB への接続をすべて閉じてから呼ぶこと。
 func SetAside(ctx context.Context, dbPath string, version uint) (string, error) {
 	dir := Dir(dbPath)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fsperm.MkdirAll(dir); err != nil {
 		return "", wrapErr("create snapshot dir", err)
 	}
 	dst, err := uniquePath(dir, fmt.Sprintf("%s%d-%s", setAsidePrefix, version, nowFunc().UTC().Format(timeLayout)), "-wal", "-shm")
@@ -494,6 +496,7 @@ func vacuumToTemp(ctx context.Context, src, dir string) (string, error) {
 		removeQuietly(ctx, name)
 		return "", err
 	}
+	tightenOutput(ctx, name)
 	// ★置く前に fsync する(copyToTemp と同じ。レビュー高-1)。VACUUM INTO の出力が
 	// 永続化されている保証を SQLite の既定に頼らない。
 	if err := syncFile(name); err != nil {
@@ -624,6 +627,46 @@ func vacuumInto(ctx context.Context, dbPath, dst string) error {
 		return wrapErr("vacuum into", err)
 	}
 	return nil
+}
+
+// tightenOutput は VACUUM INTO の出力を fsperm.File へ寄せる(M53-04)。
+// ★SQLite は出力を既定の 0644 で作る(umask 022 ではそのまま残る)。置き場は 0700 で守られているが、
+// ファイルそのものも本人だけにする。★寄せられなくても取る ・戻すは止めない(警告を 1 行出す)。
+func tightenOutput(ctx context.Context, path string) {
+	if err := fsperm.TightenSQLite(path); err != nil {
+		slog.WarnContext(ctx, "snapshot: could not restrict file permissions; continuing", slog.String("err", err.Error()))
+	}
+}
+
+// TightenExisting は dbPath に対する既にある snapshots/ を fsperm.Dir へ、その直下の通常ファイルを
+// fsperm.File へ寄せ、寄せられなかった分のエラーを返す(M53-04 §9.4-1 (b)。起動時に 1 回呼ぶ)。
+//
+// ★置き場が無ければ何もしない(作らない)。★中身 ・名前は変えない(消さない ・移さない)。
+// ★snapshots/ はアプリだけが書く置き場である(スナップショット ・戻す前の退避 ・一時ファイル)。
+// ⇒ 直下の通常ファイルはすべてアプリのものとして寄せる。シンボリックリンクは辿らない。
+// ★呼び手は返ったエラーを警告に出して続けること(起動を止めない。M53-04 §4.3)。
+func TightenExisting(dbPath string) []error {
+	dir := Dir(dbPath)
+	var errs []error
+	if _, err := fsperm.Tighten(dir, fsperm.Dir); err != nil {
+		errs = append(errs, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return errs
+	}
+	if err != nil {
+		return append(errs, wrapErr("list snapshots", err))
+	}
+	for _, e := range entries {
+		if !e.Type().IsRegular() {
+			continue
+		}
+		if _, err := fsperm.Tighten(filepath.Join(dir, e.Name()), fsperm.File); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errs
 }
 
 // verifyIntegrity は path を読み取り専用で開き、PRAGMA integrity_check が "ok" かを確かめる。

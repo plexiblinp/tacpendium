@@ -20,7 +20,8 @@ type ScanTree = {
 };
 type Move = { id: number; code: string };
 
-// ★表示ラベルは web/src/constants/punish.ts の PUNISH_LANE_LABELS と同じ(e2e は src を import しない)。
+// ★表示ラベルは web/src/locales/ja.json の punish.lane.*(キーの表は web/src/constants/punish.ts の
+//   PUNISH_LANE_LABEL_KEYS。M51-02b で日本語の写しの表 PUNISH_LANE_LABELS をやめた)と同じ(e2e は src を import しない)。
 const LANE_LABEL: Record<string, string> = {
   ground: "その場",
   dash: "前方ステップ",

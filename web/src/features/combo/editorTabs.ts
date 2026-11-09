@@ -28,14 +28,15 @@ export const COMBO_EDITOR_TABS: readonly ComboEditorTab[] = [
   "links",
 ];
 
-// ★表示名は i18n を通さない——エディタの節の名前(ComboEditorBasicFields の legend)も
-//   ハードコードであり、タブだけ寄せると 1 画面の中で方式が割れる(M44-03 で判断)。
-export const COMBO_EDITOR_TAB_LABEL_JA: Record<ComboEditorTab, string> = {
-  basic: "基本情報",
-  customStates: "キャラ固有状態",
-  recipe: "レシピ",
-  oki: "起き攻め",
-  links: "リンク・メディア",
+// ★M51-02a: 表示名は i18n を通す(画面は t(COMBO_EDITOR_TAB_LABEL_KEYS[tab]))。
+//   ★以下は失効した記述:「表示名は i18n を通さない——エディタの節の名前もハードコードであり、
+//     タブだけ寄せると 1 画面の中で方式が割れる(M44-03)」。M51-02a でエディタ全体が i18n を通る。
+export const COMBO_EDITOR_TAB_LABEL_KEYS: Record<ComboEditorTab, string> = {
+  basic: "comboEditor.tab.basic",
+  customStates: "comboEditor.tab.customStates",
+  recipe: "comboEditor.tab.recipe",
+  oki: "comboEditor.tab.oki",
+  links: "comboEditor.tab.links",
 };
 
 // レシピ側で直すフィールド。
@@ -64,7 +65,7 @@ const RECIPE_TAB_FIELDS: ReadonlySet<string> = new Set([
 //     取りこぼすと「基本情報」タブのバッジに計上され、直す欄の無いタブを指していた。
 //   ★★「欄の無いタブを指す」形は起きない——同梱セットプレイの入力欄は
 //     mode === "new" | "copy" でしか描かれず、編集モードでは `setupsToCreate` が
-//     空のまま `buildCreatePayload()` が `setups: undefined` を送るため、
+//     空のまま `buildCreatePayload`(comboEditorPayload.ts)が `setups: undefined` を送るため、
 //     編集モードで `setups[*]` の ERROR が出る経路が無い(M27-02a の実測)。
 //     ⇒ 前方一致を足すだけで足りる(指示書 §2.1.2-1 の分岐 1)。
 //   ★FE zod は setups を検証しない。`setups.` を併記してあるのは steps と同じ理由で

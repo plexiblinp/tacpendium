@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { jaLabel } from "@/test/ja-label";
+
 import {
   CALIBRATION_ORDER,
   OPTIONAL_TARGETS,
@@ -55,9 +57,9 @@ describe("方向のラベル", () => {
   it("★前／後ろではなく左／右で案内する", () => {
     // 前／後ろは 1P 側を向いているときだけ成り立つ相対的な呼び方であり、
     // いま押す物理ボタンを指す語としては曖昧なため（2026-08-13 開発者判断）。
-    expect(calibrationTargetLabel("left")).toBe("左");
-    expect(calibrationTargetLabel("right")).toBe("右");
-    expect(calibrationTargetLabel("up")).toBe("上");
-    expect(calibrationTargetLabel("down")).toBe("下");
+    expect(calibrationTargetLabel("left", jaLabel)).toBe("左");
+    expect(calibrationTargetLabel("right", jaLabel)).toBe("右");
+    expect(calibrationTargetLabel("up", jaLabel)).toBe("上");
+    expect(calibrationTargetLabel("down", jaLabel)).toBe("下");
   });
 });

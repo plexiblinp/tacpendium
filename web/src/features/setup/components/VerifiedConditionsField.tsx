@@ -26,7 +26,7 @@ import type { SetupResultCondition } from "../types";
 // セル自体がトグルになる ——選べる状態が 2 つしかないため 3 択の受け皿が要らない。
 //
 // - セルの組は SETUP_RESULT_CELLS(値域の正典)を使う。自前で組み立てない。
-// - 語彙は OKI_TECH_TYPE_LABELS(項目6 由来)と、端は項目10 のグリッドと同じ i18n キー
+// - 語彙は OKI_TECH_TYPE_LABEL_KEYS(項目6 由来)と、端は項目10 のグリッドと同じ i18n キー
 //   (cornerLabelKey)。第 3 の語彙を作らない。
 // - 記録されるのは成立(ok)のみで、不成立と note はここでは扱わない
 //   (DES-005 §5.6 項目12 の採用ダイアログと同じ非対称・意図的)。凡例も 2 値だけ出す。
@@ -36,9 +36,9 @@ import type { SetupResultCondition } from "../types";
 // checkbox を sr-only にしているため、focus リングは label 側へ出す
 // (そうしないとキーボード操作でどのセルにいるか分からない)。
 const CELL_BASE =
-  "flex cursor-pointer items-center justify-center rounded border px-2 py-1 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-blue-400";
-const CELL_CHECKED = "border-blue-500 bg-blue-50 ring-1 ring-blue-300";
-const CELL_UNCHECKED = "border-slate-200";
+  "flex cursor-pointer items-center justify-center rounded border px-2 py-1 hover:bg-muted/40 focus-within:ring-2 focus-within:ring-info";
+const CELL_CHECKED = "border-info bg-info-subtle ring-1 ring-info";
+const CELL_UNCHECKED = "border-border";
 
 interface Props {
   // 既定は空配列(全セル未チェック)。undefined も未チェック扱い。
@@ -79,27 +79,27 @@ export function VerifiedConditionsField({
   return (
     <fieldset
       className={
-        // section の border-gray-300 は同ページの他 fieldset と揃えるためのもの。
-        // それ以外の配色は中身のテーブル(SetupResultEditor 由来＝slate)に合わせる。
+        // section の border-input は同ページの他 fieldset と揃えるためのもの。
+        // それ以外の配色は中身のテーブル(SetupResultEditor と同じ border-border ・text-muted-foreground)に合わせる。
         isSection
-          ? "space-y-2 rounded-lg border border-gray-300 p-4"
-          : "space-y-1 rounded border border-slate-200 p-2"
+          ? "space-y-2 rounded-lg border border-input p-4"
+          : "space-y-1 rounded border border-border p-2"
       }
       data-testid={fieldsetTestId ?? testIdPrefix}
     >
-      <legend className={isSection ? "px-2 text-sm font-semibold" : "px-1 text-xs text-slate-600"}>
+      <legend className={isSection ? "px-2 text-sm font-semibold" : "px-1 text-xs text-muted-foreground"}>
         {t("setplay.confirmedConditionsLegend")}
       </legend>
-      <p className="text-[11px] text-slate-500">{t("setplay.confirmedConditionsHint")}</p>
+      <p className="text-[11px] text-muted-foreground">{t("setplay.confirmedConditionsHint")}</p>
 
       <table className="text-xs">
         <thead>
           <tr>
-            <th className="px-2 py-1 text-left font-normal text-slate-500">
+            <th className="px-2 py-1 text-left font-normal text-muted-foreground">
               <span className="sr-only">{t("setupResult.axisLabel")}</span>
             </th>
             {OKI_TECH_TYPES.map((techType: OkiTechType) => (
-              <th key={techType} className="px-2 py-1 font-normal text-slate-500">
+              <th key={techType} className="px-2 py-1 font-normal text-muted-foreground">
                 {t(OKI_TECH_TYPE_LABEL_KEYS[techType])}
               </th>
             ))}
@@ -108,7 +108,7 @@ export function VerifiedConditionsField({
         <tbody>
           {SETUP_IN_CORNER_VALUES.map((inCorner) => (
             <tr key={String(inCorner)}>
-              <th className="px-2 py-1 text-left font-normal text-slate-500">
+              <th className="px-2 py-1 text-left font-normal text-muted-foreground">
                 {t(cornerLabelKey(inCorner))}
               </th>
               {OKI_TECH_TYPES.map((techType: OkiTechType) => {

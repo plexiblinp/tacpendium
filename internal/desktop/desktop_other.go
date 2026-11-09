@@ -21,7 +21,7 @@ func Alert(title, text string) {
 // Confirm cannot prompt without a GUI toolkit, so it answers "no" and says why.
 // The only caller is the tray, which does not exist here.
 func Confirm(title, text string) bool {
-	fmt.Fprintf(os.Stderr, "[%s] %s -> 確認ダイアログ非対応のため中止\n", title, text)
+	fmt.Fprintf(os.Stderr, "[%s] %s -> 確認ダイアログ非対応のため中止 / cancelled: confirmation dialogs are not supported\n", title, text)
 	return false
 }
 

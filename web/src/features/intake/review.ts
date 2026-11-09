@@ -2,6 +2,8 @@
 // 照合結果 + ユーザーの上書き(候補選択・直接 code 入力)から、
 // 未解決件数の算出と、取込 CSV 生成リクエストの組み立てを行う。UI から切り離してテスト可能にする。
 
+import type { Translate } from "@/lib/translate";
+
 import type {
   IntakeBuildCsvRequest,
   IntakeResolvedCombo,
@@ -72,10 +74,11 @@ export function unresolvedKind(step: IntakeResolvedStep): UnresolvedKind {
 // unresolvedHint は未解決の理由を人向けの 1 行にする(バッジの title)。
 // ★出どころ(トークン列 / 技名 / ハッジの分割)は断定しない。候補は 3 系統から集まるため、
 // 「技名が曖昧だった」と書くとトークン由来の候補のときに嘘になる。
-export function unresolvedHint(step: IntakeResolvedStep): string {
+// ★M51-02b: 文言は i18n キー(intake.hint.*)。画面は useTranslation の `t` を渡す。
+export function unresolvedHint(step: IntakeResolvedStep, t: Translate): string {
   return unresolvedKind(step) === "ambiguous"
-    ? `候補が ${step.candidates.length} 件あり、1 件に絞れませんでした。下の「候補」から選んでください。`
-    : "一致する技が見つかりませんでした。技名を確かめて「すべての技」から選んでください。";
+    ? t("intake.hint.ambiguous", { n: step.candidates.length })
+    : t("intake.hint.noMatch");
 }
 
 // countUnresolved は「解決も除外もされていない」ステップ数を返す(取込へ進むボタンの活性判定)。

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,22 +28,22 @@ export function CharacterChangeConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
+  const { t } = useTranslation();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-yellow-700">
-            確認: キャラクターを変更すると入力内容が破棄されます
+          <AlertDialogTitle className="text-warning">
+            {t("comboEditor.characterChange.title")}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            レシピ・始動技・束ねたセットプレイは選択キャラクターの技で構成されるため、
-            キャラクターを変更すると現在の入力内容は引き継げません。変更しますか?
+            {t("comboEditor.characterChange.description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onCancel}>キャンセル</AlertDialogCancel>
+          <AlertDialogCancel onClick={onCancel}>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm}>
-            変更して入力を破棄
+            {t("comboEditor.characterChange.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

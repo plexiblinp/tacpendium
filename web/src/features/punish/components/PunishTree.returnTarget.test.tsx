@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+// M51-02b: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import "@/lib/i18n";
+
 import { PunishTree } from "./PunishTree";
 import type { PunishTree as PunishTreeData } from "../types";
 import type { PunishReturnTarget } from "../returnTarget";
@@ -55,8 +58,20 @@ const combo = (comboId: number, extra: Partial<Combo> = {}): Combo => ({
   ...extra,
 });
 
+type Registered = PunishTreeData["manualReviewNodes"][number]["registeredCombos"][number];
+
+const registered = (comboId: number): Registered => ({
+  comboId,
+  damage: 1500,
+  stepCount: 2,
+  hitType: "punish_counter",
+  starterMoveCode: "cr_mp",
+  starterMoveNameJa: "しゃがみ中P",
+});
+
 // 同じ始動技(100)が 2 つのレーンに出る。⇒ レーンまで一致したノードだけを開くことを見る。
-function makeTree(dashCombos: Combo[]): PunishTreeData {
+// ★M43-15: 手動確認ノードの「登録済みの確定反撃」は manualRegistered で渡す。
+function makeTree(dashCombos: Combo[], manualRegistered: Registered[] = []): PunishTreeData {
   return {
     selfCharacterId: 1,
     opponentCharacterId: 2,
@@ -83,7 +98,21 @@ function makeTree(dashCombos: Combo[]): PunishTreeData {
       },
     ],
     manualReviewNodes: [
-      { moveId: 20, code: "fireball", nameJa: "波動拳", reasonCode: "distance_dependent", registeredCombos: [] },
+      {
+        moveId: 20,
+        code: "fireball",
+        nameJa: "波動拳",
+        reasonCode: "distance_dependent",
+        registeredCombos: manualRegistered,
+      },
+      // 同じコンボが別の相手技にも登録済みのとき、目印の相手技の行へフォーカスすることを見る。
+      {
+        moveId: 21,
+        code: "fireball_heavy",
+        nameJa: "強波動拳",
+        reasonCode: "distance_dependent",
+        registeredCombos: manualRegistered,
+      },
     ],
   };
 }
@@ -175,11 +204,56 @@ describe("PunishTree の戻り先(M43-14)", () => {
     expect(screen.queryByText("今登録しました")).toBeNull();
   });
 
-  it("手動確認レーンの「登録して採用」の戻り先には目印を付けない(戻り方は今のまま)", () => {
+});
+
+// ★M43-15: 手動確認レーンの「登録して採用」から戻ったとき(開発者の決定＝focusLane=manual)。
+describe("PunishTree の手動確認レーンの戻り先(M43-15)", () => {
+  const manualSaved: PunishReturnTarget = {
+    opponentMoveId: 20,
+    lane: "manual",
+    registeredComboId: 77,
+  };
+
+  it("「登録して採用」の戻り先は手動確認ノードの目印を持つ", () => {
     renderTree(makeTree([combo(202)]), null);
-    fireEvent.click(screen.getByText("登録して採用"));
+    fireEvent.click(screen.getAllByText("登録して採用")[0]);
     expect(screen.getByTestId("probe-return").textContent).toBe(
-      "/punish/search?self=1&opp=2&guard=block",
+      "/punish/search?self=1&opp=2&guard=block&focusOpp=20&focusLane=manual",
     );
+  });
+
+  it("保存して戻ると、目印の相手技の登録済みの行にフォーカスと札がある(成立ツリーは開かない)", async () => {
+    renderTree(makeTree([combo(202)], [registered(77)]), manualSaved);
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-punish-registered-combo-id")).toBe("77"),
+    );
+    expect(
+      document.activeElement?.closest("[data-punish-manual-for]")?.getAttribute("data-punish-manual-for"),
+    ).toBe("20");
+    expect(screen.getAllByText("今登録しました").length).toBeGreaterThan(0);
+    expect(screen.queryByText("コンボ #202")).toBeNull();
+  });
+
+  it("保存した行がまだ無いときは、取り直しを待ってからフォーカスする", async () => {
+    const { rerenderTree } = renderTree(makeTree([combo(202)]), manualSaved, true);
+    expect(document.activeElement?.getAttribute("data-punish-registered-combo-id")).toBeNull();
+    rerenderTree(makeTree([combo(202)], [registered(77)]), false);
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-punish-registered-combo-id")).toBe("77"),
+    );
+  });
+
+  it("キャンセルで戻ると、その相手技の「登録して採用」にフォーカスを置く(札は無い)", async () => {
+    renderTree(makeTree([combo(202)]), { ...manualSaved, registeredComboId: null });
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-punish-manual-register-for")).toBe("20"),
+    );
+    expect(screen.queryByText("今登録しました")).toBeNull();
+  });
+
+  it("目印の相手技が手動確認に無いときは何もしない(札もフォーカスも無い)", () => {
+    renderTree(makeTree([combo(202)], [registered(77)]), { ...manualSaved, opponentMoveId: 999 });
+    expect(screen.queryByText("今登録しました")).toBeNull();
+    expect(document.activeElement?.getAttribute("data-punish-registered-combo-id")).toBeNull();
   });
 });

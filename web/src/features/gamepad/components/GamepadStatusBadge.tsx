@@ -11,9 +11,11 @@
 //   直書きする（同面は i18n を経由していない）」は失効した——CO-020 で仮想コントローラ
 //   （HitBoxLayout / SystemRow / VirtualController / SpecialMovePanel / DirectSpecPanel）は
 //   locale の controller.* を通るようになった。
-// ★本部品の文言はまだ直書きである。物理コントローラ系（gamepad / keyboard）の i18n 化は
-//   本サブの射程外であり、面ごと片付けるまで直書きのままにしてある（1 画面で 2 系統を
-//   混ぜないため）。⇒ 揃える先は「仮想コントローラ」ではなく「gamepad 系の面ごとの i18n 化」。
+// ★★【M51-02a で失効】旧記述「本部品の文言はまだ直書きである（gamepad / keyboard の i18n 化は
+//   射程外）」は失効した——物理コントローラ系（gamepad / keyboard）は面ごと locale の
+//   `gamepad.*` / `keyboard.*` を通るようになった。
+
+import { useTranslation } from "react-i18next";
 
 import type { GamepadConnectionStatus } from "../useGamepadPolling";
 import type { ProfileSource } from "../useGamepadProfiles";
@@ -37,6 +39,7 @@ export default function GamepadStatusBadge({
   source,
   onOpenCalibration,
 }: GamepadStatusBadgeProps) {
+  const { t } = useTranslation();
   const connected = status === "connected";
 
   // ★3 状態で別の文言・別の色にする。
@@ -44,21 +47,23 @@ export default function GamepadStatusBadge({
     status === "connected"
       ? {
           icon: "✓",
-          text: `認識中: ${padId ?? "コントローラ"}`,
-          tone: "text-emerald-700",
+          text: t("gamepad.status.connected", {
+            name: padId ?? t("gamepad.status.fallbackName"),
+          }),
+          tone: "text-success",
         }
       : status === "disconnected"
         ? {
             icon: "⚠",
             // 障害側。「押してください」とは書かない（押しても直らないため）。
-            text: "コントローラを認識していません",
-            tone: "text-red-600",
+            text: t("gamepad.status.disconnected"),
+            tone: "text-destructive",
           }
         : {
             icon: "•",
             // 正常な初期状態側。user gesture を促す導線がこれ（指示書 §4.4-2）。
-            text: "コントローラのボタンを 1 度押してください",
-            tone: "text-gray-500",
+            text: t("gamepad.status.idle"),
+            tone: "text-muted-foreground",
           };
 
   return (
@@ -74,22 +79,22 @@ export default function GamepadStatusBadge({
         {text}
       </span>
       {connected && source === "default" && (
-        <span className="shrink-0 text-gray-500" data-source="default">
-          （標準配置）
+        <span className="shrink-0 text-muted-foreground" data-source="default">
+          {t("gamepad.status.sourceDefault")}
         </span>
       )}
       {connected && source === "none" && (
-        <span className="shrink-0 text-amber-600" data-source="none">
-          （未設定）
+        <span className="shrink-0 text-warning" data-source="none">
+          {t("gamepad.status.sourceNone")}
         </span>
       )}
       <button
         type="button"
         onClick={onOpenCalibration}
-        className="shrink-0 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-medium hover:bg-gray-100"
+        className="shrink-0 rounded border border-input bg-card px-1.5 py-0.5 text-xs font-medium hover:bg-muted"
         data-testid="recipe-gamepad-calibrate"
       >
-        コントローラ設定
+        {t("gamepad.calibration.title")}
       </button>
     </span>
   );

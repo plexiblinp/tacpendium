@@ -22,7 +22,7 @@ export function StepPresetAlias({
   const { alias } = resolveMoveLabel(m, aliasLookup);
   if (alias == null) return null;
   return (
-    <span className="ml-2 text-xs text-gray-500" data-testid="recipe-step-preset-alias">
+    <span className="ml-2 text-xs text-muted-foreground" data-testid="recipe-step-preset-alias">
       {alias}
     </span>
   );

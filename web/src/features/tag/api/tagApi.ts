@@ -87,3 +87,6 @@ export const tagApi = {
     });
   },
 };
+
+// ★M51-02c: エラーの文面(本ファイルの行番号は DES-006 が引いているため、末尾で再 export する)。
+export { tagApiErrorReason } from "./tagErrorMessage";

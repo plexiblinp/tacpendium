@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { TagApiError } from "@/features/tag/api/tagApi";
+import { TagApiError, tagApiErrorReason } from "@/features/tag/api/tagApi";
 import { DEFAULT_TAG_COLOR } from "@/features/tag/constants/tagColorPalette";
 import type { CreateTagInput, Tag } from "@/types/tag";
 
@@ -15,9 +15,9 @@ type Translate = (key: string) => string;
 //   ⇒ 呼び手(フック)が `t` を渡して毎回組み立てる。
 export function createTagFormSchema(t: Translate) {
   return z.object({
-    name: z.string().trim().min(1, t("tag.form.nameRequired")),
+    name: z.string().trim().min(1, { error: t("tag.form.nameRequired") }),
     category: z.string().optional(),
-    color: z.string().regex(/^(#[0-9A-Fa-f]{6}|)$/, t("tag.form.colorFormat")),
+    color: z.string().regex(/^(#[0-9A-Fa-f]{6}|)$/, { error: t("tag.form.colorFormat") }),
   });
 }
 
@@ -64,7 +64,7 @@ export function useTagFormDialog(
           form.setError("name", { message: t("tag.form.duplicateName") });
         } else {
           form.setError("root", {
-            message: err.body?.error.message ?? t("tag.form.genericError"),
+            message: tagApiErrorReason(err, t("tag.form.genericError"), t),
           });
         }
       } else {

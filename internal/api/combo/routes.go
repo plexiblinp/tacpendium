@@ -1,6 +1,6 @@
 package combo
 
-import "github.com/labstack/echo/v4"
+import "github.com/labstack/echo/v5"
 
 // RegisterRoutes は echo.Group(通常 "/api")配下にコンボ CRUD ルートを登録する。
 //

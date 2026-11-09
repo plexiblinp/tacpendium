@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import React from "react";
 
+// M51-02a: エディタの部品が locale を引くようになったため、実物の i18n(ja)を読む。
+import "@/lib/i18n";
 import { ComboEditorCharacterField } from "./ComboEditorCharacterField";
 
 vi.mock("@/features/character/hooks/useCharacters", () => ({

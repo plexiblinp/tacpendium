@@ -37,6 +37,16 @@ const ALLOWED: ReadonlyArray<{ key: string; reason: string }> = [
     reason:
       "言語選択の選択肢そのもの。日本語を選ぶ項目は日本語で出すのが正しい(英語話者にも読める必要がある)",
   },
+  {
+    key: "settings.basic.languageZhHans",
+    reason:
+      "言語選択の選択肢そのもの(M51-03)。中国語(簡体)を選ぶ項目は自称「简体中文」で出す。漢字が本テストの範囲に入るため例外にする",
+  },
+  {
+    key: "settings.basic.languageZhHant",
+    reason:
+      "言語選択の選択肢そのもの(M51-03)。中国語(繁体)を選ぶ項目は自称「繁體中文」で出す。漢字が本テストの範囲に入るため例外にする",
+  },
 ];
 
 const ALLOWED_KEYS = new Set(ALLOWED.map((a) => a.key));

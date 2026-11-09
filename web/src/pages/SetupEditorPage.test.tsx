@@ -306,7 +306,8 @@ describe("M24-04 CO-003 セットプレイ編集の未保存ガード", () => {
     for (const cancel of cancels) {
       fireEvent.click(cancel);
       expect(screen.getByTestId("unsaved-changes-dialog")).toBeTruthy();
-      fireEvent.click(screen.getByText("このページに留まる"));
+      // ★M51-02a: 確認ダイアログも locale を引く(本ファイルの t のモックはキーを返す)。
+      fireEvent.click(screen.getByText("navigationGuard.stay"));
     }
   });
 });

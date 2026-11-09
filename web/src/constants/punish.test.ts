@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import i18n from "@/lib/i18n";
+import { jaLabel as t } from "@/test/ja-label";
+
 import {
   HIT_TYPE_VALUES,
   type HitType,
@@ -14,18 +17,21 @@ import {
   materializeResultToastBehavior,
   MATERIALIZE_ATTENTION_TOAST_ID,
   MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL,
-  MATERIALIZE_DAMAGE_SKIP_LABELS,
-  MATERIALIZE_JUST_PARRY_NOTICE,
+  MATERIALIZE_DAMAGE_SKIP_LABEL_KEYS,
+  MATERIALIZE_JUST_PARRY_NOTICE_KEY,
   MATERIALIZE_RESULT_TOAST_BEHAVIOR,
   MATERIALIZE_RESULT_TOAST_ID,
   MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL,
-  MATERIALIZE_DRIVE_IMPACT_NOTICE,
+  MATERIALIZE_DRIVE_IMPACT_NOTICE_KEY,
   PUNISH_COUNTER_HIT_TYPES,
   PUNISH_HIT_TYPES_BY_GUARD,
   PUNISH_GUARD_TYPE_BLOCK,
   PUNISH_GUARD_TYPE_JUST_PARRY,
   punishAdoptButton,
   punishAdoptedOtherLabel,
+  punishGuardTypeLabel,
+  punishLaneLabel,
+  punishReasonLabel,
   punishHitTypeForGuard,
   punishHitTypesForGuard,
 } from "./punish";
@@ -91,11 +97,11 @@ describe("M27-01 hit_type の追加が確定反撃の写像を動かしていな
 
 describe("materializeExistingDescription", () => {
   it("既存の PC 版を新しく採用したときは、採用したことを伝える(M48-03 Q6)", () => {
-    expect(materializeExistingDescription(true)).toContain("確定反撃に採用しました");
+    expect(materializeExistingDescription(true, t)).toContain("確定反撃に採用しました");
   });
 
   it("既に採用済みだったときは、今までどおり開けることだけを伝える", () => {
-    const got = materializeExistingDescription(false);
+    const got = materializeExistingDescription(false, t);
     expect(got).toBe("登録済みのパニッシュカウンター版を開けます");
     expect(got).not.toContain("採用しました");
   });
@@ -103,7 +109,7 @@ describe("materializeExistingDescription", () => {
 
 describe("materializeDamageDescription", () => {
   it("始動技ダメージの20%を加えた前提と実測調整を説明する", () => {
-    const got = materializeDamageDescription(true);
+    const got = materializeDamageDescription(true, undefined, t);
     expect(got).toContain("通常版の合計ダメージ");
     expect(got).toContain("始動技ダメージの20%");
     expect(got).toContain("生成後に実測値へ調整してください");
@@ -113,6 +119,7 @@ describe("materializeDamageDescription", () => {
     const got = materializeDamageDescription(
       false,
       "starter_move_not_pc_scaled",
+      t,
     );
     expect(got).toContain("Super Arts／Critical Arts は補正対象外");
     expect(got).toContain("元の値で登録しました");
@@ -120,13 +127,13 @@ describe("materializeDamageDescription", () => {
   });
 
   it("counter 版からの変換は元の値を使うと説明する", () => {
-    const got = materializeDamageDescription(false);
+    const got = materializeDamageDescription(false, undefined, t);
     expect(got).toContain("カウンター版からの変換");
     expect(got).toContain("元の値で登録しました");
   });
 
   it("未知のスキップ理由を silent にせず内部コードを表示する", () => {
-    const got = materializeDamageDescription(false, "future_reason");
+    const got = materializeDamageDescription(false, "future_reason", t);
     expect(got).toContain("未対応の理由コード: future_reason");
     expect(got).toContain("元の値で登録しました");
   });
@@ -160,24 +167,24 @@ describe("materializeDamageDescription", () => {
 // ★M43-09: ジャストパリィの生成は計算しない(D-1143)。文言はジャストパリィだけ種別を付ける。
 describe("M43-09 ジャストパリィの変換の文言", () => {
   it("ボタンの文言: ガードは従来どおり、ジャストパリィだけ種別が付く", () => {
-    expect(materializeButtonLabel(PUNISH_GUARD_TYPE_BLOCK)).toBe("パニッシュカウンター版を作る");
-    expect(materializeButtonLabel(PUNISH_GUARD_TYPE_JUST_PARRY)).toBe(
+    expect(materializeButtonLabel(PUNISH_GUARD_TYPE_BLOCK, t)).toBe("パニッシュカウンター版を作る");
+    expect(materializeButtonLabel(PUNISH_GUARD_TYPE_JUST_PARRY, t)).toBe(
       "パニッシュカウンター版を作る（ジャストパリィ）",
     );
-    expect(materializeReplaceButtonLabel(PUNISH_GUARD_TYPE_BLOCK)).toBe("PC 版に置き換える");
-    expect(materializeReplaceButtonLabel(PUNISH_GUARD_TYPE_JUST_PARRY)).toBe(
+    expect(materializeReplaceButtonLabel(PUNISH_GUARD_TYPE_BLOCK, t)).toBe("PC 版に置き換える");
+    expect(materializeReplaceButtonLabel(PUNISH_GUARD_TYPE_JUST_PARRY, t)).toBe(
       "PC 版に置き換える（ジャストパリィ）",
     );
   });
 
   it("title はジャストパリィだけに付く", () => {
-    expect(materializeButtonTitle(PUNISH_GUARD_TYPE_BLOCK)).toBeUndefined();
-    expect(materializeButtonTitle(PUNISH_GUARD_TYPE_JUST_PARRY)).toContain("自動で計算せず");
+    expect(materializeButtonTitle(PUNISH_GUARD_TYPE_BLOCK, t)).toBeUndefined();
+    expect(materializeButtonTitle(PUNISH_GUARD_TYPE_JUST_PARRY, t)).toContain("自動で計算せず");
   });
 
   it("★M43-12: 始動技がインパクトなら、タブによらずインパクトの PC 版として作り計算しないことを添える", () => {
     for (const guard of [PUNISH_GUARD_TYPE_BLOCK, PUNISH_GUARD_TYPE_JUST_PARRY]) {
-      const title = materializeButtonTitle(guard, true);
+      const title = materializeButtonTitle(guard, t, true);
       expect(title).toContain("インパクト");
       expect(title).toContain("自動で計算せず");
     }
@@ -185,21 +192,27 @@ describe("M43-09 ジャストパリィの変換の文言", () => {
 
   it("理由コードは BE の combosvc.MaterializeDamageJustParryManual と同じ値で、ラベルを持つ", () => {
     expect(MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL).toBe("just_parry_manual");
-    expect(MATERIALIZE_DAMAGE_SKIP_LABELS[MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL]).toBeTruthy();
+    expect(MATERIALIZE_DAMAGE_SKIP_LABEL_KEYS[MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL]).toBeTruthy();
   });
 
   it("説明文は計算しないことを述べ、計算した値の注記(多段の概算・20%)を付けない", () => {
-    const d = materializeDamageDescription(false, MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL);
-    expect(d).toBe(MATERIALIZE_JUST_PARRY_NOTICE);
+    const d = materializeDamageDescription(false, MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL, t);
+    expect(d).toBe(
+      "ジャストパリィの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。",
+    );
+    expect(d).toBe(t(MATERIALIZE_JUST_PARRY_NOTICE_KEY));
     expect(d).not.toContain("20%");
     expect(d).not.toContain("多段");
   });
 
   it("★M43-12: インパクト始動の理由コードは BE と同じ値で、説明文は計算しないことを述べる", () => {
     expect(MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL).toBe("drive_impact_manual");
-    expect(MATERIALIZE_DAMAGE_SKIP_LABELS[MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL]).toBeTruthy();
-    const d = materializeDamageDescription(false, MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL);
-    expect(d).toBe(MATERIALIZE_DRIVE_IMPACT_NOTICE);
+    expect(MATERIALIZE_DAMAGE_SKIP_LABEL_KEYS[MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL]).toBeTruthy();
+    const d = materializeDamageDescription(false, MATERIALIZE_DAMAGE_DRIVE_IMPACT_MANUAL, t);
+    expect(d).toBe(
+      "インパクトの確定反撃は、ダメージを自動で計算しません。生成元のダメージをそのまま写しています。実際のダメージを確かめて直してください。",
+    );
+    expect(d).toBe(t(MATERIALIZE_DRIVE_IMPACT_NOTICE_KEY));
     expect(d).not.toContain("20%");
     expect(d).not.toContain("多段");
   });
@@ -230,6 +243,33 @@ describe("M43-12 タブ ⇄ hit_type の対応", () => {
       "just_parry_punish_counter",
       "drive_impact_just_parry_punish_counter",
     ]);
+  });
+});
+
+// ★M43-15: マイリストの第 3 セクションから ② 再利用可能 を消した(指示書 §4.4)。
+//   ② は「区分を判定できない反撃のうち PC 系の値」であり、PC 系の値がどれもどちらかのタブに入っていれば
+//   空になる。⇒ その関係をここで固定する。将来 PC 系の値を足してタブへ入れ忘れたら赤になる
+//   (② を消した後は、その値の採用が「区分を判定できない反撃」の ① へ静かに紛れ込む)。
+// ★PUNISH_COUNTER_HIT_TYPES はタブの表から作るため、それとタブを比べると恒真になる。
+//   ⇒ PC 系の値を、ヒット種別の全数(HIT_TYPE_VALUES)から名前で独立に引く
+//   (推測: 「名前が punish_counter で終わる値」を PC 系の定義とした。9 値の命名で一意に決まる)。
+describe("M43-15 PC 系の値はどれもどちらかのタブに入る(② が空であることの固定)", () => {
+  const PC_SUFFIX = "punish_counter";
+  const pcFamily = HIT_TYPE_VALUES.filter((h) => h.endsWith(PC_SUFFIX));
+  const tabValues = new Set<string>(
+    Object.keys(PUNISH_HIT_TYPES_BY_GUARD).flatMap((g) => punishHitTypesForGuard(g)),
+  );
+
+  it("PC 系の値を引けている(0 件で素通りしない)", () => {
+    expect(pcFamily.length).toBeGreaterThan(0);
+  });
+
+  it.each(pcFamily.map((h) => [h]))("%s はどちらかのタブの区分に入る", (h) => {
+    expect(tabValues.has(h)).toBe(true);
+  });
+
+  it("タブの区分に PC 系でない値は入らない(逆向き)", () => {
+    for (const h of tabValues) expect(h.endsWith(PC_SUFFIX)).toBe(true);
   });
 });
 
@@ -275,20 +315,84 @@ describe("M43-10 採用のボタンの種類", () => {
   });
 
   it("既存の採用の文言: もう一方のタブの PC 版はタブ名、それ以外は通常版", () => {
-    expect(punishAdoptedOtherLabel("normal")).toBe("確定反撃に採用済み（通常版）");
-    expect(punishAdoptedOtherLabel(undefined)).toBe("確定反撃に採用済み（通常版）");
-    expect(punishAdoptedOtherLabel("just_parry_punish_counter")).toBe(
+    expect(punishAdoptedOtherLabel("normal", t)).toBe("確定反撃に採用済み（通常版）");
+    expect(punishAdoptedOtherLabel(undefined, t)).toBe("確定反撃に採用済み（通常版）");
+    expect(punishAdoptedOtherLabel("just_parry_punish_counter", t)).toBe(
       "確定反撃に採用済み（ジャストパリィ）",
     );
-    expect(punishAdoptedOtherLabel("punish_counter")).toBe(
+    expect(punishAdoptedOtherLabel("punish_counter", t)).toBe(
       "確定反撃に採用済み（ガード）",
     );
     // ★M43-12: インパクト始動の値も属するタブの名前を出す。
-    expect(punishAdoptedOtherLabel("drive_impact_just_parry_punish_counter")).toBe(
+    expect(punishAdoptedOtherLabel("drive_impact_just_parry_punish_counter", t)).toBe(
       "確定反撃に採用済み（ジャストパリィ）",
     );
-    expect(punishAdoptedOtherLabel("drive_impact_punish_counter")).toBe(
+    expect(punishAdoptedOtherLabel("drive_impact_punish_counter", t)).toBe(
       "確定反撃に採用済み（ガード）",
     );
+  });
+});
+
+// ★M51-02b: 文言は locale から引く。ja は移す前と同じ文字列、en は英語(日本語が残らない)。
+describe("M51-02b 文言の i18n", () => {
+  const JA_CHARS = /[\u3040-\u30ff\u3400-\u9fff]/;
+  const en = i18n.getFixedT("en");
+
+  it("ja: 移す前と同じ文字列(全文)", () => {
+    expect(punishGuardTypeLabel(PUNISH_GUARD_TYPE_BLOCK, t)).toBe("ガード");
+    expect(punishGuardTypeLabel(PUNISH_GUARD_TYPE_JUST_PARRY, t)).toBe("ジャストパリィ");
+    expect(punishLaneLabel("ground", t)).toBe("その場");
+    expect(punishLaneLabel("dash", t)).toBe("前方ステップ");
+    expect(punishLaneLabel("jump", t)).toBe("ジャンプ経由");
+    expect(punishReasonLabel("zero_recovery", t)).toBe("硬直データ不定");
+    expect(materializeDamageDescription(true, undefined, t)).toBe(
+      "通常版の合計ダメージに、始動技ダメージの20%を加えて登録しました。生成したダメージは、始動技が多段の場合に実測と異なる可能性があります。生成後に実測値へ調整してください。",
+    );
+    expect(materializeDamageDescription(false, "base_damage_null", t)).toBe(
+      "基底コンボにダメージが未入力のため、加算していません。PC版のダメージは元の値で登録しました。生成したダメージは、始動技が多段の場合に実測と異なる可能性があります。生成後に実測値へ調整してください。",
+    );
+    expect(materializeDamageDescription(false, "future_reason", t)).toBe(
+      "ダメージ加算は行われませんでした（未対応の理由コード: future_reason）。PC版のダメージは元の値で登録しました。生成したダメージは、始動技が多段の場合に実測と異なる可能性があります。生成後に実測値へ調整してください。",
+    );
+    expect(materializeDamageDescription(false, undefined, t)).toBe(
+      "カウンター版からの変換のため、PC版のダメージは元の値で登録しました。生成したダメージは、始動技が多段の場合に実測と異なる可能性があります。生成後に実測値へ調整してください。",
+    );
+    expect(materializeExistingDescription(true, t)).toBe(
+      "登録済みのパニッシュカウンター版を、この相手技の確定反撃に採用しました",
+    );
+    expect(materializeButtonTitle(PUNISH_GUARD_TYPE_JUST_PARRY, t)).toBe(
+      "ジャストパリィのパニッシュカウンターとして作ります。ダメージは自動で計算せず、生成元の値を写します",
+    );
+  });
+
+  it("未知の値は内部値のまま(隠さない)", () => {
+    expect(punishLaneLabel("teleport", t)).toBe("teleport");
+    expect(punishReasonLabel("future", t)).toBe("future");
+  });
+
+  it("en: 英語で、日本語が残らない(理由コード等の値は差し込まれる)", () => {
+    const texts = [
+      punishGuardTypeLabel(PUNISH_GUARD_TYPE_JUST_PARRY, en),
+      punishLaneLabel("dash", en),
+      punishReasonLabel("data_missing", en),
+      punishAdoptedOtherLabel("normal", en),
+      punishAdoptedOtherLabel("punish_counter", en),
+      materializeButtonLabel(PUNISH_GUARD_TYPE_JUST_PARRY, en),
+      materializeReplaceButtonLabel(PUNISH_GUARD_TYPE_BLOCK, en),
+      materializeButtonTitle(PUNISH_GUARD_TYPE_BLOCK, en, true) ?? "",
+      materializeExistingDescription(false, en),
+      materializeDamageDescription(true, undefined, en),
+      materializeDamageDescription(false, "starter_move_not_set", en),
+      materializeDamageDescription(false, "future_reason", en),
+      materializeDamageDescription(false, MATERIALIZE_DAMAGE_JUST_PARRY_MANUAL, en),
+      materializeDamageDescription(false, undefined, en),
+    ];
+    for (const s of texts) {
+      expect(s.length).toBeGreaterThan(0);
+      expect(s).not.toMatch(JA_CHARS);
+      expect(s).not.toContain("punish.");
+    }
+    expect(punishAdoptedOtherLabel("punish_counter", en)).toBe("Adopted as punish (Block)");
+    expect(materializeDamageDescription(false, "future_reason", en)).toContain("future_reason");
   });
 });

@@ -31,37 +31,37 @@ export default function CompareTargetList({
             key={id}
             className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
               hasError
-                ? "border-red-200 bg-red-50"
-                : "border-slate-200 bg-white"
+                ? "border-destructive-border bg-destructive-subtle"
+                : "border-border bg-card"
             }`}
           >
             <div className="min-w-0">
               {hasError ? (
-                <span className="text-red-500 text-xs">
+                <span className="text-destructive text-xs">
                   #{id} {t("compare.fetchErrorPartial")}
                 </span>
               ) : isLoading ? (
                 <div className="space-y-1">
-                  <div className="h-4 w-28 bg-slate-200 rounded animate-pulse" />
-                  <div className="h-3 w-20 bg-slate-200 rounded animate-pulse" />
+                  <div className="h-4 w-28 bg-secondary rounded animate-pulse" />
+                  <div className="h-3 w-20 bg-secondary rounded animate-pulse" />
                 </div>
               ) : combo ? (
                 <>
-                  <div className="font-medium text-slate-800 truncate sm:max-w-[200px]">
+                  <div className="font-medium text-foreground truncate sm:max-w-[200px]">
                     {formatStarterStatus(combo, t)}
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-muted-foreground">
                     {t("compare.row.damage")}: {formatDamage(combo.damage)}
                   </div>
                 </>
               ) : (
-                <span className="text-slate-400">#{id}</span>
+                <span className="text-muted-foreground">#{id}</span>
               )}
             </div>
             <button
               type="button"
               onClick={() => onRemove(id)}
-              className="text-slate-400 hover:text-red-500 flex-shrink-0"
+              className="text-muted-foreground hover:text-destructive flex-shrink-0"
               aria-label={t("compare.removeCombo")}
               title={t("compare.removeCombo")}
             >

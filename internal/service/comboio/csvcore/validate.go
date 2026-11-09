@@ -141,7 +141,8 @@ func checkOkiDRConsistency(c *Combo, add func(col, code string, sev Severity, ms
 }
 
 // decodeNumericFields はダメージ ・開始時の残量 ・有利フレーム ・ドライブダメージ ・消費ゲージの数値列を復元する。
-// 型は全列で見る。値域は開始時の残量 ・有利フレーム ・ドライブダメージだけを見る(ダメージと消費ゲージは見ない)。
+// 型は全列で見る。値域はダメージ ・開始時の残量 ・有利フレーム ・ドライブダメージを見る(消費ゲージは見ない)。
+// ★ダメージの値域は M43-16 で足した(VAL-C19。着手前は型だけを見ており、負の値も通っていた)。
 func (cfg resolved) decodeNumericFields(rr *RowResult, c *Combo, cell func(string) string) {
 	// 整数列(空=NULL)。範囲は DES-006 §2.1。
 	// drive/sa(C04/C05)は仮登録でも ERROR。knockdown(C10)は仮登録で範囲チェックを外す。
@@ -149,7 +150,10 @@ func (cfg resolved) decodeNumericFields(rr *RowResult, c *Combo, cell func(strin
 	if !c.IsDraft {
 		kdRange = &KnockdownRange
 	}
-	c.Damage = cfg.intField(rr, ColDamage, cell, nil, "", 0)
+	// damage: 空=NULL=nil。範囲 0〜99999(VAL-C19、ERROR、M43-16)。
+	//   ★仮登録の行にも当てる(サービス層と同じ＝M43-16 §9.4-1 (a))。
+	//   ★コードはサービス層と同じ番号付きの VAL-C19(VAL-C04 / C13 と同じ形。M43-16 の Plan で開発者が選んだ)。
+	c.Damage = cfg.intField(rr, ColDamage, cell, &DamageRange, "VAL-C19", SeverityError)
 	// drive_available_at_start: 空=NULL=nil、非空=厳密 *float64。範囲 0〜6・0.5 刻み許容(VAL-C04、ERROR、M16-01)。
 	c.DriveAvailableAtStart = cfg.floatField(rr, ColDriveAvailableAtStart, cell,
 		&DriveAvailableRange, "VAL-C04", SeverityError)
@@ -162,7 +166,8 @@ func (cfg resolved) decodeNumericFields(rr *RowResult, c *Combo, cell func(strin
 	c.DriveDamage = cfg.floatField(rr, ColDriveDamage, cell, &DriveDamageRange, "VAL-C13", SeverityError)
 
 	// 消費ゲージ列(M16-02): 空=NULL=nil、非空=厳密 *int / *float64。範囲検証なし(VAL 非連動、
-	// range=nil)。型エラーのみ VAL-I05(既存 damage 列と同じ扱い)。範囲外値でも ERROR/WARNING は出さない。
+	// range=nil)。型エラーのみ VAL-I05。範囲外値でも ERROR/WARNING は出さない。
+	// ★旧記述「既存 damage 列と同じ扱い」は M43-16 で失効した(damage 列は VAL-C19 の値域を持つ)。
 	c.SAGaugeConsumed = cfg.intField(rr, ColSAGaugeConsumed, cell, nil, "", 0)
 	c.DriveGaugeConsumed = cfg.floatField(rr, ColDriveGaugeConsumed, cell, nil, "", 0)
 }
@@ -298,7 +303,7 @@ var requiredPublishedCSVFields = []struct {
 
 // validateC15RequiredForPublished は本登録行の必須欄が埋まっているかを見る。
 //
-// ★★値域は見ない。空かどうかだけを見る(確定側と同じ)。範囲は VAL-C04/C05/C10/C13 の
+// ★★値域は見ない。空かどうかだけを見る(確定側と同じ)。範囲は VAL-C04/C05/C10/C13/C19 の
 // 持ち場であり、消費ゲージ 2 欄は DES-006 §2.5 が「範囲 VAL 非連動」と定めている。
 // ⇒ 必須化を口実に範囲チェックを足さない。
 //

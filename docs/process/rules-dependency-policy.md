@@ -4,7 +4,7 @@
 |------|------|
 | 文書ID | RULES-DEPENDENCY-POLICY |
 | 文書種別 | **規約の分冊**（`AGENTS.md` §6 の本文。**★正本は本書**。`AGENTS.md` §6 は見出しと 1〜2 行のポインタだけを持つ） |
-| バージョン | **1.3.1**（2026-10-16。1.3.1＝改善レーン（見直し 1 回目の束）：節番号の注記の「754 箇所」を「数百箇所」へ＝数は書かない。1.3.0＝2026-10-12。1.3.0＝`M53-01`：節「容認している既知の勧告（除外の一覧）」を足し、5 件の表の確認日を 2026-10-11 へ進めた〔followup `dependency-policy-accepted-advisories-text`〕。1.2.0＝2026-10-05。1.2.0＝開発者の決定〔2026-10-04〕を反映した：許可列へ `0BSD` ・`MIT-0` ・`Zlib`、`CC-BY-4.0` の個別の例外、2 年の基準は新規にだけ当てる ・既存は「更新不要」か「放置」かで分けて扱う。1.1.0＝2026-10-04・判断待ちの節を足した。いずれも改善レーン 束 2） |
+| バージョン | **1.4.1**（2026-11-02。1.4.1＝改善レーン 束 5：「Dependabot alerts との関係」の注記を 2026-10-31 の実測へ直し、一般形〔`E-844`〕を添えた〔followup `rules-dependency-policy-dependabot-note-stale`〕）／ **1.4.0**（2026-10-21。1.4.0＝改善レーン 束 4：「最終更新が 2 年以上前」の基準を推移依存に当てないことを明記した〔followup `dependency-two-year-rule-transitive`・`D-1174`〕）／ **1.3.1**（2026-10-16。1.3.1＝改善レーン（見直し 1 回目の束）：節番号の注記の「754 箇所」を「数百箇所」へ＝数は書かない。1.3.0＝2026-10-12。1.3.0＝`M53-01`：節「容認している既知の勧告（除外の一覧）」を足し、5 件の表の確認日を 2026-10-11 へ進めた〔followup `dependency-policy-accepted-advisories-text`〕。1.2.0＝2026-10-05。1.2.0＝開発者の決定〔2026-10-04〕を反映した：許可列へ `0BSD` ・`MIT-0` ・`Zlib`、`CC-BY-4.0` の個別の例外、2 年の基準は新規にだけ当てる ・既存は「更新不要」か「放置」かで分けて扱う。1.1.0＝2026-10-04・判断待ちの節を足した。いずれも改善レーン 束 2） |
 | 由来 | 改善レーン 束 C 完了報告 §4-2（段 B＝ルールの分冊。方式＝オンデマンド・ポインタ）／ 開発者決定 2026-09-22（置き場＝`docs/process/rules-*.md`。`docs/rules/` 新設・`AGENTS.md` 内小節・`.claude/rules/` は不採用） |
 | **★いつ読むか** | **依存を足す・版を固定する（`pnpm.overrides` / `go.mod` の `replace` / `toolchain`）・indirect → direct へ昇格させる前。★「新しい依存は増えていない」は理由にならない** |
 | 節番号 | **`AGENTS.md` §6 の番号は凍結されている**（数百箇所の `CLAUDE.md §N` 参照を壊さないため）。本書へ移しても §6 という呼び方は変わらない |
@@ -55,6 +55,7 @@ MPL-2.0: **原則不使用、代替がない場合のみ開発者確認の上で
   - **更新不要（完成）**＝機能が小さく閉じていて、直す理由が出ていない。容認する
   - **放置**＝直す理由（不具合 ・脆弱性の報告）が出ても応答が無い。容認するが、**脆弱性が見つかったときは本体側で対処する前提**で、対処の手段（置き換え先 ・自前で書く ・フォーク）を表に書いておく
   - **見る先**＝上流の最終リリース日 ・リポジトリの最終更新 ・未対応の issue ／ PR ・アーカイブの有無 ・既知の脆弱性（`/app_build_check`。Go は `APP_CHECK_GO_VULN=1`）
+  - **★推移依存には当てない**（2026-10-18 開発者の決定・`D-1174`）。**直接依存が保守されていて、その直接依存が要求する版なら可**とする。推移依存の版は直接依存が決めるため、本体が選んで足したものではない。**実例**＝`@dnd-kit/utilities` 3.2.2（最終リリース 2023-11）は直接依存 `@dnd-kit/core` 6.3.1 ・`@dnd-kit/sortable` 10.0.0 が要求する版であり、容認する（`web/pnpm-lock.yaml`）。**★推移依存を `package.json` へ直接依存として足す ・`pnpm.overrides` で版を固定するときは、その時点で新しく足す依存として本基準を当てる**
 - 依存追加時は `go.mod` / `package.json` への記載と同時に、選定理由を `docs/progress/progress-log.md` に記録
 
 
@@ -87,7 +88,9 @@ MPL-2.0: **原則不使用、代替がない場合のみ開発者確認の上で
 
 **初期の 5 行**（2026-10-12）＝`M45-05` で容認した npm の 4 件〔`GHSA-vfj7-8cjw-p6xm`（`braces`・high ・修正版なし）／ `GHSA-rj75-hqrm-r3gf`（`postcss-selector-parser`）／ `GHSA-wrjc-x8rr-h8h6` ・`GHSA-337j-9hxr-rhxg`（`react-router` 6）〕＋ **`GO-2026-5932`**（`x/crypto/openpgp`。Fixed in N/A の恒久の指摘＝followup `x-crypto-openpgp-permanent-vuln-finding`）。理由の逐語は TSV の各行。
 
-> **★Dependabot alerts との関係**（`tacpendium`）——Dependabot の open の警告（followup `dependabot-alerts-kept-open-as-watch`＝`D-944`）は本一覧と 1:1 ではない。**`GHSA-82fw-gwwq-j7x9`（Vitest の mocker・開発依存）は Dependabot にだけ出て `pnpm audit` には出ない** ⇒ 本一覧に載せない（載せても当たらない）。`GHSA-vfj7` ・`GHSA-rj75` は逆に `pnpm audit` にだけ出る（2026-10-12 実査）。
+> **★Dependabot alerts との関係**（`tacpendium`）——Dependabot の open の警告（followup `dependabot-alerts-kept-open-as-watch`＝`D-944`）は本一覧と 1:1 ではない。**2026-10-31 の実測**（`M53-07` 設計伝達レポート §4-3 ・§4-3a）＝**`GHSA-82fw-gwwq-j7x9`（Vitest の mocker）は公開リポの警告に無い**（`D-1225` (3)）／ **`GHSA-vfj7-8cjw-p6xm`（`braces`）は手元の `pnpm audit` に出ず、公開リポの Dependabot に出る**（検査では「一覧に在るが出ていない」）／ `GHSA-rj75-hqrm-r3gf` は `pnpm audit` に出て、公開リポの Dependabot の 9 件には無い（＝`pnpm audit` にだけ。2026-10-12 から変わらない。2026-11-02 も `pnpm audit` に出ている）。〔旧記述＝「82fw は Dependabot にだけ ・vfj7 は `pnpm audit` にだけ」（2026-10-12 実査）のうち、82fw ・vfj7 の部分は失効した。〕
+>
+> **★一般形**（`E-844`）——**npm の監査 API と GitHub の勧告 DB は 1 対 1 ではない。`pnpm audit` に出ないことを勧告が消えたと読まない。** 除外の行を外すかは、両方の源泉を見てから決める。
 ---
 
 *以上。配置 `docs/process/rules-dependency-policy.md`。正本は本書。`AGENTS.md` §6 はポインタ。*

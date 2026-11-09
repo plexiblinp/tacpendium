@@ -117,16 +117,16 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
 
   return (
     <div className="space-y-2" data-testid="setup-result-editor">
-      <p className="text-xs text-gray-500">{t("setupResult.editHeading")}</p>
+      <p className="text-xs text-muted-foreground">{t("setupResult.editHeading")}</p>
 
       <table className="text-xs">
         <thead>
           <tr>
-            <th className="px-2 py-1 text-left font-normal text-slate-500">
+            <th className="px-2 py-1 text-left font-normal text-muted-foreground">
               <span className="sr-only">{t("setupResult.axisLabel")}</span>
             </th>
             {OKI_TECH_TYPES.map((techType: OkiTechType) => (
-              <th key={techType} className="px-2 py-1 font-normal text-slate-500">
+              <th key={techType} className="px-2 py-1 font-normal text-muted-foreground">
                 {t(OKI_TECH_TYPE_LABEL_KEYS[techType])}
               </th>
             ))}
@@ -135,7 +135,7 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
         <tbody>
           {SETUP_IN_CORNER_VALUES.map((inCorner) => (
             <tr key={String(inCorner)}>
-              <th className="px-2 py-1 text-left font-normal text-slate-500">
+              <th className="px-2 py-1 text-left font-normal text-muted-foreground">
                 {t(cornerLabelKey(inCorner))}
               </th>
               {OKI_TECH_TYPES.map((techType: OkiTechType) => {
@@ -159,8 +159,8 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
                         corner: t(cornerLabelKey(inCorner)),
                         state: t(`setupResult.state.${state}`),
                       })}
-                      className={`flex items-center justify-center rounded border px-2 py-1 hover:bg-slate-50 ${
-                        isSelected ? "border-blue-500 bg-blue-50 ring-1 ring-blue-300" : "border-slate-200"
+                      className={`flex items-center justify-center rounded border px-2 py-1 hover:bg-muted/40 ${
+                        isSelected ? "border-info bg-info-subtle ring-1 ring-info" : "border-border"
                       }`}
                     >
                       <SetupResultStateIcon state={state} />
@@ -176,8 +176,8 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
       <SetupResultLegend />
 
       {/* 選択中セルの状態を 1 クリックで直接指定する。 */}
-      <div className="space-y-1 rounded border border-slate-200 p-2" data-testid="setup-result-cell-panel">
-        <p className="text-xs text-slate-600">
+      <div className="space-y-1 rounded border border-border p-2" data-testid="setup-result-cell-panel">
+        <p className="text-xs text-muted-foreground">
           {t("setupResult.selectedCell", { cell: selectedCellName })}
         </p>
         <div className="flex flex-wrap gap-1" role="group" aria-label={t("setupResult.stateGroupLabel")}>
@@ -196,8 +196,8 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
                 aria-pressed={active}
                 className={`flex items-center gap-1 rounded border px-2 py-1 text-xs disabled:opacity-50 ${
                   active
-                    ? "border-blue-500 bg-blue-50 font-medium text-blue-800"
-                    : "border-slate-300 text-slate-700 hover:bg-slate-50"
+                    ? "border-info bg-info-subtle font-medium text-info-subtle-foreground"
+                    : "border-input text-foreground hover:bg-muted/40"
                 }`}
               >
                 <SetupResultStateIcon state={choice} />
@@ -208,7 +208,7 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
         </div>
 
         {/* メモは未検証でも入力欄を出す(下書きとして画面に残す)。保存だけ抑止する。 */}
-        <label className="block text-xs text-slate-600" data-testid="setup-result-note-field">
+        <label className="block text-xs text-muted-foreground" data-testid="setup-result-note-field">
           {t("setupResult.noteLabelSimple")}
           <input
             type="text"
@@ -219,7 +219,7 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
             onClick={(e) => e.stopPropagation()}
             aria-label={t("setupResult.noteAriaLabel")}
             data-testid="setup-result-note-input"
-            className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+            className="mt-1 w-full rounded border border-input px-2 py-1 text-sm"
           />
         </label>
         <div className="flex items-center gap-2">
@@ -231,12 +231,12 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
               saveNote();
             }}
             data-testid="setup-result-note-save"
-            className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
+            className="rounded bg-info px-2 py-1 text-xs text-info-foreground hover:bg-info/90 disabled:opacity-50"
           >
             {t("setupResult.noteSave")}
           </button>
           {selectedState === SETUP_RESULT_UNVERIFIED && (
-            <p className="text-xs text-slate-500" data-testid="setup-result-note-unsaved-hint">
+            <p className="text-xs text-muted-foreground" data-testid="setup-result-note-unsaved-hint">
               {t("setupResult.noteUnsavedHint")}
             </p>
           )}
@@ -244,7 +244,7 @@ export function SetupResultEditor({ comboId, setupId, results, onChanged }: Prop
       </div>
 
       {isError && (
-        <p className="text-xs text-red-600" data-testid="setup-result-error">
+        <p className="text-xs text-destructive" data-testid="setup-result-error">
           {t("setupResult.saveError")}
         </p>
       )}

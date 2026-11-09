@@ -15,7 +15,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
@@ -25,7 +25,7 @@ import (
 // PUT /api/combos/:comboId/setups/:setupId/results
 // ===========================================================================
 
-func (h *Handler) UpsertSetupResult(c echo.Context) error {
+func (h *Handler) UpsertSetupResult(c *echo.Context) error {
 	comboID, setupID, errResp := parseResultPathParams(c)
 	if errResp != nil {
 		return errResp
@@ -60,7 +60,7 @@ func (h *Handler) UpsertSetupResult(c echo.Context) error {
 // DELETE /api/combos/:comboId/setups/:setupId/results?techType=&inCorner=
 // ===========================================================================
 
-func (h *Handler) DeleteSetupResult(c echo.Context) error {
+func (h *Handler) DeleteSetupResult(c *echo.Context) error {
 	comboID, setupID, errResp := parseResultPathParams(c)
 	if errResp != nil {
 		return errResp
@@ -89,7 +89,7 @@ func (h *Handler) DeleteSetupResult(c echo.Context) error {
 // ヘルパ
 // ===========================================================================
 
-func parseResultPathParams(c echo.Context) (int64, int64, error) {
+func parseResultPathParams(c *echo.Context) (int64, int64, error) {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
 		return 0, 0, c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_combo_id", "コンボ ID が不正です"))
@@ -102,7 +102,7 @@ func parseResultPathParams(c echo.Context) (int64, int64, error) {
 }
 
 // setupResultError はサービス層のセンチネルを HTTP ステータスへ写像する。
-func (h *Handler) setupResultError(c echo.Context, err error, op string) error {
+func (h *Handler) setupResultError(c *echo.Context, err error, op string) error {
 	switch {
 	case errors.Is(err, setupsvc.ErrInvalidResultValue):
 		// 値域外(§4.3.2)。値域の正典は combo_setup_results の定義。

@@ -10,21 +10,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
 
-// 改善レーン S2: api/middleware は main.go で全リクエストに配線されるが未カバーだったため、
+// 改善レーン S2: api/middleware は cmd/tacpendium/http_chain.go で全リクエストに配線されるが未カバーだったため、
 // 現挙動を固定する characterization テストを追加する(実装は変更しない)。
 
-func runRequest(t *testing.T, m echo.MiddlewareFunc, req *http.Request) (*httptest.ResponseRecorder, echo.Context) {
+func runRequest(t *testing.T, m echo.MiddlewareFunc, req *http.Request) (*httptest.ResponseRecorder, *echo.Context) {
 	t.Helper()
 	e := echo.New()
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	handler := m(func(c echo.Context) error {
+	handler := m(func(c *echo.Context) error {
 		return c.String(http.StatusOK, "ok")
 	})
 	if err := handler(c); err != nil {
@@ -232,7 +232,7 @@ func TestLogger_LevelByStatus(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/test-path", nil)
 			rec := httptest.NewRecorder()
 			c := e.NewContext(req, rec)
-			handler := mw.Logger()(func(c echo.Context) error {
+			handler := mw.Logger()(func(c *echo.Context) error {
 				return c.String(tc.status, "x")
 			})
 			if err := handler(c); err != nil {
@@ -279,7 +279,7 @@ func TestLogger_NoSensitiveBodyLogged(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/config", strings.NewReader(`{"password":"secret-value"}`))
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	handler := mw.Logger()(func(c echo.Context) error {
+	handler := mw.Logger()(func(c *echo.Context) error {
 		return c.NoContent(http.StatusNoContent)
 	})
 	if err := handler(c); err != nil {

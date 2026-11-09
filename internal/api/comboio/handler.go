@@ -19,7 +19,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	mw "github.com/plexiblinp/tacpendium/internal/api/middleware"
 	"github.com/plexiblinp/tacpendium/internal/model"
@@ -61,7 +61,7 @@ const (
 var errUploadTooLarge = errors.New("アップロードファイルが上限(10MiB)を超えています")
 
 // Export は GET /api/export/csv を処理する。対象範囲をクエリで受け、zip を返す。
-func (h *Handler) Export(c echo.Context) error {
+func (h *Handler) Export(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -93,7 +93,7 @@ func (h *Handler) Export(c echo.Context) error {
 // 「切り捨てていない」を呼び出し元が区別できるようにするためである
 // (キーが消えると「判定していない」と区別が付かない = DES-002 §4.2 の
 // affectedByGameUpdate と同じ考え方)。
-func setExportObservationHeaders(c echo.Context, res *comboiosvc.ExportResult) {
+func setExportObservationHeaders(c *echo.Context, res *comboiosvc.ExportResult) {
 	h := c.Response().Header()
 	h.Set(headerExportTotal, strconv.Itoa(res.TotalCombos))
 	h.Set(headerExportIncluded, strconv.Itoa(res.IncludedCombos))
@@ -108,7 +108,7 @@ func setExportObservationHeaders(c echo.Context, res *comboiosvc.ExportResult) {
 }
 
 // Preview は POST /api/import/csv/preview を処理する(dry-run、DB 書込なし)。
-func (h *Handler) Preview(c echo.Context) error {
+func (h *Handler) Preview(c *echo.Context) error {
 	comboCSV, setupCSV, err := readImportFiles(c)
 	if err != nil {
 		return badRequest(c, err.Error())
@@ -121,7 +121,7 @@ func (h *Handler) Preview(c echo.Context) error {
 }
 
 // Commit は POST /api/import/csv を処理する(選択 local_id のみ取り込み)。
-func (h *Handler) Commit(c echo.Context) error {
+func (h *Handler) Commit(c *echo.Context) error {
 	// ★誰として操作するかを副作用より前に決める。決まらなければ 428(M48-05)。
 	userID, uerr := mw.RequireUserID(c)
 	if uerr != nil {
@@ -144,7 +144,7 @@ func (h *Handler) Commit(c echo.Context) error {
 }
 
 // parseExportQuery はクエリパラメータを ExportQuery へ変換する。
-func parseExportQuery(c echo.Context) (comboiosvc.ExportQuery, error) {
+func parseExportQuery(c *echo.Context) (comboiosvc.ExportQuery, error) {
 	q := comboiosvc.ExportQuery{Range: comboiosvc.ExportRangeKind(c.QueryParam("range"))}
 	if q.Range == "" {
 		q.Range = comboiosvc.RangeAll
@@ -194,7 +194,7 @@ func parseExportQuery(c echo.Context) (comboiosvc.ExportQuery, error) {
 
 // readImportFiles は multipart の combo_file(CSV or zip)+ 任意 setup_file(CSV)を読む。
 // combo_file が zip の場合は combos.csv / setups.csv を自動展開する(往復対称)。
-func readImportFiles(c echo.Context) (comboCSV, setupCSV string, err error) {
+func readImportFiles(c *echo.Context) (comboCSV, setupCSV string, err error) {
 	comboBytes, err := readFormFile(c, comboFileField)
 	if err != nil {
 		// ★★上限超過を「必要です」に差し替えないこと(M29-02 §2.1)。
@@ -270,7 +270,7 @@ func readZipEntry(f *zip.File) (string, error) {
 	return string(b), nil
 }
 
-func readFormFile(c echo.Context, field string) ([]byte, error) {
+func readFormFile(c *echo.Context, field string) ([]byte, error) {
 	fh, err := c.FormFile(field)
 	if err != nil {
 		return nil, err
@@ -325,7 +325,7 @@ func splitCSVParam(raw string) []string {
 	return out
 }
 
-func badRequest(c echo.Context, msg string) error {
+func badRequest(c *echo.Context, msg string) error {
 	return c.JSON(http.StatusBadRequest, model.APIErrorResponse{
 		Error: model.APIError{Code: "invalid_request", Message: msg},
 	})

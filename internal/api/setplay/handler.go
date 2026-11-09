@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	setplaysvc "github.com/plexiblinp/tacpendium/internal/service/setplay"
@@ -46,7 +46,7 @@ func NewHandler(service setplaysvc.Service) *Handler {
 // mode=filler で remain ≥ KA のときは 200 + reason=remain_not_below_knockdown + items 空(M47-04)。
 // 利用者が要求を取り消したら、サーバは計算を途中で止め、499 を返して INFO で記録する
 // (500 ＋ ERROR にしない＝M47-03)。
-func (h *Handler) GetSuggestions(c echo.Context) error {
+func (h *Handler) GetSuggestions(c *echo.Context) error {
 	comboID, err := parseIDParam(c, "comboId")
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_combo_id", "コンボ ID が不正です"))
@@ -68,9 +68,9 @@ func (h *Handler) GetSuggestions(c echo.Context) error {
 // parseSuggestParams はクエリを提案の条件へ読む。最初に読めなかったクエリの文言を error で返す
 // (呼び手は文言をそのまま 400 の message にする)。読む順は返る文言を決めるため変えない。
 // 解析の関数が返す error は包まないこと(包むと文言がそのまま応答に出る)。
-func parseSuggestParams(c echo.Context) (setplaysvc.SuggestParams, error) {
+func parseSuggestParams(c *echo.Context) (setplaysvc.SuggestParams, error) {
 	var params setplaysvc.SuggestParams
-	for _, parse := range []func(echo.Context, *setplaysvc.SuggestParams) error{
+	for _, parse := range []func(*echo.Context, *setplaysvc.SuggestParams) error{
 		parseBaseParams,
 		parseRefineFilters,
 		parseTargetMoveID,
@@ -85,7 +85,7 @@ func parseSuggestParams(c echo.Context) (setplaysvc.SuggestParams, error) {
 }
 
 // parseBaseParams は持続番号の下限 ・並べ替え ・対象の種別 ・ダメージ 0 の技を含めるかを読む。
-func parseBaseParams(c echo.Context, params *setplaysvc.SuggestParams) error {
+func parseBaseParams(c *echo.Context, params *setplaysvc.SuggestParams) error {
 	if v := c.QueryParam("n_min"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil {
@@ -121,7 +121,7 @@ func parseBaseParams(c echo.Context, params *setplaysvc.SuggestParams) error {
 }
 
 // parseRefineFilters は結果の行の絞り込みの真偽値を読む。
-func parseRefineFilters(c echo.Context, params *setplaysvc.SuggestParams) error {
+func parseRefineFilters(c *echo.Context, params *setplaysvc.SuggestParams) error {
 	// 結果の行の絞り込み(M47-05・CHANGE-254)。真偽値のみ受ける。
 	for _, p := range []struct {
 		key string
@@ -143,7 +143,7 @@ func parseRefineFilters(c echo.Context, params *setplaysvc.SuggestParams) error 
 }
 
 // parseTargetMoveID は当てる技の明示の指定を読む。
-func parseTargetMoveID(c echo.Context, params *setplaysvc.SuggestParams) error {
+func parseTargetMoveID(c *echo.Context, params *setplaysvc.SuggestParams) error {
 	if v := c.QueryParam("target_move_id"); v != "" {
 		id, err := strconv.ParseInt(v, 10, 64)
 		if err != nil || id <= 0 {
@@ -155,7 +155,7 @@ func parseTargetMoveID(c echo.Context, params *setplaysvc.SuggestParams) error {
 }
 
 // parseModeAndRemain は提案のモードと、繋ぎだけのモードのときの残りのフレームを読む。
-func parseModeAndRemain(c echo.Context, params *setplaysvc.SuggestParams) error {
+func parseModeAndRemain(c *echo.Context, params *setplaysvc.SuggestParams) error {
 	// mode: 省略時 meaty(後方互換)。それ以外の未知値は 400。
 	switch v := c.QueryParam("mode"); v {
 	case "", setplaysvc.ModeMeaty:
@@ -181,7 +181,7 @@ func parseModeAndRemain(c echo.Context, params *setplaysvc.SuggestParams) error 
 }
 
 // parseIntLimits は持続番号の上限 ・gap の範囲 ・返却件数の上限を読む。
-func parseIntLimits(c echo.Context, params *setplaysvc.SuggestParams) error {
+func parseIntLimits(c *echo.Context, params *setplaysvc.SuggestParams) error {
 	// n_max / g_min / g_max / limit: 整数のみ検査し、範囲丸めはサービス側(絞り込み設定＝不正入力ではない)。
 	for _, p := range []struct {
 		key string
@@ -204,7 +204,7 @@ func parseIntLimits(c echo.Context, params *setplaysvc.SuggestParams) error {
 }
 
 // writeSuggestError はサービスのエラーを応答へ写す。
-func writeSuggestError(c echo.Context, err error) error {
+func writeSuggestError(c *echo.Context, err error) error {
 	switch {
 	case errors.Is(err, setplaysvc.ErrComboNotFound):
 		return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
@@ -247,7 +247,7 @@ func splitCSV(s string) []string {
 	return out
 }
 
-func parseIDParam(c echo.Context, name string) (int64, error) {
+func parseIDParam(c *echo.Context, name string) (int64, error) {
 	s := c.Param(name)
 	if s == "" {
 		return 0, errors.New("param is empty")

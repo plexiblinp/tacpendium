@@ -79,7 +79,7 @@ export default function AddComboToCompareModal({
         </div>
 
         <div className="flex items-center gap-2">
-          <Label className="text-sm shrink-0">キャラクター:</Label>
+          <Label className="text-sm shrink-0">{t("compare.addComboCharacterLabel")}</Label>
           <CharacterSelector
             selectedCharacterId={characterId}
             onChange={setCharacterId}
@@ -88,11 +88,11 @@ export default function AddComboToCompareModal({
 
         <div className="max-h-[60vh] overflow-y-auto">
           {combosQuery.isLoading && (
-            <p className="text-sm text-gray-500">{t("common.loading")}</p>
+            <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
           )}
 
           {!combosQuery.isLoading && combos.length === 0 && (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               {t("comboList.empty")}
             </p>
           )}
@@ -113,8 +113,8 @@ export default function AddComboToCompareModal({
                       type="button"
                       className={`w-full rounded border px-4 py-2.5 text-left text-sm ${
                         isSelected
-                          ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
-                          : "border-gray-200 hover:border-blue-300 hover:bg-blue-50"
+                          ? "border-border bg-muted/40 opacity-60 cursor-not-allowed"
+                          : "border-border hover:border-info-border hover:bg-info-subtle"
                       }`}
                       onClick={() => {
                         if (!isSelected) onAdd(combo.id);
@@ -126,18 +126,18 @@ export default function AddComboToCompareModal({
                           {formatStarterStatus(combo, t)}
                         </span>
                         {isSelected && (
-                          <span className="text-xs bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
+                          <span className="text-xs bg-secondary text-muted-foreground px-1.5 py-0.5 rounded">
                             {t("compare.alreadySelected")}
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 text-xs text-gray-500">
+                      <div className="mt-1 text-xs text-muted-foreground">
                         <span>
                           {t("compare.row.damage")}:{" "}
                           {formatDamage(combo.damage)}
                         </span>
                       </div>
-                      <div className="mt-1 text-xs text-gray-500">
+                      <div className="mt-1 text-xs text-muted-foreground">
                         <RecipeText
                           recipe={combo.defaultRecipe}
                           fullView={fullView}

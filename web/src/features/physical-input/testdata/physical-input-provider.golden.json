@@ -1,0 +1,6973 @@
+{
+ "kb-unregistered": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [],
+      "moves": []
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": false,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": []
+  },
+  {
+   "step": "操作キーを叩く",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "kb-single-step": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "kb-simultaneous-and-direction": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "下を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱K を押す(窓の内)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch",
+       "light_kick"
+      ],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch",
+       "light_kick"
+      ],
+      "closedAt": 1110,
+      "direction": "direction_2",
+      "mergedCount": 2,
+      "startedAt": 1020
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱K を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "下を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "強P を押す(窓の外で 2 つ目)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "中K を押す",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "closedAt": 1340,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1250
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_punch",
+       "medium_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "medium_kick"
+      ],
+      "closedAt": 1450,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1360
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "medium_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "kb-key-repeat": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P の自動反復",
+   "effects": []
+  },
+  {
+   "step": "弱P をもう一度 keydown(反復の印なし)",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "割り当てていないキー",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "kb-action-keys": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "削除",
+   "effects": [
+    {
+     "action": "delete",
+     "ev": "action",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "保存",
+   "effects": [
+    {
+     "action": "save",
+     "ev": "action",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "修飾",
+   "effects": [
+    {
+     "action": "modifier",
+     "ev": "action",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "コマンド技入力",
+   "effects": [
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "保存の自動反復",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "kb-capturing-two-surfaces": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "A が登録中を申告",
+   "effects": [
+    {
+     "ev": "ctx",
+     "keyboardCapturing": true
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "B が登録中を申告",
+   "effects": []
+  },
+  {
+   "step": "A が登録中を解く",
+   "effects": []
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "B が登録中を解く",
+   "effects": [
+    {
+     "ev": "ctx",
+     "keyboardCapturing": false
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1500,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1410
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "kb-clear-and-save-bindings": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "割当を全消去",
+   "effects": [
+    {
+     "ev": "ctx",
+     "keyboardBound": {
+      "actions": [],
+      "moves": []
+     },
+     "keyboardRegistered": false
+    }
+   ]
+  },
+  {
+   "step": "弱P を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "割当を保存",
+   "effects": [
+    {
+     "ev": "ctx",
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardRegistered": true
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1410,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1320
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "kb-editable-focus-and-release-all": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "入力欄へ focus",
+   "effects": []
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "入力欄から外す",
+   "effects": []
+  },
+  {
+   "step": "弱P を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "window の blur",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1300,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1210
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱K を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1400,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1310
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "画面が隠れる",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "pad-steps": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "弱P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "下 ＋ 弱P ＋ 弱K",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch",
+       "light_kick"
+      ],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch",
+       "light_kick"
+      ],
+      "closedAt": 1210,
+      "direction": "direction_2",
+      "mergedCount": 2,
+      "startedAt": 1120
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "下だけ残す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "右下へ",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_3"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "同じ押下のフレーム",
+   "effects": []
+  },
+  {
+   "step": "弱P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱K へ持ち替え(数は同じ)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch",
+       "light_kick"
+      ],
+      "closedAt": 1620,
+      "direction": "direction_neutral",
+      "mergedCount": 2,
+      "startedAt": 1530
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "pad-and-keyboard-merge": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "パッドで弱P を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "キーで弱K",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch",
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1200,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1110
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "パッドを離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "キーを離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "パッドの下 ＋ キーの右",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_3"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "owner-routing": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "A をもう一度登録",
+   "effects": []
+  },
+  {
+   "step": "受け手でない B を外す",
+   "effects": []
+  },
+  {
+   "step": "B を戻す",
+   "effects": []
+  },
+  {
+   "step": "B が触る",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "B"
+    }
+   ]
+  },
+  {
+   "step": "KeyI を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "medium_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "medium_punch"
+      ],
+      "closedAt": 1300,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1210
+     },
+     "ev": "candidate",
+     "to": "B"
+    }
+   ]
+  },
+  {
+   "step": "KeyI を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "B がもう一度触る",
+   "effects": []
+  },
+  {
+   "step": "削除キー",
+   "effects": [
+    {
+     "action": "delete",
+     "ev": "action",
+     "to": "B"
+    }
+   ]
+  },
+  {
+   "step": "B を外す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyO を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "closedAt": 1520,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1430
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyO を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "A を外す(面が 0)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": null
+    }
+   ]
+  },
+  {
+   "step": "KeyO を押す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyO を離す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "B を出す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "B"
+    }
+   ]
+  },
+  {
+   "step": "KeyJ を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1920,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1830
+     },
+     "ev": "candidate",
+     "to": "B"
+    }
+   ]
+  },
+  {
+   "step": "KeyJ を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "A を足す",
+   "effects": []
+  },
+  {
+   "step": "A が触る",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "A を外す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "B"
+    }
+   ]
+  },
+  {
+   "step": "保存キー",
+   "effects": [
+    {
+     "action": "save",
+     "ev": "action",
+     "to": "B"
+    }
+   ]
+  },
+  {
+   "step": "A を足す(2 回目)",
+   "effects": []
+  },
+  {
+   "step": "弱P(窓が開いている)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "A が触るのと同時に窓が閉じる",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    },
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 2140,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 2050
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "owner-steps-burst": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる前に強P(窓の外)",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch",
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "closedAt": 1205,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1115
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱K 1",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1325,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1235
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "弱K 2",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1525,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1435
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "弱K 3",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1725,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1635
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "弱K 4",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1925,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1835
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "弱K 5",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 2125,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 2035
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "弱K 6",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 2325,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 2235
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "pad-status-disconnect": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "弱P を押したまま(窓は開いたまま)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "キーで右を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_6"
+     }
+    }
+   ]
+  },
+  {
+   "step": "切断",
+   "effects": [
+    {
+     "ev": "ctx",
+     "padId": null,
+     "snapshot": null,
+     "status": "disconnected"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "キーで弱K",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_6"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1210,
+      "direction": "direction_6",
+      "mergedCount": 1,
+      "startedAt": 1120
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "キーを離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "再接続",
+   "effects": [
+    {
+     "ev": "ctx",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "弱P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1330,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1240
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "profile-change": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "without-prefix",
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "前置きのボタン(未登録)",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "離す",
+   "effects": []
+  },
+  {
+   "step": "前置きのあるプロファイルへ",
+   "effects": [
+    {
+     "ev": "ctx",
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": []
+  },
+  {
+   "step": "強K",
+   "effects": [
+    {
+     "action": "delete",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "プロファイルを外す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "source": "none"
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "prefix-actions": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを離す",
+   "effects": []
+  },
+  {
+   "step": "削除の後続",
+   "effects": [
+    {
+     "action": "delete",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを離す",
+   "effects": []
+  },
+  {
+   "step": "保存の後続",
+   "effects": [
+    {
+     "action": "save",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを離す",
+   "effects": []
+  },
+  {
+   "step": "修飾の後続",
+   "effects": [
+    {
+     "action": "modifier",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "medium_punch"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを離す",
+   "effects": []
+  },
+  {
+   "step": "コマンド技入力の後続",
+   "effects": [
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "前置きを押したまま後続(同じフレーム)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "後続だけ離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "後続をもう一度",
+   "effects": [
+    {
+     "action": "delete",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "prefix-cancel-and-unassigned": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": []
+  },
+  {
+   "step": "割り当ての無い弱P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きをもう一度(取消)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": []
+  },
+  {
+   "step": "弱P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1250,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1160
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "キーの操作は前置き中でも直接",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    },
+    {
+     "action": "save",
+     "ev": "action",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離して取消",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置き中に切断",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    },
+    {
+     "ev": "ctx",
+     "padId": null,
+     "snapshot": null,
+     "status": "disconnected"
+    },
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "prefix-timeout": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "弱P を押したまま前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを離す",
+   "effects": []
+  },
+  {
+   "step": "時間切れの直前",
+   "effects": []
+  },
+  {
+   "step": "時間切れ",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "直後の強P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "closedAt": 3320,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 3230
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置き(押したまま外す)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "prefix-held-followup": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "強K を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを離す",
+   "effects": []
+  },
+  {
+   "step": "強K の値だけ残る(押下なし)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "強K を押し直す",
+   "effects": [
+    {
+     "action": "delete",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "強K を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "強K",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "closedAt": 1250,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1160
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "cmd-mode-keyboard": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "モードを入れる(サンプルなし)",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "もう一度入れる",
+   "effects": []
+  },
+  {
+   "step": "236",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_3"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3,
+       6
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P で確定",
+   "effects": [
+    {
+     "candidate": {
+      "at": 1050,
+      "button": "light_punch",
+      "directions": [
+       2,
+       3,
+       6
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "22",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P ＋ 強P で確定",
+   "effects": [
+    {
+     "candidate": {
+      "at": 1110,
+      "button": "light_punch",
+      "directions": [
+       2,
+       2
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "candidate": {
+      "at": 1120,
+      "button": "heavy_punch",
+      "directions": [],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch",
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "マクロでは確定しない",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       6
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "抜ける(残りあり)",
+   "effects": [
+    {
+     "candidate": {
+      "at": 1160,
+      "button": null,
+      "directions": [
+       6
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "もう一度抜ける",
+   "effects": []
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1350,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1260
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "cmd-mode-leave-empty-and-held": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "下 ＋ 弱K を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_2",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "モードを入れる",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "弱K の値だけ残る(押下なし)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱K を押し直す",
+   "effects": [
+    {
+     "candidate": {
+      "at": 1120,
+      "button": "light_kick",
+      "directions": [],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱K を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "右下",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       3
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_3"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱K で確定",
+   "effects": [
+    {
+     "candidate": {
+      "at": 1150,
+      "button": "light_kick",
+      "directions": [
+       3
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_3"
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "抜ける(残りなし)",
+   "effects": [
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "前置き → 弱K でモードの操作",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    },
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "モード中に前置き → 弱K",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    },
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "モード中に切断",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "ev": "ctx",
+     "padId": null,
+     "snapshot": null,
+     "status": "disconnected"
+    },
+    {
+     "candidate": {
+      "at": 0,
+      "button": null,
+      "directions": [
+       2,
+       2
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "modal-keyboard": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "モーダルを開く",
+   "effects": []
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "操作キー",
+   "effects": []
+  },
+  {
+   "step": "弱K を押したまま",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "モーダルを閉じる",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "弱K を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1610,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1520
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "操作キー",
+   "effects": [
+    {
+     "action": "save",
+     "ev": "action",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "modal-pending-window": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P(窓が開いている)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "モーダルを開く",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "モーダルを閉じる",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "modal-pad-prefix-and-held": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": []
+  },
+  {
+   "step": "モーダルを開く(前置きを抜ける)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "強K",
+   "effects": []
+  },
+  {
+   "step": "前置きを押したまま",
+   "effects": []
+  },
+  {
+   "step": "弱P も",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "モーダルを閉じる",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch",
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "同じ押下のまま 1 フレーム",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "2 つ重ねて開く",
+   "effects": []
+  },
+  {
+   "step": "1 つ閉じる(まだ開いている)",
+   "effects": []
+  },
+  {
+   "step": "もう 1 つ閉じる",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "modal-command-mode-kept": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "モードを入れる",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "23",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_3"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3,
+       6
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "右を押したまま",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3,
+       6,
+       6
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    }
+   ]
+  },
+  {
+   "step": "モーダルを開く",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "右を離す ・下",
+   "effects": []
+  },
+  {
+   "step": "弱P を押したまま",
+   "effects": []
+  },
+  {
+   "step": "モーダルを閉じる",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "6",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3,
+       6,
+       6,
+       6
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P で確定",
+   "effects": [
+    {
+     "candidate": {
+      "at": 1130,
+      "button": "light_punch",
+      "directions": [
+       2,
+       3,
+       6,
+       6,
+       6
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "A"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "モーダル中に抜ける操作キー",
+   "effects": []
+  },
+  {
+   "step": "抜ける",
+   "effects": [
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "modal-pad-without-profile": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "弱P のボタン(対応表なし)",
+   "effects": []
+  },
+  {
+   "step": "モーダルを開く",
+   "effects": []
+  },
+  {
+   "step": "離す",
+   "effects": []
+  },
+  {
+   "step": "モーダルを閉じる",
+   "effects": []
+  },
+  {
+   "step": "キーで弱P",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1120,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1030
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "キーを離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "owner-without-handlers": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "N1",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "操作キー",
+   "effects": []
+  },
+  {
+   "step": "モードで確定",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       6
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "受け取り口のある A を足す",
+   "effects": []
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "A が触る",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1580,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1490
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "cmd-mode-toggled-by-surface": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "M1",
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "前置き",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを押したまま弱K(モードへ入る)",
+   "effects": [
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "M1"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置きを離す",
+   "effects": []
+  },
+  {
+   "step": "弱K を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "下 → 右下 → 右",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_3"
+     }
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2,
+       3,
+       6
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_6"
+     }
+    }
+   ]
+  },
+  {
+   "step": "弱P で確定",
+   "effects": [
+    {
+     "candidate": {
+      "at": 1080,
+      "button": "light_punch",
+      "directions": [
+       2,
+       3,
+       6
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "M1"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_6"
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "下",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       2
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_2"
+     }
+    }
+   ]
+  },
+  {
+   "step": "前置き → 弱K(モードを抜ける)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     }
+    },
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "M1"
+    },
+    {
+     "candidate": {
+      "at": 1130,
+      "button": null,
+      "directions": [
+       2
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "M1"
+    },
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_2"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     }
+    }
+   ]
+  },
+  {
+   "step": "離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "キーの操作でモードへ",
+   "effects": [
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "M1"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "4 → 弱P",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       4
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_4"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "candidate": {
+      "at": 1280,
+      "button": "light_punch",
+      "directions": [
+       4
+      ],
+      "kind": "motion"
+     },
+     "ev": "candidate",
+     "to": "M1"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "キーの操作で抜ける",
+   "effects": [
+    {
+     "action": "command_mode",
+     "ev": "action",
+     "to": "M1"
+    },
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "cmd-mode-surfaces-removed": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "モードを入れて方向を溜める",
+   "effects": [
+    {
+     "commandMode": {
+      "active": true,
+      "directions": []
+     },
+     "ev": "ctx"
+    },
+    {
+     "commandMode": {
+      "active": true,
+      "directions": [
+       4
+      ]
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_4"
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "面をすべて外す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": null
+    },
+    {
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx"
+    }
+   ]
+  },
+  {
+   "step": "面を戻す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を押す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1120,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1030
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "KeyU を離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "fallback-outside-provider": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": false,
+     "axesBaseline": null,
+     "browserKey": "",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [],
+      "moves": []
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": false,
+     "ownerId": null,
+     "padId": null,
+     "profile": null,
+     "shortcut": {
+      "active": false,
+      "available": false
+     },
+     "snapshot": null,
+     "source": "none",
+     "status": "idle"
+    }
+   ]
+  },
+  {
+   "step": "既定値の関数を呼ぶ",
+   "effects": [
+    {
+     "claimSurface": null,
+     "clearBindings": null,
+     "ev": "calls",
+     "registerSurface": null,
+     "removeProfile": false,
+     "saveBindings": false,
+     "saveProfile": false,
+     "setActionHandler": null,
+     "setCapturing": null,
+     "setCommandModeActive": null,
+     "setStepHandler": null,
+     "unregisterSurface": null
+    }
+   ]
+  },
+  {
+   "step": "キー入力",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "real-polling-frames-and-disconnect-event": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "機体なしのフレーム",
+   "effects": []
+  },
+  {
+   "step": "機体あり ・入力なし",
+   "effects": []
+  },
+  {
+   "step": "弱P(機体が選ばれる)",
+   "effects": [
+    {
+     "axesBaseline": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     },
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": [
+       4
+      ]
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "同じ押下のフレーム",
+   "effects": []
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1120,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1030
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "下 ＋ 強K",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch",
+       "heavy_kick"
+      ],
+      "direction": "direction_2"
+     },
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": [
+       1,
+       4,
+       9
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "closedAt": 1230,
+      "direction": "direction_2",
+      "mergedCount": 1,
+      "startedAt": 1140
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "前置き → 強K",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     }
+    },
+    {
+     "ev": "ctx",
+     "shortcut": {
+      "active": true,
+      "available": true
+     },
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": [
+       13
+      ]
+     }
+    },
+    {
+     "ev": "ctx",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     }
+    },
+    {
+     "action": "delete",
+     "ev": "action",
+     "to": "A"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "heavy_kick"
+      ],
+      "direction": "direction_neutral"
+     },
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": [
+       9
+      ]
+     }
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": []
+     }
+    }
+   ]
+  },
+  {
+   "step": "別の機体の切断の通知",
+   "effects": []
+  },
+  {
+   "step": "弱P を押したまま",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     },
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": [
+       4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "step": "切断の通知",
+   "effects": [
+    {
+     "ev": "ctx",
+     "padId": null,
+     "snapshot": null,
+     "status": "disconnected"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": []
+  },
+  {
+   "step": "次のフレーム",
+   "effects": [
+    {
+     "ev": "ctx",
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ],
+ "real-polling-unplug": [
+  {
+   "step": "描画",
+   "effects": [
+    {
+     "available": true,
+     "axesBaseline": null,
+     "browserKey": "test-browser",
+     "commandMode": {
+      "active": false,
+      "directions": []
+     },
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     },
+     "keyboardBound": {
+      "actions": [
+       "command_mode",
+       "delete",
+       "modifier",
+       "save"
+      ],
+      "moves": [
+       "down",
+       "heavy_kick",
+       "heavy_punch",
+       "left",
+       "light_kick",
+       "light_punch",
+       "medium_kick",
+       "medium_punch",
+       "right",
+       "up"
+      ]
+     },
+     "keyboardCapturing": false,
+     "keyboardRegistered": true,
+     "ownerId": null,
+     "padId": null,
+     "profile": "with-prefix",
+     "shortcut": {
+      "active": false,
+      "available": true
+     },
+     "snapshot": null,
+     "source": "saved",
+     "status": "idle"
+    },
+    {
+     "ev": "ctx",
+     "ownerId": "A"
+    }
+   ]
+  },
+  {
+   "step": "弱P",
+   "effects": [
+    {
+     "axesBaseline": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     },
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": [
+       4
+      ]
+     },
+     "status": "connected"
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_punch"
+      ],
+      "closedAt": 1100,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1010
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "機体が消える",
+   "effects": [
+    {
+     "axesBaseline": null,
+     "ev": "ctx",
+     "padId": null,
+     "snapshot": null,
+     "status": "disconnected"
+    },
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "次のフレーム",
+   "effects": []
+  },
+  {
+   "step": "キーで弱K",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_kick"
+      ],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "窓を閉じる",
+   "effects": [
+    {
+     "candidate": {
+      "buttons": [
+       "light_kick"
+      ],
+      "closedAt": 1220,
+      "direction": "direction_neutral",
+      "mergedCount": 1,
+      "startedAt": 1130
+     },
+     "ev": "candidate",
+     "to": "A"
+    }
+   ]
+  },
+  {
+   "step": "キーを離す",
+   "effects": [
+    {
+     "ev": "ctx",
+     "held": {
+      "buttons": [],
+      "direction": "direction_neutral"
+     }
+    }
+   ]
+  },
+  {
+   "step": "面を外す(ループが止まる)",
+   "effects": [
+    {
+     "ev": "ctx",
+     "ownerId": null
+    }
+   ]
+  },
+  {
+   "step": "フレーム",
+   "effects": []
+  },
+  {
+   "step": "外す",
+   "effects": []
+  }
+ ]
+}
