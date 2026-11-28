@@ -1,5 +1,5 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { createCombo, ryuCharacterId, starterMoveId } from "./support/setplay-api";
 
 // M19-07 追補: セットプレイ登録画面(/combos/:comboId/setups/new)での「確認できた条件」の入力。
 //
@@ -17,38 +17,6 @@ const FIELD = "setup-editor-confirmed";
 // 実際の操作に合わせて label をクリックし、状態は input 側で確認する。
 const cellInput = (page: Page, key: string) => page.getByTestId(`${FIELD}-${key}`);
 const cellLabel = (page: Page, key: string) => cellInput(page, key).locator("xpath=..");
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
-
-async function starterMoveId(request: APIRequestContext, characterId: number): Promise<number> {
-  const res = await request.get(`/api/moves?character_id=${characterId}`);
-  expect(res.ok()).toBeTruthy();
-  const moves = (await res.json()).items as Array<{ id: number; code: string }>;
-  const m = moves.find((x) => x.code === "standing_light_punch") ?? moves[0];
-  return m.id;
-}
-
-async function createCombo(page: Page, characterId: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    data: {
-      characterId,
-      isDraft: true,
-      knockdownAdvantage: 40,
-      memo,
-      steps: minimalDraftSteps(),
-    },
-  });
-  expect(res.ok(), `combo 作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()).id as number;
-}
 
 // resultsOf はコンボ詳細レスポンスから指定 setup の成立条件を取り出す(同梱＝M19-03 §4.3.1)。
 async function resultsOf(
@@ -72,7 +40,7 @@ test.describe("M19-07 セットプレイ登録画面の成立条件", () => {
     page,
   }) => {
     const characterId = await ryuCharacterId(page);
-    const comboId = await createCombo(page, characterId, `e2e-m19-07-a-${Date.now()}`);
+    const comboId = await createCombo(page, characterId, 40, `e2e-m19-07-a-${Date.now()}`);
     const move = await starterMoveId(page.request, characterId);
 
     await page.goto(`/combos/${comboId}/setups/new`);
@@ -125,7 +93,7 @@ test.describe("M19-07 セットプレイ登録画面の成立条件", () => {
 
   test("B: ★編集画面(/setups/:id)には成立条件の入力が無い", async ({ page }) => {
     const characterId = await ryuCharacterId(page);
-    const comboId = await createCombo(page, characterId, `e2e-m19-07-b-${Date.now()}`);
+    const comboId = await createCombo(page, characterId, 40, `e2e-m19-07-b-${Date.now()}`);
     const move = await starterMoveId(page.request, characterId);
     const created = await page.request.post(`/api/combos/${comboId}/setups`, {
       data: { characterId, name: "e2e-m19-07-b-setup", steps: [{ moveId: move }] },
@@ -140,7 +108,7 @@ test.describe("M19-07 セットプレイ登録画面の成立条件", () => {
 
   test("C: チェックせずに登録できる(既定は未検証)", async ({ page }) => {
     const characterId = await ryuCharacterId(page);
-    const comboId = await createCombo(page, characterId, `e2e-m19-07-c-${Date.now()}`);
+    const comboId = await createCombo(page, characterId, 40, `e2e-m19-07-c-${Date.now()}`);
     const move = await starterMoveId(page.request, characterId);
 
     await page.goto(`/combos/${comboId}/setups/new`);

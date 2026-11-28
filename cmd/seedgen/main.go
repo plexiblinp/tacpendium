@@ -41,6 +41,14 @@
 //	                                           # 表記プリセットの preset_aliases seed 生成(M20-02)
 //	                                           # ★-movement-chars は移動系 9 code の投入先(省略時は -chars と同じ)。
 //	                                           #   up/down を同じ集合で絞るため、波ごとに正しく渡すこと。
+//	go run ./cmd/seedgen -mode feature-merge -chars ryu -diff ryu.feature.csv [-check]
+//	                                           # 差分 CSV(move_code,feature_ja)を character_data/ryu.csv の
+//	                                           # 26 列目へ合わせ込む(M55-02)。-check は変わる行を出すだけ
+//	go run ./cmd/seedgen -mode features -chars ... -out 0000NN_data_seed_move_features_xxx -note "..."
+//	                                           # 技の特徴(日本語 ・訳。強度の継承の後)を入れ直す
+//	                                           # move_features の投入マイグレを生成(M55-02)。-out は `_data_` 必須
+//	go run ./cmd/seedgen -mode feature-todo -chars ... -todo tmp/feature-todo.csv
+//	                                           # 訳の要る行(訳が無い ・古い)を CSV で出す(マイグレを書かない。M55-02)
 //
 // ★凍結 golden を CLI から触るときは -migrations で置き場を明示する:
 //
@@ -232,6 +240,8 @@ type runFlags struct {
 	aliasReport   string
 	movementChars string
 	noInputOnly   bool
+	diff          string
+	todo          string
 }
 
 // parseRunFlags はフラグを定義してコマンドラインを読む。
@@ -244,26 +254,30 @@ func parseRunFlags() runFlags {
 		chars         = flag.String("chars", "", "対象キャラ code(カンマ区切り。省略時は第一波固定順)。-out と対で指定")
 		outStem       = flag.String("out", "", "出力ファイル名 stem(例 000010_data_seed_moves_xxx)。-chars と対で指定")
 		note          = flag.String("note", "", "生成 SQL ヘッダ 2 行目の説明(例 \"M14-03c: ryu 正規再 seed\")。-chars 指定時のみ使用")
-		mode          = flag.String("mode", "moves", "生成モード(moves / derived-backfill / move-commands / aliases / game-version。M17-02 §4.6/§4.1、M20-02、M28-02a)")
+		mode          = flag.String("mode", "moves", "生成モード(moves / derived-backfill / move-commands / aliases / game-version / features / feature-merge / feature-todo。M17-02 §4.6/§4.1、M20-02、M28-02a、M55-02)")
 		preset        = flag.String("preset", "", "-mode aliases の対象プリセット code(numeric / srk)")
 		aliasReport   = flag.String("alias-report", "", "-mode aliases の内訳レポート出力先(省略時は出さない)")
 		movementChars = flag.String("movement-chars", "", "-mode aliases で移動系 9 code を投入するキャラ code(カンマ区切り。省略時は -chars と同じ)")
 		noInputOnly   = flag.Bool("noinput-only", false, "-mode aliases で層 C-3(何も押さずに派生する技・P-34)だけを出す(M20-06)")
+		diff          = flag.String("diff", "", "-mode feature-merge の差分 CSV(ヘッダ move_code,feature_ja)。-chars の 1 キャラの CSV の 26 列目へ合わせ込む(M55-02)")
+		todo          = flag.String("todo", "", "-mode feature-todo の出力先(訳の要る行の CSV。M55-02)")
 	)
 	flag.Parse()
 	return runFlags{
 		dataDir: *dataDir, migDir: *migDir, check: *check, indexReport: *indexReport,
 		chars: *chars, outStem: *outStem, note: *note, mode: *mode,
 		preset: *preset, aliasReport: *aliasReport, movementChars: *movementChars, noInputOnly: *noInputOnly,
+		diff: *diff, todo: *todo,
 	}
 }
 
 // validate はフラグの組み合わせを検査する。検査の順は誤りの文言に出るため変えない。
 func (f runFlags) validate() error {
 	switch f.mode {
-	case "moves", "derived-backfill", "move-commands", "aliases", "game-version":
+	case "moves", "derived-backfill", "move-commands", "aliases", "game-version",
+		modeFeatures, modeFeatureMerge, modeFeatureTodo:
 	default:
-		return fmt.Errorf("不明な -mode %q(moves / derived-backfill / move-commands / aliases / game-version のいずれか)", f.mode)
+		return fmt.Errorf("不明な -mode %q(moves / derived-backfill / move-commands / aliases / game-version / features / feature-merge / feature-todo のいずれか)", f.mode)
 	}
 	// -mode aliases は -preset が必須。
 	if f.mode == "aliases" && f.preset == "" {
@@ -277,6 +291,10 @@ func (f runFlags) validate() error {
 	if f.noInputOnly && f.movementChars != "" {
 		return fmt.Errorf("-noinput-only は移動系 9 code を出さないため -movement-chars と併用できない")
 	}
+	// ★M55-02 の特徴のモードの検査。既存のモードの検査の順と文言は変えない(-diff / -todo を渡したときだけ当たる)。
+	if done, err := f.validateFeatureModes(); err != nil || done {
+		return err
+	}
 	// 新モードは出力先の既定を持たない(第一波 stem への誤出力防止)＝ -chars/-out 必須。
 	if f.mode != "moves" && f.chars == "" {
 		return fmt.Errorf("-mode %s は -chars/-out の指定が必須", f.mode)
@@ -289,6 +307,11 @@ func (f runFlags) validate() error {
 	// -note は -chars 指定時のみ有効(単独指定の黙殺を防ぐ)。
 	if f.note != "" && f.chars == "" {
 		return fmt.Errorf("-note は -chars/-out と併せて指定すること(既定ヘッダは固定文言)")
+	}
+	// ★-mode features の出力は層 B(技の特徴＝ゲームデータ表 move_features へ書く)。`_data_` を持たない stem は
+	//   既定の層 A へ静かに落ちる(scripts/check-migration-license.sh が後で赤にするが、書く前に止める)。
+	if f.mode == modeFeatures && !strings.Contains(f.outStem, "_data_") {
+		return fmt.Errorf("-mode features の -out は層 B の名前(`_data_` を含む。例 000017_data_seed_move_features_ryu)にすること: %q", f.outStem)
 	}
 	return nil
 }
@@ -392,6 +415,13 @@ func run() error {
 	if err := f.validate(); err != nil {
 		return err
 	}
+	// ★M55-02: マイグレを書かないモード(CSV の合わせ込み ・訳の要る行の一覧)はここで完結させる。
+	switch f.mode {
+	case modeFeatureMerge:
+		return runFeatureMerge(f.dataDir, f.chars, f.diff, f.check)
+	case modeFeatureTodo:
+		return runFeatureTodo(f.dataDir, splitCodes(f.chars), f.todo)
+	}
 	charOrder, stem := f.targets()
 
 	// ★【M43-07】固定済み(適用済み)のマイグレへは書かない。-check(書かない)は通す。
@@ -422,6 +452,12 @@ func run() error {
 		}
 		return runAliases(f.preset, f.aliasReport, outDirFor(stem, f.migDir, migDirExplicit()), stem, f.note, f.check, f.noInputOnly,
 			charOrder, rowsByChar, movChars, pins)
+	}
+
+	// features モードは訳のファイルも読み、報告(訳の要る行)を出すため、ここで分岐して完結させる。
+	if f.mode == modeFeatures {
+		return runFeatures(f.dataDir, outDirFor(stem, f.migDir, migDirExplicit()), stem, f.note, f.check,
+			charOrder, rowsByChar, pins)
 	}
 
 	res, err := f.generate(charOrder, rowsByChar, stem)

@@ -31,7 +31,8 @@
 #         (a) 名前に `_data_` を持ち、層 B(CC-BY-SA-4.0)に解決する(例 NNNNNN_data_seed_moves_xxx.up.sql)
 #         (b) `_data_` を持たず、層 A(AGPL-3.0-or-later)に解決し、かつ
 #             ゲームデータ表(characters / moves / move_commands / move_derivations /
-#             preset_aliases / custom_states)へ**書かない**
+#             preset_aliases / custom_states / move_features〔M55-02〕)へ**書かない**
+#             ★列挙の正本は下の GAME_TABLES である(表を足したら両方を直す)
 #       ⇒ ゲームデータ表へ書くのに `_data_` を持たないマイグレを赤にする。これが本検査の本体。
 #       ★★【2026-09-19・M33-03】(a) 側にも書き込み先の検査を足した。
 #         着手時点の (a) は **層だけを見て書き込み先を一切見ていなかった**。
@@ -147,7 +148,10 @@ MIG_DIR, REUSE_PATH, FROZEN_PATH, MODE, GOLDEN_DIR, GOLDEN_REL = sys.argv[1:7]
 
 LAYER_OF = {"AGPL-3.0-or-later": "A", "CC-BY-SA-4.0": "B", "MIT": "C"}
 GAME_TABLES = ("characters", "moves", "move_commands", "move_derivations",
-               "preset_aliases", "custom_states")
+               "preset_aliases", "custom_states",
+               # M55-02: 技の特徴(日本語と各言語の訳)。SF6 の技に付く文であり、投入は層 B
+               #   (NNNNNN_data_seed_move_features_*)。★足さないと `_data_` 無しの投入が素通りする。
+               "move_features")
 # ★層 A の表＝アプリの設計物であり SF6 の事実ではない。⇒ ここへ書くファイルは層 A でなければ
 #   ならない。`_data_` を付けて CC-BY-SA へ寄せてはいけない(規則 (4)(a) の追加検査)。
 APP_TABLES = ("games", "presets", "users", "tags")
@@ -398,7 +402,7 @@ EOF
   #     ★書き方を 5 形すべて試す(2026-09-06 レビュー 高-2 の是正)。
   #       旧実装は `INSERT INTO` の 1 形しか試しておらず、`INSERT OR IGNORE INTO` を見逃していた。
   #       ★仮定の形ではない——migrations/000007 が実際に `INSERT OR IGNORE INTO` を使う。
-  local form
+  local label stmt
   while IFS='|' read -r label stmt; do
     [ -n "$label" ] || continue
     printf -- '-- seed\n%s\n' "$stmt" > "$tmp/migrations/000003_seed_moves_b.up.sql"
@@ -416,6 +420,7 @@ INSERT OR REPLACE INTO|INSERT OR REPLACE INTO moves (code) VALUES ('b');
 REPLACE INTO|REPLACE INTO moves (code) VALUES ('b');
 スキーマ修飾つき|INSERT INTO main.moves (code) VALUES ('b');
 UPDATE|UPDATE moves SET code = 'b' WHERE id = 1;
+move_features(M55-02)|INSERT INTO move_features (move_id, language, feature) VALUES (1, 'ja', 'b');
 FORMS
 
   # --- 陽性対照 2: 宣言に当たらないマイグレ(下位ディレクトリ配置) -> 赤 ---

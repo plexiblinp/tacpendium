@@ -1,0 +1,28 @@
+case,move_code,category,feature_ja_input,value,source,from
+1 弱だけ,hadoken_light,special,前方へ弾を撃つ。,前方へ弾を撃つ。,own,
+1 弱だけ,hadoken_medium,special,,前方へ弾を撃つ。,inherited,hadoken_light
+1 弱だけ,hadoken_heavy,special,,前方へ弾を撃つ。,inherited,hadoken_light
+1 弱だけ,hadoken_od,special,,前方へ弾を撃つ。,inherited,hadoken_light
+2 ODだけ,tatsumaki_light,special,,その場で回転する。,inherited,tatsumaki_od
+2 ODだけ,tatsumaki_od,special,その場で回転する。,その場で回転する。,own,
+3 中と強,x_light,special,,強の文,inherited,x_heavy
+3 中と強,x_medium,special,,強の文,inherited,x_heavy
+3 中と強,x_heavy,special,強の文,強の文,own,
+3 中と強,x_od,special,ODの文,ODの文,own,
+4 上書きと止める,shoryuken_od,special,-,,stopped,
+4 上書きと止める,shoryuken_heavy,special,強だけ長い。,強だけ長い。,own,
+4 上書きと止める,shoryuken_light,special,無敵の対空技。,無敵の対空技。,own,
+4 上書きと止める,shoryuken_medium,special,,無敵の対空技。,inherited,shoryuken_light
+5 弱がハイフン,y_light,special,-,,stopped,
+5 弱がハイフン,y_medium,special,中の文,中の文,own,
+5 弱がハイフン,y_od,special,,中の文,inherited,y_medium
+6 まとまりの外,hadoken,special,,,none,
+6 まとまりの外,hadoken_light,special,弾,弾,own,
+6 まとまりの外,collarbone_breaker,unique,"  前進する二段技。 ",前進する二段技。,own,
+6 まとまりの外,standing_light_punch,normal,,,none,
+7 接頭辞版,kachousen_light,special,扇を投げる。,扇を投げる。,own,
+7 接頭辞版,flame_light_kachousen,special,,,none,
+7 接頭辞版,flame_od_kachousen,special,,,none,
+7 接頭辞版,kachousen_od,special,,扇を投げる。,inherited,kachousen_light
+8 全部空,z_light,special,,,none,
+8 全部空,z_od,special,,,none,

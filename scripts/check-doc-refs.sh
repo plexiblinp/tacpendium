@@ -41,7 +41,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 # 検査対象のパス表記(リポジトリルート相対)を拾う正規表現
 # ★tsv は M53-01 で足した(scripts/vuln-exclusions.tsv)。候補に無いと `.tsv` の参照が `.ts` までで切れて拾われ、

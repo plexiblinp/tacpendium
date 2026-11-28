@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
 
 // M23-03: 参照側の deleted_at 除外(指示書 §5-9)。
 //
@@ -22,15 +22,6 @@ const TRASH_CHARACTER_ID = 1; // ゴミ箱画面の既定キャラ(useResolvedCh
 const createdComboIDs: number[] = [];
 const createdSetupIDs: number[] = [];
 
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
-
 async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const res = await page.request.get(`/api/moves?character_id=${characterId}`);
   expect(res.ok()).toBeTruthy();
@@ -38,23 +29,6 @@ async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const move = moves.find((m) => m.code === "standing_light_punch") ?? moves[0];
   if (!move) throw new Error("seed に技が見つからない(配布クリーン状態の前提崩れ)");
   return move.id;
-}
-
-async function createCombo(page: Page, characterId: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    data: {
-      characterId,
-      isDraft: true,
-      position: "mid_screen",
-      memo,
-      steps: minimalDraftSteps(),
-    },
-  });
-  expect(res.ok(), `コンボ作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  const id = (await res.json()).id as number;
-  createdComboIDs.push(id);
-  return id;
 }
 
 async function createSetup(
@@ -110,12 +84,12 @@ test.describe("M23-03 参照側の除外: ゴミ箱のコンボは parentComboId
   test("2 コンボで共有 → 片方をゴミ箱へ → 消える → 復元 → 戻る", async ({ page }) => {
     // ★本テストは /trash 画面を開かない。判定はすべて API 側にあるため、
     //   ここで固定したいのは「同一キャラのコンボ 2 件とセットプレイを組める」ことだけである。
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
-    const comboA = await createCombo(page, characterId, `e2e-m2303-a-${stamp}`);
-    const comboB = await createCombo(page, characterId, `e2e-m2303-b-${stamp}`);
+    const comboA = await createMidScreenDraftCombo(page, characterId, `e2e-m2303-a-${stamp}`, createdComboIDs);
+    const comboB = await createMidScreenDraftCombo(page, characterId, `e2e-m2303-b-${stamp}`, createdComboIDs);
     const setupID = await createSetup(page, comboA, characterId, moveID, `e2e-m2303-${stamp}`);
 
     const linkRes = await page.request.post(`/api/combos/${comboB}/setup-links`, {
@@ -152,13 +126,13 @@ test.describe("M23-03 参照側の除外: ゴミ箱のコンボは parentComboId
   test("ゴミ箱画面がゴミ箱のコンボを出し、復元すると消える(画面が壊れていないこと)", async ({
     page,
   }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     // ★ゴミ箱画面の既定キャラは useResolvedCharacterId の解決値(E2E 環境では 1)。
     //   ここで前提を固定しないと、行が出ない理由が「除外の穴」なのか
     //   「別キャラを見ている」なのか切り分けられない。
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const stamp = Date.now();
-    const comboID = await createCombo(page, characterId, `e2e-m2303-trash-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2303-trash-${stamp}`, createdComboIDs);
 
     expect((await page.request.delete(`/api/combos/${comboID}`)).status()).toBe(204);
 

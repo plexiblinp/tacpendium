@@ -6,8 +6,8 @@
 
 ## 必要環境
 
-- Go 1.26.4 以上(devContainer / CI は 1.26.10)
-- Node.js 22 以上(devContainer / CI は 22.23.4。22 系は 22.23.4 以上を推奨＝2026-10-21 のセキュリティリリース。20 系は 2026-04-30 にサポート終了)
+- Go 1.26.4 以上(devContainer / CI は 1.26.11)
+- Node.js 22 以上(devContainer / CI は 22.23.5。22 系は 22.23.5 以上を推奨＝2026-11-11 のセキュリティリリース。20 系は 2026-04-30 にサポート終了)
 - pnpm 10 系(10.34.8。devContainer は corepack 経由で同梱。`web/` の中では `packageManager` の版へ自動で切り替わる)
 - Linux / macOS / Windows(devContainer 推奨)
 

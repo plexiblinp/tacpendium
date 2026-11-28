@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { seedRyuCharacterId } from "./support/combo-api";
 import {
   fillRequiredComboFields,
   gotoNewComboRecipeFor,
@@ -81,15 +82,6 @@ async function comboIsAlive(page: Page, comboID: number): Promise<boolean> {
 //
 // ★fixture 作成は API(m23-07 の作法)。登録の UI 操作だけが本テストの関心である。
 // ---------------------------------------------------------------------------
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
 
 async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const res = await page.request.get(`/api/moves?character_id=${characterId}`);
@@ -256,7 +248,7 @@ test.describe("M23-09 登録前の重複ダイアログ", () => {
   test("セットプレイ: 削除 → 同じレシピで登録しようとする → ダイアログ → 「復元する」で戻り、新しいセットプレイは作られない", async ({
     page,
   }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const comboID = await createParentCombo(page, characterId);
     const trashedID = await createSetup(page, comboID, characterId, moveID, "e2e-m23-09-setup");

@@ -28,7 +28,7 @@
 #   claude/ 以外の名前 ・既存のブランチへの切り替え ・大域オプション ・複合コマンド)は exit 2 でブロック。
 #
 # 既知の誤検出: 語としての `git` と `switch` を同じコマンドに含むものは、切り替えでなくても止める
-#   (例: コミットメッセージ ・`git log --grep switch`)。pre-push-guard.sh ・git-integrate-guard.sh より広い
+#   (例: コミットメッセージ ・`git log --grep switch`)。git-integrate-guard.sh より広い(pre-push-guard.sh は 2026-11-10 の束 7 から同じ取り方)
 #   (対象の取り方は下の in_scope の注記)。⇒ コミットは `git commit -F <ファイル>` で打つ。
 #
 # ★設計卓の武装中(tmp/.design-desk-armed)は design-desk-guard.sh の許可リストに `switch` が無いため、
@@ -68,7 +68,7 @@ branch_exists() { # $1=ブランチ名
 #     `bash -c "git switch …"` ・`eval` ・`x=switch; git $x` ・`git -c alias.sw=switch sw` ・`echo switch … | xargs git` も拾う。
 #   語の境界は英数字 ・`_` ・`-`(`git-switch-guard.sh` のようなファイル名を拾わないため)。
 #   ★残る穴(既知): 字を組み立てる形(`a=sw; git ${a}itch` ・`git ${x:-switch}`)・ファイルに書いたスクリプトの中身
-#     (`bash ./x.sh`)は見えない。⇒ その形で打たない(pre-push-guard.sh の大域オプションの穴と同じ扱い)。
+#     (`bash ./x.sh`)は見えない。⇒ その形で打たない(pre-push-guard.sh の「残る穴」と同じ扱い。push 側の大域オプションの穴は 2026-11-10 束 7 で塞いだ)。
 GIT_WORD_RE='(^|[^A-Za-z0-9_.-])git($|[^A-Za-z0-9_-])'
 SWITCH_WORD_RE='(^|[^A-Za-z0-9_-])switch($|[^A-Za-z0-9_-])'
 FORM_RE='^[[:space:]]*git[[:space:]]+switch[[:space:]]+-c[[:space:]]+(claude/[a-z0-9][a-z0-9./-]*)[[:space:]]*$'
@@ -76,7 +76,7 @@ FORM_RE='^[[:space:]]*git[[:space:]]+switch[[:space:]]+-c[[:space:]]+(claude/[a-
 in_scope() { # $1=コマンド
   local norm
   norm="$(printf '%s' "$1" | tr -d "\"'\\\\")"
-  printf '%s' "$norm" | grep -qE "$GIT_WORD_RE" && printf '%s' "$norm" | grep -qE "$SWITCH_WORD_RE"
+  grep -qE "$GIT_WORD_RE" <<<"$norm" && grep -qE "$SWITCH_WORD_RE" <<<"$norm"
 }
 
 decide() {
@@ -88,7 +88,7 @@ decide() {
   fi
 
   # 単一形か(複数行のコマンドは単一形ではない)
-  if [ "$(printf '%s\n' "$cmd" | wc -l)" -ne 1 ] || ! printf '%s' "$cmd" | grep -qE "$FORM_RE"; then
+  if [ "$(printf '%s\n' "$cmd" | wc -l)" -ne 1 ] || ! grep -qE "$FORM_RE" <<<"$cmd"; then
     echo "許可される switch は「git switch -c claude/<名前>」の単一形のみです(<名前>は英小文字 ・数字 ・- ・. ・/)。-C ・--force ・--discard-changes ・--orphan ・--detach ・-m ・--create ・起点の指定 ・claude/ 以外の名前 ・既存のブランチへの切り替え ・大域オプション(git -C 等)・複合コマンド ・リダイレクトは不可。"
     return 1
   fi
@@ -133,9 +133,9 @@ self_test() {
     if ( GSG_BRANCH="$2" GSG_MERGE_HEAD="$m" GSG_REBASE="$r" GSG_EXISTS="$e" decide "$cmd" ) >/dev/null 2>&1; then got=allow; else got=block; fi
     if [ "$want" = allow ]; then n_allow=$((n_allow + 1)); else n_block=$((n_block + 1)); fi
     if [ "$got" = "$want" ]; then
-      printf 'OK  %-6s [%s%s] %s\n' "$want" "$2" "$([ "$st" = none ] || printf ' %s' "$st")" "$cmd"
+      printf 'OK  %-6s [%s%s] %s\n' "$want" "$2" "$([ "$st" = none ] || printf ' %s' "$st")" "${cmd:0:120}"
     else
-      printf 'NG  期待=%-6s 実際=%-6s [%s %s] %s\n' "$want" "$got" "$2" "$st" "$cmd"; fail=1
+      printf 'NG  期待=%-6s 実際=%-6s [%s %s] %s\n' "$want" "$got" "$2" "$st" "${cmd:0:120}"; fail=1
     fi
   }
 
@@ -207,6 +207,8 @@ self_test() {
   run_case block 'HEAD' none 'cd /tmp && git switch -c claude/y'
   run_case block 'HEAD' none "$(printf 'git switch -c claude/y\ngit switch main')"
   run_case block 'HEAD' none 'echo $(git switch main)'
+  # 長い入力(1 行目が危ない形 ＋ 約 300KB の行。2026-11-10 束 7 レビュー 中-1＝旧実装は grep -q の SIGPIPE で「対象外」と読み通した)
+  run_case block 'HEAD' none "$(printf '%s\n# %s' "git switch main" "$(head -c 300000 /dev/zero | tr '\0' x)")"
   # 引用 ・バックスラッシュ ・パス ・間接(2026-11-06 レビュー 高-1 ・中-1)
   run_case block 'HEAD' none '"git" switch main'
   run_case block 'HEAD' none "'git' switch main"
@@ -238,6 +240,9 @@ self_test() {
   return "$fail"
 }
 
+# フックの発火の記録(改善レーン 束 8b・T3)。判定には関わらない。無ければ何もしない
+. "$(dirname "${BASH_SOURCE[0]}")/fire-log.sh" 2>/dev/null || true   # 失敗しても判定へ響かせない(束 8b レビュー 中-2)
+declare -F hook_fire_log >/dev/null || hook_fire_log() { :; }
 if [ "${1:-}" = "--self-test" ]; then
   self_test
   exit $?
@@ -271,5 +276,6 @@ if [ -n "$hook_cwd" ] && [ -d "$hook_cwd" ]; then cd "$hook_cwd" || true; fi
 if reason="$(decide "$cmd")"; then
   exit 0
 fi
+hook_fire_log git-switch-guard "$reason" "$cmd"
 echo "git-switch-guard: ブロックしました。${reason} (AGENTS.md §7/§10、docs/process/remote-ops.md §6.1.1)" >&2
 exit 2

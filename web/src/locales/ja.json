@@ -1,6 +1,9 @@
 {
   "app": {
-    "title": "Tacpendium"
+    "title": "Tacpendium",
+    "entry": {
+      "reload": "再読み込み"
+    }
   },
   "health": {
     "ok": "サーバー接続OK: バージョン {{version}}",
@@ -192,7 +195,40 @@
       "label": "対象キャラ",
       "note": "一覧の絞り込みと、新規登録の対象を兼ねます"
     },
-    "registeredCount": "登録コンボ: {{count}}件",
+    "pagination": {
+      "summary": "全 {{total}} 件中 {{from}}〜{{to}} 件を表示",
+      "pageSizeLabel": "1 ページの件数",
+      "pageSizeOption": "{{count}} 件",
+      "prev": "前へ",
+      "next": "次へ",
+      "nav": "ページ送り",
+      "pageNumber": "{{page}} ページ目",
+      "selectedOffPage": "（いまのページに無い {{count}} 件を含む）"
+    },
+    "inlineEdit": {
+      "open": "その場で直す",
+      "close": "閉じる",
+      "openAria": "コンボ {{id}} をその場で直す",
+      "closeAria": "コンボ {{id}} の編集を閉じる",
+      "regionLabel": "コンボ {{id}} の編集",
+      "saved": "保存しました",
+      "savedOffPage": "保存しました（並びが変わったため、このページにはありません）",
+      "dismissSaved": "「保存しました」の印を消す",
+      "discardTitle": "保存していない変更があります",
+      "discardDescription": "開いている行の入力は保存されていません。破棄して移ると、入力した内容は失われます。",
+      "discardStay": "とどまる",
+      "discardProceed": "破棄して移る",
+      "openShort": "直す",
+      "closeShort": "閉じる",
+      "statusLocked": "この行はその場で直している途中です。ステータスは編集を閉じてから変えてください。"
+    },
+    "quickCreate": {
+      "open": "＋ 簡易登録",
+      "openAria": "コンボを簡易登録",
+      "regionLabel": "コンボの簡易登録",
+      "continue": "続けて登録",
+      "savedOffPage": "保存しました（#{{id}}。いまの並びでは別のページにあります）"
+    },
     "filter": {
       "draft": "登録状態",
       "draftAll": "すべて",
@@ -275,7 +311,11 @@
         "desc": "始動技 ID 大"
       }
     },
-    "selectComboAria": "コンボ #{{id}} を選択"
+    "selectComboAria": "コンボ #{{id}} を選択",
+    "setupTree": {
+      "toggle": "セットプレイ",
+      "toggleAria": "コンボ {{id}} のセットプレイ"
+    }
   },
   "comboDetail": {
     "title": "コンボ詳細",
@@ -338,7 +378,27 @@
     },
     "notFound": "指定されたコンボが見つかりません",
     "deleteConfirm": "このコンボを削除しますか?(論理削除されます)",
-    "deleteCombo": "コンボを削除"
+    "deleteCombo": "コンボを削除",
+    "band": {
+      "starter": "始動技",
+      "damage": "ダメージ",
+      "knockdownAdvantage": "有利",
+      "driveAtStart": "開始D",
+      "saAtStart": "開始SA"
+    },
+    "group": {
+      "basic": "基本情報",
+      "tagsMemo": "タグ・メモ",
+      "links": "リンク・メディア",
+      "record": "記録",
+      "edit": "直す",
+      "editAria": "{{name}}を直す",
+      "expand": "{{name}}を開く",
+      "collapse": "{{name}}を閉じる"
+    },
+    "suggestion": {
+      "close": "自動提案を閉じる"
+    }
   },
   "conflict": {
     "versionConflict": {
@@ -488,7 +548,10 @@
       "title": "保存完了 — 警告があります",
       "body": "警告を確認した上で{{target}}へ移動しますか?",
       "stay": "このページに留まる",
-      "proceed": "続行（{{target}}へ移動）"
+      "proceed": "続行（{{target}}へ移動）",
+      "inlineBody": "保存は済んでいます。警告を確認した上でフォームを閉じますか?",
+      "inlineStay": "フォームに留まる",
+      "inlineProceed": "フォームを閉じる"
     },
     "fieldLabel": {
       "damage": "ダメージ",
@@ -579,6 +642,12 @@
     "massPercent": {
       "ofMax": "/ {{max}} マス"
     },
+    "userSwitched": {
+      "title": "利用者が切り替わりました",
+      "description": "別のタブで利用者が「{{name}}」に切り替わりました。いま入力している内容は、前の利用者として開いたものです。読み込み直すと、入力は失われます。",
+      "reload": "読み込み直す",
+      "keep": "このまま続ける"
+    },
     "characterChange": {
       "title": "確認: キャラクターを変更すると入力内容が破棄されます",
       "description": "レシピ・始動技・束ねたセットプレイは選択キャラクターの技で構成されるため、 キャラクターを変更すると現在の入力内容は引き継げません。変更しますか?",
@@ -630,13 +699,34 @@
       "modifiersHeading": "補足:",
       "notesPlaceholder": "ステップメモ(任意)",
       "notesOver": "{{n}} 文字 — 50文字超です",
-      "add": "追加"
+      "add": "追加",
+      "stepLimitReached": "ステップは {{max}} 手までです。これ以上は足せません"
     },
     "formError": {
       "min": "{{min}}以上の値を入力してください",
       "max": "{{max}}以下の値を入力してください",
       "stepsRequired": "レシピを 1 ステップ以上入力してください",
+      "stepsTooMany": "レシピは {{max}} ステップ以下にしてください",
       "requiredPublished": "本登録では入力が必要です"
+    },
+    "refetchError": "最新の状態を取れませんでした。入力はそのまま残しています。保存のときに、ほかで変わっていないかを確かめます。",
+    "inline": {
+      "scopeNote": "ここで直せるのはコンボの中身だけです。タグ ・ステータス ・起き攻め ・メディアなどは［全部の項目を編集］で直します。",
+      "openFullEditor": "全部の項目を編集",
+      "notEditableHere": "（ここでは直せません）",
+      "hiddenFieldErrorNote": "ここに出していない項目に誤りがあります。［全部の項目を編集］で直してください。",
+      "editingHeading": "コンボ #{{id}} を編集中",
+      "creatingHeading": "簡易登録（{{name}}）",
+      "createScopeNote": "ここで入れられるのはコンボの中身だけです。タグ ・ステータス ・起き攻め ・メディアなどは保存の後に直すか、［詳細登録］で入れます。",
+      "openFullCreate": "詳細登録",
+      "createHiddenFieldErrorNote": "ここに出していない項目に誤りがあります。［詳細登録］で直してください（入れた内容は引き継ぎます）。",
+      "creatingHeadingPlain": "簡易登録"
+    },
+    "boardDialog": {
+      "open": "技を足す",
+      "addTitle": "技を足す",
+      "replaceTitle": "{{n}} 手目を置き換え中",
+      "appendHere": "（ここに足す）"
     }
   },
   "myCombo": {
@@ -870,6 +960,9 @@
       "title": "書き出し",
       "targetSelected": "選択した {{count}} 件を対象に書き出します",
       "targetAll": "現在のフィルタ結果 全 {{count}} 件を対象に書き出します",
+      "targetCounting": "対象の件数を数えています…",
+      "targetFetchFailed": "書き出す対象を取得できませんでした: {{reason}}",
+      "retryFetch": "もう一度取得",
       "fileNameLabel": "ファイル名",
       "fileNameHint": "自動で入ります。そのまま出しても名前が重なりません。変えたいときは書き換えてください(拡張子は形式ごとに付きます)。",
       "formatLabel": "出力形式",
@@ -1130,7 +1223,14 @@
       "VAL-C15": "{{col}}は本登録では必須です({{row}}行目)",
       "VAL-C19": "ダメージが範囲外です({{row}}行目)",
       "VAL-T02": "タグ名が空です({{row}}行目・このタグは取り込みません)",
-      "VAL-S06": "セットプレイ名が空です({{row}}行目)"
+      "VAL-S06": "セットプレイ名が空です({{row}}行目)",
+      "VAL-I11": "同じ local_id の行がほかにもあります({{row}}行目)。セットプレイの親は、取り込まれた行のうち最後の行のコンボになります",
+      "VAL-C22": "メモが長すぎます({{row}}行目)",
+      "VAL-C23": "レシピのステップが多すぎます({{row}}行目)",
+      "VAL-C24": "{{col}}が長すぎます({{row}}行目)",
+      "VAL-C25": "ステップの補足が長すぎます({{row}}行目)",
+      "VAL-S10": "セットプレイのレシピのステップが多すぎます({{row}}行目)",
+      "VAL-S11": "{{col}}の文字数が上限を超えています(名前 ・説明 ・ステップの補足のいずれか。{{row}}行目)"
     },
     "col": {
       "character_code": "キャラクター",
@@ -1150,7 +1250,13 @@
       "damage": "ダメージ",
       "drive_gauge_consumed": "ドライブゲージ消費",
       "sa_gauge_consumed": "SAゲージ消費",
-      "name": "名称"
+      "name": "名称",
+      "local_id": "ローカル ID",
+      "memo": "メモ",
+      "link": "リンク",
+      "video_path": "動画のパス",
+      "image_path": "画像のパス",
+      "description": "説明"
     }
   },
   "setplay": {
@@ -1167,9 +1273,7 @@
     "nRangeLabel": "重ねる持続の位置",
     "rangeSeparator": "〜",
     "nRangeUnit": "フレーム目",
-    "nRangeHelp": "起き上がりに、当てる技の持続の何フレーム目が重なるか。1＝持続の出始め。数を大きくすると持続の後ろの方が重なる。右の欄を空にすると上限なし。",
     "nMaxPlaceholder": "上限なし",
-    "projectileNote": "弾等は持続が長く、起き上がり時には通り過ぎていることがあります。無効な候補を減らすには右の欄（最大）で調整してください。",
     "nMinLabel": "重ねる持続の位置 最小",
     "nMaxLabel": "重ねる持続の位置 最大",
     "nMaxBelowMinHint": "最大が最小より小さいため、提案を出せません。最大を最小以上にしてください",
@@ -1185,12 +1289,25 @@
     "sortByTarget": "重ねる技順",
     "hitOnActive": "持続{{n}}F目ヒット",
     "truncated": "候補が多すぎるため一部のみ計算しています。条件を絞ってください",
+    "truncatedSearchLimit": "計算の量が上限に達したため、一部だけを表示しています。条件を絞ってください",
     "notSearched": "条件を指定して「提案を出す」を押してください",
     "generate": "提案を出す",
-    "targetTypeLegend": "当てたい技の種別",
+    "targetTypeLegend": "重ねる技",
+    "targetModeLabel": "選び方",
+    "targetModeTypes": "種類で選ぶ",
+    "targetModeMove": "1 つの技を指定",
+    "targetMoveRequired": "技を選んでください",
+    "targetTypesRequired": "重ねる技の種類を 1 つ以上選んでください",
+    "reset": "条件をリセット",
+    "formErrorsLabel": "直す欄があります(押すと欄へ移ります)",
+    "blocked": {
+      "running": "計算中は押せません",
+      "fieldErrors": "欄の誤りを直すと押せます"
+    },
+    "meatyAdvantage": "ガード {{block}} / ヒット {{hit}}",
+    "meatyAdvantageBlock": "ガード {{block}}",
+    "meatyAdvantageHit": "ヒット {{hit}}",
     "includeZeroDamage": "ダメージ0の技も含める",
-    "pickTargetToggle": "特定の技から探す",
-    "clearSelectedMove": "選択技をクリア",
     "modeLabel": "モード",
     "modeMeaty": "重ねる",
     "modeGap": "汚連携",
@@ -1218,8 +1335,7 @@
     "picker": {
       "category": "区分",
       "allCategories": "すべて",
-      "placeholder": "技を選択",
-      "clear": "解除"
+      "placeholder": "技を選択"
     },
     "adopt": "採用",
     "adopted": "採用済み",
@@ -1231,6 +1347,7 @@
     "adoptDuplicate": "このレシピは既にこのコンボに登録済みです",
     "adoptError": "保存に失敗しました",
     "modeFiller": "有利調整",
+    "modeSafeJump": "安全飛び",
     "fillerRemainLabel": "調整後の有利",
     "fillerRemainUnit": "F",
     "fillerRemainAria": "調整後の有利フレーム",
@@ -1239,6 +1356,8 @@
     "fillerRemainNotBelowKnockdown": "調整後の有利がコンボの有利フレーム以上のため、繋ぎを置けません",
     "remainAfterFiller": "残り{{remain}}F",
     "safeJumpLegend": "安全飛び",
+    "safeJumpHelp": "当てる技を持たず、空振りの繋ぎだけで有利フレームをそのキャラクターの安全飛びの値まで減らすレシピを出します。採用すると「繋ぎ ＞ 前ジャンプ ＞ 選んだ技」で保存します。",
+    "safeJumpSelectedValue": "{{kind}}: 繋ぎの後に残す有利 +{{value}}F(キャラクターの値)",
     "safeJumpButton": "{{kind}}(+{{value}})",
     "safeJumpUnavailable": "このキャラクターには安全飛びの値が登録されていないため、安全飛びは出せません",
     "safeJumpRowLabel": "{{kind}}(残り{{remain}}F)",
@@ -1268,7 +1387,7 @@
       "negativeKnockdown": "有利フレームがマイナスのコンボでは提案できません。",
       "gapDependsOpponent": "「汚連携」提案は相手の行動を前提とするため、成立するかどうかは相手次第です。",
       "topOnly": "候補が多い場合は上位のみを表示しています（「さらに表示」で追加できます）。",
-      "safeJumpScope": "安全飛びは、通常の前ジャンプによるもの(5F安全飛び・6F安全飛び・真安全飛び)だけを扱います。キャラ固有の特殊技等によるジャンプ(強化ジャンプ・ハイジャンプ等)の安全飛びは対象外です。",
+      "safeJumpScope": "安全飛びのモードは、通常の前ジャンプによるもの(5F安全飛び・6F安全飛び・真安全飛び)だけを扱います。キャラ固有の特殊技等によるジャンプ(強化ジャンプ・ハイジャンプ等)の安全飛びは対象外です。",
       "close": "閉じる"
     },
     "confirmedConditionsLegend": "確認できた条件（任意）",
@@ -1620,7 +1739,8 @@
       "categoryAll": "すべて",
       "movesLoading": "技を読み込み中...",
       "addStep": "ステップ追加",
-      "moveFallback": "技 #{{id}}"
+      "moveFallback": "技 #{{id}}",
+      "stepLimitReached": "ステップは {{max}} 手までです。これ以上は足せません"
     }
   },
   "comboCommon": {
@@ -1661,7 +1781,17 @@
       "VAL-RANGE": "",
       "VAL-S01": "",
       "VAL-S03": "",
-      "VAL-S07": ""
+      "VAL-S07": "",
+      "VAL-C20": "",
+      "VAL-S08": "",
+      "VAL-S09": "",
+      "VAL-C21": "",
+      "VAL-C22": "",
+      "VAL-C23": "",
+      "VAL-C24": "",
+      "VAL-C25": "",
+      "VAL-S10": "",
+      "VAL-S11": ""
     },
     "api": {
       "alias_move_not_found": "このプリセットに存在しない技のエイリアスは編集できません",
@@ -1686,7 +1816,7 @@
       "invalid_setup_carry_mode": "不正なセットプレイ引き継ぎモードです",
       "invalid_setup_id": "セットプレイ ID が不正です",
       "invalid_setup_result": "受け身種別または検証結果の値が不正です",
-      "invalid_tag_id": "存在しないタグ ID が tagIds に含まれています",
+      "invalid_tag_id": "使えないタグが含まれています（存在しないタグ、またはほかの利用者のタグ）",
       "knockdown_advantage_required": "有利フレーム未入力のため提案できません",
       "missing_setup_carry_options": "knockdown_advantage 変更時はセットプレイ引き継ぎオプションが必要です",
       "no_update_to_collapse": "知らせる新しい版がありません",
@@ -1706,6 +1836,7 @@
       "update_check_disabled": "更新の確認はオフになっています",
       "user_name_duplicate": "同じ名前の利用者が既にいます",
       "user_name_empty": "利用者名を入力してください",
+      "user_name_invalid": "利用者名に使えない文字（制御文字）が含まれています",
       "user_not_found": "対象の利用者が見つかりません",
       "internal_error": "",
       "not_found": "",
@@ -1771,7 +1902,9 @@
       "knockdownAdvantage": "有利フレーム",
       "startPositionMass": "始動位置",
       "carryDistanceMass": "運び量"
-    }
+    },
+    "unreachable": "サーバーに接続できません。アプリが停止している可能性があります。",
+    "unreachableWithStatus": "サーバーに接続できません。アプリが停止している可能性があります。（HTTP {{status}}）"
   },
   "modifier": {
     "flag": {
@@ -2257,7 +2390,15 @@
       "hideFailed": "非表示に失敗しました: {{reason}}",
       "unadopted": "確定反撃の採用を解除しました",
       "removeFailed": "解除に失敗しました: {{reason}}",
-      "restored": "再表示しました"
+      "restored": "再表示しました",
+      "pruneFailed": "隠せませんでした",
+      "pruneFailedWithReason": "隠せませんでした: {{reason}}",
+      "verdictFailed": "採否を記録できませんでした",
+      "verdictFailedWithReason": "採否を記録できませんでした: {{reason}}",
+      "verdictClearFailed": "採否の記録を解除できませんでした",
+      "verdictClearFailedWithReason": "採否の記録を解除できませんでした: {{reason}}",
+      "unadoptFailed": "確定反撃の採用を解除できませんでした",
+      "unadoptFailedWithReason": "確定反撃の採用を解除できませんでした: {{reason}}"
     },
     "row": {
       "comboNumber": "コンボ #{{id}}",
@@ -2334,6 +2475,33 @@
       "selectOpponent": "相手キャラを選択すると、確定反撃の候補を走査します。",
       "scanning": "走査中...",
       "scanFailed": "走査に失敗しました: {{reason}}"
+    },
+    "filter": {
+      "heading": "相手の技を選ぶ",
+      "lead": "見たい相手の技を選ぶと、その技の確定反撃の候補だけが出ます。",
+      "searchLabel": "技の名前で探す",
+      "showAll": "すべての技を出す",
+      "narrow": "技を絞る",
+      "showingAll": "すべての相手の技を出しています。",
+      "selected": "選んだ技:",
+      "clear": "選択を外す",
+      "edit": "選び直す",
+      "close": "選ぶ欄を閉じる",
+      "loading": "技の一覧を読み込み中...",
+      "noMatch": "当てはまる技がありません。",
+      "otherCategory": "その他",
+      "hint": "相手の技を選ぶと、確定反撃の候補が出ます。",
+      "status": {
+        "pruned": "隠した技",
+        "manual": "自動判定できない"
+      },
+      "modeLabel": "選び方",
+      "modeTypes": "種類で選ぶ",
+      "modeMove": "技を指定",
+      "typesLead": "見たい相手の技の種類を選ぶと、その種類の技の確定反撃の候補だけが出ます。",
+      "selectedTypes": "選んだ種類:",
+      "droppedOnTab": "このタブで確定反撃の無い技を選択から外しました:",
+      "typesEmpty": "選んだ種類に、このタブで確定反撃のある技はありません。"
     },
     "listPage": {
       "title": "確定反撃マイリスト",

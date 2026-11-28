@@ -38,7 +38,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 が必要です" >&2; exit 2; }
 

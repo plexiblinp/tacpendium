@@ -19,6 +19,11 @@ import { DuplicateWarning } from "./DuplicateWarning";
 
 interface Props {
   combo: Combo;
+  /**
+   * 送る版(省略時は combo.version)。★M57-01: 編集フォームの中では、フォームが元にした版を渡す
+   * (combo は live の取得結果であり、別タブの保存の後の取り直しで版だけが新しくなりうるため)。
+   */
+  version?: number;
   onPromoted?: (updatedCombo: Combo) => void;
   // 昇格時のバリデーションエラー(400)を親の ValidationDisplay に渡すためのコールバック。
   // 親はこれを ValidationDisplay に流し込み、ボタン横並び行とは別位置(全幅)で表示する。
@@ -28,6 +33,7 @@ interface Props {
 
 export function PromoteToFinalButton({
   combo,
+  version,
   onPromoted,
   onValidationError,
 }: Props) {
@@ -46,7 +52,7 @@ export function PromoteToFinalButton({
     onValidationError?.(null);
 
     patchMut.mutate(
-      { version: combo.version, isDraft: false },
+      { version: version ?? combo.version, isDraft: false },
       {
         onSuccess: (data) => {
           onPromoted?.(data);

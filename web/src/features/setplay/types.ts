@@ -25,9 +25,12 @@ export interface SetplaySuggestion {
 
 export interface SetplaySuggestionsResponse {
   items: SetplaySuggestion[];
-  truncated: boolean; // 安全上限到達(数え切れていない)ときのみ true。上限はエンジンの件数・繋ぎの単位の個数と長さ(後 2 つは M47-03)
+  truncated: boolean; // 安全上限到達(数え切れていない)ときのみ true。上限はエンジンの件数・繋ぎの単位の個数と長さ(M47-03)・探索の節の数(M54-03)
   totalFound: number; // ランキング対象の総解数(limit で切る前・M19-02)
   reason?: string; // 提案 0 件の理由コード(負 KA 等・M19-02)
+  // 打ち切りの理由(M54-03)。探索の節の数の上限に当たったときだけ TRUNCATED_REASON_SEARCH_LIMIT。
+  // 他の上限だけのときは無い(truncated は true のまま)。
+  truncatedReason?: string;
 }
 
 // 提案の並び順。n: meaty=N 降順 / gap=G 昇順(既定)、target: 重ねる技順。
@@ -38,11 +41,20 @@ export type SetplaySort = "n" | "target";
 // ★画面のボタン名は「有利調整」(M47-04 追補・開発者の選択)。値 "filler" と計算の呼び名は変えていない。
 export type SetplayMode = "meaty" | "gap" | "filler";
 
+// M54-01: 画面のモード(4 つ)。API の mode(SetplayMode)に「安全飛び」を足したもの。
+// ★"safe_jump" は画面だけの値であり、API・バックエンドの列挙値ではない。
+//   計算へ渡すときだけ mode=filler&remain=<その種類の値> に写す(安全飛びの計算は有利調整と同じ)。
+export const SETPLAY_UI_MODE_SAFE_JUMP = "safe_jump";
+export type SetplayUiMode = SetplayMode | typeof SETPLAY_UI_MODE_SAFE_JUMP;
+
 // 負 KA の理由コード(BE の ReasonKnockdownNegative と対応)。
 export const REASON_KNOCKDOWN_NEGATIVE = "knockdown_advantage_negative";
 
 // 繋ぎだけで残り {X}F ≥ KA のときの理由コード(BE の ReasonRemainNotBelowKnockdown と対応・M47-04)。
 export const REASON_REMAIN_NOT_BELOW_KNOCKDOWN = "remain_not_below_knockdown";
+
+// 探索の節の数の上限で打ち切ったときの理由(BE の TruncatedReasonSearchLimit と対応・M54-03)。
+export const TRUNCATED_REASON_SEARCH_LIMIT = "search_limit";
 
 // 有利調整(繋ぎだけ)の「調整後の有利 {X}F」の既定値と下限(M47-04)。
 // 推測: 既定 4 は開発者の例(コンボの後 +60 で +4 を指定＝M47-overview §5-1)に揃えた。
@@ -72,9 +84,6 @@ export type SetplayTargetType =
   | "throw"
   | "normal_rush"
   | "unique_rush";
-
-// 必殺技(弾)。条件パネルで弾の説明の 1 行を出す条件に使う(M47-02)。
-export const TARGET_TYPE_SPECIAL_PROJECTILE: SetplayTargetType = "special_projectile";
 
 // 既定 ON の種別(通常技・特殊技・必殺技(弾))。
 export const DEFAULT_TARGET_TYPES: SetplayTargetType[] = [

@@ -270,6 +270,17 @@ func (s *service) CreateSetup(ctx context.Context, parentComboID int64, input Cr
 		return nil, result, ErrNotFound
 	}
 
+	// ★M57-01 仮説 9: 親コンボとキャラの違うセットプレイは作らない(ERROR)。
+	//   着手前は親を読まず、要求の characterId のまま別キャラのセットプレイを作れた。
+	if mismatch, cErr := s.parentCharacterMismatch(ctx, parentComboID, input.CharacterID); cErr != nil {
+		err = cErr
+		return nil, result, err
+	} else if mismatch {
+		addParentCharacterError(&result, "characterId")
+		_ = tx.Rollback() // ★同上。検証エラーは err に載らない。
+		return nil, result, nil
+	}
+
 	setup := &model.Setup{
 		CharacterID: input.CharacterID,
 		Name:        input.Name,
@@ -316,6 +327,24 @@ func (s *service) CreateSetup(ctx context.Context, parentComboID int64, input Cr
 		return &SetupResponse{Setup: setup, ParentComboIDs: []int64{parentComboID}}, result, nil
 	}
 	return resp, result, nil
+}
+
+// parentCharacterMismatch は、親コンボのキャラが characterID と違うかを返す(M57-01 仮説 9)。
+// ★comboReader 未注入(テスト用の最小構成)では判定しない。
+func (s *service) parentCharacterMismatch(ctx context.Context, comboID, characterID int64) (bool, error) {
+	if s.comboReader == nil {
+		return false, nil
+	}
+	parent, err := s.comboReader.FindByID(ctx, comboID)
+	if err != nil {
+		return false, fmt.Errorf("find parent combo: %w", err)
+	}
+	return parent.CharacterID != characterID, nil
+}
+
+// addParentCharacterError は仮説 9 の ERROR を足す(文言の正本)。
+func addParentCharacterError(result *validation.ValidationResult, field string) {
+	result.AddError(CodeSParentCharacter, field, "セットプレイのキャラクターが親コンボのキャラクターと違います")
 }
 
 // ---------------------------------------------------------------------------
@@ -405,6 +434,21 @@ func (s *service) CreateSetupLink(ctx context.Context, comboID, setupID int64) e
 	}
 	if !comboActive {
 		return ErrNotFound
+	}
+
+	// ★M57-01 仮説 9: 既存のセットプレイを、キャラの違うコンボへ付けない(ERROR)。
+	setupRow, err := s.repo.FindByID(ctx, setupID)
+	if err != nil {
+		return fmt.Errorf("find setup: %w", err)
+	}
+	mismatch, err := s.parentCharacterMismatch(ctx, comboID, setupRow.CharacterID)
+	if err != nil {
+		return err
+	}
+	if mismatch {
+		var result validation.ValidationResult
+		addParentCharacterError(&result, "setupId")
+		return &ValidationFailedError{Result: result}
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -504,6 +548,14 @@ func (s *service) UpdateSetup(ctx context.Context, setupID int64, input UpdateSe
 		result = ValidateSetupUpdate(ctx, setupID, parentComboIDs, input, existing.CharacterID, recipeHash, s.txScopedValidDeps(ctx, tx))
 		if result.HasError() {
 			// ★検証エラーは err に載らないため、上の defer は発火しない。明示的に閉じる。
+			_ = tx.Rollback()
+			return nil, result, nil
+		}
+	} else {
+		// ★M57-02: レシピを送らない更新(名前 ・説明だけ)でも VAL-S11 の上限を見る。
+		//   ValidateSetupUpdate はレシピ変更時にしか呼ばれないため、上に置くだけでは届かない。
+		ValidateSetupLengths(&result, input.Name, input.Description, nil)
+		if result.HasError() {
 			_ = tx.Rollback()
 			return nil, result, nil
 		}

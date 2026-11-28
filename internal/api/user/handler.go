@@ -77,6 +77,11 @@ func (h *Handler) writeServiceError(c *echo.Context, err error, op string) error
 	case errors.Is(err, usersvc.ErrNameEmpty):
 		return c.JSON(http.StatusBadRequest,
 			model.NewAPIError("user_name_empty", "利用者名を入力してください"))
+	case errors.Is(err, usersvc.ErrNameInvalidChar):
+		// ★M57-01 F-08。コード名は user_name_invalid で確定(API のエラーコードは名前で持つ型であり
+		// VAL- の番号の系列ではない＝設計卓の判断・M57-02 指示書 §1.3)。
+		return c.JSON(http.StatusBadRequest,
+			model.NewAPIError("user_name_invalid", "利用者名に使えない文字(制御文字)が含まれています"))
 	case errors.Is(err, usersvc.ErrNameDuplicate):
 		return c.JSON(http.StatusConflict,
 			model.NewAPIError("user_name_duplicate", "同じ名前の利用者が既にいます"))

@@ -607,4 +607,71 @@ describe("ExportDialog", () => {
       );
     });
   });
+
+  // ★M59-02 §4.2: 選択ゼロの全件の取得の失敗 ・取得中(followup export-dialog-fetch-error-silent)。
+  describe("全件の取得の状態(M59-02)", () => {
+    function renderAll(allFetch: { isLoading: boolean; error: unknown; onRetry: () => void }, comboIds: number[] = []) {
+      return render(
+        <ExportDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          comboIds={comboIds}
+          comboTotalCount={5}
+          isSelectionActive={false}
+          allFetch={allFetch}
+        />,
+        { wrapper: createWrapper() },
+      );
+    }
+    const runButton = () => screen.getByRole("button", { name: "書き出しを実行" });
+
+    it("取得中は「0 件」ではなく数えている旨を出し、出力ボタンは押せない(E-953)", () => {
+      renderAll({ isLoading: true, error: null, onRetry: vi.fn() });
+      expect(screen.getByTestId("export-target").textContent).toBe("対象の件数を数えています…");
+      expect(screen.queryByText(/全 0 件/)).toBeNull();
+      expect(runButton().hasAttribute("disabled")).toBe(true);
+    });
+
+    it("失敗したら理由と［もう一度取得］を対象の行に出し、押すと onRetry を呼ぶ", async () => {
+      const user = userEvent.setup();
+      const onRetry = vi.fn();
+      renderAll({
+        isLoading: false,
+        error: new Error('HTTP 500: {"error":{"code":"internal_error","message":"内部エラーです"}}'),
+        onRetry,
+      });
+      const alert = screen.getByTestId("export-target-fetch-failed");
+      expect(alert.getAttribute("role")).toBe("alert");
+      expect(alert.textContent).toContain("書き出す対象を取得できませんでした: 内部エラーです");
+      expect(screen.queryByTestId("export-target")).toBeNull();
+      expect(runButton().hasAttribute("disabled")).toBe(true);
+      await user.click(screen.getByTestId("export-target-retry"));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it("取得が済めば今の「全 N 件」を出し、出力ボタンが押せる", () => {
+      renderAll({ isLoading: false, error: null, onRetry: vi.fn() }, [1, 2, 3, 4, 5]);
+      expect(screen.getByTestId("export-target").textContent).toBe(
+        "現在のフィルタ結果 全 5 件を対象に書き出します",
+      );
+      expect(runButton().hasAttribute("disabled")).toBe(false);
+    });
+
+    it("選択があるときは取得の状態を見ない(今のまま)", () => {
+      render(
+        <ExportDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          comboIds={[1, 2]}
+          comboTotalCount={2}
+          isSelectionActive={true}
+          allFetch={{ isLoading: false, error: new Error("x"), onRetry: vi.fn() }}
+        />,
+        { wrapper: createWrapper() },
+      );
+      expect(screen.getByTestId("export-target").textContent).toBe("選択した 2 件を対象に書き出します");
+      expect(screen.queryByTestId("export-target-fetch-failed")).toBeNull();
+      expect(runButton().hasAttribute("disabled")).toBe(false);
+    });
+  });
 });

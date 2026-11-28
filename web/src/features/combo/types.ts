@@ -38,8 +38,6 @@ export interface ComboStepModifiers {
 // バックエンド DTO のミラー定義(internal/api/combo/dto.go と同期)。
 // 厳密な strict TypeScript で、CHANGE-001/003/006 反映済み(M1-06 v1.1.0 時点)。
 
-export type Severity = "error" | "warning";
-
 export interface ValidationIssue {
   code: string;
   severity: "error" | "warning" | "info";
@@ -335,7 +333,7 @@ export interface StepRequest {
   modifiers?: Modifiers;
 }
 
-// CHANGE-008: driveAvailableAtStart / saAvailableAtStart / driveDamage を追加。
+// M1-03(PATCH のゲージ欄の欠落の直し): driveAvailableAtStart / saAvailableAtStart / driveDamage を追加。
 // M3-02: tagIds 追加。undefined=変更なし、null は送信しない(空配列 [] で全解除)。
 export interface UpdateMetadataRequest extends OkiOptionsHolder {
   version: number;

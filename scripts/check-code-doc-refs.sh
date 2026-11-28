@@ -40,8 +40,9 @@
 #
 # ベースライン固定型(M52-01 の Plan で開発者が決定＝§9.4-2 (a)):
 #   今ある「指す先が無い参照」は直さずに件数を種類ごとの定数に固定し、**超えたら赤**にする。
-#   今ある分は分割の波でそのファイルを触るときに直す(§9.4-3 (a))。**減ったら BASELINE を下げること。
-#   増える方向の更新はしない。**
+#   今ある分は分割の波でそのファイルを触るときに直す(§9.4-3 (a))。減ったら BASELINE を下げてよいが、
+#   **下げるのは並走レーンが無い手番に限る**(下の減少時の出力・`D-388` ・`D-335`。改善レーン 束 11 で
+#   出力の文言もこれに揃えた＝followup `baseline-lower-message-code-doc-refs`)。**増える方向の更新はしない。**
 #
 # 赤になったときの読み方(rules-machine-checks.md の注記と同じ):
 #   `--list` で NG を出し、その識別子が (1) 移動元の diff で消えた行に在れば「運んだときの打ち損じ ・取り違え」、
@@ -71,7 +72,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 SCAN_DIRS=(internal cmd web/src web/e2e)
 JUDGED_KINDS=(DOC SEC CHANGE VAL SUB SUBDOC)
@@ -81,9 +82,11 @@ COUNT_KINDS=(D E SM VALWORD)
 # ベースライン(種類ごとの「指す先が無い参照」の件数。ALLOW 除外の後)
 #   2026-10-12(M52-01・着手基点 5bbf04b)実測:
 #     CHANGE=2 は CHANGE-008(欠番)を引く 2 件＝internal/api/combo/dto.go ・web/src/features/combo/types.ts
+#   2026-11-16(改善レーン 束 8b・followup code-comments-cite-retired-change-008): 2 件のコメントを
+#     実在する M1-03 へ直し、CHANGE=0 へ下げた(全種類 0)。
 #   ★この実測コメントは BASELINE を下げるたびに一緒に直すこと(数字が 2 か所に在る)。
 # ---------------------------------------------------------------------------
-declare -A BASELINE=([DOC]=0 [SEC]=0 [CHANGE]=2 [VAL]=0 [SUB]=0 [SUBDOC]=0)
+declare -A BASELINE=([DOC]=0 [SEC]=0 [CHANGE]=0 [VAL]=0 [SUB]=0 [SUBDOC]=0)
 
 # ---------------------------------------------------------------------------
 # ALLOW 表: 意図して指す先が無い識別子。「識別子 :: 理由」
@@ -97,9 +100,6 @@ ALLOW=(
   "VAL-C07 :: 同上(VAL-C06 と対で廃止)"
   "VAL-R99 :: テストが「未知の検証コード」として使う架空の値"
   "VAL-X99 :: 同上(未知のコードの表示のテスト)"
-  "VAL-C17 :: M43-10 の仮番号(製造は自採番しない＝D-293。DES-006 への行は設計卓が受理の手番で CHANGE と同時に足す)。★DES-006 に行が入ったら本行を外すこと"
-  "VAL-C18 :: 同上(M43-10 の仮番号。VAL-C17 と対)"
-  "VAL-C19 :: M43-16 のダメージの値域(番号は設計卓が払い出し済み＝D-1240。DES-006 への行は設計卓が受理の手番で CHANGE と同時に足す)。★DES-006 に行が入ったら本行を外すこと"
 )
 
 # 設計書の文書 ID → docs/design/ のファイル名
@@ -428,7 +428,12 @@ if [ "$FAIL" -eq 1 ]; then
   exit 1
 fi
 if [ "${#LOWER[@]}" -gt 0 ]; then
-  echo "結果: OK  ベースラインより少ない種類がある → 本スクリプトの BASELINE を下げること(${LOWER[*]})"
+  # ★「…BASELINE を下げること」と書かない(並走中に下げると黙って緩む＝D-335。束 4 ・束 9 ・束 10 追補 A と
+  #   同じ 4 行。改善レーン 束 11・followup `baseline-lower-message-code-doc-refs`)。
+  echo "結果: OK  ベースラインより少ない種類がある(${LOWER[*]})"
+  echo "    → ★レーン(worktree / ブランチ)の作業中は BASELINE を下げないこと。"
+  echo "      並走レーンが足したぶんが見えず、マージした瞬間にずれる(D-388 ・D-335)。"
+  echo "      下げるのは並走レーンが無い手番で、作業ツリー全体を ${LOWER[*]} と測ったときだけ。"
   exit 0
 fi
 echo "結果: OK  どの種類もベースラインから増えていない(ALLOW 表 ${#ALLOW[@]} 件。--list-allow で一覧)"

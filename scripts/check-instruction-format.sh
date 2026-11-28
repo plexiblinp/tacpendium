@@ -63,7 +63,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 INSTR_DIR="docs/instructions"
 REVIEW_DIR="docs/instructions/reviews"
@@ -101,7 +101,8 @@ FORBIDDEN=(
 )
 
 # 2026-08-11 実測のベースライン。**誤検出を含む既知件数であり目標値ではない。**
-# 「新たに増えた分」を見えるようにするためだけに置く。減ったら本値を下げること。
+# 「新たに増えた分」を見えるようにするためだけに置く。減ったら本値を下げること。**ただし下げるのは並走レーンが無い手番に限る**(下の減少時の出力・
+#   D-335。改善レーン 束 10 追補 A で出力をこれに揃えた＝followup `baseline-update-message-same-type`)。
 #
 # 2026-08-12: 73 -> 74。増分 1 件は M21-RESEARCH-01 §C の 1 行で、
 #   REQ-001 §3.1 FR107 の本文「適切に読み取る」を **逐語引用** したもの。
@@ -392,7 +393,12 @@ if [ "$DELTA" -gt 0 ]; then
   fail "ベースラインから $DELTA 件増加。新規に禁則表現が入った可能性がある"
   note "言い換えは playbook §4.2「言い換えパターン」を参照"
 elif [ "$DELTA" -lt 0 ]; then
-  ok "ベースラインから $((-DELTA)) 件減少。本スクリプトの BASELINE_FORBIDDEN を $CUR へ更新してよい"
+  # ★「…へ更新してよい」と書かない(並走中に下げると黙って緩む＝D-335。束 4 ・束 9 と同じ 4 行。
+  #   改善レーン 束 10 追補 A・followup `baseline-update-message-same-type`)。
+  ok "ベースラインから $((-DELTA)) 件減少"
+  echo "    → ★レーン(worktree / ブランチ)の作業中は BASELINE_FORBIDDEN を下げないこと。"
+  echo "      並走レーンが足したぶんが見えず、マージした瞬間にずれる(D-388 ・D-335)。"
+  echo "      下げるのは並走レーンが無い手番で、作業ツリー全体を $CUR と測ったときだけ。"
 else
   ok "ベースラインどおり(増加なし)"
 fi
@@ -438,7 +444,10 @@ elif [ "$CL_DELTA" -gt 0 ]; then
   printf '%s' "$cl_detail"
   note "チェックリストの「対象指示書」欄と本文の該当箇所を、指示書の現行版へ揃えること"
 elif [ "$CL_DELTA" -lt 0 ]; then
-  ok "ベースラインから $((-CL_DELTA)) 件減少。本スクリプトの BASELINE_CHECKLIST_MISMATCH を $cl_mismatch へ更新してよい"
+  ok "ベースラインから $((-CL_DELTA)) 件減少"
+  echo "    → ★レーン(worktree / ブランチ)の作業中は BASELINE_CHECKLIST_MISMATCH を下げないこと。"
+  echo "      並走レーンが足したぶんが見えず、マージした瞬間にずれる(D-388 ・D-335)。"
+  echo "      下げるのは並走レーンが無い手番で、作業ツリー全体を $cl_mismatch と測ったときだけ。"
 else
   ok "ベースラインどおり(増加なし)"
 fi

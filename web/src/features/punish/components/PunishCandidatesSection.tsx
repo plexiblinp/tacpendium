@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { pruneErrorMessage } from "../materializeError";
 import type { OpponentMoveNode, PunishTree as PunishTreeData } from "../types";
 import PunishAttributionBadge from "./PunishAttributionBadge";
 import { PunishMovePresetAlias } from "./PunishMovePresetAlias";
@@ -125,6 +126,8 @@ function PunishOpponentRow({ view, om }: { view: PunishTreeView; om: OpponentMov
                   toast.success(t("punish.toast.pruned"), {
                     description: t("punish.toast.prunedDesc"),
                   }),
+                // ★M55-01: 失敗を理由つきのトーストで出す(以前は黙っていた＝golden が凍結していた)。
+                onError: (e) => toast.error(pruneErrorMessage(e, t)),
               },
             )
           }

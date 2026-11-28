@@ -7,6 +7,7 @@ import {
   seedNoCandidateFixture,
   setupCountOf,
 } from "./support/setup-link";
+import { openSetplaySuggestion } from "./support/setplay-fold";
 
 // M24-05: セットプレイ導線・紐付け UI 統合(CO-002 / SM-011 / SM-088)。
 //
@@ -103,6 +104,7 @@ test.describe("M24-05 セットプレイ導線・紐付け UI", () => {
   test("(3) 自動提案の採用でセットプレイ名が自動で入る(SM-088)", async ({ page }) => {
     const f = await seedCandidateFixture(page, "e2e-m24-05-d", KA.autoName);
     await page.goto(`/combos/${f.targetComboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     await expect(page.getByTestId("setplay-section")).toBeVisible();
     await page.getByTestId("setplay-generate").click();

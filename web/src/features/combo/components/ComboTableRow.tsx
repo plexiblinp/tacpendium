@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, PencilLine, X } from "lucide-react";
 
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +20,7 @@ import {
 import MyComboStatusSelect from "@/features/mycombo/components/MyComboStatusSelect";
 import { TagBadgeList } from "@/features/tag/components/TagBadgeList";
 import { gameUpdateReturnState } from "@/features/game-update/return-to";
+import { cn } from "@/lib/utils";
 import type { ComboSummary } from "../types";
 import { useRecipeFullView } from "../hooks/useRecipeFullView";
 import RecipeText, { MemoFirstLine } from "./RecipeText";
@@ -67,6 +69,8 @@ interface ComboTableRowProps {
    *     面の既定を変えない)。
    */
   recipeSurfaceDefault?: boolean;
+  /** ★M56-02: その場で直す口(コンボ一覧だけが渡す＝決定 A)。渡さなければ口を描かない。 */
+  inlineEdit?: RowInlineEdit;
 }
 
 export default function ComboTableRow({
@@ -88,6 +92,7 @@ export default function ComboTableRow({
   acknowledging,
   acknowledgeFailed,
   recipeSurfaceDefault = false,
+  inlineEdit,
 }: ComboTableRowProps) {
   const { t } = useTranslation();
   // M24-03 §4.1: レシピの見せ方はコンボ側の面に共通の 1 つの規則を通る。
@@ -104,7 +109,10 @@ export default function ComboTableRow({
   const { fullView } = useRecipeFullView(recipeSurfaceDefault);
 
   return (
-    <TableRow>
+    <TableRow
+      className={inlineEdit?.highlight ? INLINE_HIGHLIGHT_CLASS : undefined}
+      {...(inlineEdit?.highlight ? { [INLINE_HIGHLIGHT_ATTR]: "true" } : {})}
+    >
       {isSelectMode && (
         <TableCell className="align-middle">
           <Checkbox
@@ -115,23 +123,16 @@ export default function ComboTableRow({
           />
         </TableCell>
       )}
-      <TableCell className="align-middle text-muted-foreground">
-        {canExpand ? (
-          <button
-            type="button"
-            onClick={() => onToggleExpand(combo.id)}
-            className="p-1 hover:bg-secondary rounded"
-            aria-label={expanded ? "collapse" : "expand"}
-          >
-            {expanded ? (
-              <ChevronDown size={16} />
-            ) : (
-              <ChevronRight size={16} />
-            )}
-          </button>
-        ) : (
-          <span className="inline-block w-[24px]" />
-        )}
+      {/* ★★M56-05(§9.4-4 の決定＝案 b): 先頭の列に、セットプレイの展開の口(文言つき)と、
+          その下にその場で直す口を縦に積む。★口は［編集］(専用画面へ)と離れた場所・違う文言で見分ける。 */}
+      <TableCell className="align-middle px-2 text-muted-foreground">
+        <RowLeadControls
+          comboId={combo.id}
+          canExpand={canExpand}
+          expanded={expanded}
+          onToggleExpand={onToggleExpand}
+          inlineEdit={inlineEdit}
+        />
       </TableCell>
       {/* ★★M31-03(開発者確定 2026-09-09・案C): 列の並びは
             ルート / ダメージ / ヒット種別 / 始動位置 / 相手の状態 /
@@ -299,11 +300,12 @@ export default function ComboTableRow({
         </>
       )}
       {onStatusChange && (
-        <TableCell>
+        <TableCell className="px-2">
           <MyComboStatusCell
             combo={combo}
             onStatusChange={onStatusChange}
             disabled={!!statusChanging}
+            lockedByInlineEdit={!!inlineEdit?.open}
           />
         </TableCell>
       )}
@@ -313,6 +315,7 @@ export default function ComboTableRow({
           onDelete={onDelete}
           showCopy={showCopy}
           fromGameUpdate={!!showGameUpdateColumns}
+          inlineEdit={inlineEdit}
         />
       </TableCell>
     </TableRow>
@@ -323,11 +326,19 @@ export function MyComboStatusCell({
   combo,
   onStatusChange,
   disabled,
+  lockedByInlineEdit = false,
 }: {
   combo: ComboSummary;
   onStatusChange: (comboId: number, combo: ComboSummary, newStatus: string) => void;
   disabled: boolean;
+  /**
+   * ★★M56-05(§9.4-3 の決定): この行のその場の編集が開いている。欄を無効にし、理由を title で出す。
+   *   ★開いたまま行の欄から変えると版が進み、フォームの次の保存が自分自身と 409 になる
+   *   (フォームはステータスのタグも開いたときの値で送るため、版を合わせても古い値へ戻してしまう)。
+   */
+  lockedByInlineEdit?: boolean;
 }) {
+  const { t } = useTranslation();
   const currentStatusTag = combo.tags.find(
     (t) => t.category === TAG_CATEGORY_MYCOMBO_STATUS,
   );
@@ -338,12 +349,23 @@ export function MyComboStatusCell({
       ) ?? ""
     : "";
 
-  return (
+  const select = (
     <MyComboStatusSelect
       currentStatus={currentValue}
       onChange={(newStatus) => onStatusChange(combo.id, combo, newStatus)}
-      disabled={disabled}
+      disabled={disabled || lockedByInlineEdit}
     />
+  );
+  if (!lockedByInlineEdit) return select;
+  // ★無効のボタンはマウスの出来事を受けない(ブラウザによっては title が出ない)。⇒ 包みに title を置く。
+  return (
+    <span
+      className="inline-block cursor-not-allowed"
+      title={t("comboList.inlineEdit.statusLocked")}
+      data-testid="combo-status-locked-by-inline-edit"
+    >
+      {select}
+    </span>
   );
 }
 
@@ -358,12 +380,18 @@ export function ComboRowActions({
   onDelete,
   showCopy,
   fromGameUpdate,
+  inlineEdit,
 }: {
   comboId: number;
   onDelete?: (id: number) => void;
   showCopy: boolean;
   /** 影響コンボの専用画面から開いたか(編集の保存後に専用画面へ戻すため)。 */
   fromGameUpdate: boolean;
+  /**
+   * ★M56-02: その場で直す口の値。ここでは保存の後の札だけを描く。
+   *   ★★M56-05: 口そのものは先頭の列(RowLeadControls)へ移した(［編集］の隣ではなくなった)。
+   */
+  inlineEdit?: RowInlineEdit;
 }) {
   const { t } = useTranslation();
   return (
@@ -406,7 +434,171 @@ export function ComboRowActions({
           {t("common.delete")}
         </button>
       )}
+      {/* ★M56-02: 札は操作の並びの後ろ、次の行に出す(操作の列の幅を広げない＝下の InlineSavedBadge)。 */}
+      {inlineEdit?.saved && <InlineSavedBadge onDismiss={inlineEdit.onDismissSaved} />}
     </>
+  );
+}
+
+/**
+ * その場で直す口の、行ごとの値(M56-02)。★表(ComboTable)が一覧から受けた値を行ごとに組む。
+ */
+export interface RowInlineEdit {
+  /** この行のフォームが開いているか。 */
+  open: boolean;
+  /** 口を押した(開く ・閉じる。確かめるかは一覧が決める)。 */
+  onToggle: () => void;
+  /** この行に札「保存しました」を出すか。 */
+  saved: boolean;
+  /** 札の × を押した。 */
+  onDismissSaved?: () => void;
+  /** ★M56-03: 簡易登録で作った行を一時的に目立たせるか(保存の後の数秒)。 */
+  highlight?: boolean;
+}
+
+/**
+ * ★M56-03: 簡易登録で作った行を一時的に目立たせる見た目。推測: 色と時間(useInlineComboEdit.ts の QUICK_CREATE_HIGHLIGHT_MS)は仮置き。
+ *   ★印(data 属性)はテスト ・E2E が引く。
+ */
+export const INLINE_HIGHLIGHT_ATTR = "data-inline-highlight";
+export const INLINE_HIGHLIGHT_CLASS = "bg-success-subtle transition-colors duration-700";
+
+/** 口のボタンの印(保存の後に一覧がフォーカスを置く先を引く)。 */
+export const INLINE_EDIT_TOGGLE_ATTR = "data-inline-edit-toggle";
+
+/**
+ * 行の先頭の口(M56-05・§9.4-4 の決定＝案 b)。セットプレイの展開の口と、その下にその場で直す口を縦に積む。
+ * ★表の行とカード(ComboCard)で同じものを出す。どちらも無ければ幅をそろえる空白を置く(今の形)。
+ */
+export function RowLeadControls({
+  comboId,
+  canExpand,
+  expanded,
+  onToggleExpand,
+  inlineEdit,
+}: {
+  comboId: number;
+  canExpand: boolean;
+  expanded: boolean;
+  onToggleExpand: (id: number) => void;
+  inlineEdit?: RowInlineEdit;
+}) {
+  if (!canExpand && !inlineEdit) return <span className="inline-block w-[24px]" />;
+  const items: ReactNode[] = [];
+  if (canExpand) {
+    items.push(
+      <SetupTreeToggle
+        key="tree"
+        comboId={comboId}
+        expanded={expanded}
+        onToggle={() => onToggleExpand(comboId)}
+      />,
+    );
+  }
+  if (inlineEdit) {
+    items.push(<InlineEditToggle key="inline" comboId={comboId} inlineEdit={inlineEdit} />);
+  }
+  return <div className="flex flex-col items-start gap-1">{items}</div>;
+}
+
+/** 小さな文言つきの口(セットプレイの展開 ・その場で直す)の見た目。 */
+// ★M56-05: 幅 1280 で表を枠に収めるため小さく作る(文字 11px ・横の余白 4px ・印 12px)。
+const LEAD_CONTROL_CLASS =
+  "inline-flex items-center gap-0.5 whitespace-nowrap rounded border border-border bg-card px-1 py-0.5 text-[11px] leading-tight text-foreground hover:bg-secondary";
+
+/**
+ * セットプレイの展開の口(M56-05)。★旧はアイコン(▸ ／ ▾)だけで、何の口か分からなかった(開発者)。
+ *   文言「セットプレイ」を添える(件数は出さない＝開発者の決定)。開閉は aria-expanded。
+ */
+function SetupTreeToggle({
+  comboId,
+  expanded,
+  onToggle,
+}: {
+  comboId: number;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={expanded}
+      // ★名前は行ごとに見分けられる形(「コンボ N のセットプレイ」)。見えている文言「セットプレイ」を含む(WCAG 2.5.3)。
+      aria-label={t("comboList.setupTree.toggleAria", { id: comboId })}
+      data-testid="combo-setup-tree-toggle"
+      className={LEAD_CONTROL_CLASS}
+    >
+      {expanded ? (
+        <ChevronDown size={12} aria-hidden />
+      ) : (
+        <ChevronRight size={12} aria-hidden />
+      )}
+      {t("comboList.setupTree.toggle")}
+    </button>
+  );
+}
+
+/**
+ * その場で直す口(M56-02 ・M56-05)。
+ * ★★M56-05(§9.4-4 の決定＝案 b): 先頭の列の、セットプレイの展開の口の下に置く。文言つき(「直す」／「閉じる」)。
+ *   ［編集］(専用の編集画面へ)は操作の列のまま。★操作の列は折り返さない(whitespace-nowrap)ため、
+ *   そこへ文言を足すと幅 1280 で表が枠をはみ出した(M56-02 の実測 63px)。先頭の列なら操作の列は広がらない。
+ * ★名前(aria-label)は「コンボ N をその場で直す ／ … の編集を閉じる」のまま(読み上げで［編集］と見分ける)。
+ */
+function InlineEditToggle({ comboId, inlineEdit }: { comboId: number; inlineEdit: RowInlineEdit }) {
+  const { t } = useTranslation();
+  const { open, onToggle } = inlineEdit;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-label={
+        open
+          ? t("comboList.inlineEdit.closeAria", { id: comboId })
+          : t("comboList.inlineEdit.openAria", { id: comboId })
+      }
+      title={open ? t("comboList.inlineEdit.close") : t("comboList.inlineEdit.open")}
+      {...{ [INLINE_EDIT_TOGGLE_ATTR]: comboId }}
+      data-testid="combo-inline-edit-toggle"
+      className={cn(
+        LEAD_CONTROL_CLASS,
+        open ? "border-info bg-info text-info-foreground hover:bg-info/90" : "text-info",
+      )}
+    >
+      {open ? <ChevronUp size={12} aria-hidden /> : <PencilLine size={12} aria-hidden />}
+      {open ? t("comboList.inlineEdit.closeShort") : t("comboList.inlineEdit.openShort")}
+    </button>
+  );
+}
+
+/**
+ * 保存の後の札「保存しました」(M56-02・決定 C)。
+ * ★画面の state だけに持つ(× で消せる ・画面を離れれば消える＝確定反撃サーチの「今登録しました」と同じ形)。
+ * ★操作の並びの次の行に出す(w-fit のブロック)——操作の列の幅を広げない(上の注記と同じ理由)。
+ */
+function InlineSavedBadge({ onDismiss }: { onDismiss?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      role="status"
+      data-testid="combo-inline-saved"
+      className="mt-1 flex w-fit items-center gap-1 rounded bg-success-subtle px-1.5 py-0.5 text-xs text-success-subtle-foreground"
+    >
+      {t("comboList.inlineEdit.saved")}
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label={t("comboList.inlineEdit.dismissSaved")}
+          className="hover:opacity-70"
+        >
+          <X size={12} aria-hidden />
+        </button>
+      )}
+    </span>
   );
 }
 

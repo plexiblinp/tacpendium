@@ -1147,3 +1147,100 @@ describe("RecipeBuilder の言語(M51-02a)", () => {
     expect(toggle.textContent).not.toMatch(JAPANESE);
   });
 });
+
+// ★M57-02(VAL-C23): 200 手に達したら 201 手目は足せず、上限に達したことを短く出す(§9.4-3)。
+describe("RecipeBuilder のステップ数の上限(M57-02)", () => {
+  const filled = (n: number): Step[] =>
+    Array.from({ length: n }, (_, i) => ({ stepOrder: i + 1, moveId: 1 }));
+
+  it("200 手では上限の表示が出て、全技一覧の［追加］を押せない", async () => {
+    const user = userEvent.setup();
+    render(
+      <RecipeBuilder
+        characterId={1}
+        steps={filled(200)}
+        moves={[makeMove(1, "5lp", "normal", "立ち弱P")]}
+        movesLoading={false}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("recipe-step-limit").textContent).toBe(
+      "ステップは 200 手までです。これ以上は足せません",
+    );
+    await expandPulldown(user);
+    expect((screen.getByTestId("recipe-add-step") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("199 手では上限の表示が無い", () => {
+    render(
+      <RecipeBuilder characterId={1} steps={filled(199)} moves={[]} movesLoading={false} onChange={vi.fn()} />,
+    );
+    expect(screen.queryByTestId("recipe-step-limit")).toBeNull();
+  });
+});
+
+// ★★M58-02(§4.1 ・§4.3): `"panel"`(専用画面)は 2 段の口を通り、左＝盤 ／ 右＝ステップの一覧。
+//   `"dialog"`(一覧のその場の編集＝M56-06)は 2 段の口を通らない(今の形のまま)。
+//   ★幅で 2 段になるか縦のままかは CSS(`lg:`)の役目であり jsdom では測れない ⇒ E2E(m58-02)が見る。
+describe("RecipeBuilder の 2 段(M58-02)", () => {
+  const twoSteps: Step[] = [
+    { stepOrder: 1, moveId: 1 },
+    { stepOrder: 2, moveId: 2 },
+  ];
+  const moves = [makeMove(1, "5lp", "normal", "立ち弱P"), makeMove(2, "5mp", "normal", "立ち中P")];
+
+  it("panel: 盤(仮想コントローラ ・全技一覧 ・置き換えの帯)が左、補足の説明と一覧が右の段に入る", () => {
+    render(
+      <RecipeBuilder characterId={1} steps={twoSteps} moves={moves} movesLoading={false} onChange={vi.fn()} />,
+    );
+    const layout = screen.getByTestId("recipe-split-layout");
+    expect(layout.className).toContain("lg:grid");
+    expect(layout.className).toContain("lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
+    const board = screen.getByTestId("recipe-split-board");
+    const right = screen.getByTestId("recipe-split-steps");
+    expect(board.contains(screen.getByTestId("recipe-controller-root"))).toBe(true);
+    expect(board.contains(screen.getByTestId("recipe-pulldown-toggle"))).toBe(true);
+    expect(right.contains(screen.getByTestId("recipe-step-list"))).toBe(true);
+    expect(right.textContent).toContain(jaLabel("comboEditor.stepList.modifiersHelpHeading"));
+    // ★DOM の順は「盤 → 一覧」のまま(1024 未満は今の縦と同じ順)。
+    expect(board.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // ★右の段は sticky ＋ 段の中でスクロール(§9.4-2)。
+    expect(right.className).toContain("lg:sticky");
+    expect(right.className).toContain("lg:overflow-y-auto");
+  });
+
+  it("panel: 空のときの文も右の段に出る", () => {
+    render(<RecipeBuilder characterId={1} steps={[]} moves={moves} movesLoading={false} onChange={vi.fn()} />);
+    expect(
+      screen.getByTestId("recipe-split-steps").contains(screen.getByTestId("combo-recipe-steps-empty")),
+    ).toBe(true);
+  });
+
+  it("panel: ステップの行は lg でも折り返す(技名 1 行目 ・操作 2 行目＝幅 390 と同じ規則)", () => {
+    render(
+      <RecipeBuilder characterId={1} steps={twoSteps} moves={moves} movesLoading={false} onChange={vi.fn()} />,
+    );
+    for (const row of screen.getAllByTestId("step-list-row")) {
+      expect(row.className).toContain("lg:flex-wrap");
+    }
+  });
+
+  it("★dialog(その場の編集): 2 段の口を通らず、盤は出さず、行も lg で折り返さない(M56-06 の形のまま)", () => {
+    render(
+      <RecipeBuilder
+        characterId={1}
+        steps={twoSteps}
+        moves={moves}
+        movesLoading={false}
+        onChange={vi.fn()}
+        boardPresentation="dialog"
+      />,
+    );
+    expect(screen.queryByTestId("recipe-split-layout")).toBeNull();
+    expect(screen.queryByTestId("recipe-controller-root")).toBeNull();
+    expect(screen.getByTestId("recipe-board-open")).toBeTruthy();
+    for (const row of screen.getAllByTestId("step-list-row")) {
+      expect(row.className).not.toContain("lg:flex-wrap");
+    }
+  });
+});

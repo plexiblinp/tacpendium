@@ -70,19 +70,15 @@ import { useStepDelivery } from "./useStepDelivery";
 import { useSurfaceRouting } from "./useSurfaceRouting";
 
 // ★型 ・context の読み口は別のファイルへ分けた。外のファイルは本ファイルから import する
-//   （本ファイルのパスと export の名前を変えない）。
+//   （本ファイルのパスは変えない。export は外から使われる名前だけを置く＝改善レーン 束 11 で未使用の 4 名を外した）。
 export { isMotionCandidate } from "./physicalInputTypes";
 export type {
   CommandModeState,
   HeldInput,
-  KeyboardInputState,
-  MotionCandidate,
   PhysicalInputActionEvent,
-  PhysicalInputActionHandler,
   PhysicalInputCandidate,
   PhysicalInputContextValue,
   ShortcutState,
-  StepCandidateHandler,
 } from "./physicalInputTypes";
 export {
   usePhysicalInputContext,

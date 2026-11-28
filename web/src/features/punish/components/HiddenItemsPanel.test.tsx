@@ -219,8 +219,11 @@ describe("HiddenItemsPanel の英語表示(M51-02b)", () => {
     expect(screen.getAllByText("Ken").length).toBe(2);
     fireEvent.click(screen.getAllByText("Unhide")[1]);
     const [, options] = removeCuration.mock.calls[0];
-    options.onError(new Error("Failed to fetch"));
-    expect(toastError).toHaveBeenCalledWith("Failed to remove: Failed to fetch");
+    // ★実際の fetch の失敗は TypeError で、apiErrorReason が「届かない」の訳文にする(M59-02 追補 A・レビュー 低-2)。
+    options.onError(new TypeError("Failed to fetch"));
+    expect(toastError).toHaveBeenCalledWith(
+      "Failed to remove: Cannot connect to the server. The app may have stopped.",
+    );
   });
 
   it("en: 空のときの文も英語", async () => {

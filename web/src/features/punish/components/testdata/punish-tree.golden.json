@@ -6239,7 +6239,7 @@
    ]
   }
  ],
- "pruning: 失敗してもトーストは出さない": [
+ "pruning: 失敗は理由つきのトーストで出す(M55-01)": [
   {
    "step": "初期表示",
    "dom": [
@@ -6412,6 +6412,11 @@
       "opponentMoveId": 10,
       "selfCharacterId": 1
      }
+    },
+    {
+     "ev": "toast.error",
+     "message": "隠せませんでした: boom",
+     "opts": null
     }
    ]
   }

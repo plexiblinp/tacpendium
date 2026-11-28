@@ -267,11 +267,13 @@ emit_routes() {
 
 # ---------------------------------------------------------------------------
 # §4 Go ルート ↔ ハンドラ
-#   対象: internal/api/*/routes.go(g.METHOD)+ cmd/tacpendium/main.go(e.METHOD 直登録)
+#   対象: internal/api/*/routes.go(g.METHOD)+ cmd/tacpendium/routes.go(e.METHOD 直登録。M52-09 で main.go から移った)
 #   各ドメインの handler.go と突き合わせ、未登録の公開ハンドラを併記。
 # ---------------------------------------------------------------------------
 emit_go_routes() {
-  echo '## 4. Go ルート ↔ ハンドラ(source: `internal/api/*/routes.go`, `cmd/tacpendium/main.go`)'
+  echo '## 4. Go ルート ↔ ハンドラ(source: `internal/api/*/routes.go`, `cmd/tacpendium/routes.go`)'
+  echo
+  echo '> 静的配信 `GET /*`(`internal/api/static/handler.go`。SPA とアセットの配信)は対象外(API のルートではない)。'
   echo
   echo '| METHOD `/api`+path | ハンドラ | ドメイン |'
   echo '|---|---|---|'
@@ -281,10 +283,10 @@ emit_go_routes() {
     sed -nE 's#.*[[:space:]]g\.(GET|POST|PUT|PATCH|DELETE)\("([^"]+)",[[:space:]]*h\.([A-Za-z0-9_]+)[,)].*#\1\t\2\t\3#p' "$rf" \
       | awk -F'\t' -v d="$domain" '{ print "| " $1 " /api" $2 " | `" d ".Handler." $3 "` | " d " |" }'
   done
-  # main.go 直登録(health 等)
+  # cmd/tacpendium/routes.go の直登録(health 等。M52-09 の分割で main.go から移った)
   sed -nE 's#.*[[:space:]]e\.(GET|POST|PUT|PATCH|DELETE)\("([^"]+)",[[:space:]]*([A-Za-z0-9_.]+)\).*#\1\t\2\t\3#p' \
-    cmd/tacpendium/main.go 2>/dev/null \
-    | awk -F'\t' '{ print "| " $1 " " $2 " | `" $3 "` | (main.go 直登録) |" }' || true
+    cmd/tacpendium/routes.go 2>/dev/null \
+    | awk -F'\t' '{ print "| " $1 " " $2 " | `" $3 "` | (routes.go 直登録) |" }' || true
   echo
   echo '### 4-1. ルート未登録の公開ハンドラ(レイヤ確認用)'
   echo
@@ -681,7 +683,7 @@ emit_nav() {
   echo
   echo '> 画面追加時はナビへのリンク追加漏れに注意(M6-6)。`disabled` は未実装リンク。'
   echo
-  echo '| 配置 | to | label / 抜粋 | 状態 |'
+  echo '| 配置 | to | label / labelKey | 状態 |'
   echo '|---|---|---|---|'
   for nf in web/src/components/Header.tsx web/src/components/Footer.tsx; do
     [ -e "$nf" ] || continue
@@ -692,7 +694,9 @@ emit_nav() {
           to=substr($0,RSTART,RLENGTH); sub(/to:[[:space:]]*"/,"",to); sub(/"$/,"",to)
         } else next
         lbl=""
-        if (match($0,/label:[[:space:]]*[^,}]+/)) { lbl=substr($0,RSTART,RLENGTH); sub(/label:[[:space:]]*/,"",lbl) }
+        # ★i18n の後は labelKey: "header.nav.*"(M51)。labelKey を先に拾い、無ければ label:(2026-11-10 改善レーン 束 7)
+        if (match($0,/labelKey:[[:space:]]*"[^"]+"/)) { lbl=substr($0,RSTART,RLENGTH) }
+        else if (match($0,/label:[[:space:]]*[^,}]+/)) { lbl=substr($0,RSTART,RLENGTH); sub(/label:[[:space:]]*/,"",lbl) }
         gsub(/[[:space:]]+$/,"",lbl); gsub(/\|/,"\\|",lbl)
         state=($0 ~ /disabled:[[:space:]]*true/) ? "disabled" : "active"
         print "| " place " | `" to "` | " lbl " | " state " |"
@@ -761,9 +765,14 @@ need_count() {  # ラベル, セクション内容, 行の ERE, 独立に取っ�
 }
 need_count "§3 ルート" "$sec3" '^\| `(/|\*)' \
   "$(grep -cE 'path[=:][[:space:]]*["{]' web/src/router.tsx 2>/dev/null || echo 0)"
+# ★§4 の分母は**ファイルを決めずに**数える(2026-11-10 改善レーン 束 7・D-1312)。旧い分母は抽出と同じ
+#   routes.go 群だけを読んでいたため、登録が別のファイルへ移ると抽出と分母が一緒に減り、取りこぼしが見えなかった
+#   (/api/health が main.go から routes.go へ移った件＝followup code-facts-route-count-denominator-and-static)。
+#   ⇒ cmd/tacpendium ・internal/api の *.go(テストを除く)全部から数える。静的配信の GET /*(§4 の対象外)は名指しで除く。
 need_count "§4 Go ルート↔ハンドラ" "$sec4" '^\| (GET|POST|PUT|PATCH|DELETE) ' \
-  "$(cat internal/api/*/routes.go cmd/tacpendium/main.go 2>/dev/null \
-       | grep -cE '^[[:space:]]*[a-z]+\.(GET|POST|PUT|PATCH|DELETE)\(')"
+  "$(find cmd/tacpendium internal/api -name '*.go' ! -name '*_test.go' -print0 2>/dev/null \
+       | xargs -0 grep -HE '^[[:space:]]*[a-z]+\.(GET|POST|PUT|PATCH|DELETE)\(' 2>/dev/null \
+       | grep -vE '^internal/api/static/handler\.go:[[:space:]]*e\.GET\("/\*",' | wc -l)"
 need_count "§10-1 マイグレーション一覧" "$sec10" '^\| [0-9]{6} ' \
   "$(find migrations -maxdepth 1 -name '*.up.sql' 2>/dev/null | wc -l)"
 if [ "$fail" -ne 0 ]; then

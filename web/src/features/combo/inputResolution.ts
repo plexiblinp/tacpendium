@@ -96,15 +96,6 @@ export function hasUniqueRushVariant(moves: Move[]): boolean {
 //   ★これは「強度が seed に無い」ではなく「その技に強度が存在しない」である。
 export type SpecialStrength = "none" | "light" | "medium" | "heavy" | "od";
 
-// 強度の表示順(強度なし→弱→中→強→OD)。UI のボタン並びに用いる。
-export const SPECIAL_STRENGTH_ORDER: SpecialStrength[] = [
-  "none",
-  "light",
-  "medium",
-  "heavy",
-  "od",
-];
-
 const SPECIAL_STRENGTH_SUFFIX: Array<[Exclude<SpecialStrength, "none">, string]> = [
   ["od", "_od"],
   ["light", "_light"],

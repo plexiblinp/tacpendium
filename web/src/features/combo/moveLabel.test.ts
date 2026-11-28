@@ -129,7 +129,7 @@ describe("resolveFamilyLabel(2026-09-23 開発者の選択)", () => {
 //     変種の行が 1 つも無い。⇒ 規則(1)〜(3)のどれを変えても出ない。開発者は規則を変えないと決めた。
 //   ★型 A＝行はあるのに規則で抑止される系統(OD しか持たない系統 ／ 一部の強度だけ行が無い系統)。
 //     これも「今のまま」である。(件数は時点の値＝2026-09-27 の seed ・既定 numeric で 2 系統。
-//     完了報告 `docs/progress/M48-06-completion-report.md` §3-3)
+//     完了報告 `docs/progress/phase5/M48-06-completion-report.md` §3-3)
 describe("resolveFamilyLabel: 表記が出ない型(M48-06)", () => {
   const AKUMA = [
     mv(80, "gou_hadoken_light", "special", "弱豪波動拳"),

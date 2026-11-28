@@ -58,7 +58,7 @@ export function createRunCreate(c: SaveFlowContext, flow: SaveFlow) {
             }
           } catch {
             toast.error(t("comboEditor.toast.setupLinkFailed"));
-            flow.leaveAfterPartialFailure(`/combos/${data.id}`);
+            flow.leaveAfterPartialFailure(`/combos/${data.id}`, data);
             return;
           }
         }
@@ -73,7 +73,7 @@ export function createRunCreate(c: SaveFlowContext, flow: SaveFlow) {
             data.characterId !== punishSelfCharacterId
           ) {
             toast.warning(t("comboEditor.toast.punishCharacterMismatch"));
-            flow.leaveAfterPartialFailure(`/combos/${data.id}`);
+            flow.leaveAfterPartialFailure(`/combos/${data.id}`, data);
             return;
           }
           try {
@@ -83,7 +83,7 @@ export function createRunCreate(c: SaveFlowContext, flow: SaveFlow) {
             });
           } catch {
             toast.error(t("comboEditor.toast.punishLinkFailed"));
-            flow.leaveAfterPartialFailure(`/combos/${data.id}`);
+            flow.leaveAfterPartialFailure(`/combos/${data.id}`, data);
             return;
           }
         }

@@ -1,47 +1,12 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { openSetplaySuggestion } from "./support/setplay-fold";
+import { createCombo, ryuCharacterId, starterMoveId } from "./support/setplay-api";
 
 // M19-03: セットプレイ成立条件の記録(受け身種別 × 画面端 の 2×2)の E2E。
 //
 // 前提: ウィザード完了済みの E2E 環境(未完了だと /wizard へリダイレクト)。
 // 表示・編集導線はコンボ詳細(DES-005 §5.6 項目10)。セットプレイ編集画面には無い
 // —— あの画面は setup 単位で comboId を持たず保存先の行を特定できないため(§4.4.1)。
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
-
-async function starterMoveId(request: APIRequestContext, characterId: number): Promise<number> {
-  const res = await request.get(`/api/moves?character_id=${characterId}`);
-  expect(res.ok()).toBeTruthy();
-  const moves = (await res.json()).items as Array<{ id: number; code: string }>;
-  const m = moves.find((x) => x.code === "standing_light_punch") ?? moves[0];
-  return m.id;
-}
-
-async function createCombo(
-  page: Page,
-  characterId: number,
-  ka: number | null,
-  memo: string,
-): Promise<number> {
-  // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-  const data: Record<string, unknown> = {
-    characterId,
-    isDraft: true,
-    memo,
-    steps: minimalDraftSteps(),
-  };
-  if (ka != null) data.knockdownAdvantage = ka;
-  const res = await page.request.post("/api/combos", { data });
-  expect(res.ok(), `combo 作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()).id as number;
-}
 
 // createSetup は API 経由でセットプレイを 1 本作り、コンボへ紐付ける。
 async function createSetup(
@@ -171,6 +136,7 @@ test.describe("M19-03 セットプレイ成立条件の記録", () => {
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-03-b-${Date.now()}`);
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-row").first()).toBeVisible();
 
@@ -218,6 +184,7 @@ test.describe("M19-03 セットプレイ成立条件の記録", () => {
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-03-b2-${Date.now()}`);
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-row").first()).toBeVisible();
     await page.getByTestId("setplay-adopt").first().click();

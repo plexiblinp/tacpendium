@@ -6,7 +6,7 @@
 | 種別・管理 | リポジトリ管理・自由改訂（CHANGE 対象外）。監査資料 |
 | 作成 | 改善担当 Claude Code / 2026-08-11 |
 | 発生元 | `tmp/kaizen_before_M20/prompt-quality-improvement-audit.md` §5 タスク C3（**Git 管理外**） |
-| 対象 | `.claude/settings.json` の `permissions.deny` **69 件**（**2026-11-06 現在**。**★2026-11-06 に `git switch:*` が §5.2 のとおり外れた**（`D-1272`）。2026-09-22 は 70 件。**★2026-09-22 に `Write(...)` 6 件が §5.1 のとおり外れた＝効いていなかった行の整理**。それ以前は 76 件＝**★2026-08-11 の実測は 79 件で、`git merge` / `git pull` / `git fetch` の 3 件が §5 のとおり allow へ移った**） |
+| 対象 | `.claude/settings.json` の `permissions.deny` **★75 件**（**2026-11-18 現在**＝`mcp__*` を外し、main へ届く MCP の 7 つを名指しで足した〔§1.2 #9〕。**下の表と件数は 2026-11-06 の 69 件のまま**）。**69 件**（**2026-11-06 現在**。**★2026-11-06 に `git switch:*` が §5.2 のとおり外れた**（`D-1272`）。2026-09-22 は 70 件。**★2026-09-22 に `Write(...)` 6 件が §5.1 のとおり外れた＝効いていなかった行の整理**。それ以前は 76 件＝**★2026-08-11 の実測は 79 件で、`git merge` / `git pull` / `git fetch` の 3 件が §5 のとおり allow へ移った**） |
 | 追跡 | `docs/handover/followup-backlog.md` §J `audit-c3-ablation-not-run` |
 
 > **本表の目的は「削除候補を出すこと」ではない。逆である。**
@@ -60,7 +60,7 @@
 
 | # | ルール | 影響 |
 |---|---|---|
-| 9 | `mcp__*` | **Bash と別経路で main へ書けるのを防ぐ**（`docs/process/remote-ops.md` §6）。外部サービスへも到達しうる |
+| ~~9~~ | ~~`mcp__*`~~ | **Bash と別経路で main へ書けるのを防ぐ**（`docs/process/remote-ops.md` §6）。外部サービスへも到達しうる。**★2026-11-18 に一括 deny を外し、PreToolUse の許可リストのフック（`mcp-allowlist-guard.sh`。PR の見張り ・PR と CI を読む 6 つだけ通す）へ移った。main へ届く 7 つ（`push_files` ・`create_or_update_file` ・`delete_file` ・`merge_pull_request` ・`enable_pr_auto_merge` ・`update_pull_request_branch` ・`create_branch`）は名指しで deny に残る**（followup `manufacturing-pr-watch-permission` ・`D-1368`） |
 | 10 | `gh pr merge:*` | **正史 main への反映**。取り消しには revert コミットが要る |
 | 11 | `gh api:*` | GitHub API 経由の任意操作。**merge も削除も通る** |
 | ~~12~~ | ~~`git merge:*`~~ | **★2026-09-21 に allow へ移した（§5）。** 旧判定＝「履歴の統合。取り消せるが手間」 |
@@ -186,7 +186,7 @@
 |---|---|
 | `git clone` / `git submodule` の deny | **外部コードの持ち込み経路**。今回の目的（自ブランチへの取り込み）に不要 |
 | `git rebase` / `reset` / `checkout` / `restore` / `clean` / `stash` / `tag` / `revert` / `cherry-pick` / `config` の deny | **履歴改変・作業ツリー破壊の防止は従来どおり。★コンフリクトの中止は `git merge --abort` でできるので `reset` は不要** |
-| `mcp__*` / `gh pr merge` / `gh api` の deny | Bash と別経路で main へ書ける穴を塞ぐ多層防御 |
+| `mcp__*` / `gh pr merge` / `gh api` の deny | Bash と別経路で main へ書ける穴を塞ぐ多層防御。**★`mcp__*` は 2026-11-18 に許可リストのフック（`mcp-allowlist-guard.sh`）へ移り、main へ届く 7 つは名指しで deny（上の #9）** |
 | `pre-push-guard.sh` と push の `claude/` 限定 | **正史 main への反映は人間のみ、は不変** |
 
 **★正史 main へ到達できないことは実測で確かめてある**（`docs/process/remote-ops.md` §6.3 の 3 層表 ／ V-9）**。**

@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useCharacters } from "@/features/character/hooks/useCharacters";
+import { useMoveAliasLookup } from "@/features/combo/hooks/useMoveAliasLookup";
+import { NO_ALIAS, recipeWord, resolveMoveLabel } from "@/features/combo/moveLabel";
 import { useMovesByCharacter } from "@/features/moves/api";
+import type { Move } from "@/features/moves/types";
 import { queryKeys } from "@/lib/query-keys";
 
 import { useSetplaySuggestionConditions } from "../hooks/useSetplaySuggestionConditions";
@@ -38,30 +41,41 @@ export function SetplaySuggestionSection({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  const cond = useSetplaySuggestionConditions();
   const charactersQ = useCharacters();
   // M47-04(C): 安全飛びの値は characters.custom_states の safe_jump キー。
   const safeJumpValues = useMemo(
     () => parseSafeJump(charactersQ.data?.find((c) => c.id === characterId)?.customStates),
     [charactersQ.data, characterId],
   );
-  const search = useSetplaySuggestionSearch({ comboId, cond, safeJumpValues });
+  const cond = useSetplaySuggestionConditions(safeJumpValues);
+  const search = useSetplaySuggestionSearch({ comboId, cond });
   const { applied, appliedSafeJump, dismissed, canceled } = search;
 
   const hasKnockdown = knockdownAdvantage != null;
   const suggestionsQ = useSetplaySuggestions(comboId, hasKnockdown ? applied : null);
   const movesQ = useMovesByCharacter(characterId);
+  // M54-02: 技名は既定のプリセットの表記で出す(開発者の決定＝指示書 §9.4-1 (a)。確定反撃サーチ ・
+  // レシピエディタと同じ解決＝DES-004 §5.3)。既定が公式名(official_ja_move)なら今までどおり nameJa ?? code。
+  // ★行 ・ピッカー ・採用のパネルは同じ関数で解決する(表記を食い違わせない)。
+  const aliasLookup = useMoveAliasLookup(characterId) ?? NO_ALIAS;
 
-  const nameByMoveId = useMemo(() => {
-    const map = new Map<number, string>();
-    for (const m of movesQ.data ?? []) {
-      map.set(m.id, m.nameJa ?? m.code);
-    }
+  const moveById = useMemo(() => {
+    const map = new Map<number, Move>();
+    for (const m of movesQ.data ?? []) map.set(m.id, m);
     return map;
   }, [movesQ.data]);
 
-  const displayName = (moveId: number, code: string) =>
-    nameByMoveId.get(moveId) ?? code;
+  const moveName = (m: Move) => recipeWord(resolveMoveLabel(m, aliasLookup));
+  const displayName = (moveId: number, code: string) => {
+    const m = moveById.get(moveId);
+    return m ? moveName(m) : code;
+  };
+  // M54-02: 採用で付ける既定のセットプレイ名は公式名のまま(保存される名前を表記の設定で変えない)。
+  // 推測: 名前は保存されるデータであり、表記は見せ方の設定であるため分けた。
+  const officialName = (moveId: number, code: string) => {
+    const m = moveById.get(moveId);
+    return m ? (m.nameJa ?? m.code) : code;
+  };
 
   if (!hasKnockdown) {
     return (
@@ -90,9 +104,8 @@ export function SetplaySuggestionSection({
 
   const data = suggestionsQ.data;
   const items = data?.items ?? [];
-  const visibleItems = items.filter(
-    (s) => !dismissed.has(suggestionKey(s, s.mode === "filler" ? appliedSafeJump : null)),
-  );
+  // M54-01: 安全飛びかどうかは適用中の検索のモード(appliedSafeJump)で決める。行の mode は見ない。
+  const visibleItems = items.filter((s) => !dismissed.has(suggestionKey(s, appliedSafeJump)));
   // M47-05: 適用中の検索で絞り込みのどれかが ON か(0 件のとき「絞り込みを外すと…」を出す)。
   const appliedFiltered =
     applied != null &&
@@ -103,6 +116,14 @@ export function SetplaySuggestionSection({
   // 全件表示済みでなく、上限にも達していないときだけ「さらに表示」を出す。
   const canShowMore =
     applied != null && items.length < totalFound && applied.limit < SETPLAY_MAX_LIMIT;
+  // M54-02: 計算中(「提案を出す」・「さらに表示」の取得中)。この間は「提案を出す」と「条件をリセット」を押せない。
+  const running =
+    applied != null && (suggestionsQ.isLoading === true || suggestionsQ.isPlaceholderData === true);
+  // M54-02: 条件をリセット(モードは保つ＝§9.4-2 (a))。結果の欄は検索の前へ戻す(SP の形)。
+  const handleReset = () => {
+    cond.reset();
+    search.clearResults();
+  };
 
   return (
     <section
@@ -120,8 +141,10 @@ export function SetplaySuggestionSection({
         knockdownAdvantage={knockdownAdvantage}
         safeJumpValues={safeJumpValues}
         showSlowWarning={showSlowWarning}
+        running={running}
+        moveName={moveName}
         onSearch={search.runSearch}
-        onSafeJump={search.runSafeJump}
+        onReset={handleReset}
       />
 
       <SetplaySuggestionResults
@@ -134,6 +157,7 @@ export function SetplaySuggestionSection({
         isRemainNotBelowKnockdown={isRemainNotBelowKnockdown}
         appliedFiltered={appliedFiltered}
         truncated={data?.truncated}
+        truncatedReason={data?.truncatedReason}
         totalFound={totalFound}
         canShowMore={canShowMore}
         visibleItems={visibleItems}
@@ -141,6 +165,8 @@ export function SetplaySuggestionSection({
         comboId={comboId}
         characterId={characterId}
         displayName={displayName}
+        officialName={officialName}
+        moveById={(id) => moveById.get(id)}
         moves={movesQ.data ?? []}
         onAdopted={handleAdopted}
         onReject={search.dismiss}

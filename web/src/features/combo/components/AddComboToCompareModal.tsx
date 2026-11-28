@@ -13,6 +13,8 @@ import CharacterSelector from "@/features/mycombo/components/CharacterSelector";
 import { useResolvedCharacterId } from "../hooks/useResolvedCharacterId";
 import { useCombos } from "../api";
 import { useRecipeFullView } from "../hooks/useRecipeFullView";
+import { clampPage, DEFAULT_PAGE_SIZE, pageOffset } from "../pagination";
+import ComboListPagination from "./ComboListPagination";
 import RecipeText from "./RecipeText";
 import RecipeViewToggle from "./RecipeViewToggle";
 import { formatStarterStatus, formatDamage } from "../utils";
@@ -47,18 +49,47 @@ export default function AddComboToCompareModal({
     defaultCharacterId ?? resolvedCharacterId,
   );
 
+  // ★M59-02 §4.1(followup compare-add-modal-100-limit-silent): ページ送り。
+  //   着手前は limit を送らず、BE の既定 100 件で切れて 101 件目以降が候補に出なかった。
+  //   ★ページと件数はモーダルの中の状態である(URL ・ブラウザストレージに書かない＝指示書 §9.1)。
+  //   ★件数の選択肢と既定は一覧と同じ(PAGE_SIZE_OPTIONS ・DEFAULT_PAGE_SIZE＝開発者の決定 §9.4-1)。
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+
   // モーダルが開いた瞬間(立ち上がりエッジ)のみ既定キャラを現在の文脈へ同期する。
   // open のまま defaultCharacterId が変化しても手動選択を上書きしない(再利用時の安全性)。
   const prevOpenRef = useRef(false);
   useEffect(() => {
     if (open && !prevOpenRef.current) {
       setCharacterId(defaultCharacterId ?? resolvedCharacterId);
+      // ★開き直すと 1 ページ目(§4.1)。件数は開き直しても保つ(推測: 一覧も件数は保つため)。
+      setPage(1);
     }
     prevOpenRef.current = open;
   }, [open, defaultCharacterId, resolvedCharacterId]);
+
   const combosQuery = useCombos(
-    open ? { characterId } : { characterId: -1 },
+    open
+      ? { characterId, limit: pageSize, offset: pageOffset(page, pageSize) }
+      : { characterId: -1 },
+    // ★前のページの候補は残さない(keepPreviousPage を使わない)。残すと、キャラを変えた直後に
+    //   前のキャラの候補が「読み込み中」を出さずに並ぶ(押すと別キャラのコンボを足せてしまう)。
   );
+
+  const total = combosQuery.data?.total ?? 0;
+  // ★応答の total より先のページは 1 ページ目へ寄せる。効くのは、開いている間に total が減った
+  //   (よそで削除された等)場面である。件数 ・キャラの変更は先に 1 ページ目へ戻しているため当たらない。
+  useEffect(() => {
+    if (!combosQuery.data) return;
+    const clamped = clampPage(page, total, pageSize);
+    if (clamped !== page) setPage(clamped);
+  }, [combosQuery.data, page, total, pageSize]);
+
+  // ★キャラを変えると 1 ページ目(§4.1)。
+  const handleCharacterChange = (id: number) => {
+    setCharacterId(id);
+    setPage(1);
+  };
 
   const combos = combosQuery.data?.items ?? [];
 
@@ -82,7 +113,7 @@ export default function AddComboToCompareModal({
           <Label className="text-sm shrink-0">{t("compare.addComboCharacterLabel")}</Label>
           <CharacterSelector
             selectedCharacterId={characterId}
-            onChange={setCharacterId}
+            onChange={handleCharacterChange}
           />
         </div>
 
@@ -151,6 +182,19 @@ export default function AddComboToCompareModal({
             </ul>
           )}
         </div>
+
+        {/* ★候補の下・スクロール枠の外に置く(長い一覧の末尾までスクロールしなくても送れる)。
+            ★0 件 ・total の無い応答では部品が何も描かない(ComboListPagination の既存の扱い)。 */}
+        <ComboListPagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          onPageChange={setPage}
+          onPageSizeChange={(n) => {
+            setPageSize(n);
+            setPage(1);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

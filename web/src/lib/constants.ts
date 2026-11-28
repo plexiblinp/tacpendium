@@ -1,10 +1,5 @@
 // UI 定数。
 
-export const APP_NAME = "Tacpendium";
-
-// 表示名長の上限(将来拡張用、暫定値)。
-export const MAX_DISPLAY_NAME_LENGTH = 64;
-
 // セットプレイ名 NULL 時のフォールバック表示文字数(SUPP-001 §2.4)。
 // 詳細はコンボ詳細画面・将来のセットプレイ表示で利用する。
 export const SETUP_FALLBACK_NAME_LENGTH = {

@@ -143,7 +143,7 @@ test.describe("M43-10 確定反撃の採用はタブの PC 版だけ", () => {
     }
 
     // ── 探す画面: 通常版の行には採用のボタンが無く、PC 版を作るだけ ─────────
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);
     let starterRow = await openSearchStarter(page, moveLabel(candidate!), moveLabel(starter));
     const baseRow = comboRow(starterRow, base);
     await expect(baseRow).toBeVisible();

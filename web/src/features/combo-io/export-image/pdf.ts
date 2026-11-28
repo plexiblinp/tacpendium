@@ -7,7 +7,8 @@
 // 本プロジェクトの先行内製成果物(LICENSE ファイル無し = 本体ライセンス下に取込。
 // ランタイム依存 pdf-lib は MIT)。
 // M13-02 で本体へソースコピー。原典の toPdf(resolveNode 依存)は本体側で
-// React 描画 + capture を別途行うため除外し、pngToPdf のみを残した。
+// React 描画 + capture を別途行うため除外した。1 枚版の pngToPdf は呼び手が無くなったため
+// 改善レーン 束 11 で消した(followup `knip-leftover-reexports`。呼び手は複数ページの pngsToPdf を使う)。
 // TODO(M13-02 後続): 選択可能テキストのベクター PDF は SVG→svg2pdf 等へ差し替えで対応する。
 
 import { PDFDocument } from "pdf-lib";
@@ -77,21 +78,4 @@ export async function pngsToPdf(
     }
   }
   return pdf.save();
-}
-
-/**
- * PNG バイト列を、画像と同寸の 1 ページ PDF へ埋め込む(pngsToPdf の 1 枚版・後方互換)。
- * @param png PNG バイト列。
- * @param pxWidth ラスタのピクセル幅(= CSS幅 × pixelRatio)。
- * @param pxHeight ラスタのピクセル高さ。
- * @param pixelRatio capture 時の pixelRatio(ページ寸法を CSS ピクセル基準へ戻すのに使う)。
- * @returns PDF の Uint8Array。
- */
-export function pngToPdf(
-  png: Uint8Array,
-  pxWidth: number,
-  pxHeight: number,
-  pixelRatio = 2,
-): Promise<Uint8Array> {
-  return pngsToPdf([{ png, width: pxWidth, height: pxHeight }], pixelRatio);
 }

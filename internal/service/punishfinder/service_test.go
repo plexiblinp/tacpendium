@@ -983,3 +983,9 @@ func TestScan_GrandchildCombosCarryRecipe(t *testing.T) {
 		t.Errorf("未生成時の recipe = %q, want 空文字", got[1].Recipe)
 	}
 }
+
+// FirstMissingRef は M57-01 F-05 の存在の確かめ。★本 fake では常に「全部在る」を返す
+// (存在しない id の扱いは repository の実 DB のテストと API のテストが見る)。
+func (r *fakeRepo) FirstMissingRef(_ context.Context, _ ...punish.Ref) (*punish.Ref, error) {
+	return nil, nil
+}

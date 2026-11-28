@@ -68,27 +68,32 @@ func TestIsOnlySetupDuplicateError(t *testing.T) {
 }
 
 func TestResolveSetupParent(t *testing.T) {
-	s := &service{}
 	created := map[string]int64{"p1": 10, "7": 99}
+	// ★M57-01 F-01: 同じ CSV のコンボ行に現れる local_id(エラー行 ・未選択行を含む)。
+	csvLocals := map[string]bool{"p1": true, "7": true, "63": true, "draft": true}
 
 	cases := []struct {
 		name   string
 		local  string
 		wantID int64
-		wantOK bool
+		want   parentResolution
 	}{
-		{"同一バッチの local_id", "p1", 10, true},
+		{"同一バッチの local_id", "p1", 10, parentResolved},
 		// ★数値でも同一バッチの local_id が優先される(先に map を引く)。
-		{"数値の local_id は同一バッチを優先", "7", 99, true},
-		{"数値は既存コンボ ID とみなす", "42", 42, true},
-		{"非数値で未作成は解決不能", "ghost", 0, false},
-		{"空は解決不能", "", 0, false},
+		{"数値の local_id は同一バッチを優先", "7", 99, parentResolved},
+		{"同じ CSV に現れない数値は既存コンボ ID とみなす", "42", 42, parentResolved},
+		// ★M57-01 F-01: 同じ CSV に現れるのに作られていない値は、数値でも既存コンボとみなさない。
+		//   (着手前は 63 を既存コンボ id=63 とみなしていた＝本テストの旧期待)。
+		{"同じ CSV に現れて作られていない数値は解決しない", "63", 0, parentNotImported},
+		{"同じ CSV に現れて作られていない非数値も同じ", "draft", 0, parentNotImported},
+		{"非数値で未作成は解決不能", "ghost", 0, parentUnresolved},
+		{"空は解決不能", "", 0, parentUnresolved},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			id, ok := s.resolveSetupParent(tc.local, created)
-			if id != tc.wantID || ok != tc.wantOK {
-				t.Errorf("got (%d,%v), want (%d,%v)", id, ok, tc.wantID, tc.wantOK)
+			id, got := resolveSetupParent(tc.local, created, csvLocals)
+			if id != tc.wantID || got != tc.want {
+				t.Errorf("got (%d,%v), want (%d,%v)", id, got, tc.wantID, tc.want)
 			}
 		})
 	}

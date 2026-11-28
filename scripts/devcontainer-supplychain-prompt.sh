@@ -37,10 +37,29 @@ base_image="$(grep -m1 -E '^FROM ' "${DOCKERFILE}" | awk '{print $2}')"
 versions="$(grep -E '^ARG +[A-Za-z_]+_VERSION=' "${DOCKERFILE}" \
     | sed -E 's/^ARG +([A-Za-z_]+_VERSION)=([^ ]+).*/- \1 = \2/')"
 
-# グローバル npm パッケージ（npm install -g の後ろ）
+# グローバル npm パッケージ（npm install -g の後ろ）。★版の注記は行ごとに付ける
+#   （改善レーン 束 9・followup `supplychain-prompt-latest-label-misplaced`。以前は「latest 指定」の注記を
+#    一覧の後ろに 1 回だけ付けていたため、最後の行＝版を固定した Codex に付いていた）。
+#   - 版の無いもの（例 `@anthropic-ai/claude-code`）→「(バージョンは latest 指定でインストール)」
+#   - 版付き（例 `"@openai/codex@${CODEX_CLI_VERSION}"`）→ 引用符を外し、`${…_VERSION}` を ARG の値へ展開して「(版固定)」
+#   スコープ（先頭の @scope/）の後に `@` が在れば版付きとみなす。
+#   ★限界（束 9 レビュー 低-5）: `pkg@latest` も `@` を含むので「版固定」と出る ／ 1 行に複数のパッケージを
+#     並べた `npm install -g a b` は 1 項目としてまとめて判定する。今の Dockerfile はどちらも使っていない。
+#     使うようになったらここを直す。
 npm_globals="$(grep -E 'npm +install +-g' "${DOCKERFILE}" \
-    | sed -E 's/.*npm +install +-g +//; s/ *\\$//' \
-    | sed -E 's/^/- /' || true)"
+    | sed -E 's/.*npm +install +-g +//; s/ *\\$//; s/"//g' \
+    | while IFS= read -r pkg; do
+        while [[ "${pkg}" =~ \$\{([A-Za-z_]+_VERSION)\} ]]; do
+            var="${BASH_REMATCH[1]}"
+            val="$(grep -m1 -E "^ARG +${var}=" "${DOCKERFILE}" | sed -E 's/^ARG +[A-Za-z_]+=([^ ]+).*/\1/')"
+            pkg="${pkg//\$\{${var}\}/${val:-?}}"
+        done
+        if [[ "${pkg#@*/}" == *@* ]]; then
+            printf -- '- %s (版固定)\n' "${pkg}"
+        else
+            printf -- '- %s (バージョンは latest 指定でインストール)\n' "${pkg}"
+        fi
+      done || true)"
 
 # --- Perplexity 調査プロンプト生成（コピペ用） ---
 cat <<EOF
@@ -57,7 +76,7 @@ ${TODAY} 時点の最新情報で、下記の依存関係について次の3点�
 - ベースイメージ: ${base_image}
 - Node.js: 22.x (LTS)
 ${versions}
-${npm_globals} (バージョンは latest 指定でインストール)
+${npm_globals}
 - golangci-lint は公式インストールスクリプト（curl でダウンロードしてシェル実行）で導入
 - その他: Debian bookworm の標準ビルドツール群と、Chromium / Playwright の実行時共有ライブラリ群
 

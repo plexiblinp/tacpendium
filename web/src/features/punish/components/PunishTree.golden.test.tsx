@@ -401,7 +401,7 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
-    name: "pruning: 失敗してもトーストは出さない",
+    name: "pruning: 失敗は理由つきのトーストで出す(M55-01)",
     mut: failing(500, { error: { code: "INTERNAL", message: "boom" } }),
     steps: [{ label: "相手技 10 を隠す", run: (c) => click(pruneButton(c, 0)) }],
   },

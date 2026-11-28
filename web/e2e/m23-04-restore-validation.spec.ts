@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
 
 // M23-04: 復元時のバリデーション(落とさずに戻して警告する)。
 //
@@ -21,15 +21,6 @@ const TRASH_CHARACTER_ID = 1; // ゴミ箱画面の既定キャラ(useResolvedCh
 const createdComboIDs: number[] = [];
 const createdSetupIDs: number[] = [];
 
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
-
 async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const res = await page.request.get(`/api/moves?character_id=${characterId}`);
   expect(res.ok()).toBeTruthy();
@@ -37,23 +28,6 @@ async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const move = moves.find((m) => m.code === "standing_light_punch") ?? moves[0];
   if (!move) throw new Error("seed に技が見つからない(配布クリーン状態の前提崩れ)");
   return move.id;
-}
-
-async function createCombo(page: Page, characterId: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    data: {
-      characterId,
-      isDraft: true,
-      position: "mid_screen",
-      memo,
-      steps: minimalDraftSteps(),
-    },
-  });
-  expect(res.ok(), `コンボ作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  const id = (await res.json()).id as number;
-  createdComboIDs.push(id);
-  return id;
 }
 
 async function createSetup(
@@ -95,12 +69,12 @@ test.afterEach(async ({ request }) => {
 test.describe("M23-04 復元時のバリデーション: 落とさずに戻して警告する", () => {
   // ★本サブの価値をそのまま表す spec(指示書 §5.4)。
   test("セットプレイを削除 → 親コンボを削除 → 親コンボを復元 → 警告が画面に出る", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
-    const comboID = await createCombo(page, characterId, `e2e-m2304-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2304-${stamp}`, createdComboIDs);
     const setupID = await createSetup(page, comboID, characterId, moveID, `e2e-m2304-${stamp}`);
 
     // ── セットプレイを先にゴミ箱へ入れる ──────────────────────────────────
@@ -135,11 +109,11 @@ test.describe("M23-04 復元時のバリデーション: 落とさずに戻し�
   // ★誤検知の側も 1 本で見る。出ることだけを確認すると「常に出る」状態と区別できず、
   //   無視される警告になる(指示書 §5 前文)。
   test("健全なコンボの復元では警告が出ない", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
-    const comboID = await createCombo(page, characterId, `e2e-m2304-clean-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2304-clean-${stamp}`, createdComboIDs);
     // セットプレイは作るが削除しない(生きたまま紐付いている)。
     await createSetup(page, comboID, characterId, moveID, `e2e-m2304-clean-${stamp}`);
 
@@ -160,9 +134,9 @@ test.describe("M23-04 復元時のバリデーション: 落とさずに戻し�
   // ★API の契約も 1 本で押さえる。UI は「出たこと」しか見られず、
   //   「0 件のときキーごと出ないこと」(§4.3-2)は本文でしか判定できない。
   test("復元応答: 警告 0 件のとき warnings キー自体が出ない", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const stamp = Date.now();
-    const comboID = await createCombo(page, characterId, `e2e-m2304-api-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2304-api-${stamp}`, createdComboIDs);
 
     expect((await page.request.delete(`/api/combos/${comboID}`)).status()).toBe(204);
     const res = await page.request.post(`/api/combos/${comboID}/restore`);

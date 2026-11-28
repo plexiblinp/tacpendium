@@ -3,29 +3,29 @@ import { useTranslation } from "react-i18next";
 import { NO_SPINNER } from "@/features/combo/numericInput";
 
 import type { SetplaySuggestionConditions } from "../hooks/useSetplaySuggestionConditions";
-import { SAFE_JUMP_KINDS, type SafeJumpKind, type SafeJumpValues } from "../safeJump";
+import { SAFE_JUMP_KINDS, type SafeJumpValues } from "../safeJump";
 import { selectAllOnFocus } from "../suggestionInput";
-import { FILLER_REMAIN_MIN, GAP_G_MAX, GAP_G_MIN, TARGET_TYPE_SPECIAL_PROJECTILE } from "../types";
+import { FILLER_REMAIN_MIN, GAP_G_MAX, GAP_G_MIN } from "../types";
 
 interface FillerFieldsProps {
   cond: SetplaySuggestionConditions;
   knockdownAdvantage: number;
-  safeJumpValues: SafeJumpValues | null;
-  onSafeJump: (kind: SafeJumpKind) => void;
 }
 
-/** 有利調整モードの入力(調整後の有利)と、安全飛びのボタン。 */
-export function SetplayFillerFields({ cond, knockdownAdvantage, safeJumpValues, onSafeJump }: FillerFieldsProps) {
+/** 有利調整モードの入力(調整後の有利)。 */
+export function SetplayFillerFields({ cond, knockdownAdvantage }: FillerFieldsProps) {
   const { t } = useTranslation();
-  const { remainText, setRemainText, remain, approachOnly } = cond;
+  const { remainText, setRemainText, remain, fieldIds } = cond;
   return (
-    // M47-04: 有利調整モード(画面の名前。計算は繋ぎだけ＝A4)の入力と、安全飛び(A5)の 3 つのボタン。
+    // M47-04: 有利調整モード(画面の名前。計算は繋ぎだけ＝A4)の入力。
+    // ★M54-01: 安全飛びのボタン群は外し、安全飛びのモード(SetplaySafeJumpFields)へ移した。
     <div className="flex flex-col gap-2" data-testid="setplay-filler-panel">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-muted-foreground">{t("setplay.fillerRemainLabel")}</span>
           <input
             type="number"
+            id={fieldIds.remain}
             min={FILLER_REMAIN_MIN}
             value={remainText}
             onChange={(e) => setRemainText(e.target.value)}
@@ -53,37 +53,68 @@ export function SetplayFillerFields({ cond, knockdownAdvantage, safeJumpValues, 
           </p>
         )}
       </div>
-      <div className="flex flex-col gap-1" data-testid="setplay-safe-jump">
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="text-muted-foreground">{t("setplay.safeJumpLegend")}</span>
-          {SAFE_JUMP_KINDS.map((kind) => {
-            const v = safeJumpValues?.[kind];
-            const label = t(`setplay.safeJumpKind.${kind}`);
-            return (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => onSafeJump(kind)}
-                disabled={v == null}
-                data-testid={`setplay-safe-jump-${kind}`}
-                className="rounded border border-info px-2 py-1 text-info hover:bg-info-subtle disabled:cursor-not-allowed disabled:border-input disabled:text-muted-foreground"
-              >
-                {v == null ? label : t("setplay.safeJumpButton", { kind: label, value: v })}
-              </button>
-            );
-          })}
-        </div>
-        {safeJumpValues == null && (
-          <p className="text-xs text-muted-foreground" data-testid="setplay-safe-jump-unavailable">
-            {t("setplay.safeJumpUnavailable")}
-          </p>
-        )}
-        {approachOnly && (
-          <p className="text-xs text-muted-foreground" data-testid="setplay-safe-jump-approach-note">
-            {t("setplay.safeJumpApproachNote")}
-          </p>
-        )}
+    </div>
+  );
+}
+
+interface SafeJumpFieldsProps {
+  cond: SetplaySuggestionConditions;
+  safeJumpValues: SafeJumpValues | null;
+}
+
+/**
+ * 安全飛びモードの入力(5F ／ 6F ／ 真の選択と、選んだ種類の値)。M54-01。
+ *
+ * 開発者の決定(指示書 §9.4-2 (b)): 種類を選んでから「提案を出す」を押す(他のモードと同じ)。
+ * 値はキャラで決まるため、値の入力欄は出さない。値が無い種類は選べない。
+ */
+export function SetplaySafeJumpFields({ cond, safeJumpValues }: SafeJumpFieldsProps) {
+  const { t } = useTranslation();
+  const { safeJumpKind, safeJumpValue, setSafeJumpPick, approachOnly } = cond;
+  return (
+    <div className="flex flex-col gap-1" data-testid="setplay-safe-jump">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-muted-foreground">{t("setplay.safeJumpLegend")}</span>
+        {SAFE_JUMP_KINDS.map((kind) => {
+          const v = safeJumpValues?.[kind];
+          const label = t(`setplay.safeJumpKind.${kind}`);
+          const selected = kind === safeJumpKind;
+          return (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => setSafeJumpPick(kind)}
+              disabled={v == null}
+              aria-pressed={selected}
+              data-testid={`setplay-safe-jump-${kind}`}
+              className={`rounded px-2 py-1 disabled:cursor-not-allowed disabled:border-input disabled:text-muted-foreground ${selected ? "bg-info text-info-foreground" : "border border-input text-foreground"}`}
+            >
+              {v == null ? label : t("setplay.safeJumpButton", { kind: label, value: v })}
+            </button>
+          );
+        })}
       </div>
+      <p className="text-xs text-muted-foreground" data-testid="setplay-safe-jump-help">
+        {t("setplay.safeJumpHelp")}
+      </p>
+      {safeJumpKind != null && safeJumpValue != null && (
+        <p className="text-xs text-muted-foreground" data-testid="setplay-safe-jump-value">
+          {t("setplay.safeJumpSelectedValue", {
+            kind: t(`setplay.safeJumpKind.${safeJumpKind}`),
+            value: safeJumpValue,
+          })}
+        </p>
+      )}
+      {safeJumpValues == null && (
+        <p className="text-xs text-muted-foreground" data-testid="setplay-safe-jump-unavailable">
+          {t("setplay.safeJumpUnavailable")}
+        </p>
+      )}
+      {approachOnly && (
+        <p className="text-xs text-muted-foreground" data-testid="setplay-safe-jump-approach-note">
+          {t("setplay.safeJumpApproachNote")}
+        </p>
+      )}
     </div>
   );
 }
@@ -91,7 +122,7 @@ export function SetplayFillerFields({ cond, knockdownAdvantage, safeJumpValues, 
 /** 汚連携モードの空振りの位置(G の最小 ・最大)。 */
 export function SetplayGapRangeFields({ cond }: { cond: SetplaySuggestionConditions }) {
   const { t } = useTranslation();
-  const { gMinText, setGMinText, gMaxText, setGMaxText, gMin, gMax, gMaxBelowMin } = cond;
+  const { gMinText, setGMinText, gMaxText, setGMaxText, gMin, gMax, gMaxBelowMin, fieldIds } = cond;
   return (
     <div className="flex flex-col gap-1" data-testid="setplay-gap-range">
       <div className="flex flex-wrap items-center gap-1">
@@ -99,6 +130,7 @@ export function SetplayGapRangeFields({ cond }: { cond: SetplaySuggestionConditi
         <span className="text-muted-foreground">{t("setplay.gapRangePrefix")}</span>
         <input
           type="number"
+          id={fieldIds.gMin}
           min={GAP_G_MIN}
           max={GAP_G_MAX}
           value={gMinText}
@@ -110,6 +142,7 @@ export function SetplayGapRangeFields({ cond }: { cond: SetplaySuggestionConditi
         <span className="text-muted-foreground">{t("setplay.rangeSeparator")}</span>
         <input
           type="number"
+          id={fieldIds.gMax}
           min={GAP_G_MIN}
           max={GAP_G_MAX}
           value={gMaxText}
@@ -142,13 +175,14 @@ export function SetplayGapRangeFields({ cond }: { cond: SetplaySuggestionConditi
 /** 重ねるモードの持続の位置(N の最小 ・最大)。 */
 export function SetplayNRangeFields({ cond }: { cond: SetplaySuggestionConditions }) {
   const { t } = useTranslation();
-  const { nMinText, setNMinText, nMaxText, setNMaxText, nMin, nMax, selectedTypes, nMaxBelowMin } = cond;
+  const { nMinText, setNMinText, nMaxText, setNMaxText, nMin, nMax, nMaxBelowMin, fieldIds } = cond;
   return (
     <div className="flex flex-col gap-1" data-testid="setplay-n-range">
       <div className="flex flex-wrap items-center gap-1">
         <span className="text-muted-foreground">{t("setplay.nRangeLabel")}</span>
         <input
           type="number"
+          id={fieldIds.nMin}
           min={1}
           value={nMinText}
           onChange={(e) => setNMinText(e.target.value)}
@@ -161,6 +195,7 @@ export function SetplayNRangeFields({ cond }: { cond: SetplaySuggestionCondition
             API へ送る値(0 のとき n_max を送らない)は変えない。 */}
         <input
           type="number"
+          id={fieldIds.nMax}
           min={0}
           value={nMaxText}
           onChange={(e) => setNMaxText(e.target.value)}
@@ -172,16 +207,8 @@ export function SetplayNRangeFields({ cond }: { cond: SetplaySuggestionCondition
         />
         <span className="text-muted-foreground">{t("setplay.nRangeUnit")}</span>
       </div>
-      <p className="text-xs text-muted-foreground" data-testid="setplay-n-range-help">
-        {t("setplay.nRangeHelp")}
-      </p>
-      {/* 弾は持続が長く、後ろの方は起き上がり時には通り過ぎていることがある(M47-overview §5-4)。
-          「必殺技(弾)」の種別が ON のときだけ出す(P3)。 */}
-      {selectedTypes.has(TARGET_TYPE_SPECIAL_PROJECTILE) && (
-        <p className="text-xs text-muted-foreground" data-testid="setplay-projectile-note">
-          {t("setplay.projectileNote")}
-        </p>
-      )}
+      {/* ★M54-02: 欄の説明(nRangeHelp)と弾の注記(projectileNote)は撤去した(SP の S6 と同じ。
+          開発者が §3.3-2 で取り込みを選んだ)。 */}
       {nMin == null && (
         <p className="text-xs text-warning" data-testid="setplay-n-min-invalid">
           {t("setplay.nMinInvalid")}

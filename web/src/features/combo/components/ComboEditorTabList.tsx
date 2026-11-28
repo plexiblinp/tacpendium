@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 
+import { scopeDomId, useDomIdScope } from "@/lib/dom-id-scope";
 import { cn } from "@/lib/utils";
 
+import { comboEditorPanelIdBase, comboEditorTabIdBase } from "../comboEditorConstants";
 import {
   COMBO_EDITOR_TAB_LABEL_KEYS,
   type ComboEditorTab,
@@ -22,6 +24,7 @@ export function ComboEditorTabList({
   setActiveTab,
 }: Props) {
   const { t } = useTranslation();
+  const idScope = useDomIdScope();
   return (
     <>
       {/* ★★M44-03(CHANGE-240・2026-09-23 開発者選択): 5 タブにした。
@@ -57,9 +60,9 @@ export function ComboEditorTabList({
               key={tab}
               type="button"
               role="tab"
-              id={`combo-editor-tab-${tab}`}
+              id={scopeDomId(idScope, comboEditorTabIdBase(tab))}
               aria-selected={active}
-              aria-controls={`combo-editor-panel-${tab}`}
+              aria-controls={scopeDomId(idScope, comboEditorPanelIdBase(tab))}
               data-testid={`combo-editor-tab-${tab}`}
               onClick={() => setActiveTab(tab)}
               className={cn(

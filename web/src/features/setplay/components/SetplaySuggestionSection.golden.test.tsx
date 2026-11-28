@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/features/combo/api";
+import type { AliasLookup } from "@/features/combo/moveLabel";
 import type { Move } from "@/features/moves/types";
 import i18n from "@/lib/i18n";
 
@@ -68,12 +69,19 @@ vi.mock("../hooks/useSetplaySuggestions", () => ({
 
 const ALL_MOVES: Move[] = [
   { id: 10, code: "standing_light_kick", category: "normal", nameJa: "立ち弱K" },
-  { id: 11, code: "collarbone_breaker", category: "unique", nameJa: "鎖骨割り" },
+  // M54-02: 重ねたときの有利の材料(on_block ・on_hit)。行に「ガード / ヒット」が出る。
+  { id: 11, code: "collarbone_breaker", category: "unique", nameJa: "鎖骨割り", onBlock: -2, onHit: 1 },
   { id: 12, code: "jump_forward", category: "system", isAerial: false, nameJa: "前ジャンプ" },
   { id: 13, code: "jumping_heavy_kick", category: "normal", isAerial: true, nameJa: "J強K" },
   { id: 14, code: "hadoken", category: "special", isAerial: false, nameJa: "波動拳" },
   { id: 15, code: "jumping_medium_punch", category: "normal", isAerial: true },
 ] as Move[];
+
+// M54-02: 技名は既定のプリセットの表記で解決する(useMoveAliasLookup)。既定は公式名＝null(表記なし)。
+let aliasLookup: AliasLookup | null = null;
+vi.mock("@/features/combo/hooks/useMoveAliasLookup", () => ({
+  useMoveAliasLookup: () => aliasLookup,
+}));
 const MOVES_NO_JUMP_FORWARD = ALL_MOVES.filter((m) => m.id !== 12);
 let movesData: Move[] | undefined = ALL_MOVES;
 
@@ -251,6 +259,8 @@ type Scenario = {
   // null = 技の一覧がまだ無い(読み込み中)。
   moves?: Move[] | null;
   create?: () => Promise<unknown>;
+  // M54-02: 既定のプリセットの表記(moveId → 表記)。省略は公式名(表記なし)。
+  alias?: Record<number, string>;
   steps: Step[];
 };
 
@@ -283,13 +293,10 @@ const SCENARIOS: Scenario[] = [
       { label: "種別 throw を ON", run: (c) => click(c, "setplay-type-throw") },
       { label: "種別 normal を OFF", run: (c) => click(c, "setplay-type-normal") },
       { label: "0 ダメージを含む", run: (c) => click(c, "setplay-include-zero-damage") },
-      { label: "弾を OFF(注記が消える)", run: (c) => click(c, "setplay-type-special_projectile") },
+      { label: "弾を OFF", run: (c) => click(c, "setplay-type-special_projectile") },
       generate,
-      {
-        label: "特定の技から探すを開く",
-        run: (c) =>
-          fireEvent.click(within(c.section()).getByText(i18n.t("setplay.pickTargetToggle"))),
-      },
+      // M54-02: 「特定の技から探す」の開閉は「選び方」の切り替えへ置き換えた(選んだ側の欄だけを出す)。
+      { label: "選び方を「1 つの技を指定」へ", run: (c) => click(c, "setplay-target-mode-move") },
       {
         label: "技を選ぶ",
         run: (c) => {
@@ -301,13 +308,45 @@ const SCENARIOS: Scenario[] = [
         },
       },
       generate,
-      { label: "選択を解除", run: (c) => click(c, "setplay-clear-move") },
+      // M54-02: 「選択技をクリア」は撤去した。「種類で選ぶ」へ戻すと技が外れ、種類のチェックは保つ。
+      { label: "選び方を「種類で選ぶ」へ戻す", run: (c) => click(c, "setplay-target-mode-types") },
       generate,
-      {
-        label: "特定の技から探すを閉じる",
-        run: (c) =>
-          fireEvent.click(within(c.section()).getByText(i18n.t("setplay.pickTargetToggle"))),
-      },
+    ],
+  },
+  {
+    // M54-02: 種類 0 個 ・技が未選択 ・欄の誤りのまとめ ・押せない理由 ・条件のリセット(モードは保つ)。
+    name: "target-mode-errors-and-reset",
+    respond: ok(resp([meatyA])),
+    steps: [
+      { label: "種別 normal を OFF", run: (c) => click(c, "setplay-type-normal") },
+      { label: "種別 unique を OFF", run: (c) => click(c, "setplay-type-unique") },
+      { label: "種別 弾 を OFF(種類 0 個)", run: (c) => click(c, "setplay-type-special_projectile") },
+      { label: "最小を空(欄の誤り)", run: (c) => change(byLabel(c, i18n.t("setplay.nMinLabel")), "") },
+      { label: "まとめの「最小」から欄へ移る", run: (c) => click(c, "setplay-form-error-nMinInvalid") },
+      { label: "選び方を「1 つの技を指定」へ(技が未選択)", run: (c) => click(c, "setplay-target-mode-move") },
+      { label: "汚連携へ", run: (c) => click(c, "setplay-mode-gap") },
+      { label: "条件をリセット(モードは汚連携のまま)", run: (c) => click(c, "setplay-reset") },
+      generate,
+      { label: "条件をリセット(結果は検索の前へ)", run: (c) => click(c, "setplay-reset") },
+    ],
+  },
+  {
+    // M54-02: 計算中は「提案を出す」と「条件をリセット」を押せない(押せない理由に「計算中」)。
+    name: "running-blocks-generate-and-reset",
+    respond: (applied) =>
+      applied == null ? idle() : { data: undefined, isLoading: true, isError: false, isPlaceholderData: false },
+    steps: [generate],
+  },
+  {
+    // M54-02: 既定のプリセットの表記で行 ・ピッカーの技名を出す(§9.4-1 (a))。
+    // ★重ねるモードの採用のパネルは技名を描かない(採用のパネルの表記は部品テストが安全飛びで見る＝レビュー M-3)。
+    name: "notation-preset-alias",
+    respond: ok(resp([meatyA])),
+    alias: { 10: "2LK", 11: "6MP" },
+    steps: [
+      generate,
+      { label: "選び方を「1 つの技を指定」へ", run: (c) => click(c, "setplay-target-mode-move") },
+      adoptRow(0),
     ],
   },
   { name: "slow-warning-ka80", knockdownAdvantage: 80, steps: [] },
@@ -355,7 +394,7 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
-    name: "filler-fields-and-safe-jump",
+    name: "filler-fields-then-safe-jump-mode",
     respond: ok(resp([fillerItem])),
     steps: [
       { label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") },
@@ -366,6 +405,8 @@ const SCENARIOS: Scenario[] = [
       generate,
       { label: "接近を ON", run: (c) => click(c, "setplay-filter-approach") },
       generate,
+      // M54-01: 安全飛びは有利調整の欄から外れ、4 つ目のモードになった。
+      { label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") },
       { label: "安全飛び true", run: (c) => click(c, "setplay-safe-jump-true") },
       { label: "安全飛び f6", run: (c) => click(c, "setplay-safe-jump-f6") },
       generate,
@@ -381,19 +422,20 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
-    name: "filler-no-safe-jump-values",
+    name: "safe-jump-mode-no-values",
     characterId: 8,
     respond: ok(resp([fillerItem])),
     steps: [
-      { label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") },
+      { label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") },
       { label: "押せないボタンを押す", run: (c) => click(c, "setplay-safe-jump-true") },
+      { label: "押せない提案を出す", run: (c) => click(c, "setplay-generate") },
     ],
   },
   {
-    name: "filler-partial-safe-jump-values",
+    name: "safe-jump-mode-partial-values",
     characterId: 9,
     respond: ok(resp([fillerItem])),
-    steps: [{ label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") }],
+    steps: [{ label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") }, generate],
   },
   {
     name: "result-filters",
@@ -407,7 +449,9 @@ const SCENARIOS: Scenario[] = [
       generate,
       { label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") },
       generate,
+      { label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") },
       { label: "安全飛び true", run: (c) => click(c, "setplay-safe-jump-true") },
+      generate,
     ],
   },
   {
@@ -591,8 +635,9 @@ const SCENARIOS: Scenario[] = [
     name: "adopt-safe-jump",
     respond: ok(resp([fillerItem, fillerAdopted])),
     steps: [
-      { label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") },
+      { label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") },
       { label: "安全飛び f5", run: (c) => click(c, "setplay-safe-jump-f5") },
+      generate,
       adoptRow(1),
       { label: "技を J強K", run: (c) => change(byTestId(c, "setplay-safe-jump-attack"), "13") },
       { label: "技を出さない", run: (c) => change(byTestId(c, "setplay-safe-jump-attack"), "") },
@@ -600,7 +645,14 @@ const SCENARIOS: Scenario[] = [
       { label: "名前を書き換え", run: (c) => change(nameInput(c), "SJ") },
       { label: "技を J強K(名前は変わらない)", run: (c) => change(byTestId(c, "setplay-safe-jump-attack"), "13") },
       saveRow(1),
-      { label: "繋ぎだけの検索(同じレシピ)", run: (c) => click(c, "setplay-generate") },
+      {
+        label: "繋ぎだけの検索(同じレシピ)",
+        run: (c) => {
+          click(c, "setplay-mode-filler");
+          change(byTestId(c, "setplay-filler-remain"), "42");
+          click(c, "setplay-generate");
+        },
+      },
     ],
   },
   {
@@ -608,8 +660,9 @@ const SCENARIOS: Scenario[] = [
     respond: ok(resp([fillerItem])),
     moves: MOVES_NO_JUMP_FORWARD,
     steps: [
-      { label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") },
+      { label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") },
       { label: "安全飛び true", run: (c) => click(c, "setplay-safe-jump-true") },
+      generate,
       adoptRow(0),
     ],
   },
@@ -658,6 +711,7 @@ const SCENARIOS: Scenario[] = [
       { label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") },
       { label: "接近を ON", run: (c) => click(c, "setplay-filter-approach") },
       { label: "調整後を 95", run: (c) => change(byTestId(c, "setplay-filler-remain"), "95") },
+      { label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") },
     ],
   },
   {
@@ -672,8 +726,9 @@ const SCENARIOS: Scenario[] = [
     lang: "en",
     respond: ok(resp([fillerItem])),
     steps: [
-      { label: "有利調整へ", run: (c) => click(c, "setplay-mode-filler") },
+      { label: "安全飛びへ", run: (c) => click(c, "setplay-mode-safe-jump") },
       { label: "安全飛び true", run: (c) => click(c, "setplay-safe-jump-true") },
+      generate,
       adoptRow(0),
       { label: "技を J強K", run: (c) => change(byTestId(c, "setplay-safe-jump-attack"), "13") },
     ],
@@ -748,6 +803,8 @@ async function runScenario(s: Scenario): Promise<Frame[]> {
   lastAppliedJson = undefined;
   respond = s.respond ?? (() => idle());
   movesData = s.moves === null ? undefined : (s.moves ?? ALL_MOVES);
+  const alias = s.alias;
+  aliasLookup = alias == null ? null : (moveId: number) => alias[moveId];
   createResult = s.create ?? (() => Promise.resolve({ id: 1 }));
   await i18n.changeLanguage(s.lang ?? "ja");
 

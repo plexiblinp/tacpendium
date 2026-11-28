@@ -51,14 +51,29 @@ interface Props {
    * (M43-11 で SetupRecipeEditor が本部品を使うようになった)。
    */
   label?: string;
+  /**
+   * ★M56-06(§4.3): 行を詰める(上下の余白とボタンの高さ)。コンボ一覧のその場の編集だけが渡す。
+   *   省略時は今の高さ(専用画面 ・セットプレイ)。
+   */
+  dense?: boolean;
+  /**
+   * ★M58-02(§4.3): 幅 1024(`lg`)以上でも、スマホ幅と同じ「技名 1 行目 ・操作 2 行目」に折る。
+   *   レシピの 2 段の右の段(幅 1024 で約 380px)だけが渡す。新しい形は作らず、sm 未満の規則を lg に当て直すだけ。
+   *   省略時は今のまま(sm 以上は 1 行)。
+   */
+  stackAtLg?: boolean;
 }
+
+// ★M58-02: stackAtLg のときに行(li ・複製)と操作の群へ足すクラス。sm の 1 行を lg で折り返しへ戻す。
+const STACK_AT_LG_ROW = "lg:flex-wrap";
+const STACK_AT_LG_OPS = "lg:basis-full";
 
 // 1 ステップの表示行。「補足」ボタンから ModifiersEditor を開く(M2-01)。
 // ★M43-11: 左端のつまみでドラッグして並べ替える。「技変更」で、次に入れた技がこの行を置き換える。
 //   ★ボタン名は 2026-10-18 に開発者の要望で「入れ替え」から「技変更」へ改めた(test-id ・内部名の replace は不変)。
 //   ★コンボ(RecipeBuilder)とセットプレイ(SetupRecipeEditor)が同じ行を描く。
 export function StepRow(props: Props) {
-  const { sortableId, replacing, index, locked = false } = props;
+  const { sortableId, replacing, index, locked = false, dense = false, stackAtLg = false } = props;
   const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
   const {
@@ -93,7 +108,14 @@ export function StepRow(props: Props) {
       data-testid="step-list-row"
       data-replacing={replacing ? "true" : undefined}
       data-locked={locked ? "true" : undefined}
-      className={`flex items-center gap-2 rounded border px-2 py-2 ${
+      // ★★M56-06(§4.3 ・followup recipe-step-name-vertical-wrap-390): スマホ幅(sm 未満)では折り返して、
+      //   技名を 1 行目 ・操作を 2 行目に置く(操作の群が basis-full で次の行へ回る)。sm 以上は 1 行。
+      //   ★部品は専用画面 ・セットプレイと共有なので、そちらのスマホ幅にも効く(指示書 §4.3 が許している)。
+      //   ★★M58-02: ただし stackAtLg(レシピの 2 段の右の段)のときは、lg 以上でも同じく 2 行に折る
+      //     (lg:flex-wrap。sm〜lg 未満は 1 行のまま)。
+      className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded border px-2 sm:flex-nowrap ${stackAtLg ? STACK_AT_LG_ROW : ""} ${
+        dense ? "py-1" : "py-2"
+      } ${
         replacing
           ? "border-warning bg-warning-subtle ring-2 ring-warning"
           : "border-border bg-card"
@@ -135,13 +157,14 @@ export function StepRow(props: Props) {
  * ★見た目だけの複製であり、ボタンは押せない(読み上げからも外す)。
  */
 export function StepRowOverlay(
-  props: Pick<Props, "step" | "index" | "total" | "movesById" | "aliasLookup" | "label">,
+  props: Pick<Props, "step" | "index" | "total" | "movesById" | "aliasLookup" | "label" | "dense" | "stackAtLg">,
 ) {
+  // ★M56-06(レビュー 低-2): 詰めた行(dense)を持ち上げたときも、複製を同じ高さにする。
   return (
     <div
       aria-hidden="true"
       data-testid="step-list-drag-overlay"
-      className="pointer-events-none flex scale-[1.02] items-center gap-2 rounded border border-info-border bg-card px-2 py-2 opacity-95 shadow-lg"
+      className={`pointer-events-none flex scale-[1.02] flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap ${props.stackAtLg ? STACK_AT_LG_ROW : ""} rounded border border-info-border bg-card px-2 ${props.dense ? "py-1" : "py-2"} opacity-95 shadow-lg`}
     >
       <span className="-ml-1 cursor-grabbing p-1 text-muted-foreground">
         <GripVertical aria-hidden="true" className="h-4 w-4" />
@@ -178,18 +201,23 @@ function StepRowBody({
   locked = false,
   moveUpBlocked = false,
   interactive = true,
+  dense = false,
+  stackAtLg = false,
 }: Omit<Props, "sortableId"> & { interactive?: boolean }) {
   const { t } = useTranslation();
+  // ★M56-06: 詰めた行ではボタンの上下の余白を減らす(1280 で 1 手 42px → 34px。M56-06 の実測)。
+  const buttonPad = dense ? "py-0.5" : "py-1";
   // ★浮かせた複製のボタンへフォーカスが入らないようにする。
   const buttonProps: HTMLAttributes<HTMLButtonElement> = interactive
     ? {}
     : { tabIndex: -1 };
   return (
     <>
-      <span className="w-6 text-right text-sm font-mono text-muted-foreground">
+      <span className="w-6 shrink-0 text-right text-sm font-mono text-muted-foreground">
         {index + 1}.
       </span>
-      <span className="flex-1 text-sm text-foreground">
+      {/* ★M56-06: min-w-0 ＋ 語の境で折る。旧は min-w-0 が無く、狭い幅で 1 文字ずつ縦に折れた。 */}
+      <span className="min-w-0 flex-1 break-words text-sm text-foreground">
         {label ?? renderStepLabel(step, movesById, t)}
         <StepPresetAlias
           moveId={step.moveId}
@@ -198,14 +226,20 @@ function StepRowBody({
         />
       </span>
       <ModifiersSummary modifiers={step.modifiers} />
-      <div className="flex flex-wrap items-center justify-end gap-1">
+      {/* ★M56-06: スマホ幅では次の行へ回す(basis-full)。sm 以上は右に並ぶ。
+          ★M58-02: stackAtLg のときは lg 以上でも次の行へ回す(lg:basis-full＝2 段の右の段)。 */}
+      <div
+        className={`flex basis-full flex-wrap items-center justify-end gap-1 sm:basis-auto ${
+          stackAtLg ? STACK_AT_LG_OPS : ""
+        }`}
+      >
         <button
           type="button"
           {...buttonProps}
           onClick={onMoveUp}
           disabled={index === 0 || locked || moveUpBlocked}
           aria-label={t("comboEditor.stepList.moveUp")}
-          className="rounded px-2 py-1 text-xs hover:bg-muted disabled:opacity-30"
+          className={`rounded px-2 ${buttonPad} text-xs hover:bg-muted disabled:opacity-30`}
         >
           ↑
         </button>
@@ -215,7 +249,7 @@ function StepRowBody({
           onClick={onMoveDown}
           disabled={index === total - 1 || locked}
           aria-label={t("comboEditor.stepList.moveDown")}
-          className="rounded px-2 py-1 text-xs hover:bg-muted disabled:opacity-30"
+          className={`rounded px-2 ${buttonPad} text-xs hover:bg-muted disabled:opacity-30`}
         >
           ↓
         </button>
@@ -228,7 +262,7 @@ function StepRowBody({
             aria-label={t("comboEditor.stepList.replaceAria", { n: index + 1 })}
             title={t("comboEditor.stepList.replaceTitle")}
             data-testid="step-list-replace"
-            className={`flex items-center gap-0.5 rounded px-2 py-1 text-xs ${
+            className={`flex items-center gap-0.5 rounded px-2 ${buttonPad} text-xs ${
               replacing
                 ? "bg-warning text-warning-foreground hover:bg-warning/90"
                 : "text-warning hover:bg-warning-subtle"
@@ -245,7 +279,7 @@ function StepRowBody({
           aria-label={t("comboEditor.stepList.modifiersAria")}
           title={t("comboEditor.stepList.modifiersAria")}
           data-testid="step-list-modifiers"
-          className="flex items-center gap-0.5 rounded px-2 py-1 text-xs text-info hover:bg-info-subtle"
+          className={`flex items-center gap-0.5 rounded px-2 ${buttonPad} text-xs text-info hover:bg-info-subtle`}
         >
           <StickyNote aria-hidden="true" className="h-3.5 w-3.5" />
           {t("comboEditor.stepList.modifiers")}
@@ -256,7 +290,7 @@ function StepRowBody({
             {...buttonProps}
             onClick={onDelete}
             aria-label={t("common.delete")}
-            className="rounded px-2 py-1 text-xs text-destructive hover:bg-destructive-subtle"
+            className={`rounded px-2 ${buttonPad} text-xs text-destructive hover:bg-destructive-subtle`}
           >
             {t("common.delete")}
           </button>

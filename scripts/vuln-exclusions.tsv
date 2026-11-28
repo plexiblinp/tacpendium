@@ -10,10 +10,15 @@
 #   - 列はタブ区切り。# で始まる行と空行は読まない。判定に使うのは 1 列目（id）＝当てる鍵 と 2 列目（ecosystem＝go ／ npm）＝「出ていない ／ 未走査」の振り分け。
 #     理由（reason）・見直す契機（revisit）が空の行と、ecosystem が go ／ npm でない行は「一覧の書式の誤り」として出る（CI では赤）。他の列は人のための記録。
 #   - 行を足す ・消すことは判定を変えることである。⇒ 依存を変えるのと同じく PR で security-vuln.yml を通す。
+#   - 8 列目 expires（期限。YYYY-MM-DD か空＝期限なし。改善レーン 束 9・followup `vuln-exclusions-no-expiry-column`）:
+#     **今日が期限を過ぎた行**（今日 > 期限。当日はまだ有効）は除外として効かず、「期限切れの除外」に並んで判定が WAIT になる。
+#     期限つきで容認するときは必ずこの列に書く（理由の欄に書くだけでは検査が読まない）。形が違えば「一覧の書式の誤り」。
+#     期限なしの行は 7 列のまま（行末のタブなし）でもよい（読み方は同じ＝空）。
 #
-# 列: id	ecosystem	dependency	severity	reason	revisit	checked
-id	ecosystem	dependency	severity	reason	revisit	checked
-GHSA-vfj7-8cjw-p6xm	npm	braces 3.0.3（tailwindcss 3 → chokidar ・micromatch ・fast-glob）	high	ビルドと開発サーバの時だけ動き、パターンは自分たちの設定から来る（信頼できる入力だけ）。配布物に入らない。修正版が無い（M45-05 §1-4）	修正版が出たとき ／ Tailwind 4 へ移るとき	2026-10-12
-GHSA-rj75-hqrm-r3gf	npm	postcss-selector-parser 6.1.4（tailwindcss 3 ・postcss-nested）	moderate	ビルド時に自分たちの CSS を解析するだけ。tailwindcss 3 は ^6.1.2 を要求し、override で 7.1.6 へ上げると壊れうる（M45-05 §1-4）	Tailwind 4 へ移るとき	2026-10-12
-GHSA-wrjc-x8rr-h8h6	npm	react-router 6.30.6（react-router-dom）	moderate	遷移先の先頭はすべて固定のパスか location.state（URL から入れられない）か同じオリジンを確かめたリンク。URL から読む 12 キーに遷移先は無い（M45-05 §1-4）	react-router-v7-major-bump のサブ	2026-10-12
-GHSA-337j-9hxr-rhxg	npm	react-router 6.30.6（react-router-dom）	moderate	SSR の hydration の経路。アプリは <BrowserRouter> で、データルータ ・SSR ・hydrationData を使わない（M45-05 §1-4）	react-router-v7-major-bump のサブ	2026-10-12
+# 列: id	ecosystem	dependency	severity	reason	revisit	checked	expires
+id	ecosystem	dependency	severity	reason	revisit	checked	expires
+GHSA-rj75-hqrm-r3gf	npm	postcss-selector-parser 6.1.4（tailwindcss 3 ・postcss-nested）	moderate	ビルド時に自分たちの CSS を解析するだけ。tailwindcss 3 は ^6.1.2 を要求し、override で 7.1.6 へ上げると壊れうる（M45-05 §1-4）	Tailwind 4 へ移るとき	2026-10-12	
+GHSA-wrjc-x8rr-h8h6	npm	react-router 6.30.6（react-router-dom）	moderate	遷移先の先頭はすべて固定のパスか location.state（URL から入れられない）か同じオリジンを確かめたリンク。URL から読む 12 キーに遷移先は無い（M45-05 §1-4）	react-router-v7-major-bump のサブ	2026-10-12	
+GHSA-337j-9hxr-rhxg	npm	react-router 6.30.6（react-router-dom）	moderate	SSR の hydration の経路。アプリは <BrowserRouter> で、データルータ ・SSR ・hydrationData を使わない（M45-05 §1-4）	react-router-v7-major-bump のサブ	2026-10-12	
+GHSA-fc5q-39xc-vjpf	npm	picomatch 2.3.2 ・4.0.7（tailwindcss ・vite ・vitest の推移依存。開発の道具だけ。tailwindcss-animate は dependencies に在るが tailwind のプラグインでビルド時だけ読む）	high	直った版が無い（勧告の patched＝なし ・レジストリの latest 4.0.7）。web/dist に入らない（2026-11-18 に pnpm build の後の grep で 0 件）。勧告の型はパターン側（single-branch repeated extglobs）で、渡すパターンは自分たちの設定の glob（tailwind の content ・vitest の include/exclude）と vite の server.fs.deny の既定だけ。どれも extglob を含まない。外から変えられるのは開発サーバ（localhost）で照らされるパスの側だけ（改善レーン 束 10 追補 A #A2・D-1387・レビュー中-1）	picomatch に直った版（4.0.8 以上）が出たら lockfile で上げてこの行を消す。期限が来たら上流の PR #194 ・リリースを見直す	2026-11-18	2026-12-18
+GHSA-6jcc-5g8w-32mx	npm	i18next 23.16.8（react-i18next の相手）	moderate	脆弱な経路は addResourceBundle(lng, ns, data, deep=true, overwrite=true) に外から来たデータを渡したときだけ。アプリは init の resources に同梱の JSON（web/src/locales）を渡すだけで addResourceBundle を呼ばない（2026-11-26 に web/src を grep して 0 件）。直った版は 26.3.4 以上でメジャーが 3 つ上がる（v0.5.0 のリリース支援・開発者の判断）	i18next を 26.3.4 以上へ上げるとき（react-i18next も）／ addResourceBundle ・backend のプラグインを使い始めたとき	2026-11-26

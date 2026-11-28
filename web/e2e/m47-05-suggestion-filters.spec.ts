@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { openSetplaySuggestion } from "./support/setplay-fold";
+import { createCombo, ryuCharacterId } from "./support/setplay-api";
 
 // M47-05: セットプレイ自動提案の絞り込み(接近 ／ ガード時 0F 以上 ／ 連打キャンセル)の E2E。
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される。
@@ -10,23 +11,6 @@ import { minimalDraftSteps } from "./support/draft-combo";
 type Step = { moveId: number; code: string; role: string };
 type Item = { steps: Step[]; n: number };
 type SuggestBody = { items: Item[]; totalFound: number };
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
-
-async function createCombo(page: Page, characterId: number, ka: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    data: { characterId, isDraft: true, memo, steps: minimalDraftSteps(), knockdownAdvantage: ka },
-  });
-  expect(res.ok(), `combo 作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()).id as number;
-}
 
 async function suggest(page: Page, comboId: number, extra: string): Promise<SuggestBody> {
   const res = await page.request.get(
@@ -76,6 +60,7 @@ test.describe("M47-05 提案の絞り込み", () => {
     }
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await expect(page.getByTestId("setplay-section")).toBeVisible();
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-row").first()).toBeVisible();
@@ -109,6 +94,7 @@ test.describe("M47-05 提案の絞り込み", () => {
     }
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-filter-block-safe").check();
     await page.getByTestId("setplay-generate").click();
     await expect.poll(() => shownTotal(page)).toBe(on.totalFound);
@@ -139,6 +125,7 @@ test.describe("M47-05 提案の絞り込み", () => {
     }
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-filter-chain-cancel").check();
     await page.getByTestId("setplay-generate").click();
     await expect.poll(() => shownTotal(page)).toBe(on.totalFound);
@@ -153,11 +140,13 @@ test.describe("M47-05 提案の絞り込み", () => {
     expect(on.totalFound).toBeLessThan(off.totalFound);
 
     await page.goto(`/combos/${comboId}`);
-    await page.getByTestId("setplay-mode-filler").click();
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
+    // M54-01: 安全飛びは 4 つ目のモードになった。手順を「安全飛びのモード → 5F → 提案を出す」へ直した。
+    await page.getByTestId("setplay-mode-safe-jump").click();
     await page.getByTestId("setplay-filter-approach").check();
     await expect(page.getByTestId("setplay-safe-jump-approach-note")).toBeVisible();
     await page.getByTestId("setplay-safe-jump-f5").click();
-    await expect(page.getByTestId("setplay-filler-remain")).toHaveValue("42");
+    await page.getByTestId("setplay-generate").click();
     await expect.poll(() => shownTotal(page)).toBe(off.totalFound);
     await expect(page.getByTestId("setplay-filter-approach")).toBeChecked();
   });
@@ -170,6 +159,7 @@ test.describe("M47-05 提案の絞り込み", () => {
     expect((await suggest(page, comboId, "")).totalFound).toBeGreaterThan(400);
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-row")).toHaveCount(200);
 
@@ -210,6 +200,7 @@ test.describe("M47-05 提案の絞り込み", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 60, `e2e-m47-05-more-cancel-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-row")).toHaveCount(200);
 
@@ -236,6 +227,7 @@ test.describe("M47-05 提案の絞り込み", () => {
     expect((await suggest(page, comboId, "&approach_only=true")).totalFound).toBe(0);
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-filter-approach").check();
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-empty")).toContainText("絞り込みを外す");

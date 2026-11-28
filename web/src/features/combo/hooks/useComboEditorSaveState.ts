@@ -14,6 +14,7 @@ import {
 } from "../api";
 import { SAVE_BLOCKED_EMPTY_RECIPE_KEY } from "../comboEditorConstants";
 import type {
+  Combo,
   ComboDetail,
   SetupCarryOptionsInput,
   Step,
@@ -57,6 +58,19 @@ export function useComboEditorSaveState({ initial, steps }: Params) {
   //   ★state ではなく ref である——同じイベントハンドラ内で読むため、state だと
   //     更新前の値を掴む。
   const saveInFlightRef = useRef(false);
+  // ★M56-01: 警告つきで保存できたときの応答(確認の［進む］で inline の onSaved へ渡す)。
+  //   ★描画に使わないため ref である(pendingNavigateTo の表示は今のまま state が持つ)。
+  const pendingSavedRef = useRef<Combo | null>(null);
+  // ★★M57-01(別タブ): フォームが元にした版。**最初に開いたときの initial.version に固定する。**
+  //   ★live の initial から読まないこと——同じブラウザの別タブで先に保存されると、タブへ戻ったときの
+  //     取り直し(refetchOnWindowFocus)で initial の版だけが新しくなり、入力は最初に開いたときの
+  //     値のまま 409 を経ずに上書きできた(M56-01 の手動確認で見つかった穴)。
+  //   ⇒ 版を固定すれば、他のタブが先に保存していたときは 409 になり、DES-005 §5.7 の競合の規則
+  //     (入力を保ったまま競合のダイアログ)にそのまま乗る。
+  //   ★保存が済んだら応答の版へ進める(comboEditorSaveCompletion)。同じフォームで続けて保存しても
+  //     409 にしない(inline の出口ではフォームが残る＝M56-01)。
+  //   ★［読み込み直す］は画面ごとの再読込(location.reload)なので、ここも最初から作り直される。
+  const [baseVersion, setBaseVersion] = useState<number | undefined>(initial?.version);
 
   const { t } = useTranslation();
   const createMut = useCreateCombo();
@@ -121,6 +135,9 @@ export function useComboEditorSaveState({ initial, steps }: Params) {
     restoreFailed,
     setRestoreFailed,
     saveInFlightRef,
+    pendingSavedRef,
+    baseVersion,
+    setBaseVersion,
     createMut,
     createSetupLinkMut,
     addPunishMut,

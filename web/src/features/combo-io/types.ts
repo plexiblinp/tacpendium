@@ -27,7 +27,9 @@ export interface SetupPreviewRow {
   parentComboLocalId: string;
   name: string;
   stepCount: number;
-  // 親が同じ CSV の local_id か数値 ID か(dupAction・選択は見ない)。★画面の親解決の記号には
+  // 親が同じ CSV の取り込み可能なコンボ行の local_id か、同じ CSV に現れない数値 ID か
+  // (★M57-01 F-01: 同じ CSV のコンボ行〔エラー行を含む〕に現れる数値は既存コンボ ID とみなさない。
+  // dupAction・選択は見ない)。★画面の親解決の記号には
   // 使わない(M48-03 #5＝setup-parent-outcome.ts が本番の規則を写して出す)。
   parentResolvable: boolean;
   warnings: string[];

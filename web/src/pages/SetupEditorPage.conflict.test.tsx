@@ -306,3 +306,30 @@ describe("M45-03 ★同一レシピ重複から既存のセットプレイへ行
     expect(screen.queryByTestId("setup-editor-duplicate-setup-link")).toBeNull();
   });
 });
+
+// ★M60-01(開発者の決定 §9.4-3): 保存の失敗のトースト。サーバーに届かない失敗(fetch の失敗 ・本文の無い 5xx)
+//   だけを入口 ・各画面と同じ「届かない」の文にする。それ以外は「通信エラーが発生しました。」のまま。
+describe("保存の失敗のトースト(M60-01)", () => {
+  const UNREACHABLE = "サーバーに接続できません。アプリが停止している可能性があります。";
+
+  it("fetch の失敗は届かないの文", async () => {
+    renderEditPage();
+    await saveAndFail(new TypeError("Failed to fetch"));
+    expect(mockToastError).toHaveBeenCalledWith(UNREACHABLE);
+  });
+
+  it("本文の無い 500 は届かないの文の末尾に（HTTP 500）", async () => {
+    renderEditPage();
+    await saveAndFail(new ApiError(500, null, "HTTP 500"));
+    expect(mockToastError).toHaveBeenCalledWith(`${UNREACHABLE}（HTTP 500）`);
+  });
+
+  it("★対照: 本文のある 500 は「通信エラーが発生しました。」のまま", async () => {
+    renderEditPage();
+    await saveAndFail(
+      new ApiError(500, { error: { code: "internal_error", message: "内部エラー" } }, "内部エラー"),
+    );
+    expect(mockToastError).toHaveBeenCalledWith("通信エラーが発生しました。");
+    expect(mockToastError).not.toHaveBeenCalledWith(UNREACHABLE);
+  });
+});

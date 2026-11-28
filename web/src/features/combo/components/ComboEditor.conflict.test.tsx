@@ -522,12 +522,30 @@ describe("★エラーコードで分岐している(ステータスで分岐し
 
   // ★通信断(fetch が TypeError を投げる)では ApiError にならず message が
   //   "Failed to fetch" になる。そのまま出すと生の英語が利用者へ出る。
-  //   ⇒ サーバ由来のメッセージが無いときは固定文言へ落ちることを固定する。
-  it("★通信断のとき、生の英語メッセージを利用者へ出さない", () => {
+  //   ⇒ サーバ由来のメッセージが無いときは生の message を出さないことを固定する。
+  // ★M60-01(開発者の決定 §9.4-3): 届かない失敗(fetch の失敗 ・本文の無い 5xx)は「届かない」の文、
+  //   それ以外のコードの無い失敗は「通信エラーが発生しました。」のまま。
+  it("★通信断のとき、生の英語メッセージを利用者へ出さない(届かないの文)", () => {
     renderEditor();
     saveAndFail(new TypeError("Failed to fetch"));
-    expect(mockToastError).toHaveBeenCalledWith("通信エラーが発生しました。");
+    expect(mockToastError).toHaveBeenCalledWith(
+      "サーバーに接続できません。アプリが停止している可能性があります。",
+    );
     expect(mockToastError).not.toHaveBeenCalledWith("Failed to fetch");
+  });
+
+  it("★本文の無い 500 は届かないの文の末尾に（HTTP 500）", () => {
+    renderEditor();
+    saveAndFail(new MockApiError(500, null, "HTTP 500"));
+    expect(mockToastError).toHaveBeenCalledWith(
+      "サーバーに接続できません。アプリが停止している可能性があります。（HTTP 500）",
+    );
+  });
+
+  it("★対照: 届かないでないコードの無い失敗は「通信エラーが発生しました。」のまま", () => {
+    renderEditor();
+    saveAndFail(new MockApiError(404, null, "HTTP 404"));
+    expect(mockToastError).toHaveBeenCalledWith("通信エラーが発生しました。");
   });
 
   it("★対照: サーバ由来のメッセージがあるときは、それを出す", () => {

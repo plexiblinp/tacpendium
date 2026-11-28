@@ -278,4 +278,127 @@ describe("AddComboToCompareModal", () => {
       );
     });
   });
+
+  // ★M59-02 §4.1: ページ送り(followup compare-add-modal-100-limit-silent)。
+  describe("ページ送り(M59-02)", () => {
+    function makeCombo(id: number) {
+      return { ...mockCombos[0], id, starterMoveCode: `S${id}`, defaultRecipe: `R${id}` };
+    }
+    // ★useCombos へ渡された filter を見て、101 件のうち該当のページの分だけを返す(BE の limit/offset の代わり)。
+    const TOTAL = 101;
+    function respondByPage() {
+      mockedUseCombos.mockImplementation((filter) => {
+        const limit = filter.limit ?? 100;
+        const offset = filter.offset ?? 0;
+        const items = Array.from({ length: TOTAL }, (_, i) => makeCombo(i + 1)).slice(
+          offset,
+          offset + limit,
+        );
+        return {
+          data: { items, count: items.length, total: TOTAL },
+          isLoading: false,
+          isError: false,
+        } as unknown as ReturnType<typeof useCombos>;
+      });
+    }
+    function lastFilter() {
+      return mockedUseCombos.mock.calls[mockedUseCombos.mock.calls.length - 1][0];
+    }
+    function renderOpen(props: Partial<Parameters<typeof AddComboToCompareModal>[0]> = {}) {
+      return render(
+        <AddComboToCompareModal
+          open={true}
+          currentIds={[]}
+          onAdd={vi.fn()}
+          onOpenChange={vi.fn()}
+          {...props}
+        />,
+        { wrapper: createWrapper() },
+      );
+    }
+    function candidateIds() {
+      return screen
+        .getAllByTestId("compare-candidate")
+        .map((li) => Number(li.getAttribute("data-combo-id")));
+    }
+
+    beforeEach(() => respondByPage());
+
+    it("既定は 100 件(limit=100 ・offset=0)で取り、全件数を出す", () => {
+      renderOpen();
+      expect(lastFilter()).toEqual(expect.objectContaining({ limit: 100, offset: 0 }));
+      expect(screen.getByTestId("combo-list-pagination-summary").textContent).toBe(
+        "全 101 件中 1〜100 件を表示",
+      );
+      expect(candidateIds()).toHaveLength(100);
+    });
+
+    it("100 件を超えるとき、2 ページ目へ送ると 101 件目が候補に出る", async () => {
+      const user = userEvent.setup();
+      renderOpen();
+      expect(candidateIds()).not.toContain(101);
+      await user.click(screen.getByTestId("combo-list-page-2"));
+      expect(lastFilter()).toEqual(expect.objectContaining({ limit: 100, offset: 100 }));
+      expect(candidateIds()).toEqual([101]);
+      expect(screen.getByTestId("combo-list-pagination-summary").textContent).toBe(
+        "全 101 件中 101〜101 件を表示",
+      );
+    });
+
+    it("件数を切り替えると limit が変わり 1 ページ目に戻る", async () => {
+      const user = userEvent.setup();
+      renderOpen();
+      await user.click(screen.getByTestId("combo-list-page-2"));
+      await user.selectOptions(screen.getByTestId("combo-list-page-size"), "50");
+      expect(lastFilter()).toEqual(expect.objectContaining({ limit: 50, offset: 0 }));
+      expect(candidateIds()).toHaveLength(50);
+      // ★選択肢は一覧と同じ(§9.4-1)。
+      const options = [...screen.getByTestId("combo-list-page-size").querySelectorAll("option")].map(
+        (o) => Number(o.getAttribute("value")),
+      );
+      expect(options).toEqual([50, 100, 200, 500]);
+    });
+
+    it("キャラを変えると 1 ページ目に戻る", async () => {
+      const user = userEvent.setup();
+      renderOpen();
+      await user.click(screen.getByTestId("combo-list-page-2"));
+      expect(lastFilter()).toEqual(expect.objectContaining({ offset: 100 }));
+      await user.click(screen.getByTestId("mock-character-selector"));
+      expect(lastFilter()).toEqual(
+        expect.objectContaining({ characterId: 2, offset: 0 }),
+      );
+    });
+
+    it("閉じて開き直すと 1 ページ目に戻る", async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderOpen();
+      await user.click(screen.getByTestId("combo-list-page-2"));
+      const props = { currentIds: [], onAdd: vi.fn(), onOpenChange: vi.fn() };
+      rerender(<AddComboToCompareModal open={false} {...props} />);
+      rerender(<AddComboToCompareModal open={true} {...props} />);
+      expect(lastFilter()).toEqual(expect.objectContaining({ offset: 0 }));
+      expect(candidateIds()).toHaveLength(100);
+    });
+
+    it("既に比較にあるコンボは 2 ページ目でも選択済みで押せない", async () => {
+      const user = userEvent.setup();
+      renderOpen({ currentIds: [101] });
+      await user.click(screen.getByTestId("combo-list-page-2"));
+      const button = screen.getByTestId("compare-candidate").querySelector("button")!;
+      expect(button.hasAttribute("disabled")).toBe(true);
+      expect(screen.getByText("選択済み")).toBeTruthy();
+    });
+
+    it("取得中は読み込みの表示を出し、ページ送りは描かない(E-953)", () => {
+      mockedUseCombos.mockReturnValue({
+        data: undefined,
+        isLoading: true,
+        isError: false,
+      } as unknown as ReturnType<typeof useCombos>);
+      renderOpen();
+      expect(screen.getByText("読み込み中...")).toBeTruthy();
+      expect(screen.queryByTestId("combo-list-pagination")).toBeNull();
+    });
+  });
 });

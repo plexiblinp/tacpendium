@@ -302,3 +302,9 @@ func TestCurationPassthrough(t *testing.T) {
 		t.Errorf("RemoveCuration の受け渡しが壊れている: calls=%d key=%v", repo.removeCalls, repo.removedKey)
 	}
 }
+
+// FirstMissingRef は M57-01 F-05 の存在の確かめ。★本 fake では常に「全部在る」を返す
+// (存在しない id の扱いは repository の実 DB のテストと API のテストが見る)。
+func (r *fakeRepo) FirstMissingRef(_ context.Context, _ ...punish.Ref) (*punish.Ref, error) {
+	return nil, nil
+}

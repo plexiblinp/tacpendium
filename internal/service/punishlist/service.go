@@ -34,6 +34,8 @@ type Repository interface {
 	ListPrunings(ctx context.Context, selfCharacterID int64, opponentCharacterID *int64) ([]punish.PruningEntry, error)
 	AddCuration(ctx context.Context, comboID, opponentMoveID int64, note *string) error
 	RemoveCuration(ctx context.Context, comboID, opponentMoveID int64) error
+	// FirstMissingRef は表に行の無い最初の参照を返す(M57-01 F-05。書く前に存在を確かめる)。
+	FirstMissingRef(ctx context.Context, refs ...punish.Ref) (*punish.Ref, error)
 	// ★★M31-01(P4M-014): 「この基底コンボからパニッシュカウンター版が既に作られたか」。
 	//   探す画面(§5.20 の畳み込み・M18-03c)が使っている既存メソッドをそのまま再利用する。
 	//   **新しい判定を書き起こさない**——2 本になると、片方だけ直って静かにずれる。
@@ -326,6 +328,13 @@ func (s *service) groupByOpponentMove(entries []punish.PunishEntry, materialized
 }
 
 func (s *service) AddCuration(ctx context.Context, comboID, opponentMoveID int64, note *string) error {
+	// ★M57-01 F-05: 存在しない id は 400(検証の ERROR)。着手前は FK 違反で 500 だった。
+	if err := punish.CheckRefs(ctx, s.repo.FirstMissingRef,
+		punish.Ref{Field: "comboId", Kind: punish.RefCombo, ID: comboID},
+		punish.Ref{Field: "opponentMoveId", Kind: punish.RefMove, ID: opponentMoveID},
+	); err != nil {
+		return err
+	}
 	return s.repo.AddCuration(ctx, comboID, opponentMoveID, note)
 }
 

@@ -38,12 +38,12 @@ name: PR checks
 #   ★「docs だけ」の範囲は go-vet-build の判定の step(Classify changed files)の DOCS_ONLY_* の正規表現が正本。
 #
 # ★★main への push の run は公開リポ(tacpendium)でだけ走らせる(2026-10-18 開発者決定。改善レーン actions-minutes)。
-#   非公開の開発リポでは 4 job とも `if:` で skipped(0 分)。理由＝PR の run がその時点の main と合わせて
+#   非公開の開発リポでは 5 job とも `if:` で skipped(0 分)。理由＝PR の run がその時点の main と合わせて
 #   検査しており、ブランチが入り組んでいない運用では main の push の run はほぼ同じ検査の繰り返しになる。
 #   品質を確実に担保したいのは公開リポであり、公開リポは Pull requests が無効で push の run だけが頼り
 #   (公開リポの Actions は無料)。★必須 check は PR でしか見られないため、マージには影響しない。
 #   ★push のトリガ自体は消さない(同じファイルが公開リポで使う)。手動の起動(workflow_dispatch)は両方で走る。
-#   ★名前で見分けるのは security-vuln.yml と同じ。公開リポの名前を変えたらここ(4 か所)も直す。
+#   ★名前で見分けるのは security-vuln.yml と同じ。公開リポの名前を変えたらここ(5 か所)も直す。
 on:
   pull_request:
   push:
@@ -145,6 +145,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ★git の資格情報を .git/config に残さない(zizmor artipacked・束 8a)。後の step は git の認証を使わない(gh は GH_TOKEN)。
+          persist-credentials: false
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -156,8 +159,10 @@ jobs:
           # 明示的に読み取り、job summary へ残すため(§4.1-5)。
           cache: false
 
-      # 推測: キャッシュキーは go.sum のハッシュで作った。go.sum が動かない限り
+      # 推測: キャッシュキーは go.mod ・go.sum のハッシュで作った(当初は go.sum だけ)。両方が動かない限り
       #       同じキャッシュを再利用する。restore-keys で前方一致の部分ヒットも拾う。
+      # 2026-11-16(D-1357): 鍵に go.mod を足した。toolchain 行だけを上げると go.sum は動かず鍵が完全一致し、
+      #   保存が走らないまま旧い Go のビルド結果(新しい Go では使えない)を復元し続けるため。
       # ★本 job は restore 専用(保存は go-test 側)。
       - name: Restore Go build cache
         id: gocache
@@ -166,7 +171,7 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
+          key: ${{ runner.os }}-go-${{ hashFiles('go.mod', 'go.sum') }}
           restore-keys: ${{ runner.os }}-go-
 
       - name: go vet
@@ -209,6 +214,11 @@ jobs:
       - name: go test の -count=1(scripts/check-go-test-count1.sh)
         run: bash scripts/check-go-test-count1.sh
 
+      # ★外部の uses: が 40 桁の SHA ＋ `# v<版>` で固定されているか(2026-11-10 改善レーン 束 7・開発者承認)。
+      #   タグの参照(@v4)へ戻す変更を止める。grep だけで Go も web も要らないため本 job に置く(docs だけの PR でも回る)。
+      - name: Actions の SHA 固定(scripts/check-actions-sha-pin.sh)
+        run: bash scripts/check-actions-sha-pin.sh
+
       # embed_web タグは付けない。付けると //go:embed all:web/dist が web/dist を要求し、
       # フロントをビルドしていない本 job では失敗する(embed_web_stub.go / _release.go)。
       # 埋め込み済みバイナリの生成は nightly-crossbuild.yml の担当。
@@ -237,9 +247,73 @@ jobs:
       - name: go build / vet (GOOS=windows)
         run: make check-windows
 
+      # ★呼ばれない検査 9 本の 1 段(改善レーン 束 9・2026-11-18。followup `checks-ci-one-stage`・監査 C8・D-1370)。
+      #   9 本目の check-e2e-watch は束 10 の追補 A で足した(followup `check-e2e-watch-not-wired`)。
+      #   手元(Stop フック .claude/hooks/stop-checks.sh)でしか回っていなかった検査を PR で止める。**赤で止める**(開発者の決定)。
+      #   ★本 job に置く理由: docs だけの PR でも回る(doc-refs ・code-doc-refs は文書の参照を見る)。請求は job ごとの
+      #     1 分単位の切り上げであり、新しい job にすると 1 分増える。9 本の合計は手元で約 2.6 秒(2026-11-18)。Go も web も要らない。
+      #   ★前提の道具は python3(3.11 以上＝tomllib)だけ(check-e2e-watch は python3 の標準ライブラリだけで足りる)。
+      #     道具が無いと EXIT=2(未実行)を返す。
+      #     ⇒ (1) 前提の step で先に確かめ、(2) 9 本の step も EXIT が 0 でなければ(2 を含む)赤にする＝未実行を緑として通さない。
+      #   ★1 本が赤でも残りを回し、最後にまとめて落とす(1 本の赤が他の赤を隠さない)。
+      #   ★job の最後(go build ・Windows の後)に置き、`!cancelled()` で前の step の赤でも回す。前に置くと、9 本の赤で
+      #     go build ・make check-windows が skipped になり、逆に go vet ・gofmt の赤で 9 本が回らない(束 9 レビュー 中-2)。
+      - name: 呼ばれない検査 9 本の前提(python3 3.11 以上)
+        id: checksprereq
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          command -v python3 >/dev/null || { echo "::error::python3 がありません。無いと 9 本のうち 6 本が未実行(EXIT=2)になります"; exit 1; }
+          python3 --version
+          python3 -c 'import sys, tomllib; sys.exit(0 if sys.version_info >= (3, 11) else 1)' \
+            || { echo "::error::python3 3.11 以上(tomllib)が要ります。無いと 9 本が未実行(EXIT=2)になります"; exit 1; }
+
+      - name: 呼ばれない検査 9 本(scripts/check-*.sh。赤で止める)
+        if: ${{ !cancelled() && steps.checksprereq.outcome == 'success' }}
+        run: |
+          set -uo pipefail
+          checks=(check-code-doc-refs check-doc-refs check-public-snapshot check-import-order
+                  check-browser-storage-keys check-ui-japanese-literals check-migration-license
+                  check-third-party-attribution check-e2e-watch)
+          failed=()
+          rows=""
+          for c in "${checks[@]}"; do
+            echo "::group::$c"
+            start=$(date +%s%N)
+            # ★Actions の既定のシェルは bash -e。`|| rc=$?` で受けないと 1 本目の赤で step が終わる
+            rc=0; bash "scripts/$c.sh" || rc=$?
+            ms=$(( ($(date +%s%N) - start) / 1000000 ))
+            echo "::endgroup::"
+            echo "$c: EXIT=$rc (${ms} ms)"
+            if [ "$rc" -ne 0 ]; then
+              failed+=("$c(EXIT=$rc)")
+              echo "::error::$c が EXIT=$rc(2 は前提の道具の不在＝未実行。緑ではない)"
+            fi
+            rows+="| \`$c\` | $rc | $ms |"$'\n'
+          done
+          {
+            echo "### 呼ばれない検査 9 本"
+            echo ""
+            echo "| 検査 | EXIT | ms |"
+            echo "|---|---:|---:|"
+            printf '%s' "$rows"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "赤: ${failed[*]}"
+            exit 1
+          fi
+          echo "9 本とも EXIT=0"
+
       - name: Job summary
         if: always()
+        # ★steps の出力は env で渡す(zizmor template-injection・束 8a)。
+        env:
+          GOCACHE_HIT: ${{ steps.gocache.outputs.cache-hit }}
+          GOCACHE_MATCHED: ${{ steps.gocache.outputs.cache-matched-key }}
         run: |
+          if [ "$GOCACHE_HIT" = "true" ]; then cache_state='完全一致'
+          elif [ -n "$GOCACHE_MATCHED" ]; then cache_state='部分一致'
+          else cache_state='miss'; fi
           {
             echo "### go vet + go build"
             echo ""
@@ -253,8 +327,8 @@ jobs:
             #   ★cache-hit は key の完全一致でのみ true になる。restore-keys による
             #     部分ヒットでも false になるため、2 値だと「復元されているのに miss」と出て
             #     所要秒の原因分析を誤らせる。matched-key を併記して 3 値にする。
-            echo "| Go cache | ${{ steps.gocache.outputs.cache-hit == 'true' && '完全一致' || (steps.gocache.outputs.cache-matched-key != '' && '部分一致' || 'miss') }} |"
-            echo "| matched key | \`${{ steps.gocache.outputs.cache-matched-key || '(なし)' }}\` |"
+            echo "| Go cache | ${cache_state} |"
+            echo "| matched key | \`${GOCACHE_MATCHED:-(なし)}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   go-test:
@@ -266,6 +340,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ★git の資格情報を .git/config に残さない(zizmor artipacked・束 8a)。後の step は git の認証を使わない(gh は GH_TOKEN)。
+          persist-credentials: false
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -283,7 +360,7 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
+          key: ${{ runner.os }}-go-${{ hashFiles('go.mod', 'go.sum') }}
           restore-keys: ${{ runner.os }}-go-
 
       # ═══════════════════════════════════════════════════════════════
@@ -313,7 +390,14 @@ jobs:
 
       - name: Job summary
         if: always()
+        # ★steps の出力は env で渡す(go vet + go build の Job summary と同じ形。束 8a)。
+        env:
+          GOCACHE_HIT: ${{ steps.gocache.outputs.cache-hit }}
+          GOCACHE_MATCHED: ${{ steps.gocache.outputs.cache-matched-key }}
         run: |
+          if [ "$GOCACHE_HIT" = "true" ]; then cache_state='完全一致'
+          elif [ -n "$GOCACHE_MATCHED" ]; then cache_state='部分一致'
+          else cache_state='miss'; fi
           {
             echo "### go test"
             echo ""
@@ -330,7 +414,7 @@ jobs:
               echo "| 件数 | ログ不在(テスト到達前に失敗) |"
             fi
             echo "| ランナー実コア数 | $(nproc) |"
-            echo "| Go cache | ${{ steps.gocache.outputs.cache-hit == 'true' && '完全一致' || (steps.gocache.outputs.cache-matched-key != '' && '部分一致' || 'miss') }} |"
+            echo "| Go cache | ${cache_state} |"
             echo ""
             echo "> **(cached) が 0 でなければ \`-count=1\` が効いていない。** 所要が数秒なら実行されていない。"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -349,6 +433,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ★git の資格情報を .git/config に残さない(zizmor artipacked・束 8a)。後の step は git の認証を使わない(gh は GH_TOKEN)。
+          persist-credentials: false
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -365,7 +452,7 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('go.sum') }}
+          key: ${{ runner.os }}-go-${{ hashFiles('go.mod', 'go.sum') }}
           restore-keys: ${{ runner.os }}-go-
 
       - name: go test -tags=debug
@@ -403,6 +490,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ★git の資格情報を .git/config に残さない(zizmor artipacked・束 8a)。後の step は git の認証を使わない(gh は GH_TOKEN)。
+          persist-credentials: false
 
       - name: Record start time
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -417,10 +507,11 @@ jobs:
 
       # 推測: Node は devContainer と揃えて 22 とした(DEVELOPMENT.md「必要環境」は 20 以上)。
       # 2026-10-22: 22 → 22.23.4 へパッチまで固定(eMudhra の中間 CA の鍵の漏えい・D-1194)。
+      # 2026-11-16: 22.23.4 → 22.23.5(2026-11-11 のセキュリティリリース・D-1357)。setup-node の 5 か所を揃える。
       #   メジャーだけの指定はランナーのツールキャッシュにある古い 22.x がそのまま使われうるため。
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.23.4
+          node-version: 22.23.5
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -471,6 +562,31 @@ jobs:
         working-directory: web
         run: pnpm typecheck:e2e
 
+      # ★knip(使われないファイル ・export ・依存)を**情報提供**で回す(改善レーン 束 9・2026-11-18。
+      #   followup `knip-continue-decision`・開発者の決着の条件 D-1359＝残りの誤検出 1 割以下 ・10 秒以内)。
+      #   ★赤にしない: 指摘あり(exit 1)も緑。件数と全文は job summary へ。knip を回せなかった(exit 0 ／ 1 以外)
+      #     ときも緑のまま「未実行」と summary に書く(情報提供であり、門ではない)。半年ほど見て赤にするかを決める。
+      #   ★設定は web/knip.json(誤検出の型ごとの抑え方と理由は rules-machine-checks.md の CI の注記)。
+      #   ★`pnpm dlx` で版だけを固定して取る(依存に足さない＝lockfile に入らない。版の記録は
+      #     docs/process/rules-dependency-policy.md「開発の道具」)。手元の実測は 2 秒程度。
+      - name: knip(情報提供・赤にしない)
+        if: ${{ !cancelled() && steps.pnpminstall.outcome == 'success' }}
+        working-directory: web
+        run: |
+          rc=0
+          pnpm dlx knip@6.44.0 --no-progress --reporter compact > knip.log 2>&1 || rc=$?
+          cat knip.log
+          {
+            echo "### knip(情報提供・赤にしない)"
+            echo ""
+            case "$rc" in
+              0) echo "指摘 0 件(exit 0)" ;;
+              1) echo "指摘あり(exit 1)。全文:"; echo ""; echo '```'; grep -v -E '^(Progress|Packages|\+)' knip.log || true; echo '```' ;;
+              *) echo "**未実行**(exit $rc)。knip を取得 ・実行できなかった。緑ではあるが、指摘が 0 件という意味ではない" ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
       # ★★ログから件数を抜くときは、先に ANSI エスケープを落とすこと(M24-08 後日是正)。
       #   Vitest は色付けの判定に picocolors を使い、**TTY でなくても CI=true なら色を付ける**。
       #   GitHub Actions は CI=true を必ず立てるため、tee したログの行頭は空白ではなく
@@ -511,6 +627,82 @@ jobs:
             echo ""
             echo "> **件数が出ていなければ、スイートが 1 件も走っていない可能性を排除できない。**"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ────────────────────────────────────────────────────────────────
+  # ★シェルとワークフローの静的検査(改善レーン 束 8a・2026-11-15。D-1327 Q1 ・Q2 ／ D-1330)。
+  #   shellcheck(警告以上で赤)・actionlint ・zizmor を 1 job の 3 step で回す(請求は job ごとの
+  #   1 分単位の切り上げ＝3 job に分けると 3 分になる。手元の実測は 3 本の合計で 10 秒程度)。
+  #   ★docs_only でも飛ばさない(軽い。scripts/ ・.claude/hooks/ ・.github/ を変えた PR は
+  #     もともと docs_only にならないが、判定に依存させない方が壊れ方が少ない)。
+  #   ★外部の `uses:` は足さない(道具は run で取り、版とチェックサムを本 job に固定する)。
+  #   ★版を上げるときは、下の env の版と sha256 を一緒に替える。選定の記録は
+  #     docs/process/rules-dependency-policy.md「開発の道具」。
+  # ────────────────────────────────────────────────────────────────
+  lint:
+    name: lint (shellcheck / actionlint / zizmor)
+    # main への push では公開リポ(tacpendium)でだけ走る(冒頭の注記。他の 4 job と同じ条件。★束 8a で lint を足して 5 job)。
+    if: ${{ github.event_name != 'push' || github.repository == 'plexiblinp/tacpendium' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # shellcheck 0.11.0(GPL-3.0。製品に入らない開発の道具＝D-1330)。
+      #   ★公式の releases にチェックサムのファイルが無い。⇒ 2026-11-11 の試用と 2026-11-15 に取得した
+      #     tar.xz の sha256 を固定した(PyPI の shellcheck-py 0.11.0.1 の中のバイナリとバイト同一)。
+      SHELLCHECK_VERSION: "0.11.0"
+      SHELLCHECK_SHA256: "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
+      # actionlint 1.7.12(MIT・2026-03-30)。公式 checksums.txt の linux_amd64 の行と一致した値。
+      ACTIONLINT_VERSION: "1.7.12"
+      ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+      # zizmor 1.32.0(MIT・2026-11-02。依存 0)。PyPI が記録する manylinux_2_28_x86_64 の wheel の sha256。
+      ZIZMOR_VERSION: "1.32.0"
+      ZIZMOR_WHEEL_SHA256: "84a6acb975accc13408786a2bd274b572537ca19c933ebbc13e78f3988562071"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ★git の資格情報を .git/config に残さない(zizmor artipacked・束 8a)。後の step は git の認証を使わない(gh は GH_TOKEN)。
+          persist-credentials: false
+
+      - name: Install tools (pinned version + checksum)
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/lint-tools"; mkdir -p "$T" && cd "$T"
+          CURL_RETRY=(--retry 10 --retry-delay 15 --retry-all-errors --retry-max-time 180 --connect-timeout 30 --max-time 60)
+          SC_TAR="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          curl -fsSL "${CURL_RETRY[@]}" -o "$SC_TAR" \
+            "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${SC_TAR}"
+          echo "${SHELLCHECK_SHA256}  ${SC_TAR}" | sha256sum -c -
+          tar -xJf "$SC_TAR" && mv "shellcheck-v${SHELLCHECK_VERSION}/shellcheck" "$T/shellcheck"
+          AL_TAR="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL "${CURL_RETRY[@]}" -o "$AL_TAR" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${AL_TAR}"
+          echo "${ACTIONLINT_SHA256}  ${AL_TAR}" | sha256sum -c -
+          tar -xzf "$AL_TAR" actionlint
+          python3 -m venv "$T/venv"
+          printf 'zizmor==%s --hash=sha256:%s\n' "$ZIZMOR_VERSION" "$ZIZMOR_WHEEL_SHA256" > zizmor-req.txt
+          "$T/venv/bin/pip" install --quiet --disable-pip-version-check --only-binary=:all: --require-hashes -r zizmor-req.txt
+          ln -s "$T/venv/bin/zizmor" "$T/zizmor"
+          echo "$T" >> "$GITHUB_PATH"
+          "$T/shellcheck" --version | grep '^version:'
+          "$T/actionlint" -version | head -1
+          "$T/zizmor" --version
+
+      # ★対象＝scripts/ の *.sh(下の階層も)・.claude/hooks/*.sh ・.codex/ の *.sh(今は 0 本)。
+      #   ★0 本で緑にしない(pathspec が壊れたら赤)。重さは warning 以上(D-1330)。
+      - name: shellcheck (-S warning)
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z -- 'scripts/*.sh' '.claude/hooks/*.sh' '.codex/*.sh')
+          echo "対象: ${#files[@]} 本"
+          [ "${#files[@]}" -gt 0 ] || { echo "::error::shellcheck の対象が 0 本です(pathspec を確かめてください)"; exit 1; }
+          shellcheck -S warning -f gcc "${files[@]}"
+
+      # actionlint は run: の中を上の shellcheck で見る(同じ版)。pyflakes は使わない。
+      - name: actionlint
+        run: actionlint -color -shellcheck="$(command -v shellcheck)" -pyflakes=
+
+      # 除外は .github/zizmor.yml(1 行ごとに理由)。--offline＝GitHub の API を引かない監査だけ。
+      - name: zizmor
+        run: zizmor --offline --config .github/zizmor.yml --format=plain .github/workflows/
 
   # E2E(Playwright)は本ワークフローには載せない。指示書 §1.3-1。
   #

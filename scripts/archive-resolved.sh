@@ -69,7 +69,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 command -v python3 >/dev/null 2>&1 || {
   echo "ERROR: python3 が必要です(表の解析に使用。列位置が節ごとに違うため)" >&2
@@ -277,14 +277,14 @@ if through or bh_thru:
             bd_keep.append(line); continue
         in_s3 = cur is not None and cur.startswith("## 3.")
         in_s9 = cur is not None and cur.startswith("## 9.")
-        m = re.match(r'^\|\s*D-(\d+)\s*\|', line)
+        m = re.match(r'^\|\s*\*{0,2}D-(\d+)\*{0,2}\s*\|', line)
         if in_s3 and limit is not None and m:
             n = int(m.group(1))
             if f"D-{m.group(1)}" in exclude or f"D-{n}" in exclude:
                 bd_keep.append(line); continue
             if n <= limit:
                 bd_moved.append(line); continue
-        mv = re.match(r'^\|\s*(\d+\.\d+\.\d+)\s*\|', line)
+        mv = re.match(r'^\|\s*\*{0,2}v?(\d+\.\d+\.\d+)\*{0,2}\s*\|', line)
         if in_s9 and limit_v is not None and mv:
             v = mv.group(1)
             if v in exclude:
@@ -305,7 +305,7 @@ if reg_thru:
         if line.startswith("## "):
             in_s4 = line.startswith("## 4.")
             rg_keep.append(line); continue
-        m = re.match(r'^\|\s*(\d+\.\d+\.\d+)\s*\|', line)
+        m = re.match(r'^\|\s*\*{0,2}v?(\d+\.\d+\.\d+)\*{0,2}\s*\|', line)
         if in_s4 and m:
             v = m.group(1)
             if v in exclude:
@@ -347,14 +347,14 @@ if mode == "report":
     for h, line_no, ident, status in unknown:
         print(f"UNKNOWN\t{(h or '(節外)')[:40]}\t{line_no}\t{ident}\t{status}")
     if bd_moved:
-        nums = sorted(int(re.match(r'^\|\s*D-(\d+)', l).group(1)) for l in bd_moved)
+        nums = sorted(int(re.match(r'^\|\s*\*{0,2}D-(\d+)', l).group(1)) for l in bd_moved)
         print(f"BOARDRANGE\tD-{nums[0]}〜D-{nums[-1]}")
     if bh_moved:
-        vs = sorted((ver(re.match(r'^\|\s*(\d+\.\d+\.\d+)', l).group(1)) for l in bh_moved))
+        vs = sorted((ver(re.match(r'^\|\s*\*{0,2}v?(\d+\.\d+\.\d+)', l).group(1)) for l in bh_moved))
         lo = ".".join(str(x) for x in vs[0]); hi = ".".join(str(x) for x in vs[-1])
         print(f"BOARDHISTRANGE\tv{lo}〜v{hi}")
     if rg_moved:
-        vs = sorted((ver(re.match(r'^\|\s*(\d+\.\d+\.\d+)', l).group(1)) for l in rg_moved))
+        vs = sorted((ver(re.match(r'^\|\s*\*{0,2}v?(\d+\.\d+\.\d+)', l).group(1)) for l in rg_moved))
         lo = ".".join(str(x) for x in vs[0]); hi = ".".join(str(x) for x in vs[-1])
         print(f"REGRANGE\tv{lo}〜v{hi}")
     sys.exit(0)
@@ -414,18 +414,18 @@ if bd_moved or bh_moved:
     notes = {}   # 見出しの接頭辞 -> 索引行
     if bd_moved:
         path = f"{bd_out}/parallel-board-rulings-{milestone}.md"
-        nums = sorted(int(re.match(r'^\|\s*D-(\d+)', l).group(1)) for l in bd_moved)
+        nums = sorted(int(re.match(r'^\|\s*\*{0,2}D-(\d+)', l).group(1)) for l in bd_moved)
         # 元表の列名に合わせる（`| # | 日付 | 裁定 |`）。勝手な列名を付けると読み手が混乱する
         hdr = ["", "| # | 日付 | 裁定 |", "|---|---|---|"]
         write_archive(path, f"parallel-board 裁定ログ アーカイブ（{milestone} 境界）",
                       "**本文は書き換えない**——裁定行は当時どう判断したかの記録である（D-57／D-259）。"
                       "現役の裁定は `docs/process/parallel-board.md` §3。", hdr + bd_moved)
-        notes["## 3."] = (f"> **アーカイブ済み**: **D-{nums[0]}〜D-{nums[-1]}（{len(bd_moved)} 行）**は "
+        notes["## 3."] = (f"> **アーカイブ済み**: **D-{nums[0]}〜D-{nums[-1]}**（{len(bd_moved)} 行）は "
                           f"`{path}` へ退避した（{milestone} 境界・`scripts/archive-resolved.sh`）。"
                           f"**削除ではない**——退避先に全文がある。番号で引くときはそちらも見ること。")
     if bh_moved:
         path9 = f"{bd_out}/parallel-board-history-{milestone}.md"
-        vs = sorted((ver(re.match(r'^\|\s*(\d+\.\d+\.\d+)', l).group(1)) for l in bh_moved))
+        vs = sorted((ver(re.match(r'^\|\s*\*{0,2}v?(\d+\.\d+\.\d+)', l).group(1)) for l in bh_moved))
         lo = ".".join(str(x) for x in vs[0]); hi = ".".join(str(x) for x in vs[-1])
         # 元表の列名に合わせる（`| 版 | 日付 | 内容 |`）
         hdr9 = ["", "| 版 | 日付 | 内容 |", "|---|---|---|"]
@@ -435,7 +435,7 @@ if bd_moved or bh_moved:
                       "本書はその本文を**いつ誰がどう改訂したか**の記録である。"
                       "**§3 裁定ログのアーカイブとは別物**（そちらは `parallel-board-rulings-*.md`）。",
                       hdr9 + bh_moved)
-        notes["## 9."] = (f"> **アーカイブ済み**: **v{lo}〜v{hi}（{len(bh_moved)} 行）**は "
+        notes["## 9."] = (f"> **アーカイブ済み**: **v{lo}〜v{hi}**（{len(bh_moved)} 行）は "
                           f"`{path9}` へ退避した（{milestone} 境界・`scripts/archive-resolved.sh`）。"
                           f"**削除ではない**——退避先に全文がある。"
                           f"**現行の状態は §1・§2 が正本**であり、本節はその改訂経緯の記録である。")
@@ -452,7 +452,7 @@ if bd_moved or bh_moved:
 
 if rg_moved:
     path = f"{reg_out}/change-number-registry-{milestone}.md"
-    vs = sorted((ver(re.match(r'^\|\s*(\d+\.\d+\.\d+)', l).group(1)) for l in rg_moved))
+    vs = sorted((ver(re.match(r'^\|\s*\*{0,2}v?(\d+\.\d+\.\d+)', l).group(1)) for l in rg_moved))
     lo = ".".join(str(x) for x in vs[0]); hi = ".".join(str(x) for x in vs[-1])
     # 元表の列名に合わせる（`| 版 | 更新日 | 更新内容 |`）
     hdr = ["", "| 版 | 更新日 | 更新内容 |", "|---|---|---|"]
@@ -465,7 +465,7 @@ if rg_moved:
         out.append(line)
         if not done and line.startswith("## 4."):
             out.append("")
-            out.append(f"> **アーカイブ済み**: **v{lo}〜v{hi}（{len(rg_moved)} 行）**は "
+            out.append(f"> **アーカイブ済み**: **v{lo}〜v{hi}**（{len(rg_moved)} 行）は "
                        f"`{path}` へ退避した（{milestone} 境界・`scripts/archive-resolved.sh`）。"
                        f"**削除ではない**——退避先に全文がある。"
                        f"**現行の採番状態は §1 が正本**であり、本節は §1 の更新経緯の記録である。")
@@ -522,6 +522,8 @@ EOF
 ## 3. 裁定ログ
 
 | D-01 | 2026-07-02 | 古い裁定 |
+| **D-02** | 2026-07-03 | 太字の古い裁定(M22 の後の書き方。閾値以下=退避する) |
+| **D-98** | 2026-07-31 | 太字の新しい裁定(閾値より上=残す) |
 | D-99 | 2026-08-01 | 新しい裁定 |
 
 ## 4. 保留
@@ -532,6 +534,9 @@ EOF
 |---|---|---|
 | 2.50.0 | 2026-08-10 | 新しい改訂(閾値より上) |
 | 2.44.0 | 2026-08-09 | 境界ちょうど(閾値以下=退避する) |
+| **v2.10.0** | 2026-08-05 | 太字 ・v 付きの版(閾値以下=退避する) |
+| v2.12.0 | 2026-08-06 | 太字でない v 付きの版(閾値以下=退避する) |
+| **v2.60.0** | 2026-08-11 | 太字 ・v 付きの版(閾値より上=残す) |
 | 1.0.0 | 2026-07-30 | 新設 |
 EOF
 
@@ -555,6 +560,7 @@ EOF
 | 1.100.0 | 2026-08-07 | 新しい更新(閾値より上) |
 | 1.99.0 | 2026-08-04 | 境界ちょうど(閾値以下=退避する) |
 | 1.98.0 | 2026-08-02 | 除外指定される更新 |
+| **v1.6.0** | 2026-05-20 | 太字 ・v 付きの版(閾値以下=退避する) |
 
 ---
 
@@ -617,17 +623,19 @@ EOF
   done
   # 「未解消」を完了と誤判定しないこと / --exclude が効くこと は上のループが担保
 
-  if [ "$n_bd" = "1" ]; then
-    echo "OK  陰性対照: D 番号が閾値以下の裁定だけを退避対象にする(D-01 のみ)"
+  # ★太字の行(`| **D-02** |`)も数える(2026-11-16・改善レーン 束 8b・followup archive-resolved-bold-rows-self-test)。
+  #   D-1315 の前の正規表現は `^\|\s*D-(\d+)` で太字の行を読めず、D-948 以前の 594 行のうち 175 行しか拾えなかった。
+  if [ "$n_bd" = "2" ]; then
+    echo "OK  陽性対照(太字): D 番号が閾値以下の裁定だけを退避対象にする(D-01 ・太字の **D-02**。太字の **D-98** は残す)"
   else
-    printf 'NG  board の退避件数が 1 でなく %s\n' "$n_bd"; st_fail=1
+    printf 'NG  board の退避件数が 2 でなく %s(太字の裁定の行 | **D-xxx** | を読めていない?)\n' "$n_bd"; st_fail=1
   fi
 
-  # board §9: 1.0.0 と 2.44.0(境界ちょうど)が対象。2.50.0 は閾値より上。
-  if [ "$n_bh" = "2" ]; then
-    echo "OK  陰性対照: 版が閾値以下の改訂履歴だけを退避対象にする(1.0.0 / 2.44.0)"
+  # board §9: 1.0.0 と 2.44.0(境界ちょうど)と太字の **v2.10.0** と太字でない v2.12.0 が対象。2.50.0 ・**v2.60.0** は閾値より上。
+  if [ "$n_bh" = "4" ]; then
+    echo "OK  陽性対照(太字 ・v 付き): 版が閾値以下の改訂履歴だけを退避対象にする(1.0.0 / 2.44.0 / **v2.10.0** / v2.12.0)"
   else
-    printf 'NG  board §9 の退避件数が 2 でなく %s\n' "$n_bh"; st_fail=1
+    printf 'NG  board §9 の退避件数が 4 でなく %s(太字 ・v 付きの版の行 | **v2.xxx** | を読めていない?)\n' "$n_bh"; st_fail=1
   fi
   if printf '%s\n' "$rep" | grep -q 'BOARDHISTRANGE	v1.0.0〜v2.44.0'; then
     echo "OK  陰性対照: board §9 の退避範囲を版で判定する"
@@ -637,11 +645,11 @@ EOF
   fi
 
   # registry §4: 1.5.0 と 1.99.0(境界ちょうど)が対象。1.100.0 は閾値より上、
-  # 1.98.0 は --exclude、§1 の `1.0.0` 行は **別の節なので触らない**。
-  if [ "$n_rg" = "2" ]; then
-    echo "OK  陰性対照: 版が閾値以下の更新履歴だけを退避対象にする(1.5.0 / 1.99.0)"
+  # 1.98.0 は --exclude、§1 の `1.0.0` 行は **別の節なので触らない**。太字の **v1.6.0** も対象。
+  if [ "$n_rg" = "3" ]; then
+    echo "OK  陰性対照: 版が閾値以下の更新履歴だけを退避対象にする(1.5.0 / 1.99.0 / 太字の **v1.6.0**)"
   else
-    printf 'NG  registry の退避件数が 2 でなく %s\n' "$n_rg"; st_fail=1
+    printf 'NG  registry の退避件数が 3 でなく %s(太字 ・v 付きの版の行を読めていない?)\n' "$n_rg"; st_fail=1
   fi
   if printf '%s\n' "$rep" | grep -q 'REGRANGE	v1.5.0〜v1.99.0'; then
     echo "OK  陰性対照: 退避範囲を **並び順ではなく版**で判定する(§4 は昇順・降順が混在)"
@@ -705,6 +713,41 @@ EOF
     echo 'OK  陰性対照: 異形の 2 個目の表を元ヘッダと組にして退避する'
   else
     echo 'NG  2 個目の表を誤ったヘッダで退避した'; st_fail=1
+  fi
+
+  # ★§3 を閾値つきで apply する(太字の行が実際に動くこと ・索引の行の強調の型)。
+  #   索引の行は `**D-1〜D-2**（2 行）は` の形でなければならない——D-1315 の前は
+  #   `**D-1〜D-2（2 行）**は` と書いており、閉じの `**` の直後が「は」(句読点でない文字)で
+  #   直前が `）`(句読点)のため CommonMark では閉じにならず、太字が行末まで開いたままになる
+  #   (check-md-emphasis.sh の型。2026-11-16・改善レーン 束 8b)。
+  cp "$tmp/backlog.md" "$tmp/backlog4.md"
+  cp "$tmp/board.md" "$tmp/board4.md"
+  cp "$tmp/registry.md" "$tmp/registry4.md"
+  local rep4
+  rep4="$(run_transform apply "$tmp/backlog4.md" "$tmp/board4.md" "M96" "50" "" "$tmp" "$tmp" "$tmp/registry4.md" "" "$tmp" "1" "2.44.0" 2>&1)" || {
+    echo "NG  board §3 の apply が失敗した: $rep4"; st_fail=1
+  }
+  if ! grep -q '^| \*\*D-02\*\* |' "$tmp/board4.md" 2>/dev/null && grep -q '^| \*\*D-98\*\* |' "$tmp/board4.md" 2>/dev/null \
+     && grep -q '^| \*\*D-02\*\* |' "$tmp/parallel-board-rulings-M96.md" 2>/dev/null; then
+    echo "OK  陽性対照: 太字の裁定の行(**D-02**)を退避し、閾値より上の太字(**D-98**)は残す"
+  else
+    echo "NG  太字の裁定の行の退避がおかしい(| **D-xxx** | を読めていない?)"; st_fail=1
+  fi
+  if ! grep -q '^| \*\*v2\.10\.0\*\* |' "$tmp/board4.md" 2>/dev/null && ! grep -q '^| v2\.12\.0 |' "$tmp/board4.md" 2>/dev/null \
+     && grep -q '^| \*\*v2\.60\.0\*\* |' "$tmp/board4.md" 2>/dev/null; then
+    echo "OK  陽性対照: 太字 ・v 付きの版の行(**v2.10.0**)を退避し、閾値より上(**v2.60.0**)は残す"
+  else
+    echo "NG  太字 ・v 付きの版の行の退避がおかしい"; st_fail=1
+  fi
+  if grep -qF '**D-1〜D-2**（2 行）は' "$tmp/board4.md" 2>/dev/null && ! grep -qF '（2 行）**は' "$tmp/board4.md" 2>/dev/null; then
+    echo "OK  陽性対照: §3 の索引の行は **D-a〜D-b**（N 行）は の形(閉じが番号の直後＝強調が閉じる)"
+  else
+    echo "NG  §3 の索引の行の強調の型が違う(**D-a〜D-b（N 行）**は は閉じない強調になる)"; st_fail=1
+  fi
+  if grep -qF '**v1.0.0〜v2.44.0**（4 行）は' "$tmp/board4.md" 2>/dev/null; then
+    echo "OK  陽性対照: §9 の索引の行も **va〜vb**（N 行）は の形"
+  else
+    echo "NG  §9 の索引の行の強調の型が違う"; st_fail=1
   fi
 
   # dry-run が 1 バイトも書かないこと

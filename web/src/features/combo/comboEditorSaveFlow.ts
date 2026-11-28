@@ -21,6 +21,7 @@ import type {
   useUpdateComboWithKeyChange,
 } from "./api";
 import { createRunCreate } from "./comboEditorCreateFlow";
+import type { ComboEditorExit, ComboEditorSavedVia } from "./comboEditorExit";
 import { nullIfEmpty, parseOptInt } from "./comboEditorForm";
 import {
   buildCreatePayload,
@@ -75,6 +76,16 @@ export interface SaveFlowContext extends ComboEditorPayloadSource {
   putMut: ReturnType<typeof useUpdateComboWithKeyChange>;
   restoreMut: ReturnType<typeof useRestoreCombo>;
   leaveAfterSaveTo: (to: string) => void;
+  /**
+   * ★M56-01: フォームの出口(省略時の page ＝今の動き)。保存 ・復元 ・一覧へ ・キャンセルの後に
+   *   画面を移るか、呼び手の callback を呼ぶかを決める(comboEditorExit.ts の表)。
+   */
+  exit: ComboEditorExit;
+  /** ★M56-01: 警告つきで保存できたときの応答(確認の［進む］で inline の onSaved へ渡す)。 */
+  pendingSavedRef: MutableRefObject<Combo | null>;
+  /** ★M57-01(別タブ): 送る版(最初に開いたときの版。保存が済んだら応答の版へ進む)。 */
+  baseVersion: number | undefined;
+  setBaseVersion: SetState<number | undefined>;
   navigate: NavigateFunction;
   t: TFunction;
 }
@@ -86,7 +97,17 @@ export interface SaveFlow {
   handleKnockdownConfirm: (options: SetupCarryOptionsInput) => void;
   saveDestination: (data: Combo) => string;
   handleSaveSuccess: (rawData: Combo, implicitCarry?: boolean) => void;
-  leaveAfterPartialFailure: (dest: string) => void;
+  /**
+   * 保存(または昇格)は済んだが後続が落ちた等で、handleSaveSuccess を通らずに出口へ進む。
+   * ★M56-01: 名前は「離れる」だが、inline なら画面を離れず onSaved を呼ぶ(exitAfterSave)。
+   */
+  leaveAfterPartialFailure: (dest: string, combo: Combo, via?: ComboEditorSavedVia) => void;
+  /** 保存が済んだ後の出口(page なら dest へ移る ／ inline なら onSaved)。 */
+  exitAfterSave: (dest: string, combo: Combo, via: ComboEditorSavedVia) => void;
+  /** 警告の確認ダイアログの［進む］(保存の応答は pendingSavedRef から取る)。 */
+  proceedAfterWarning: (dest: string) => void;
+  /** 警告の確認ダイアログの［留まる］(M56-02。inline なら onSaved に keepOpen を付けて伝える)。 */
+  stayAfterWarning: () => void;
   runCreateWithTrashCheck: () => Promise<void>;
   runCreate: (opts?: { suppressSaveWarnings?: boolean }) => void;
   handleTrashRestore: (id: number) => void;
@@ -251,7 +272,8 @@ function createUpdateRequests(c: SaveFlowContext, flow: SaveFlow) {
     setupCarryOptions?: SetupCarryOptionsInput,
   ) => {
     patchMut.mutate(
-      { ...buildPatchPayload(target, c), setupCarryOptions },
+      // ★M57-01: 版は live の target ではなく、フォームが元にした版(baseVersion)を送る。
+      { ...buildPatchPayload(target, c, c.baseVersion ?? target.version), setupCarryOptions },
       {
         onSuccess: (data) => flow.handleSaveSuccess(data, false),
         onError: (err) => flow.handleError(err),
@@ -265,7 +287,8 @@ function createUpdateRequests(c: SaveFlowContext, flow: SaveFlow) {
     const implicitCarry = !pendingCarryOptions && (initial?.setups?.length ?? 0) > 0;
     const payload = {
       ...buildCreatePayload(c),
-      version: initial.version,
+      // ★M57-01: live の initial.version ではなく、フォームが元にした版を送る。
+      version: c.baseVersion ?? initial.version,
       setupCarryOptions: pendingCarryOptions,
     };
     putMut.mutate(payload, {

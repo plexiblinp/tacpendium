@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { withRegisteredCombo } from "@/features/punish/returnTarget";
 
+import { toComboEditorSaved, type ComboEditorSavedVia } from "./comboEditorExit";
 import { dropAnchoredStarterWarning, formDirtyKey } from "./comboEditorForm";
 import type { SaveFlowContext } from "./comboEditorSaveFlow";
 import type { Combo } from "./types";
@@ -26,8 +27,45 @@ export function createSaveCompletion(c: SaveFlowContext) {
     setPendingNavigateTo,
     invalidatePunish,
     leaveAfterSaveTo,
+    exit,
+    pendingSavedRef,
+    setBaseVersion,
     t,
   } = c;
+  // ★★M56-01: 保存が済んだ後の出口。page(既定)は今のまま leaveAfterSaveTo で移る。
+  //   inline は画面を移らず、呼び手の onSaved を呼ぶ(トースト ・警告の確認は今のまま先に出す)。
+  const exitAfterSave = (dest: string, combo: Combo, via: ComboEditorSavedVia) => {
+    if (exit.kind === "inline") {
+      exit.onSaved(toComboEditorSaved(initial, mode, combo.id, combo, via));
+      return;
+    }
+    leaveAfterSaveTo(dest);
+  };
+
+  // 警告の確認ダイアログの［進む］。応答は警告の分岐で控えておいたもの。
+  const proceedAfterWarning = (dest: string) => {
+    const saved = pendingSavedRef.current;
+    pendingSavedRef.current = null;
+    if (exit.kind === "inline") {
+      // ★inline は画面を移らない(不変条件)。応答を控えていない経路は無いが、あっても遷移へは落とさない。
+      if (saved) exitAfterSave(dest, saved, "save");
+      return;
+    }
+    leaveAfterSaveTo(dest);
+  };
+
+  // 警告の確認ダイアログの［留まる］。
+  // ★★M56-02(§4.3-3): 保存は済んでいる。inline なら必ず呼び手へ伝える(keepOpen)——
+  //   伝えないと、呼び手は保存の前の行(識別キーを変えた保存なら消えた古い id)のまま
+  //   フォームを持ち続け、続けて保存すると 2 件目 ・409 になる。
+  //   ★送る版は handleSaveSuccess が既に応答の版へ進めている(規則 10)。
+  // ★page(専用画面)は今のまま何も呼ばない(画面に留まる)。
+  const stayAfterWarning = () => {
+    const saved = pendingSavedRef.current;
+    pendingSavedRef.current = null;
+    if (exit.kind !== "inline" || !saved) return;
+    exit.onSaved(toComboEditorSaved(initial, mode, saved.id, saved, "save"), { keepOpen: true });
+  };
   // 保存後の遷移先(M24-01 §4.4 / SM-084)。
   //
   // ★新規登録だけ一覧へ返す。編集(mode === "edit")の遷移先は変えない
@@ -46,6 +84,8 @@ export function createSaveCompletion(c: SaveFlowContext) {
 
   const handleSaveSuccess = (rawData: Combo, implicitCarry = false) => {
     const data = dropAnchoredStarterWarning(rawData, startsWithAnchoredStarter);
+    // ★M57-01(別タブ): 保存が済んだら、送る版を応答の版へ進める(続けて保存しても 409 にしない)。
+    if (data.version != null) setBaseVersion(data.version);
     setValidationResult(data.validations ?? null);
     // ★★M24-04(CO-003): 保存が成功したら dirty を落とす。落とさないと保存直後の遷移で
     //   毎回「保存していない変更があります」が出て、機能そのものが邪魔になる。
@@ -65,6 +105,7 @@ export function createSaveCompletion(c: SaveFlowContext) {
     if (mode === "new" && punishReturn != null) invalidatePunish();
     const hasWarning = data.validations?.issues?.some((i) => i.severity === "warning") ?? false;
     if (hasWarning) {
+      pendingSavedRef.current = data;
       setPendingNavigateTo(dest);
     } else {
       const linkedCount = initial?.setups?.length ?? 0;
@@ -93,7 +134,7 @@ export function createSaveCompletion(c: SaveFlowContext) {
       }
       // ★保存が済んだあとの遷移は番人の補正を通す。通さないと履歴に編集画面の
       //   複製が 1 枚残り、戻るを 1 回多く押すことになる。
-      leaveAfterSaveTo(dest);
+      exitAfterSave(dest, data, "save");
     }
   };
 
@@ -105,10 +146,28 @@ export function createSaveCompletion(c: SaveFlowContext) {
   //     (DES-005 §5.7)。しかも dirty が落ちていないため確認ダイアログまで出る。
   //   ★M24-04 の手動確認で出た欠陥(④-1)と同型である。当時は保存の正常系だけが
   //     直され、この 3 経路は残っていた(既存のテストが 1 本も踏んでいない)。
-  const leaveAfterPartialFailure = (dest: string) => {
+  //   ★★M56-01: 本登録への昇格(ComboEditorSaveRow ・via "promote")もここを通る。
+  //     名前は「離れる」だが、出口が inline(一覧の中で使う形)なら画面を離れず、呼び手の onSaved を呼ぶ
+  //     (exitAfterSave)。dirty を落とすのはどちらの出口でも同じである。
+  //     ★★M56-05: inline の編集には昇格の口が無くなった(ComboEditorSaveRow の `inline`)。⇒ 本番で昇格がここを
+  //       通るのは専用画面だけである。inline の分岐は出口の表(comboEditorExit.ts)どおり残してある。
+  const leaveAfterPartialFailure = (
+    dest: string,
+    combo: Combo,
+    via: ComboEditorSavedVia = "partialFailure",
+  ) => {
+    // ★M57-01(別タブ): 保存(昇格を含む)は済んでいる。⇒ 送る版を応答の版へ進める。
+    if (combo.version != null) setBaseVersion(combo.version);
     setDirtyBaseline(formDirtyKey(basic, steps, setupsToCreate, linkedSetups));
-    leaveAfterSaveTo(dest);
+    exitAfterSave(dest, combo, via);
   };
 
-  return { saveDestination, handleSaveSuccess, leaveAfterPartialFailure };
+  return {
+    saveDestination,
+    handleSaveSuccess,
+    leaveAfterPartialFailure,
+    exitAfterSave,
+    proceedAfterWarning,
+    stayAfterWarning,
+  };
 }

@@ -3,7 +3,7 @@
 // 成立ツリーの「このコンボを新規登録する」からエディタへ移り、保存 ・キャンセルで戻ったとき、
 // 出発した相手技 ・始動技のノード(レーンまで一致)を開き直すための目印を、戻り先 URL のクエリに載せる。
 //
-// ★URL に載せる理由＝検索の条件(self ・opp ・guard)が既に URL に在り、エディタはその URL へ
+// ★URL に載せる理由＝検索の条件(self ・opp ・guard ・M55-01 から相手の技の選択 moves)が既に URL に在り、エディタはその URL へ
 //   戻すだけである。⇒ 離脱ガード(NavigationGuardProvider)の遷移を変えずに運べる
 //   (state は保存後に `{fromSave:true}` へ置き換わる)。ブラウザストレージは使わない(§10.X)。
 // ★目印は戻った画面が読んだら URL から消す(再読込 ・URL の共有で印が再び出ないため)。
@@ -14,6 +14,8 @@ import {
   PUNISH_LANE_GROUND,
   PUNISH_LANE_JUMP,
 } from "@/constants/punish";
+
+import { PUNISH_MOVES_PARAM } from "./moveFilter";
 
 // 推測: クエリの名前は本サブで決めた(他と衝突しない名前にした)。
 export const PUNISH_RETURN_PARAM_OPP_MOVE = "focusOpp";
@@ -85,12 +87,18 @@ export function buildPunishReturnUrl(
   opp: number,
   guardType: string,
   node?: PunishReturnNode,
+  // ★M55-01: 相手の技の選択(query `moves` の値＝moveFilter.ts)。渡したときだけ載せる
+  //   ⇒ 戻ったときに選択が消えない。未指定なら今までと同じ URL。
+  moveSelection?: string | null,
 ): string {
   const params = new URLSearchParams({
     self: String(self),
     opp: String(opp),
     guard: guardType,
   });
+  if (moveSelection != null && moveSelection !== "") {
+    params.set(PUNISH_MOVES_PARAM, moveSelection);
+  }
   if (node) {
     params.set(PUNISH_RETURN_PARAM_OPP_MOVE, String(node.opponentMoveId));
     if (!isManualReturnNode(node)) {
@@ -139,7 +147,7 @@ export function hasPunishReturnParams(params: URLSearchParams): boolean {
   return RETURN_TARGET_PARAMS.some((k) => params.has(k));
 }
 
-/** 目印のクエリを除いた複製を返す(self ・opp ・guard は残す)。 */
+/** 目印のクエリを除いた複製を返す(self ・opp ・guard ・moves ほか目印でないクエリは残す)。 */
 export function stripPunishReturnParams(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(params);
   for (const k of RETURN_TARGET_PARAMS) next.delete(k);

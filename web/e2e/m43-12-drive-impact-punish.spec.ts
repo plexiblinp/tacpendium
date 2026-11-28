@@ -257,7 +257,7 @@ test.describe("M43-12 手動レーンの「登録して採用」はレシピの�
     expect(manual, "hadoken_light が手動確認レーンに無い").toBeTruthy();
     const label = manual!.nameJa || manual!.code;
 
-    await page.goto(`/punish/search?self=${f.ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${f.ryu}&opp=${ken}&guard=just_parry&moves=all`);
     await page.locator("li").filter({ hasText: label }).last().getByRole("button", { name: "登録して採用" }).click();
     await expect(page).toHaveURL(/\/combos\/new\?character=\d+/);
     await expect(page.getByTestId("combo-editor-hit-type-just_parry_punish_counter")).toBeChecked();

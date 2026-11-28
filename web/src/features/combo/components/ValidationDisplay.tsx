@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { translateValidationIssue } from "@/lib/api-error-message";
-import type { ValidationResult } from "../types";
+import type { ValidationIssue, ValidationResult } from "../types";
 
 interface Props {
   result?: ValidationResult | null;
@@ -15,9 +15,14 @@ interface Props {
    *   ⇒ 翻訳は表示のここで行う(語彙を 2 つ持たない)。
    */
   fieldLabel?: (field: string) => string;
+  /**
+   * ★★M56-05(§9.4-2): 誤り 1 件ごとに、本文の後ろへ添える注記(任意)。undefined なら何も添えない。
+   *   その場の編集で、出していない欄の誤りに「ここでは直せません」を添えるのに使う。
+   */
+  issueNote?: (issue: ValidationIssue) => string | undefined;
 }
 
-export function ValidationDisplay({ result, fieldLabel }: Props) {
+export function ValidationDisplay({ result, fieldLabel, issueNote }: Props) {
   // M51-01: issue の文面はコードから訳文を引く(訳文が無いコードはサーバの message のまま)。
   const { t } = useTranslation();
   const labelOf = fieldLabel ?? ((field: string) => field);
@@ -40,6 +45,7 @@ export function ValidationDisplay({ result, fieldLabel }: Props) {
                     <Badge variant="destructive" className="mr-1 text-xs font-mono">{e.code}</Badge>
                     {e.field ? <span className="font-semibold">{labelOf(e.field)}: </span> : null}
                     {translateValidationIssue(e, t)}
+                    <IssueNote note={issueNote?.(e)} />
                   </span>
                 </li>
               ))}
@@ -58,6 +64,7 @@ export function ValidationDisplay({ result, fieldLabel }: Props) {
                     <Badge variant="secondary" className="mr-1 text-xs font-mono bg-warning-subtle text-warning-subtle-foreground">{w.code}</Badge>
                     {w.field ? <span className="font-semibold">{labelOf(w.field)}: </span> : null}
                     {translateValidationIssue(w, t)}
+                    <IssueNote note={issueNote?.(w)} />
                   </span>
                 </li>
               ))}
@@ -66,5 +73,15 @@ export function ValidationDisplay({ result, fieldLabel }: Props) {
         </Card>
       )}
     </div>
+  );
+}
+
+/** ★M56-05: 誤り 1 件の後ろへ添える注記(無ければ何も描かない)。 */
+function IssueNote({ note }: { note: string | undefined }) {
+  if (!note) return null;
+  return (
+    <span className="ml-1 font-semibold" data-testid="validation-issue-note">
+      {note}
+    </span>
   );
 }

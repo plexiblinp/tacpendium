@@ -11,6 +11,10 @@ import {
   setRecipeFullView,
 } from "./support/recipe-view";
 
+// @e2e-watch: combo-table-width
+// ↑ 共有の表の部品(ComboTable 系)の幅を測る spec の目印。部品を触ると段 (i) で引かれる
+//   (scripts/e2e-specs-for-files.sh ・検査は scripts/check-e2e-watch.sh。改善レーン 束 10)。
+
 // M24-03: レシピの見せ方をコンボ側の面へ 1 つの規則で通す(CHANGE-134)。
 //
 // 指示書 §5.1 の E2E 5 ケース + §9.3 の「既に解消していた項目の成立固定」1 ケース。

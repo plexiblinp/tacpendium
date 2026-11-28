@@ -7,6 +7,8 @@ import (
 	"io"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/plexiblinp/tacpendium/internal/model"
 )
 
 // decodeRow は1データ行(rec)をコンボ DTO へ復元し、DES-006 準拠の検証を掛けて
@@ -24,6 +26,7 @@ func (cfg resolved) decodeRow(rowNum int, rec []string, get func([]string, strin
 
 	var c Combo
 	cfg.decodeCharacter(&c, cell, add)
+	rr.LocalID = c.LocalID // ★M57-01 F-01: エラー行でも local_id を残す(finalize は Combo を nil にする)
 
 	// is_draft: 厳密 bool。
 	c.IsDraft = cfg.boolField(&rr, ColIsDraft, cell)
@@ -34,6 +37,7 @@ func (cfg resolved) decodeRow(rowNum int, rec []string, get func([]string, strin
 	cfg.decodeNumericFields(&rr, &c, cell)
 	cfg.decodeEnumFields(&rr, &c, cell)
 	decodeFreeTextFields(&c, cell)
+	checkComboTextLengths(&c, add)
 	decodeSituation(&c, cell, add)
 	decodeTags(&c, cell, add)
 	cfg.decodeRecipe(&c, cell, add)
@@ -181,16 +185,59 @@ func (cfg resolved) decodeEnumFields(rr *RowResult, c *Combo, cell func(string) 
 	c.OpponentSize = cfg.enumField(rr, ColOpponentSize, cell, cfg.sizes)
 }
 
-// decodeFreeTextFields はメモとメディアの列を、書き出し時の無害化を剥がしてそのまま復元する。検証はしない。
+// decodeFreeTextFields はメモとメディアの列を、書き出し時の無害化を剥がしてそのまま復元する。
+// ★本関数は検証しない。字数の上限(VAL-C22 ・C24。M57-02)は直後の checkComboTextLengths が見る。
 func decodeFreeTextFields(c *Combo, cell func(string) string) {
 	// 自由入力(VAL-I10 で export 時に付与された ' を剥がして verbatim 復元)。
 	c.Memo = desanitizeFreeText(cell(ColMemo))
 
-	// メディア 3 列(M17-01): 緩検証=検証エラーを出さない。verbatim 復元(解決・書換なし)。
+	// メディア 3 列(M17-01): 形式(URL ・パス ・存在)は検証しない＝verbatim 復元(解決・書換なし)。
+	// ★M57-02 から字数の上限(VAL-C24・ERROR)だけは掛かる(checkComboTextLengths)。旧「検証エラーを出さない」は失効。
 	// 旧 CSV(3 列なし)は欠損セル("")=NULL 扱い(任意列・後方互換)。
 	c.Link = desanitizeFreeText(cell(ColLink))
 	c.VideoPath = desanitizeFreeText(cell(ColVideoPath))
 	c.ImagePath = desanitizeFreeText(cell(ColImagePath))
+}
+
+// checkComboTextLengths は VAL-C22(メモ)・VAL-C24(メディア 3 列)の字数の上限を見る(ERROR・M57-02)。
+//
+// ★確定側(internal/service/validation の validateComboTextLengths)の鏡である。片側だけ
+// 足すと「プレビューは通るのに確定で落ちる」(M29-02 の非対称)になる。値は同じ model の定数。
+// ★無害化を剥がした後の値で数える(書き出しで付いた先頭の ' を数えない＝往復で 1 字増えない)。
+// ★字数はコードポイント数(確定側 ・画面の zod と同じ単位)。
+func checkComboTextLengths(c *Combo, add func(col, code string, sev Severity, msg string)) {
+	for _, f := range []struct {
+		col   string
+		value string
+		max   int
+		code  string
+	}{
+		{ColMemo, c.Memo, model.MaxComboMemoLength, "VAL-C22"},
+		{ColLink, c.Link, model.MaxComboMediaLength, "VAL-C24"},
+		{ColVideoPath, c.VideoPath, model.MaxComboMediaLength, "VAL-C24"},
+		{ColImagePath, c.ImagePath, model.MaxComboMediaLength, "VAL-C24"},
+	} {
+		if n := utf8.RuneCountInString(f.value); n > f.max {
+			add(f.col, f.code, SeverityError,
+				fmt.Sprintf("exceeds %d characters (current: %d)", f.max, n))
+		}
+	}
+}
+
+// checkRecipeLimits はレシピのステップ数(コンボ＝VAL-C23 ・セットプレイ＝VAL-S10)と、
+// ステップの修飾の自由文の字数(コンボ＝VAL-C25 ・セットプレイ＝VAL-S11)を見る(ERROR・M57-02)。
+// ★確定側(validation.validateComboStepLimits ・setup.ValidateSetupLengths)の鏡である。
+func checkRecipeLimits(col string, steps []Step, maxSteps int, stepCode, notesCode string,
+	add func(col, code string, sev Severity, msg string)) {
+	if n := len(steps); n > maxSteps {
+		add(col, stepCode, SeverityError, fmt.Sprintf("recipe exceeds %d steps (current: %d)", maxSteps, n))
+	}
+	for i, st := range steps {
+		if n := utf8.RuneCountInString(st.Modifiers.Notes); n > model.MaxStepNotesLength {
+			add(col, notesCode, SeverityError,
+				fmt.Sprintf("step[%d]: notes exceeds %d characters (current: %d)", i, model.MaxStepNotesLength, n))
+		}
+	}
 }
 
 // decodeSituation は状況の列をセル内の JSON のまま保持し、JSON として読めるかだけを見る。
@@ -263,6 +310,8 @@ func (cfg resolved) decodeRecipe(c *Combo, cell func(string) string, add func(co
 	if len(c.Steps) == 0 {
 		add(ColRecipe, "VAL-C09", SeverityError, "recipe is empty (0 steps)")
 	}
+	// VAL-C23 ・C25(M57-02): ステップ数 ・ステップの補足の上限。
+	checkRecipeLimits(ColRecipe, c.Steps, model.MaxComboStepCount, "VAL-C23", "VAL-C25", add)
 	for i, st := range c.Steps {
 		if st.MoveCode == "" && st.Modifiers.Type == "" {
 			add(ColRecipe, "VAL-I05", SeverityWarning,
@@ -564,6 +613,16 @@ func (cfg resolved) decodeSetupRow(rowNum int, rec []string, get func([]string, 
 	if s.Name == "" {
 		add(ColSetupName, "VAL-S06", SeverityError, "setup name is empty")
 	}
+	// VAL-S11(M57-02): 名前 ・説明の字数の上限(確定側 setup.ValidateSetupLengths の鏡)。
+	for _, f := range []struct{ col, value string }{
+		{ColSetupName, s.Name},
+		{ColSetupDescription, s.Description},
+	} {
+		if n := utf8.RuneCountInString(f.value); n > model.MaxSetupTextLength {
+			add(f.col, "VAL-S11", SeverityError,
+				fmt.Sprintf("exceeds %d characters (current: %d)", model.MaxSetupTextLength, n))
+		}
+	}
 
 	recipeParsed := true
 	if str := cell(ColSetupRecipe); str != "" {
@@ -589,6 +648,8 @@ func (cfg resolved) decodeSetupRow(rowNum int, rec []string, get func([]string, 
 	if recipeParsed && len(s.Steps) == 0 {
 		add(ColSetupRecipe, "VAL-S02", SeverityError, "setup recipe is empty (0 steps)")
 	}
+	// VAL-S10 ・S11(M57-02): ステップ数 ・ステップの補足の上限。
+	checkRecipeLimits(ColSetupRecipe, s.Steps, model.MaxSetupStepCount, "VAL-S10", "VAL-S11", add)
 
 	hasErr, hasWarn := false, false
 	for _, is := range rr.Issues {

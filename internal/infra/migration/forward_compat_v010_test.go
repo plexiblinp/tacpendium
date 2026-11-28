@@ -150,8 +150,9 @@ func comboRef(col string) string {
 	return fmt.Sprintf("IFNULL((SELECT r.memo FROM combos r WHERE r.id = co.%s), '')", col)
 }
 
-// userRowTables は利用者が行を作る 17 表(スキーマ 21 表から、ゲームデータだけを持ち利用者が
-// 行を足す経路の無い 4 表＝games / characters / move_commands / move_derivations を除いたもの)。
+// userRowTables は利用者が行を作る 17 表(スキーマ 22 表から、ゲームデータだけを持ち利用者が
+// 行を足す経路の無い 5 表＝games / characters / move_commands / move_derivations / move_features を除いたもの)。
+// ★move_features は M55-02(000016)で増えた。行を入れるのは seed の投入マイグレだけである。
 //
 // ★moves は seed と利用者が混ざる表である——POST /api/moves/:id/rush-variant が利用者の操作で
 // rush_variant の行を INSERT する(M42-04 レビュー 高-1)。⇒ 利用者が作った rush 行を含める。

@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { DuplicateCandidate } from "@/features/trash/preSaveDuplicateCheck";
+import { useScopedDomId } from "@/lib/dom-id-scope";
 
 export interface PreSaveDuplicateDialogProps {
   /** ★0 件では開かない。呼び出し側が候補を空にすることで閉じる。 */
@@ -62,6 +63,9 @@ export function PreSaveDuplicateDialog({
   onCancel,
 }: PreSaveDuplicateDialogProps) {
   const { t } = useTranslation();
+  // ★M56-01: コンボのフォームを 1 画面に複数描く呼び手(範囲の中)では接頭辞が付く。範囲の外では今の id のまま。
+  const bodyId = useScopedDomId("pre-save-duplicate-body");
+  const cautionId = useScopedDomId("pre-save-duplicate-caution");
   const open = candidates.length > 0;
 
   // ★該当が 1 件かどうかの判定は 1 か所に寄せる。同じ式を 2 か所に書くと片方だけ直る。
@@ -91,13 +95,13 @@ export function PreSaveDuplicateDialog({
           ★表示位置(復元ボタンの直上)は変えていない。読み上げの対象に足しただけである。 */}
       <AlertDialogContent
         data-testid="pre-save-duplicate-dialog"
-        aria-describedby="pre-save-duplicate-body pre-save-duplicate-caution"
+        aria-describedby={`${bodyId} ${cautionId}`}
       >
         <AlertDialogHeader>
           <AlertDialogTitle>
             {t("trash.preSaveDuplicate.title")}
           </AlertDialogTitle>
-          <AlertDialogDescription id="pre-save-duplicate-body">
+          <AlertDialogDescription id={bodyId}>
             {kind === "combo"
               ? t("trash.preSaveDuplicate.bodyCombo", {
                   count: candidates.length,
@@ -152,7 +156,7 @@ export function PreSaveDuplicateDialog({
         {/* ★★最重要ゲート(§4.4)。復元ボタンの直上に常時置く。
             押した後に「消えました」と伝えるのでは遅い。 */}
         <p
-          id="pre-save-duplicate-caution"
+          id={cautionId}
           className="text-sm font-medium text-warning-subtle-foreground"
           data-testid="pre-save-duplicate-restore-caution"
         >

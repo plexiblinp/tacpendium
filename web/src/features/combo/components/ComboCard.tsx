@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -20,7 +19,11 @@ import { formatDamage, formatMemo, labelFor } from "../utils";
 import {
   AcknowledgeControl,
   ComboRowActions,
+  INLINE_HIGHLIGHT_ATTR,
+  INLINE_HIGHLIGHT_CLASS,
+  type RowInlineEdit,
   MyComboStatusCell,
+  RowLeadControls,
 } from "./ComboTableRow";
 import RecipeText, { MemoFirstLine } from "./RecipeText";
 import { SetupTreeItems } from "./SetupTreeRow";
@@ -44,6 +47,10 @@ interface ComboCardProps {
   acknowledging?: boolean;
   acknowledgeFailed?: boolean;
   recipeSurfaceDefault?: boolean;
+  /** ★M56-02: その場で直す口(コンボ一覧だけが渡す)。フォームそのものは表(ComboTable)がカードの次に描く。 */
+  inlineEdit?: RowInlineEdit;
+  /** ★M56-02: セットプレイのツリーの項目を押したとき(省略時は `/setups/:id` へ移る)。 */
+  onSetupClick?: (setupId: number) => void;
 }
 
 const CHIP_CLASS =
@@ -82,6 +89,8 @@ export default function ComboCard({
   acknowledging,
   acknowledgeFailed,
   recipeSurfaceDefault = false,
+  inlineEdit,
+  onSetupClick,
 }: ComboCardProps) {
   const { t } = useTranslation();
   const { fullView } = useRecipeFullView(recipeSurfaceDefault);
@@ -136,8 +145,9 @@ export default function ComboCard({
 
   return (
     <li
-      className="bg-card border border-border rounded-lg px-3 py-2.5"
+      className={`${inlineEdit?.highlight ? INLINE_HIGHLIGHT_CLASS : "bg-card"} border border-border rounded-lg px-3 py-2.5`}
       data-testid="combo-card"
+      {...(inlineEdit?.highlight ? { [INLINE_HIGHLIGHT_ATTR]: "true" } : {})}
     >
       <div className="flex items-start gap-2">
         {isSelectMode && (
@@ -149,15 +159,15 @@ export default function ComboCard({
             className="mt-0.5"
           />
         )}
-        {canExpand && (
-          <button
-            type="button"
-            onClick={() => onToggleExpand(combo.id)}
-            className="p-0.5 hover:bg-secondary rounded text-muted-foreground"
-            aria-label={expanded ? "collapse" : "expand"}
-          >
-            {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          </button>
+        {/* ★★M56-05: 表の行と同じ先頭の口(セットプレイの展開 ＋ その下にその場で直す)。 */}
+        {(canExpand || inlineEdit) && (
+          <RowLeadControls
+            comboId={combo.id}
+            canExpand={canExpand}
+            expanded={expanded}
+            onToggleExpand={onToggleExpand}
+            inlineEdit={inlineEdit}
+          />
         )}
         <div className="min-w-0 flex-1">
           {visibility.recipe && (
@@ -260,6 +270,7 @@ export default function ComboCard({
               combo={combo}
               onStatusChange={onStatusChange}
               disabled={!!statusChanging}
+              lockedByInlineEdit={!!inlineEdit?.open}
             />
           </div>
         )}
@@ -279,13 +290,14 @@ export default function ComboCard({
             onDelete={onDelete}
             showCopy={showCopy}
             fromGameUpdate={!!showGameUpdateColumns}
+            inlineEdit={inlineEdit}
           />
         </span>
       </div>
 
       {canExpand && expanded && combo.setups && (
         <div className="mt-2 border-t border-border pt-1 pl-4 text-sm">
-          <SetupTreeItems setups={combo.setups} />
+          <SetupTreeItems setups={combo.setups} onSetupClick={onSetupClick} />
         </div>
       )}
     </li>

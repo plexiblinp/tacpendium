@@ -16,7 +16,7 @@ interface Props {
 /**
  * AuthGate は入場ゲートを画面側で成立させる。
  *
- * ★App より上に置く。App は先頭で useConfig()(= GET /api/config)を呼ぶが、
+ * ★App より上に置く。App は先頭で useEntryConfig()(= GET /api/config。M60-01 で useConfig から替えた)を呼ぶが、
  * 同経路は保護対象であり未認証では 401 になる。ゲートを App の内側に置くと
  * 「読めない問い合わせを投げて再試行を待つ」形になり、実測で約 7 秒の空転が出る
  * (M22-01 の E2E が固定した既知の状態)。⇒ 通っていない間は App を描かない。

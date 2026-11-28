@@ -70,6 +70,7 @@ func TestRun_AllTablesExist(t *testing.T) {
 		"setups",
 		"setup_steps",
 		"combo_setups",
+		"move_features", // M55-02(000016)
 	}
 
 	for _, name := range wantTables {

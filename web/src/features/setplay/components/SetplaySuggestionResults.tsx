@@ -2,9 +2,10 @@ import { useTranslation } from "react-i18next";
 
 import type { Move } from "@/features/moves/types";
 
+import { meatyAdvantage } from "../advantage";
 import type { SafeJumpKind } from "../safeJump";
 import { suggestionKey } from "../suggestionInput";
-import type { SetplaySuggestion } from "../types";
+import { TRUNCATED_REASON_SEARCH_LIMIT, type SetplaySuggestion } from "../types";
 import { SetplaySuggestionRow } from "./SetplaySuggestionRow";
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   isRemainNotBelowKnockdown: boolean;
   appliedFiltered: boolean;
   truncated: boolean | undefined;
+  truncatedReason: string | undefined;
   totalFound: number;
   canShowMore: boolean;
   visibleItems: SetplaySuggestion[];
@@ -24,6 +26,8 @@ interface Props {
   comboId: number;
   characterId: number;
   displayName: (moveId: number, code: string) => string;
+  officialName: (moveId: number, code: string) => string;
+  moveById: (moveId: number) => Move | undefined;
   moves: readonly Move[];
   onAdopted: () => void;
   onReject: (key: string) => void;
@@ -34,7 +38,7 @@ interface Props {
 /** 提案の結果の欄(検索の状態の表示 ・件数 ・行の列 ・さらに表示 ・打ち切りの注記)。 */
 export function SetplaySuggestionResults(props: Props) {
   const { t } = useTranslation();
-  const { hasApplied, visibleItems, truncated } = props;
+  const { hasApplied, visibleItems, truncated, truncatedReason } = props;
   return (
     <>
       <SetplaySuggestionStatus {...props} />
@@ -42,10 +46,13 @@ export function SetplaySuggestionResults(props: Props) {
       {hasApplied && visibleItems.length > 0 && <SetplaySuggestionList {...props} />}
 
       {/* 安全上限到達(数え切れていない)ときのみ。limit で切っただけの状態とは区別する。
-          上限はエンジンの件数・繋ぎの単位の個数と長さ(後 2 つは M47-03 で足した)。 */}
+          上限はエンジンの件数・繋ぎの単位の個数と長さ(M47-03)・探索の節の数(M54-03)。
+          探索の節の数の上限に当たったときだけ、その理由の文言を出す(M54-03)。 */}
       {hasApplied && truncated && (
         <p className="mt-2 text-xs text-warning" data-testid="setplay-truncated">
-          {t("setplay.truncated")}
+          {truncatedReason === TRUNCATED_REASON_SEARCH_LIMIT
+            ? t("setplay.truncatedSearchLimit")
+            : t("setplay.truncated")}
         </p>
       )}
     </>
@@ -125,6 +132,8 @@ function SetplaySuggestionList({
   comboId,
   characterId,
   displayName,
+  officialName,
+  moveById,
   moves,
   onAdopted,
   onReject,
@@ -142,7 +151,8 @@ function SetplaySuggestionList({
       </p>
       <ul className="space-y-2">
         {visibleItems.map((s) => {
-          const key = suggestionKey(s, s.mode === "filler" ? appliedSafeJump : null);
+          // M54-01: 安全飛びかどうかは適用中の検索のモード(appliedSafeJump)で決める。行の mode は見ない。
+          const key = suggestionKey(s, appliedSafeJump);
           return (
             <SetplaySuggestionRow
               key={key}
@@ -150,7 +160,9 @@ function SetplaySuggestionList({
               comboId={comboId}
               characterId={characterId}
               displayName={displayName}
-              safeJumpKind={s.mode === "filler" ? appliedSafeJump : null}
+              officialName={officialName}
+              advantage={meatyAdvantage(s, moveById)}
+              safeJumpKind={appliedSafeJump}
               moves={moves}
               onAdopted={onAdopted}
               onReject={() => onReject(key)}

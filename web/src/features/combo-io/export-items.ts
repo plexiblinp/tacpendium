@@ -92,10 +92,3 @@ export function toVisualSelected(
 export const DEFAULT_SELECTED_ITEMS: ReadonlySet<ExportItemKey> = new Set(
   ALL_EXPORT_ITEM_KEYS,
 );
-
-export function isItemSelected(
-  selected: ReadonlySet<ExportItemKey>,
-  key: ExportItemKey,
-): boolean {
-  return selected.has(key);
-}

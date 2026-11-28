@@ -56,7 +56,8 @@ export function SetplayLimitationNotice() {
           <p>{t("setplay.limitations.notExhaustive")}</p>
           <p>{t("setplay.limitations.negativeKnockdown")}</p>
           <p>{t("setplay.limitations.gapDependsOpponent")}</p>
-          {/* M47-04(CHANGE-245 f): 安全飛びは通常の前ジャンプによるものだけ。 */}
+          {/* M47-04(CHANGE-245 f): 安全飛びは通常の前ジャンプによるものだけ。
+              M54-01: 安全飛びがモードになったため、文面を「安全飛びのモードは…」の形へ直した。 */}
           <p>{t("setplay.limitations.safeJumpScope")}</p>
           <p>{t("setplay.limitations.topOnly")}</p>
           <p>{t("setplay.limitations.outOfScope")}</p>

@@ -170,7 +170,7 @@ test.describe("M18-02 確定反撃サーチ", () => {
 
     // ── UI スモーク: 画面が 3 階層ツリーを描画する ───────────────────────
     await page.goto(
-      `/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`,
+      `/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`,
     );
     await expect(
       page.getByRole("heading", { name: "確定反撃サーチ" }),

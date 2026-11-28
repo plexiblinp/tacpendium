@@ -409,3 +409,59 @@ describe("useComboListFilters", () => {
     });
   });
 });
+
+// ★M56-04: ページ送り。絞り込み ・キャラ ・「フィルタを解除」で 1 ページ目へ戻り、件数は保つ。
+describe("useComboListFilters のページ送り(M56-04)", () => {
+  const PAGED = ["/?character_id=1&is_draft=true&page=3&per_page=50"];
+
+  it("URL の page / per_page を読む。値域の外は 1 ・既定", () => {
+    const { result } = renderHook(() => useComboListFilters(), {
+      wrapper: wrapper(["/?page=0&per_page=30"]),
+    });
+    expect(result.current.page).toBe(1);
+    expect(result.current.pageSize).toBe(100);
+  });
+
+  it("キャラを変えたら 1 ページ目へ戻り、件数は保つ", () => {
+    const { result } = renderHook(() => useComboListFilters(), { wrapper: wrapper(PAGED) });
+    expect(result.current.page).toBe(3);
+    act(() => result.current.updateFilters({ characterId: 2 }));
+    expect(result.current.filters.characterId).toBe(2);
+    expect(result.current.page).toBe(1);
+    expect(result.current.pageSize).toBe(50);
+  });
+
+  it("絞り込みを変えたら 1 ページ目へ戻る", () => {
+    const { result } = renderHook(() => useComboListFilters(), { wrapper: wrapper(PAGED) });
+    act(() => result.current.updateFilters({ hitType: "counter" }));
+    expect(result.current.page).toBe(1);
+    expect(result.current.pageSize).toBe(50);
+  });
+
+  it("「フィルタを解除」で 1 ページ目へ戻り、件数は保つ", () => {
+    const { result } = renderHook(() => useComboListFilters(), { wrapper: wrapper(PAGED) });
+    act(() => result.current.clearFilters());
+    expect(result.current.filters.isDraft).toBeNull();
+    expect(result.current.page).toBe(1);
+    expect(result.current.pageSize).toBe(50);
+  });
+
+  it("件数を変えたら 1 ページ目へ戻る。既定の件数は query に書かない", () => {
+    const { result } = renderHook(() => useComboListFilters(), { wrapper: wrapper(PAGED) });
+    act(() => result.current.setPageSize(200));
+    expect(result.current.page).toBe(1);
+    expect(result.current.pageSize).toBe(200);
+    act(() => result.current.setPage(2));
+    expect(result.current.page).toBe(2);
+    act(() => result.current.setPageSize(100));
+    expect(result.current.page).toBe(1);
+    expect(sessionStorage.getItem("combo-list-filters-v1") ?? "").not.toContain("per_page");
+  });
+
+  it("ページと件数は既存のセッション保持(combo-list-filters-v1)で復元される", async () => {
+    sessionStorage.setItem("combo-list-filters-v1", JSON.stringify("page=2&per_page=200"));
+    const { result } = renderHook(() => useComboListFilters(), { wrapper: wrapper(["/"]) });
+    await waitFor(() => expect(result.current.page).toBe(2));
+    expect(result.current.pageSize).toBe(200);
+  });
+});

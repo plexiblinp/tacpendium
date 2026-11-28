@@ -5,7 +5,7 @@
 | 種別 | 設計メモ（開発者＋相談役。新機能・独立）。overview/handover 系・自由改訂 |
 | 作成日 | 2026-06-26 |
 | 位置づけ | **メモ機能とは別軸の独立機能**。特定の相手との比較専用。専用画面を持つ |
-| 関連 | `combmgr-memo-spine-design.md`（出口として連携）／`combmgr-battlelog-source-decision.md`（第三者データ）／future-features ②-7（観察ベース行動分析） |
+| 関連 | `docs/human-notes/future-notes/recurfold/combmgr-memo-spine-design.md`（出口として連携）／`docs/legal/combmgr-battlelog-source-decision.md`（第三者データ）／future-features ②-7（観察ベース行動分析） |
 
 ---
 
@@ -124,7 +124,7 @@
 - **エクスポート時に比較対象の名前と ID をマスクできる**ようにする。**デフォルト ON、OFF も可能**（プロ等の公人に近い人や友達との比較は名前を出しても問題になりにくい）。
 - **マスク OFF で SNS 等に投稿してのトラブルはユーザー責任**（対戦動画で相手名をマスクせず公開してトラブルになっても動画ソフトに責任がないのと同じ）。
 - **実装の含意**：**保存はマスクせず生で、マスクは出口（エクスポート/共有）でかける**。
-- 既存方針（`combmgr-battlelog-source-decision.md`：相手 ID＝第三者データはローカル限定）と整合。
+- 既存方針（`docs/legal/combmgr-battlelog-source-decision.md`：相手 ID＝第三者データはローカル限定）と整合。
 
 ---
 

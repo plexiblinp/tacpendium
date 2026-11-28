@@ -44,8 +44,3 @@ export type LogicalButton =
   | "step_commit" // 現在の入力をステップ確定(M2 では未使用)
   | "step_delete" // 最後のステップを削除
   | "shortcut_prefix"; // ショートカットの前置き(M21-04。後続ボタンと組で操作を起こす)
-
-export interface ControllerInputEvent {
-  button: LogicalButton;
-  timestamp: number; // フェーズ2の同時押し判定用、M2 では未使用
-}

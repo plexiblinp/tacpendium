@@ -24,6 +24,13 @@ func (m *mockCharacterRepo) ExistsByID(ctx context.Context, id int64) (bool, err
 type mockMoveRepo struct {
 	existsByChar map[int64]map[int64]bool // [characterID][moveID] = bool
 	rushVariants map[int64]int64          // [moveID] = originalMoveID(0 なら rush ではない)
+	// missing は moves にそもそも無い id(M57-01 F-05)。★既定(nil)は「どの id も存在する」。
+	// ⇒ existsByChar に無い id は「他キャラの技」として VAL-C08 の WARNING の側へ倒れる(従来の意味)。
+	missing map[int64]bool
+}
+
+func (m *mockMoveRepo) MoveExists(ctx context.Context, moveID int64) (bool, error) {
+	return !m.missing[moveID], nil
 }
 
 func (m *mockMoveRepo) ExistsForCharacter(ctx context.Context, characterID, moveID int64) (bool, error) {

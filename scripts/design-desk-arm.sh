@@ -9,8 +9,9 @@
 #   `Bash(cat:*)` `Bash(sed:*)` `Bash(head:*)` `Bash(tail:*)` `Bash(grep:*)` `Bash(rg:*)`
 #   `Bash(find:*)` `Bash(awk:*)` をパス制限なしで事前承認しており、Read ツールだけを
 #   塞いでも `sed -n '1,200p' internal/service/x.go` が**承認プロンプトすら出さずに通る**。
-#   「チャネル別のガードはチャネルを跨がれる」——settings.json が MCP を一括 deny した
-#   理由(「Bash と別ツール面の API 実行のため Bash の deny が効かず」)と同じ型である。
+#   「チャネル別のガードはチャネルを跨がれる」——settings.json が 2026-07-20 に MCP を一括 deny した
+#   理由(「Bash と別ツール面の API 実行のため Bash の deny が効かず」)と同じ型である
+#   (2026-11-18 からは一括 deny ではなく許可リストのフック mcp-allowlist-guard.sh)。
 #
 #   **本スクリプトは物理排除で解く。** sparse-checkout で実装ファイルを作業ツリーから
 #   消すと、上記のテキストツール群は**まとめて空振りする**(ファイルが存在しないため)。

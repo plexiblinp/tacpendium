@@ -12,7 +12,7 @@ import {
 } from "@/constants/punish";
 
 import type { OpponentMoveNode, StarterNode } from "../types";
-import { adoptErrorMessage } from "../materializeError";
+import { adoptErrorMessage, unadoptErrorMessage } from "../materializeError";
 import { JustRegisteredBadge } from "./JustRegisteredBadge";
 import { toggleClass } from "./punishTreeHelpers";
 import type { PunishTreeView } from "./punishTreeView";
@@ -83,10 +83,11 @@ export function PunishComboRow({
           aria-pressed={combo.adopted}
           onClick={() =>
             combo.adopted
-              ? removePunish.mutate({
-                  comboId: combo.comboId,
-                  opponentMoveId: om.moveId,
-                })
+              ? removePunish.mutate(
+                  { comboId: combo.comboId, opponentMoveId: om.moveId },
+                  // ★M55-01: 採用の解除の失敗も理由つきのトーストで出す(以前は黙っていた)。
+                  { onError: (e) => toast.error(unadoptErrorMessage(e, t)) },
+                )
               : addPunish.mutate(
                   { comboId: combo.comboId, opponentMoveId: om.moveId },
                   {

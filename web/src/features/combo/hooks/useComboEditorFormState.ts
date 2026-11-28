@@ -9,6 +9,7 @@ import type { CreateSetupInput, SetupSummary } from "@/features/setup/types";
 import type { BasicFieldsValue } from "../basicFieldsValue";
 import { initialBasic } from "../comboEditorForm";
 import { parseCustomStateDefs } from "../customStates";
+import { applyQuickCreateCarry, type QuickCreateCarry } from "../quickCreateCarry";
 import {
   resolveLockedLead,
   respectsLockedLead,
@@ -24,6 +25,16 @@ interface Params {
   initialCharacterId?: number;
   punishHitType: HitType | undefined;
   punishLockedLead: PunishLockedLeadState | null;
+  /**
+   * ★M56-03: 新規(initial なし)で仮登録の初期値を上書きする。省略時は今の既定(`initialBasic`)。
+   *   コンボ一覧の簡易登録だけが true を渡す(§9.4-2 の決定)。
+   */
+  initialIsDraft?: boolean;
+  /**
+   * ★M59-01: 簡易登録の［詳細登録］から引き継いだ値(新規だけ)。あれば基本情報とレシピの初期値に使う。
+   *   ★キャラは `?character=` と同じことを受け取る側(ComboEditorPage)が確かめてある。
+   */
+  quickCreateCarry?: QuickCreateCarry;
 }
 
 /**
@@ -36,7 +47,11 @@ export function useComboEditorFormState({
   initialCharacterId,
   punishHitType,
   punishLockedLead,
+  initialIsDraft,
+  quickCreateCarry,
 }: Params) {
+  // ★M59-01: 引き継ぎは新規のときだけ効く(編集 ・コピーでは捨てる)。
+  const carry = mode === "new" && initial == null ? quickCreateCarry : undefined;
   // 新規モードの初期キャラ(M24-01 §4.1-4)。段 1 = ?character= の伝播値。
   // ★遅延初期化子で読んでよいのは config までである——App.tsx が GET /api/config の完了まで
   //   描画を止めるため、初回描画時点で config はキャッシュ済みである。
@@ -49,9 +64,11 @@ export function useComboEditorFormState({
   const resolvedCharacterId = useResolvedCharacterId({
     urlCharacterId: initialCharacterId,
   });
-  const [basic, setBasic] = useState<BasicFieldsValue>(() =>
-    initialBasic(initial, resolvedCharacterId, punishHitType),
-  );
+  const [basic, setBasic] = useState<BasicFieldsValue>(() => {
+    if (carry) return applyQuickCreateCarry(carry);
+    const base = initialBasic(initial, resolvedCharacterId, punishHitType);
+    return initial == null && initialIsDraft !== undefined ? { ...base, isDraft: initialIsDraft } : base;
+  });
   // 利用者がキャラを選び直したか。★立ったら二度と自動採用しない
   //   ——dirty 判定は characterId を除いて行うため(isFormDirty)、
   //   「キャラだけ変えた」状態は dirty にならず、それだけでは守れない。
@@ -66,7 +83,7 @@ export function useComboEditorFormState({
         : { ...prev, characterId: resolvedCharacterId },
     );
   }, [mode, initialCharacterId, resolvedCharacterId]);
-  const [steps, setStepsState] = useState<Step[]>(() => initial?.steps ?? []);
+  const [steps, setStepsState] = useState<Step[]>(() => carry?.steps ?? initial?.steps ?? []);
 
   // 選択中キャラの moves を取得。キャラ変更で characterId が変わると自動で再取得される。
   const movesQ = useMovesByCharacter(basic.characterId);

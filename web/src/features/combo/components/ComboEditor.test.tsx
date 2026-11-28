@@ -1591,6 +1591,70 @@ describe("M22-03 PATCH payload の version", () => {
   });
 });
 
+// ===========================================================================
+// ★M57-01 別タブ: 送る版は「フォームを最初に開いたときの版」に固定する
+// ===========================================================================
+//
+// ★着手前は送る版を live の initial(取得の結果)から読んでいた。同じブラウザの別タブで
+//   他の人(自分)が先に保存すると、タブへ戻ったときの取り直し(refetchOnWindowFocus)で
+//   initial の版だけが新しくなり、入力は最初に開いたときの値のまま 409 を経ずに上書きできた。
+// ⇒ 取り直しで initial が変わっても送る版は変えない。保存が済んだら応答の版へ進める。
+describe("★M57-01 別タブ: 送る版の固定", () => {
+  const editInitial = (version: number, memo = "") => ({
+    id: 1,
+    characterId: 1,
+    isDraft: true,
+    affectedByGameUpdate: false,
+    affectedMoves: [],
+    stepCount: 1,
+    version,
+    createdAt: "",
+    updatedAt: "",
+    memo,
+    steps: [{ id: 1, stepOrder: 1, moveId: 5 }],
+    tags: [],
+    setups: [],
+    defaultRecipe: "",
+    starterMoveCode: "",
+  });
+
+  it("PATCH: 取り直しで initial の版が上がっても、最初に開いたときの版を送る", () => {
+    const view = render(<ComboEditor mode="edit" initial={editInitial(7)} />, {
+      wrapper: createWrapper(),
+    });
+    // 別タブの保存 → このタブへ戻ったときの取り直しで版だけが 8 になる。
+    view.rerender(<ComboEditor mode="edit" initial={editInitial(8, "他のタブの memo")} />);
+    clickSave();
+
+    expect(mockPatchMutate).toHaveBeenCalledTimes(1);
+    expect(mockPatchMutate.mock.calls[0][0].version).toBe(7);
+  });
+
+  it("PATCH: 保存が済んだら応答の版へ進める(同じフォームで続けて保存しても 409 にならない)", () => {
+    render(<ComboEditor mode="edit" initial={editInitial(7)} />, { wrapper: createWrapper() });
+    clickSave();
+    const [, opts] = mockPatchMutate.mock.calls[0];
+    act(() => opts.onSuccess({ ...editInitial(8), validations: { issues: [] } }));
+
+    clickSave();
+    expect(mockPatchMutate).toHaveBeenCalledTimes(2);
+    expect(mockPatchMutate.mock.calls[1][0].version).toBe(8);
+  });
+
+  it("PUT: 取り直しで initial の版が上がっても、最初に開いたときの版を送る", async () => {
+    const view = render(<ComboEditor mode="edit" initial={editInitial(3)} />, {
+      wrapper: createWrapper(),
+    });
+    view.rerender(<ComboEditor mode="edit" initial={editInitial(4)} />);
+    // 後ろへ足す(識別キーの変更 ⇒ PUT)。
+    fireEvent.click(screen.getByTestId("recipe-append-step"));
+    clickSave();
+    fireEvent.click(await screen.findByTestId("put-confirm"));
+    await waitFor(() => expect(mockPutMutate).toHaveBeenCalled());
+    expect(mockPutMutate.mock.calls[0][0].version).toBe(3);
+  });
+});
+
 // ── M24-01 §4.4(SM-084): 新規登録の保存後の遷移先 ──────────────────────────
 describe("M24-01 SM-084 保存後の遷移先", () => {
   const savedCombo = (characterId: number) => ({

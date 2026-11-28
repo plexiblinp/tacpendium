@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useState } from "react";
+import { useMemo, useCallback, useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Header from "@/components/Header";
@@ -35,6 +35,17 @@ import { useMyComboStatusCounts } from "../hooks/useMyComboStatusCounts";
 import { useMyComboViewRetention } from "../hooks/useMyComboViewRetention";
 import { useUpdateMyComboStatus } from "../hooks/useUpdateMyComboStatus";
 import ComboTable from "@/features/combo/components/ComboTable";
+import ComboListPagination from "@/features/combo/components/ComboListPagination";
+import {
+  DEFAULT_PAGE_SIZE,
+  PAGE_QUERY_KEY,
+  PAGE_SIZE_QUERY_KEY,
+  clampPage,
+  countOffPage,
+  pageOffset,
+  parsePage,
+  parsePageSize,
+} from "@/features/combo/pagination";
 import ComboSortDisplayRow from "@/features/combo/components/ComboSortDisplayRow";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
 import { apiErrorReason } from "@/lib/api-error-message";
@@ -80,6 +91,13 @@ export default function MyComboPage() {
   const orderParam = searchParams.get("order");
   const order: SortOrder = orderParam === "asc" ? "asc" : "desc";
 
+  // ★M56-04: ページ送り(一覧と同じ query 名・同じ値域)。
+  //   ★キャラ ・ステータス ・並べ替え ・件数を変えたら page を消す(⇒ 1 ページ目・§4.2)。
+  //   ★本画面の setSearchParams は「変えた点だけ足し引きする」形のため、page を明示して消す
+  //     (一覧の useComboListFilters は query を作り直すので自動で消える)。
+  const page = parsePage(searchParams.get(PAGE_QUERY_KEY));
+  const pageSize = parsePageSize(searchParams.get(PAGE_SIZE_QUERY_KEY));
+
   // M7-04-2: 複数キャラ対応。CharacterSelector の onChange を実配線する。
   //
   // M24-01 §4.1-7(SM-058 / D-545): コンボ一覧での選択キャラを引き継ぐ。
@@ -109,6 +127,7 @@ export default function MyComboPage() {
       setSearchParams((prev) => {
         const p = new URLSearchParams(prev);
         p.set("character_id", String(next));
+        p.delete(PAGE_QUERY_KEY);
         return p;
       });
     },
@@ -122,6 +141,7 @@ export default function MyComboPage() {
       setSearchParams((prev) => {
         const p = new URLSearchParams(prev);
         p.set("status", next);
+        p.delete(PAGE_QUERY_KEY);
         return p;
       });
     },
@@ -140,6 +160,7 @@ export default function MyComboPage() {
           p.set("sort", field);
           if (field === "default") p.delete("order");
         }
+        p.delete(PAGE_QUERY_KEY);
         return p;
       });
     },
@@ -152,6 +173,35 @@ export default function MyComboPage() {
         const p = new URLSearchParams(prev);
         if (next === DEFAULT_SORT_ORDER) p.delete("order");
         else p.set("order", next);
+        p.delete(PAGE_QUERY_KEY);
+        return p;
+      });
+    },
+    [setSearchParams],
+  );
+
+  const setPage = useCallback(
+    (next: number, options?: { replace?: boolean }) => {
+      setSearchParams(
+        (prev) => {
+          const p = new URLSearchParams(prev);
+          if (next <= 1) p.delete(PAGE_QUERY_KEY);
+          else p.set(PAGE_QUERY_KEY, String(next));
+          return p;
+        },
+        { replace: options?.replace ?? false },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const setPageSize = useCallback(
+    (next: number) => {
+      setSearchParams((prev) => {
+        const p = new URLSearchParams(prev);
+        p.delete(PAGE_QUERY_KEY);
+        if (next === DEFAULT_PAGE_SIZE) p.delete(PAGE_SIZE_QUERY_KEY);
+        else p.set(PAGE_SIZE_QUERY_KEY, String(next));
         return p;
       });
     },
@@ -173,7 +223,7 @@ export default function MyComboPage() {
     return mycomboTagsQuery.data.find((t) => t.name === targetName)?.id;
   }, [mycomboTagsQuery.data, status]);
 
-  const apiFilter = useMemo<ComboListFilter>(() => {
+  const baseFilter = useMemo<ComboListFilter>(() => {
     const f: ComboListFilter = {
       characterId,
       sort: sort === "default" ? undefined : sort,
@@ -185,10 +235,23 @@ export default function MyComboPage() {
     return f;
   }, [characterId, sort, order, tagId]);
 
+  // ★M56-04: ページごとに取る。書き出しの全件取得は baseFilter から作る(一覧と同じ)。
+  const apiFilter = useMemo<ComboListFilter>(
+    () => ({ ...baseFilter, limit: pageSize, offset: pageOffset(page, pageSize) }),
+    [baseFilter, page, pageSize],
+  );
+
   const { mutate: changeStatus, changingComboId } = useUpdateMyComboStatus();
 
   const combosQuery = useCombos(apiFilter);
   const deleteMutation = useDeleteCombo();
+  const listTotal = combosQuery.data?.total;
+
+  // ★M56-04 §4.2: 全ページ数より大きいページは 1 ページ目として扱う。
+  useEffect(() => {
+    if (listTotal === undefined) return;
+    if (clampPage(page, listTotal, pageSize) !== page) setPage(1, { replace: true });
+  }, [listTotal, page, pageSize, setPage]);
 
   const handleDelete = (id: number) => {
     setPendingDeleteId(id);
@@ -243,11 +306,17 @@ export default function MyComboPage() {
   const compareDisabled =
     selectedIds.length === 0 || selectedIds.length > MAX_COMPARE_COMBOS;
 
-  // M17-05b: 選択ゼロは「現フィルタ結果の全件」(WYSIWYG)を対象にする。
+  // M17-05b: 選択ゼロは「現フィルタ結果の全件」を対象にする。
+  // ★★M56-04(開発者決定 2026-11-11): 今のページではなく絞り込み全体を書き出す
+  //   (一覧の ComboListPage と同じ形。ダイアログを開いたときだけ上限まで別に取る)。
+  const exportAllQuery = useCombos(
+    { ...baseFilter, limit: MAX_EXPORT_SELECTION, offset: 0 },
+    { enabled: exportDialogOpen && selectedIds.length === 0 && tagId !== undefined },
+  );
   const exportComboIds =
     selectedIds.length > 0
       ? selectedIds
-      : (combosQuery.data?.items.map((c) => c.id) ?? []);
+      : (exportAllQuery.data?.items.map((c) => c.id) ?? []);
   // ★★総数は count(= 応答に載った件数)ではなく total(絞り込みに一致する総数)を使う
   //   (M29-02 §2.1)。count を使うと、一覧が BE の上限で切れているときに
   //   「全 100 件をエクスポート」と表示して 100 件だけ出し、利用者は
@@ -391,6 +460,22 @@ export default function MyComboPage() {
               </div>
             )}
             {combosQuery.data && tagId !== undefined && (
+              // ★M56-04: 「全 N 件中」は出さない(合計の行は M44-05 で削った。件数はタブが持つ)。
+              <ComboListPagination
+                page={page}
+                pageSize={pageSize}
+                total={combosQuery.data.total}
+                onPageChange={(next) => setPage(next)}
+                onPageSizeChange={setPageSize}
+                showSummary={false}
+                selectedOffPageCount={
+                  isSelectMode
+                    ? countOffPage(selectedIds, combosQuery.data.items.map((c) => c.id))
+                    : 0
+                }
+              />
+            )}
+            {combosQuery.data && tagId !== undefined && (
               <ComboTable
                 combos={combosQuery.data.items}
                 onDelete={handleDelete}
@@ -424,6 +509,18 @@ export default function MyComboPage() {
         comboIds={exportComboIds}
         comboTotalCount={exportTotalCount}
         isSelectionActive={selectedIds.length > 0}
+        // ★M59-02 §4.2: 選択ゼロの全件の取得の状態を渡す(取得中 ・失敗を対象の行に出す)。
+        //   ★isLoading は「まだ手元に無い」(isPending)ではなく「取っている」で見る——
+        //     取得は開いたときだけ有効になるため、閉じている間の isPending を数えない。
+        allFetch={
+          selectedIds.length > 0
+            ? undefined
+            : {
+                isLoading: exportAllQuery.isFetching && !exportAllQuery.data,
+                error: exportAllQuery.error,
+                onRetry: () => void exportAllQuery.refetch(),
+              }
+        }
       />
     </main>
   );

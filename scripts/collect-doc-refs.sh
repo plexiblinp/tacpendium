@@ -249,7 +249,7 @@ resolve_ref() {
   dir="$(dirname "$from")"
   case "$ref" in
     docs/*|/*) resolve_token "$ref"; return ;;
-    */*|../*)
+    */*)  # ../* も含む(旧 `*/*|../*` の ../* は届かない枝だった＝shellcheck SC2222)
       cand="$(realpath -m --relative-to="$ROOT" "$dir/$ref" 2>/dev/null || true)"
       [ -n "$cand" ] && printf '%s\n' "$cand"
       return ;;

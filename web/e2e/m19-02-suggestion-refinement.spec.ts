@@ -1,37 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { test, expect } from "@playwright/test";
+import { openSetplaySuggestion } from "./support/setplay-fold";
+import { createCombo, ryuCharacterId } from "./support/setplay-api";
 
 // M19-02: セットプレイ自動提案テコ入れ(filler 是正・打ち切り是正・gap・負 KA)の E2E。
 // 前提: ウィザード完了済みの E2E 環境。使い捨て DB は ryu を seed 済み。
 // 提案 UI は ComboDetailPage に相乗り(M19-01 と同一の載せ先。採用挙動は不変)。
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
-
-async function createCombo(
-  page: Page,
-  characterId: number,
-  ka: number | null,
-  memo: string,
-): Promise<number> {
-  // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-  const data: Record<string, unknown> = {
-    characterId,
-    isDraft: true,
-    memo,
-    steps: minimalDraftSteps(),
-  };
-  if (ka != null) data.knockdownAdvantage = ka;
-  const res = await page.request.post("/api/combos", { data });
-  expect(res.ok(), `combo 作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()).id as number;
-}
 
 test.describe("M19-02 セットプレイ提案テコ入れ", () => {
   test.beforeEach(async ({ page }) => {
@@ -44,6 +17,7 @@ test.describe("M19-02 セットプレイ提案テコ入れ", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-02-a-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await expect(page.getByTestId("setplay-section")).toBeVisible();
 
     // 候補が 200 を超える条件(全種別 ON)にして「提案を出す」(実データで打ち切りが起きる帯)。
@@ -78,6 +52,7 @@ test.describe("M19-02 セットプレイ提案テコ入れ", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, -5, `e2e-m19-02-b-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-negative-knockdown")).toBeVisible();
@@ -102,6 +77,7 @@ test.describe("M19-02 セットプレイ提案テコ入れ", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-02-c-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     await page.getByTestId("setplay-mode-gap").click();
     await expect(page.getByTestId("setplay-gap-range")).toBeVisible();
@@ -122,6 +98,7 @@ test.describe("M19-02 セットプレイ提案テコ入れ", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-02-e-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     // 候補が多い条件(全種別 ON)で総数を得る。
     for (const type of ["special", "throw", "normal_rush", "unique_rush"]) {
@@ -152,6 +129,7 @@ test.describe("M19-02 セットプレイ提案テコ入れ", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-02-d-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     await page.getByTestId("setplay-generate").click();
     await page.getByTestId("setplay-adopt").first().click();

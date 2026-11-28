@@ -1,46 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { test, expect } from "@playwright/test";
+import { openSetplaySuggestion } from "./support/setplay-fold";
+import { createCombo, moveIdByCode, ryuCharacterId, savedStepMoveIds } from "./support/setplay-api";
 
 // M47-04: セットプレイ自動提案の「繋ぎだけ」(A4)と安全飛び(A5)の E2E。
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される。
 //       DB は毎回作り直す seed 済みの使い捨て DB であり、dev DB・dev サーバには影響しない。
 //       ⇒ dev 側の状態を仮定しないこと。ryu の安全飛びの値はマイグレ 000010 が入れる(43/42/41)。
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
-
-async function moveIdByCode(page: Page, characterId: number, code: string): Promise<number> {
-  const res = await page.request.get(`/api/moves?character_id=${characterId}`);
-  expect(res.ok()).toBeTruthy();
-  const moves = (await res.json()).items as Array<{ id: number; code: string }>;
-  const m = moves.find((x) => x.code === code);
-  if (!m) throw new Error(`seed に ${code} が見つからない`);
-  return m.id;
-}
-
-async function createCombo(page: Page, characterId: number, ka: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    data: { characterId, isDraft: true, memo, steps: minimalDraftSteps(), knockdownAdvantage: ka },
-  });
-  expect(res.ok(), `combo 作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()).id as number;
-}
-
-async function savedStepMoveIds(page: Page, comboId: number): Promise<number[]> {
-  const comboRes = await page.request.get(`/api/combos/${comboId}`);
-  const setups = ((await comboRes.json()).setups ?? []) as Array<{ id: number }>;
-  expect(setups.length).toBe(1);
-  const setupRes = await page.request.get(`/api/setups/${setups[0].id}`);
-  expect(setupRes.ok()).toBeTruthy();
-  const steps = (await setupRes.json()).steps as Array<{ stepOrder: number; moveId: number }>;
-  return [...steps].sort((a, b) => a.stepOrder - b.stepOrder).map((s) => s.moveId);
-}
 
 test.describe("M47-04 繋ぎだけ・安全飛び", () => {
   test.beforeEach(async ({ page }) => {
@@ -52,6 +17,7 @@ test.describe("M47-04 繋ぎだけ・安全飛び", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m47-04-a-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await expect(page.getByTestId("setplay-section")).toBeVisible();
 
     await page.getByTestId("setplay-mode-filler").click();
@@ -84,6 +50,7 @@ test.describe("M47-04 繋ぎだけ・安全飛び", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m47-04-b-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     await page.getByTestId("setplay-mode-filler").click();
     await page.getByTestId("setplay-filler-remain").fill("40");
@@ -98,6 +65,7 @@ test.describe("M47-04 繋ぎだけ・安全飛び", () => {
     // KA 81 − 63 = 18＝リュウの立ち弱K の全体フレーム(提案が 1 件以上出る)。
     const comboId = await createCombo(page, characterId, 81, `e2e-m47-04-d-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     await expect(page.getByTestId("setplay-mode-filler")).toHaveText("有利調整");
     await page.getByTestId("setplay-mode-filler").click();
@@ -123,6 +91,7 @@ test.describe("M47-04 繋ぎだけ・安全飛び", () => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 40, `e2e-m47-04-e-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     const nMin = page.getByLabel("重ねる持続の位置 最小");
     await expect(nMin).toHaveValue("1");
@@ -161,21 +130,23 @@ test.describe("M47-04 繋ぎだけ・安全飛び", () => {
     await expect(page.getByTestId("setplay-row").first()).toBeVisible();
   });
 
-  test("A5: 5F 安全飛びのボタンで提案を出し、ジャンプの技を選んで「繋ぎ ＞ 前ジャンプ ＞ 技」で保存する", async ({ page }) => {
+  // M54-01: 安全飛びは 4 つ目のモードになった。手順を「安全飛びのモード → 5F → 提案を出す」へ直した。
+  test("A5: 安全飛びのモードの 5F で提案を出し、ジャンプの技を選んで「繋ぎ ＞ 前ジャンプ ＞ 技」で保存する", async ({ page }) => {
     const characterId = await ryuCharacterId(page);
     const comboId = await createCombo(page, characterId, 60, `e2e-m47-04-c-${Date.now()}`);
     const jumpForwardId = await moveIdByCode(page, characterId, "jump_forward");
     const jumpHeavyKickId = await moveIdByCode(page, characterId, "jumping_heavy_kick");
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
-    await page.getByTestId("setplay-mode-filler").click();
+    await page.getByTestId("setplay-mode-safe-jump").click();
     const f5 = page.getByTestId("setplay-safe-jump-f5");
     await expect(f5).toContainText("+42");
     await expect(page.getByTestId("setplay-safe-jump-f6")).toContainText("+41");
     await expect(page.getByTestId("setplay-safe-jump-true")).toContainText("+43");
     await f5.click();
+    await page.getByTestId("setplay-generate").click();
 
-    await expect(page.getByTestId("setplay-filler-remain")).toHaveValue("42");
     await expect(page.getByTestId("setplay-row").first()).toBeVisible();
     await expect(page.getByTestId("setplay-frame-label").first()).toContainText("5F安全飛び");
 

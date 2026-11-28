@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	"github.com/plexiblinp/tacpendium/internal/service/validation"
@@ -30,7 +31,30 @@ const (
 	// ★VAL-R 系だが、判定に必要な材料(親コンボ・レシピハッシュ)が setup パッケージに
 	//   閉じているため、VAL-R01 / VAL-R02 と違って本パッケージで定義している。
 	CodeR04DuplicateAliveSetup = "VAL-R04"
+	// CodeSMoveMissing は、レシピ中の move_id が moves に存在しないことを表す(M57-01 F-05・ERROR)。
+	// 番号は DES-006 1.65.0 の VAL-S08(CHANGE-302。M57-02 で仮の名前から差し替えた)。
+	// ★VAL-S03(該当キャラに無い＝他キャラの技・WARNING)とは別である。存在しない id は
+	//   INSERT の FK 違反で 500 になっていたため、検証の段で 400 にする。
+	CodeSMoveMissing = "VAL-S08"
+	// CodeSParentCharacter は、セットプレイのキャラと親コンボのキャラが違うことを表す
+	// (M57-01 仮説 9・ERROR)。番号は DES-006 1.65.0 の VAL-S09(CHANGE-302。M57-02 で差し替えた)。
+	CodeSParentCharacter = "VAL-S09"
+	// VAL-S10 ・S11: 入力の上限(M57-02・監査 F-06。番号は M57-02 指示書 §4.1 が振った)。
+	// ★値の正本は internal/model/input_limits.go。字数はコードポイント数で数える。
+	// ★S11 の対象＝名前 ・説明 ・各ステップの修飾の自由文(modifiers.notes)。
+	CodeS10StepCount  = "VAL-S10"
+	CodeS11TextLength = "VAL-S11"
 )
+
+// ValidationFailedError は、検証の結果を error として返す経路(戻り値に ValidationResult を
+// 持たない CreateSetupLink)のための型(M57-01 仮説 9)。API は 400 validation_failed へ写す。
+type ValidationFailedError struct {
+	Result validation.ValidationResult
+}
+
+func (e *ValidationFailedError) Error() string {
+	return "setup: validation failed"
+}
 
 // DetailsKeyExistingSetupID は VAL-S04(重複)で既存のセットプレイの id を載せる details のキー
 // (M45-03 §4.4)。★API は 409 duplicate_setup の details へ同じキーで写す(api/setup)。
@@ -42,9 +66,11 @@ type CharacterReader interface {
 	ExistsByID(ctx context.Context, id int64) (bool, error)
 }
 
-// MoveReader は VAL-S03 用の技存在確認インタフェース。
+// MoveReader は VAL-S03 ・VAL-S08 用の技存在確認インタフェース。
 type MoveReader interface {
 	ExistsForCharacter(ctx context.Context, characterID, moveID int64) (bool, error)
+	// MoveExists は move_id が moves に存在するか(キャラを問わない)を返す(M57-01 F-05)。
+	MoveExists(ctx context.Context, moveID int64) (bool, error)
 }
 
 // SetupDuplicateChecker は VAL-S04 用の重複判定インタフェース。
@@ -75,23 +101,54 @@ func ValidateSetupMoveExistence(
 	steps []model.SetupStep,
 	deps ValidationDeps,
 ) {
-	validateS03MoveExists(ctx, result, characterID, steps, deps)
+	validateS03MoveExists(ctx, result, characterID, steps, deps, nil)
+}
+
+// validateSMoveIDsExist は、レシピ中の move_id が moves に存在するかを見る(M57-01 F-05・ERROR)。
+// 存在しなかった move_id の集合を返す(VAL-S03 の WARNING を重ねないため)。
+// ★復元の経路(ValidateSetupMoveExistence)では呼ばない(既存の行は FK により実在する id しか持てない)。
+// ★存在の確かめに失敗したときは ERROR にしない。
+func validateSMoveIDsExist(
+	ctx context.Context,
+	result *validation.ValidationResult,
+	steps []model.SetupStep,
+	deps ValidationDeps,
+) map[int64]bool {
+	missing := map[int64]bool{}
+	if deps.MoveRepo == nil {
+		return missing
+	}
+	for i, step := range steps {
+		if step.MoveID == nil {
+			continue
+		}
+		ok, err := deps.MoveRepo.MoveExists(ctx, *step.MoveID)
+		if missing[*step.MoveID] || (err == nil && !ok) {
+			missing[*step.MoveID] = true
+			result.AddError(CodeSMoveMissing,
+				fmt.Sprintf("steps[%d].moveId", i),
+				fmt.Sprintf("ステップ %d の技 ID(%d) は存在しません", i+1, *step.MoveID))
+		}
+	}
+	return missing
 }
 
 // validateS03MoveExists は VAL-S03 の本体(WARNING)。
 // MoveRepo 未注入(テスト用の最小構成)では何もしない。
+// skip は存在しないと判定済みの move_id(M57-01 F-05)。nil なら除かない。
 func validateS03MoveExists(
 	ctx context.Context,
 	result *validation.ValidationResult,
 	characterID int64,
 	steps []model.SetupStep,
 	deps ValidationDeps,
+	skip map[int64]bool,
 ) {
 	if deps.MoveRepo == nil {
 		return
 	}
 	for i, step := range steps {
-		if step.MoveID == nil {
+		if step.MoveID == nil || skip[*step.MoveID] {
 			continue
 		}
 		exists, err := deps.MoveRepo.ExistsForCharacter(ctx, characterID, *step.MoveID)
@@ -132,8 +189,13 @@ func ValidateSetupCreate(ctx context.Context, parentComboID int64, input CreateS
 		result.AddError(CodeS02RecipeNotEmpty, "steps", "レシピは 1 ステップ以上必要です")
 	}
 
+	// VAL-S10 ・S11(M57-02): 入力の上限
+	ValidateSetupLengths(&result, input.Name, input.Description, &input.Steps)
+
+	// M57-01 F-05: レシピ中の moveId がそもそも存在するか（ERROR）
+	missing := validateSMoveIDsExist(ctx, &result, input.Steps, deps)
 	// VAL-S03: レシピ中の moveId が該当キャラに存在する技か（WARNING）
-	validateS03MoveExists(ctx, &result, input.CharacterID, input.Steps, deps)
+	validateS03MoveExists(ctx, &result, input.CharacterID, input.Steps, deps, missing)
 
 	// VAL-S04: 同一コンボ内の同一レシピ重複チェック
 	if parentComboID != 0 && len(input.Steps) > 0 {
@@ -169,8 +231,14 @@ func ValidateSetupUpdate(ctx context.Context, setupID int64, parentComboIDs []in
 		result.AddError(CodeS02RecipeNotEmpty, "steps", "レシピは 1 ステップ以上必要です")
 	}
 
-	// VAL-S03
-	validateS03MoveExists(ctx, &result, characterID, steps, deps)
+	// VAL-S10 ・S11(M57-02): 入力の上限(送られた欄だけ)。
+	// ★レシピを送らない更新では本関数自体が呼ばれない(service.UpdateSetup)。その経路は
+	//   UpdateSetup が ValidateSetupLengths を直接呼んで名前 ・説明を見る。
+	ValidateSetupLengths(&result, input.Name, input.Description, input.Steps)
+
+	// M57-01 F-05 ・VAL-S03
+	missing := validateSMoveIDsExist(ctx, &result, steps, deps)
+	validateS03MoveExists(ctx, &result, characterID, steps, deps, missing)
 
 	// VAL-S04: 各紐付きコンボで重複チェック
 	if len(steps) > 0 {
@@ -185,6 +253,48 @@ func ValidateSetupUpdate(ctx context.Context, setupID int64, parentComboIDs []in
 	}
 
 	return result
+}
+
+// ValidateSetupLengths は入力の上限 VAL-S10(ステップ数)・VAL-S11(名前 ・説明 ・ステップの修飾の
+// 自由文の字数)を見る(ERROR・M57-02)。nil の引数(更新で送られなかった欄)は見ない。
+//
+// ★作成(ValidateSetupCreate)・更新(ValidateSetupUpdate と、レシピを送らない更新の
+// service.UpdateSetup)の全経路がこの 1 本を呼ぶ(条件を写した 2 本目を書かない)。
+// ★ステップの field は steps[i].modifiers.notes(i は 0 始まり＝VAL-S08 と同じ)。同梱は
+// 呼び出し側が setups[k]. を前置きする。
+func ValidateSetupLengths(result *validation.ValidationResult, name, description *string, steps *[]model.SetupStep) {
+	for _, f := range []struct {
+		field string
+		value *string
+		label string
+	}{
+		{"name", name, "セットプレイ名"},
+		{"description", description, "説明"},
+	} {
+		if f.value == nil {
+			continue
+		}
+		if n := utf8.RuneCountInString(*f.value); n > model.MaxSetupTextLength {
+			result.AddError(CodeS11TextLength, f.field,
+				fmt.Sprintf("%sは %d 字以内である必要があります(現在: %d)", f.label, model.MaxSetupTextLength, n))
+		}
+	}
+	if steps == nil {
+		return
+	}
+	if n := len(*steps); n > model.MaxSetupStepCount {
+		result.AddError(CodeS10StepCount, "steps",
+			fmt.Sprintf("レシピのステップは %d 手以内である必要があります(現在: %d)", model.MaxSetupStepCount, n))
+	}
+	for i, step := range *steps {
+		if step.Modifiers == nil {
+			continue
+		}
+		if n := utf8.RuneCountInString(step.Modifiers.Notes); n > model.MaxStepNotesLength {
+			result.AddError(CodeS11TextLength, fmt.Sprintf("steps[%d].modifiers.notes", i),
+				fmt.Sprintf("ステップ %d の補足は %d 字以内である必要があります(現在: %d)", i+1, model.MaxStepNotesLength, n))
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------

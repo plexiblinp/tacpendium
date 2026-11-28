@@ -1,0 +1,14 @@
+# zizmor の設定(改善レーン 束 8a・2026-11-15。D-1327 Q1)。
+# CI＝.github/workflows/pr-checks.yml の job `lint`(zizmor 1.32.0 --offline)。
+# ★除外は 1 行ごとに理由と見直す契機を書く。黙らせるために足さない(docs/process/rules-machine-checks.md)。
+rules:
+  self-repository:
+    ignore:
+      # release.yml の vuln-gate が再利用ワークフローを `uses: ./.github/workflows/security-vuln.yml` で呼ぶ。
+      # zizmor は新しい自リポジトリの記法 `$/...` を勧めるが、(1) 今の `./` は GitHub の文書どおりに動いており、
+      # 指摘は help(助言)で危険の指摘ではない ／ (2) 手元の actionlint 1.7.12 が `$/` を読めるかを確かめていない ／
+      # (3) リリースの門の呼び出しであり、試しに変えて壊すと公開が止まる。
+      # 見直す契機＝actionlint が `$/` に対応した版へ上げるとき。
+      # ★行番号(release.yml:111)で書かない＝上に 1 行足すだけで外れて赤になる(束 8a レビュー M-1)。
+      #   ファイル単位にした。release.yml の中で自リポジトリを `./` で呼ぶのは vuln-gate の 1 か所だけ。
+      - release.yml

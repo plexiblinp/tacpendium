@@ -1227,7 +1227,7 @@
           "-mode",
           "bogus"
         ],
-        "err": "不明な -mode \"bogus\"(moves / derived-backfill / move-commands / aliases / game-version のいずれか)",
+        "err": "不明な -mode \"bogus\"(moves / derived-backfill / move-commands / aliases / game-version / features / feature-merge / feature-todo のいずれか)",
         "stdout": "",
         "stderr": ""
       }
@@ -1246,7 +1246,7 @@
           "-note",
           "n"
         ],
-        "err": "不明な -mode \"bogus\"(moves / derived-backfill / move-commands / aliases / game-version のいずれか)",
+        "err": "不明な -mode \"bogus\"(moves / derived-backfill / move-commands / aliases / game-version / features / feature-merge / feature-todo のいずれか)",
         "stdout": "",
         "stderr": ""
       }

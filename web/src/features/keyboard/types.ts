@@ -227,10 +227,3 @@ export function findConflict(
 export function hasAnyMoveBinding(bindings: KeyboardBindings): boolean {
   return Object.keys(bindings.moves).length > 0;
 }
-
-/** 必須 10 件がすべて埋まっているか。 */
-export function isRegistrationComplete(bindings: KeyboardBindings): boolean {
-  return KEYBOARD_REQUIRED_TARGETS.every(
-    (target) => bindingOf(bindings, target) !== undefined,
-  );
-}

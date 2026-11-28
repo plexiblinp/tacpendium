@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
 
 // M23-07: ゴミ箱の未達の導線(入口と出口をつなぐ)。
 //
@@ -22,15 +22,6 @@ const TRASH_CHARACTER_ID = 1; // ゴミ箱画面の既定キャラ(useResolvedCh
 const createdComboIDs: number[] = [];
 const createdSetupIDs: number[] = [];
 
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
-
 async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const res = await page.request.get(`/api/moves?character_id=${characterId}`);
   expect(res.ok()).toBeTruthy();
@@ -38,23 +29,6 @@ async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const move = moves.find((m) => m.code === "standing_light_punch") ?? moves[0];
   if (!move) throw new Error("seed に技が見つからない(配布クリーン状態の前提崩れ)");
   return move.id;
-}
-
-async function createCombo(page: Page, characterId: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    data: {
-      characterId,
-      isDraft: true,
-      position: "mid_screen",
-      memo,
-      steps: minimalDraftSteps(),
-    },
-  });
-  expect(res.ok(), `コンボ作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  const id = (await res.json()).id as number;
-  createdComboIDs.push(id);
-  return id;
 }
 
 async function createComboWithStep(
@@ -127,13 +101,13 @@ test.afterEach(async ({ request }) => {
 test.describe("M23-07 ゴミ箱の未達の導線", () => {
   // ★★本サブの主目的。M23-02 以来、画面操作だけでは 1 度も通せなかった経路である。
   test("画面操作だけで セットプレイを削除 → ゴミ箱に出る → 復元", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
     const setupName = `e2e-m2307-setup-${stamp}`;
 
-    const comboID = await createCombo(page, characterId, `e2e-m2307-combo-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2307-combo-${stamp}`, createdComboIDs);
     const setupID = await createSetup(page, comboID, characterId, moveID, setupName);
 
     expect(await setupIDsOfCombo(page, comboID), "前提: コンボから見える").toContain(setupID);
@@ -180,7 +154,7 @@ test.describe("M23-07 ゴミ箱の未達の導線", () => {
 
   // ★§4.2: 行クリック → 読み取り専用詳細。従来は 404 に落ちていた。
   test("ゴミ箱のコンボ行をクリック → 読み取り専用詳細 → 復元", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
     const comboID = await createComboWithStep(page, characterId, moveID, `e2e-m2307-detail-${stamp}`);
@@ -217,13 +191,13 @@ test.describe("M23-07 ゴミ箱の未達の導線", () => {
 
   // ★§4.3: 完全削除を拒まれたときの逃げ道。従来は拒否された時点で詰んでいた。
   test("参照中セットプレイの完全削除 → 拒否 → 紐付けを解除 → 完全削除が通る", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
     const setupName = `e2e-m2307-inuse-${stamp}`;
     const comboMemo = `e2e-m2307-holder-${stamp}`;
 
-    const comboID = await createCombo(page, characterId, comboMemo);
+    const comboID = await createMidScreenDraftCombo(page, characterId, comboMemo, createdComboIDs);
     const setupID = await createSetup(page, comboID, characterId, moveID, setupName);
 
     // セットプレイだけをゴミ箱へ入れる(コンボは生きたまま)。

@@ -1,38 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { test, expect } from "@playwright/test";
+import { openSetplaySuggestion } from "./support/setplay-fold";
+import { createCombo, ryuCharacterId } from "./support/setplay-api";
 
 // M19-01: セットプレイ自動提案(提案→採択→保存)の E2E。
 // 前提: ウィザード完了済みのローカル/E2E 環境(未完了だと /wizard へリダイレクト)。
 // E2E 使い捨て DB は seed 済み(ryu の 立ち弱K total=18 / 鎖骨割り startup=20 active=4 を含む)。
 // 提案 UI は ComboDetailPage に相乗り(§4.6.1、開発者確認済みの載せ先)。
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
-
-async function createCombo(
-  page: Page,
-  characterId: number,
-  ka: number | null,
-  memo: string,
-): Promise<number> {
-  // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-  const data: Record<string, unknown> = {
-    characterId,
-    isDraft: true,
-    memo,
-    steps: minimalDraftSteps(),
-  };
-  if (ka != null) data.knockdownAdvantage = ka;
-  const res = await page.request.post("/api/combos", { data });
-  expect(res.ok(), `combo 作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()).id as number;
-}
 
 test.describe("M19-01 セットプレイ自動提案", () => {
   // E2E 使い捨て DB は config.toml 未作成=未初期化のため /wizard へリダイレクトされる。
@@ -48,6 +21,7 @@ test.describe("M19-01 セットプレイ自動提案", () => {
     const comboId = await createCombo(page, characterId, 40, `e2e-m19-a-${Date.now()}`);
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     const section = page.getByTestId("setplay-section");
     await expect(section).toBeVisible();
@@ -97,6 +71,7 @@ test.describe("M19-01 セットプレイ自動提案", () => {
     const comboId = await createCombo(page, characterId, null, `e2e-m19-b-${Date.now()}`);
 
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
 
     await expect(page.getByTestId("setplay-no-knockdown")).toBeVisible();
     await expect(page.getByTestId("setplay-row")).toHaveCount(0);
@@ -130,6 +105,7 @@ test.describe("M19-01 セットプレイ自動提案", () => {
 
     // 詳細を開いて提案を出すと、その提案行は alreadyAdopted で「採択済み」表示になる。
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await page.getByTestId("setplay-generate").click();
     await expect(page.getByTestId("setplay-adopted").first()).toBeVisible();
   });

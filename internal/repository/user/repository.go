@@ -21,8 +21,9 @@ type Repository interface {
 	List(ctx context.Context) ([]model.User, error)
 	// GetByID は単一ユーザーを返す。存在しない場合は ErrNotFound。
 	GetByID(ctx context.Context, id int64) (*model.User, error)
-	// ExistsByName は同名のユーザーが居るかを返す。
-	ExistsByName(ctx context.Context, name string) (bool, error)
+	// ExistsByNameExcludingID は id 以外に同名のユーザーが居るかを返す(作成は id=0)。
+	// ★M57-01 F-08: 改名で今と同じ名前を送ったとき自分を重複と判定しないため、自分の id を除く。
+	ExistsByNameExcludingID(ctx context.Context, name string, id int64) (bool, error)
 	// CreateTx はトランザクション内でユーザーを作成し、採番された id を返す。
 	// ★既定タグの生成と同じトランザクションに載せるため tx を受け取る。
 	CreateTx(ctx context.Context, tx *sql.Tx, name string) (int64, error)
@@ -80,9 +81,9 @@ func (r *repository) GetByID(ctx context.Context, id int64) (*model.User, error)
 	return u, nil
 }
 
-func (r *repository) ExistsByName(ctx context.Context, name string) (bool, error) {
+func (r *repository) ExistsByNameExcludingID(ctx context.Context, name string, id int64) (bool, error) {
 	var exists int
-	err := r.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE name = ?)`, name).
+	err := r.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE name = ? AND id <> ?)`, name, id).
 		Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("user exists by name: %w", err)

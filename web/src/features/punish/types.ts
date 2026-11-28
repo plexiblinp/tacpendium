@@ -150,18 +150,9 @@ export interface CurationRequest {
   note?: string | null;
 }
 
-// MaterializeRequest は POST /api/combos/:id/materialize の入力(M18-03b §4.4)。
-// :id(基底コンボ)はパスで渡し、body には含めない。opponentMoveId は必須。
-export interface MaterializeRequest {
-  opponentMoveId: number;
-  note?: string | null;
-  // どちらのタブから変換したか(M43-09)。PUNISH_GUARD_TYPE_BLOCK / PUNISH_GUARD_TYPE_JUST_PARRY。
-  // 省略は block(BE が M43-09 より前の振る舞いを保つ)。just_parry なら just_parry_punish_counter を生成する。
-  // ★任意なのは API の契約(BE が省略を受ける)を写しているため。画面から送る useMaterialize は
-  //   必須で取る(渡し忘れが黙ってガードへ落ちないように)。型は他の guardType と同じく string
-  //   (PunishList / PunishTree の guardType も string であり、ここだけ絞ると呼び元で変換が要る)。
-  guardType?: string;
-}
+// ★materialize の入力(M18-03b §4.4)の型は持たない。body は useMaterialize(../api.ts)が組み、
+//   契約の正本は Go の internal/api/combo/dto.go の MaterializeRequest である(FE に写しがあっても誰も使って
+//   いなかった＝改善レーン 束 11 で消した・followup `knip-leftover-reexports`)。
 
 // MaterializeResponse は materialize の出力(M18-03b §4.4)。
 // alreadyExisted=true のとき comboId は既存コンボ(FE はリンクを出す・エラー扱いにしない)。

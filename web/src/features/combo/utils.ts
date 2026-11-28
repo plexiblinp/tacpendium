@@ -142,7 +142,20 @@ export function formatRecipeLine(
   aliasLookup: AliasLookup = NO_ALIAS,
   translate: Translate,
 ): string {
-  if (!steps || steps.length === 0) return "";
+  return formatRecipeWords(steps, moves, aliasLookup, translate).join(" > ");
+}
+
+/**
+ * ★M56-06: `formatRecipeLine` の 1 手ずつの語(連結する前)。盤のダイアログの上部で、
+ *   置き換える手だけを強調して並べるために使う。★語の組み方は formatRecipeLine と 1 本である。
+ */
+export function formatRecipeWords(
+  steps: ReadonlyArray<RecipeLineStep> | undefined,
+  moves: ReadonlyArray<Move>,
+  aliasLookup: AliasLookup = NO_ALIAS,
+  translate: Translate,
+): string[] {
+  if (!steps || steps.length === 0) return [];
   const byId = new Map(moves.map((m) => [m.id, m]));
   return steps
     .map((s) => {
@@ -154,8 +167,7 @@ export function formatRecipeLine(
       // 非技ステップは modifiers.type の区分ラベルで表す。
       const t = MODIFIER_NON_MOVE_TYPES.find((x) => x.value === s.modifiers?.type);
       return t ? translate(t.labelKey) : "?";
-    })
-    .join(" > ");
+    });
 }
 
 // ===== 数値表示の整形 =====

@@ -19,7 +19,11 @@ import {
   useSetStarterVerdict,
 } from "../api";
 import type { OpponentMoveNode, PunishTree as PunishTreeData, StarterNode } from "../types";
-import { materializeErrorMessage } from "../materializeError";
+import {
+  materializeErrorMessage,
+  verdictClearErrorMessage,
+  verdictErrorMessage,
+} from "../materializeError";
 import { buildPunishReturnUrl, type PunishReturnNode } from "../returnTarget";
 import { noteOrNull } from "./punishTreeHelpers";
 
@@ -34,12 +38,15 @@ export function usePunishTreeActions({
   starterNotes,
   navigate,
   t,
+  moveSelection = null,
 }: {
   tree: PunishTreeData;
   guardType: string;
   starterNotes: Record<string, string>;
   navigate: NavigateFunction;
   t: TFunction;
+  /** ★M55-01: 相手の技の選択(query `moves` の値)。戻り先 URL に載せる。 */
+  moveSelection?: string | null;
 }) {
   const setVerdict = useSetStarterVerdict();
   const deleteVerdict = useDeleteStarterVerdict();
@@ -75,7 +82,7 @@ export function usePunishTreeActions({
     // punishContext は保存後のメッセージで「どの相手技/始動技向けか」を示すために渡す。
     navigate(`/combos/new?character=${self}`, {
       state: {
-        punishReturn: buildPunishReturnUrl(self, opp, guardType, returnNode),
+        punishReturn: buildPunishReturnUrl(self, opp, guardType, returnNode, moveSelection),
         punishContext: context,
         // 検索文脈から一意に決まる入力値は成立/手動レーンの両方で固定する。
         // opponentMoveId だけを手動レーンに限定し、自動採用の範囲は広げない。
@@ -104,21 +111,30 @@ export function usePunishTreeActions({
     verdict: string,
   ) => {
     if (st.verdict === verdict) {
-      deleteVerdict.mutate({
-        selfCharacterId: self,
-        opponentMoveId: om.moveId,
-        starterMoveId: st.moveId,
-      });
+      deleteVerdict.mutate(
+        {
+          selfCharacterId: self,
+          opponentMoveId: om.moveId,
+          starterMoveId: st.moveId,
+        },
+        // ★M55-01: 失敗を理由つきのトーストで出す(以前は黙っていた)。楽観的な更新はしていない
+        //   (成功で取り直すだけ)⇒ 失敗のとき画面は押す前のまま。
+        { onError: (e) => toast.error(verdictClearErrorMessage(e, t)) },
+      );
       return;
     }
     const raw = starterNotes[key] ?? st.note ?? "";
-    setVerdict.mutate({
-      selfCharacterId: self,
-      opponentMoveId: om.moveId,
-      starterMoveId: st.moveId,
-      verdict,
-      note: noteOrNull(raw),
-    });
+    setVerdict.mutate(
+      {
+        selfCharacterId: self,
+        opponentMoveId: om.moveId,
+        starterMoveId: st.moveId,
+        verdict,
+        note: noteOrNull(raw),
+      },
+      // ★M55-01: 同上。
+      { onError: (e) => toast.error(verdictErrorMessage(e, t)) },
+    );
   };
 
   // materialize(パニッシュカウンター版の生成)。FR301 既存一致時は生成されず既存へ導く

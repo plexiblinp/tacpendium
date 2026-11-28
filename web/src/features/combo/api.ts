@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJSON } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import type {
@@ -40,6 +40,11 @@ export interface ComboListFilter {
   affectedByGameUpdate?: boolean;
   /** 取得上限。★BE 側で 1000 に丸められる(既定は 100)。 */
   limit?: number;
+  /**
+   * 何件目から返すか(M56-04 のページ送り)。BE の ListFilter.Offset へ落ちる。
+   * ★並びは BE が id を第 2 キーに持つため、ページの境で行が重ならず抜けない。
+   */
+  offset?: number;
   sort?: string;
   order?: "asc" | "desc";
 }
@@ -88,6 +93,9 @@ function buildQuery(filter: ComboListFilter): string {
   if (filter.limit !== undefined) {
     params.set("limit", String(filter.limit));
   }
+  if (filter.offset !== undefined) {
+    params.set("offset", String(filter.offset));
+  }
   if (filter.sort) {
     params.set("sort", filter.sort);
   }
@@ -97,9 +105,25 @@ function buildQuery(filter: ComboListFilter): string {
   return params.toString();
 }
 
-export function useCombos(filter: ComboListFilter) {
+/** useCombos の取得の制御(M56-04)。 */
+export interface UseCombosOptions {
+  /** false の間は取得しない(書き出し用の全件取得をダイアログを開いたときだけ走らせる)。 */
+  enabled?: boolean;
+  /**
+   * ★M56-02(§4.4 ・§9.4-3 の決定): 取り直しの間、前の結果(前のページ)を出したままにする
+   *   (`placeholderData: keepPreviousData`)。ページを移るたびに表とページ送りが「読み込み中」へ
+   *   置き換わり、スクロールの位置が跳ぶのを防ぐ。
+   * ★既定は切。**コンボ一覧の表の呼び出しだけが入れる**——同じフックを使うほかの画面
+   *   (マイコンボ ・影響コンボ ・比較の追加 ・書き出し)の読み込みの見え方は変えない。
+   */
+  keepPreviousPage?: boolean;
+}
+
+export function useCombos(filter: ComboListFilter, options: UseCombosOptions = {}) {
   return useQuery({
     queryKey: queryKeys.combos.list(filter),
+    enabled: options.enabled ?? true,
+    placeholderData: options.keepPreviousPage ? keepPreviousData : undefined,
     queryFn: () => {
       const qs = buildQuery(filter);
       const path = qs ? `/api/combos?${qs}` : "/api/combos";

@@ -50,8 +50,38 @@ describe("setupParentOutcome", () => {
     );
   });
 
-  it("数値の親は既存コンボ ID とみなして ○(本番の resolveSetupParent と同じ)", () => {
+  it("同じ CSV に現れない数値の親は既存コンボ ID とみなして ○(本番の resolveSetupParent と同じ)", () => {
     expect(setupParentOutcome({ parentComboLocalId: "42" }, combos, all, "skip")).toBe("ok");
+  });
+
+  // ★M57-01 F-01: 同じ CSV のコンボ行に現れる数値は、既存コンボの id とみなさない(本番も同じ)。
+  //   着手前は数値なら必ず ○ にしており、選ばなかった ・重複で飛ばす行の配下にも ○ が出た。
+  describe("★M57-01 F-01: 数値の local_id が同じ CSV に現れる", () => {
+    const numeric = new Map([
+      ["63", { duplicate: true, isDraft: false }],
+      ["64", { duplicate: false, isDraft: false }],
+    ]);
+    it("選ばなかった行の配下は ×", () => {
+      expect(setupParentOutcome({ parentComboLocalId: "64" }, numeric, new Set(["63"]), "skip")).toBe(
+        "missing",
+      );
+    });
+    it("重複で飛ばす行の配下は「重複で飛ばす」", () => {
+      expect(setupParentOutcome({ parentComboLocalId: "63" }, numeric, new Set(["63"]), "skip")).toBe(
+        "dup_skip",
+      );
+    });
+    it("選んだ行(重複なし)の配下は ○", () => {
+      expect(setupParentOutcome({ parentComboLocalId: "64" }, numeric, new Set(["64"]), "skip")).toBe(
+        "ok",
+      );
+    });
+    it("エラー行(選べない)の配下は ×", () => {
+      const withError = new Map([["65", { duplicate: false, isDraft: false }]]);
+      expect(setupParentOutcome({ parentComboLocalId: "65" }, withError, new Set<string>(), "skip")).toBe(
+        "missing",
+      );
+    });
   });
 });
 

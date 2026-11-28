@@ -22,6 +22,11 @@ import (
 // ErrNotFound はコンボが見つからない場合のセンチネル。
 var ErrNotFound = errors.New("combo: not found")
 
+// ErrTagNotOwned は、紐づけようとしたタグに、操作する利用者のタグでないもの
+// (他の利用者のタグ ・存在しない id)が含まれる場合のセンチネル(M57-01 F-03)。
+// ★サービス層は ErrInvalidTagID(400 invalid_tag_id)へ写す。
+var ErrTagNotOwned = errors.New("combo: tag not owned by user")
+
 // ErrConflict は楽観的排他で version 不一致だった場合のセンチネル。
 var ErrConflict = errors.New("combo: optimistic lock conflict")
 
@@ -350,9 +355,11 @@ type Repository interface {
 	// 読みだけ tx の外に置くと同一トランザクション内で別スナップショットを見ることになる。
 	ListAllActiveCombosTx(ctx context.Context, tx *sql.Tx) ([]*model.Combo, error)
 
-	// ReplaceTagAssociations は combo_id に紐付く combo_tags を tagIDs で置き換える(M3-02)。
-	// tagIDs が空の場合、既存関連を全削除する。tx は呼び出し側のトランザクションを受け取る。
-	// FK 制約違反(存在しないタグ ID)の場合はエラーを返す。
+	// ReplaceTagAssociations は combo_id に紐付く combo_tags のうち userID のタグとの紐づけを
+	// tagIDs で置き換える(M3-02 ／ 利用者ごとの置換は M22-02)。tagIDs が空の場合は userID の
+	// 紐づけだけを全削除する。tx は呼び出し側のトランザクションを受け取る。
+	// ★M57-01 F-03: tagIDs の重複は除き、userID のタグでない ID(存在しない ・他の利用者のタグ)が
+	// 含まれれば ErrTagNotOwned を返す。
 	ReplaceTagAssociations(ctx context.Context, tx *sql.Tx, comboID, userID int64, tagIDs []int64) error
 
 	// ReplaceOkiOptions は combo_id に紐付く combo_oki_options を opts で置き換える(M16-03)。
@@ -2164,7 +2171,8 @@ func (r *repository) FindStepsByComboIDTx(ctx context.Context, tx *sql.Tx, combo
 
 // ReplaceTagAssociations は combo_id に紐付く combo_tags のうち
 // 「userID のタグとの紐づけ」だけを tagIDs で置き換える。
-// tagIDs が空の場合は当該利用者の関連のみ全削除する。FK 制約違反は呼び出し元に伝播させる。
+// tagIDs が空の場合は当該利用者の関連のみ全削除する。userID のタグでない ID は ErrTagNotOwned
+// (M57-01 F-03)。それ以外の誤り(FK 制約違反を含む)は呼び出し元に伝播させる。
 //
 // ★★ 他の利用者の紐づけを消さないこと(M22-02 §4.5-14＝D-405) ★★
 // コンボは全員で共有し(FR013 前半)、タグは利用者ごとに閉じている(D-402)。
@@ -2190,6 +2198,15 @@ func (r *repository) ReplaceTagAssociations(ctx context.Context, tx *sql.Tx, com
 		return nil
 	}
 
+	// ★M57-01 F-03: 重複を除き、すべてが userID のタグであることを確かめてから挿入する。
+	// 着手前は持ち主を見ずに挿入しており、他の利用者のタグを付けられた(本人には見えない)。
+	// 同じ id を 2 回送ると (combo_id, tag_id) の主キー違反になり、FK 違反ではないため
+	// isInvalidTagIDErr に当たらず 500 だった。
+	tagIDs = dedupeInt64(tagIDs)
+	if err := r.ensureTagsOwnedBy(ctx, exec, userID, tagIDs); err != nil {
+		return err
+	}
+
 	placeholders := make([]string, len(tagIDs))
 	args := make([]any, 0, len(tagIDs)*2)
 	for i, tagID := range tagIDs {
@@ -2201,6 +2218,42 @@ func (r *repository) ReplaceTagAssociations(ctx context.Context, tx *sql.Tx, com
 
 	if _, err := exec.ExecContext(ctx, query, args...); err != nil {
 		return fmt.Errorf("insert combo_tags: %w", err)
+	}
+	return nil
+}
+
+// dedupeInt64 は順序を保って重複を除く。
+func dedupeInt64(ids []int64) []int64 {
+	seen := make(map[int64]bool, len(ids))
+	out := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	return out
+}
+
+// ensureTagsOwnedBy は tagIDs(重複なし)がすべて userID のタグかを確かめ、違えば ErrTagNotOwned を返す。
+// ★存在しない id も同じ扱いになる(FK 違反より手前で止まる)。
+func (r *repository) ensureTagsOwnedBy(ctx context.Context, exec sqlRunner, userID int64, tagIDs []int64) error {
+	placeholders := make([]string, len(tagIDs))
+	args := make([]any, 0, len(tagIDs)+1)
+	args = append(args, userID)
+	for i, id := range tagIDs {
+		placeholders[i] = "?"
+		args = append(args, id)
+	}
+	query := fmt.Sprintf(`SELECT COUNT(*) FROM tags WHERE user_id = ? AND id IN (%s)`,
+		strings.Join(placeholders, ", "))
+	var n int
+	if err := exec.QueryRowContext(ctx, query, args...).Scan(&n); err != nil {
+		return fmt.Errorf("check tag owner: %w", err)
+	}
+	if n != len(tagIDs) {
+		return ErrTagNotOwned
 	}
 	return nil
 }

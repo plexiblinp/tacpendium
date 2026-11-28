@@ -1,0 +1,7 @@
+move_code,source_ja,feature
+hadoken_light,前方へ弾を撃つ。,Fires a projectile forward.
+hadoken_od,弾が一発。,Fires one projectile.
+shoryuken_light,無敵の対空技。,Invincible anti-air.
+tatsumaki_senpu_kyaku_od,その場で回転する。,Spins in place.
+collarbone_breaker,前進する二段技。,"Advancing two-hit attack, 'quoted'."
+hadoken_medium,前方へ弾を撃つ。,Not a source row.

@@ -155,14 +155,6 @@ export function keyExclusionReason(
   return null;
 }
 
-/** 登録できるキーか（理由が要らない場面用の薄い別名）。 */
-export function isRegistrableKey(
-  code: string,
-  modifiers: KeyModifierState,
-): boolean {
-  return keyExclusionReason(code, modifiers) === null;
-}
-
 const ARROW_LABEL: Readonly<Record<string, string>> = {
   ArrowUp: "↑",
   ArrowDown: "↓",

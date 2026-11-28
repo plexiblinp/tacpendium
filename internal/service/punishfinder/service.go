@@ -178,6 +178,14 @@ func (s *service) SetStarterVerdict(ctx context.Context, selfCharacterID, oppone
 	if !verdictWhitelist[verdict] {
 		return ErrInvalidVerdict
 	}
+	// ★M57-01 F-05: 存在しない id は 400(検証の ERROR)。着手前は FK 違反で 500 だった。
+	if err := punish.CheckRefs(ctx, s.repo.FirstMissingRef,
+		punish.Ref{Field: "selfCharacterId", Kind: punish.RefCharacter, ID: selfCharacterID},
+		punish.Ref{Field: "opponentMoveId", Kind: punish.RefMove, ID: opponentMoveID},
+		punish.Ref{Field: "starterMoveId", Kind: punish.RefMove, ID: starterMoveID},
+	); err != nil {
+		return err
+	}
 	return s.repo.UpsertStarter(ctx, selfCharacterID, opponentMoveID, starterMoveID, verdict, note)
 }
 
@@ -197,6 +205,13 @@ func (s *service) DeleteStarterVerdict(ctx context.Context, selfCharacterID, opp
 // 変える PUT が割り込みうる(lan モード ・複数の利用者)。書けなかったときだけ、理由
 // (コンボが無い ／ 区分が違う)を見分けるために hit_type を引き直す。
 func (s *service) AddPunish(ctx context.Context, comboID, opponentMoveID int64, note *string) error {
+	// ★M57-01 F-05: 存在しない相手の技は 400(検証の ERROR)。着手前は FK 違反で 500 だった。
+	//   ★コンボが無いときは今までどおり 404(下の GetLiveComboHitType)。ここではコンボを見ない。
+	if err := punish.CheckRefs(ctx, s.repo.FirstMissingRef,
+		punish.Ref{Field: "opponentMoveId", Kind: punish.RefMove, ID: opponentMoveID},
+	); err != nil {
+		return err
+	}
 	written, err := s.repo.AddPunishIfHitTypeIn(ctx, comboID, opponentMoveID, note, model.AdoptablePunishHitTypes())
 	if err != nil {
 		return err
@@ -217,6 +232,13 @@ func (s *service) RemovePunish(ctx context.Context, comboID, opponentMoveID int6
 }
 
 func (s *service) AddPruning(ctx context.Context, selfCharacterID, opponentMoveID int64, note *string) error {
+	// ★M57-01 F-05: 存在しない id は 400(検証の ERROR)。着手前は FK 違反で 500 だった。
+	if err := punish.CheckRefs(ctx, s.repo.FirstMissingRef,
+		punish.Ref{Field: "selfCharacterId", Kind: punish.RefCharacter, ID: selfCharacterID},
+		punish.Ref{Field: "opponentMoveId", Kind: punish.RefMove, ID: opponentMoveID},
+	); err != nil {
+		return err
+	}
 	return s.repo.AddPruning(ctx, selfCharacterID, opponentMoveID, note)
 }
 

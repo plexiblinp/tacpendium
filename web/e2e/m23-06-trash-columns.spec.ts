@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
 
 // M23-06: ゴミ箱の列と見せ方。
 //
@@ -23,32 +23,6 @@ const TRASH_CHARACTER_ID = 1; // ゴミ箱画面の既定キャラ(useResolvedCh
 
 const createdComboIDs: number[] = [];
 const createdSetupIDs: number[] = [];
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
-
-async function createCombo(page: Page, characterId: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    data: {
-      characterId,
-      isDraft: true,
-      position: "mid_screen",
-      memo,
-      steps: minimalDraftSteps(),
-    },
-  });
-  expect(res.ok(), `コンボ作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  const id = (await res.json()).id as number;
-  createdComboIDs.push(id);
-  return id;
-}
 
 async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const res = await page.request.get(`/api/moves?character_id=${characterId}`);
@@ -154,12 +128,12 @@ test.describe("M23-06 ゴミ箱の列と見せ方", () => {
   //   画面のフォールバック(name → defaultRecipe → (名称未設定))はコンポーネント
   //   テスト側で名無しの行を作って確かめてある(TrashSetupListRow.test.tsx §5.1-6)。
   test("削除済みセットプレイの応答にレシピ文字列が載る(識別手段の供給元)", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
-    const comboID = await createCombo(page, characterId, `e2e-m2306-recipe-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2306-recipe-${stamp}`, createdComboIDs);
     const name = `e2e-m2306-${stamp}`;
     const setupID = await createSetup(page, comboID, characterId, moveID, name);
     // ★期待値は「生きているうちにサーバが返した文字列」である。画面と同じ組み立てを
@@ -184,13 +158,13 @@ test.describe("M23-06 ゴミ箱の列と見せ方", () => {
 
   // ★★最重要ゲート(§4.4-1 / §5.4)。種別を取り違えると別のデータが消える。
   test("コンボとセットプレイを混ぜて一括選択すると、それぞれ正しく復元される", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
-    const holderID = await createCombo(page, characterId, `e2e-m2306-holder-${stamp}`);
+    const holderID = await createMidScreenDraftCombo(page, characterId, `e2e-m2306-holder-${stamp}`, createdComboIDs);
     const setupID = await createSetup(page, holderID, characterId, moveID, `e2e-m2306-set-${stamp}`);
-    const comboID = await createCombo(page, characterId, `e2e-m2306-mix-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2306-mix-${stamp}`, createdComboIDs);
 
     expect((await page.request.delete(`/api/combos/${comboID}`)).status()).toBe(204);
     expect((await page.request.delete(`/api/setups/${setupID}`)).status()).toBe(204);
@@ -228,9 +202,9 @@ test.describe("M23-06 ゴミ箱の列と見せ方", () => {
   // ★★タグは実際に 1 件付けて、行に出るところまで見る。列見出しの存在だけを見ると
   //   「列は在るが中身が常に空」という、まさに本サブが直した状態を見逃す。
   test("ルート列が無く、タグ列が実際にタグを描画する", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const stamp = Date.now();
-    const comboID = await createCombo(page, characterId, `e2e-m2306-cols-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2306-cols-${stamp}`, createdComboIDs);
     const tagName = `e2e-m2306-tag-${stamp}`;
     await attachTag(page, comboID, await createTag(page, tagName));
     expect((await page.request.delete(`/api/combos/${comboID}`)).status()).toBe(204);

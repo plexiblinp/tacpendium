@@ -168,7 +168,7 @@ func onlyRow(t *testing.T, res *comboio.CommitResult, kind string) comboio.Commi
 
 // ── ParsePreview / Commit の入口 ────────────────────────────────────────
 
-// import.go:23-25 / 132-134 キャラ表が読めなければ、プレビューも確定も全体エラーで返す(行は書かない)。
+// ParsePreview / Commit(import.go)の冒頭: キャラ表が読めなければ、プレビューも確定も全体エラーで返す(行は書かない)。
 func TestImportBranches_ResolverLoadError_PreviewAndCommitFail(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
@@ -186,7 +186,7 @@ func TestImportBranches_ResolverLoadError_PreviewAndCommitFail(t *testing.T) {
 	}
 }
 
-// import.go:69-71 / 365-367 プレビューで重複判定が失敗すると、行の警告ではなく全体エラーで返す。
+// ParsePreview → checkDuplicate: プレビューで重複判定が失敗すると、行の警告ではなく全体エラーで返す。
 func TestImportBranches_CheckDuplicateError_PreviewFailsWhole(t *testing.T) {
 	h := newHarness(t)
 	io := h.ioWith(nil, comboSvcStub{ComboService: h.comboSvc, checkDupErr: errInjected}, nil, nil)
@@ -197,7 +197,7 @@ func TestImportBranches_CheckDuplicateError_PreviewFailsWhole(t *testing.T) {
 	}
 }
 
-// import.go:221-224 確定で重複判定が失敗すると、その行だけ failed にして続ける(全体エラーにしない)。
+// commitOneCombo → checkDuplicate: 確定で重複判定が失敗すると、その行だけ failed にして続ける(全体エラーにしない)。
 func TestImportBranches_CheckDuplicateError_CommitRowFailed(t *testing.T) {
 	h := newHarness(t)
 	io := h.ioWith(nil, comboSvcStub{ComboService: h.comboSvc, checkDupErr: errInjected}, nil, nil)
@@ -218,7 +218,7 @@ func TestImportBranches_CheckDuplicateError_CommitRowFailed(t *testing.T) {
 	}
 }
 
-// import.go:237-240 / 388-390 / 516-518 / 538-540 タグの解決(一覧 ・作成)が失敗すると、その行は failed で書かない。
+// commitOneCombo → toCreateInput → tagResolver.resolve: タグの解決(一覧 ・作成)が失敗すると、その行は failed で書かない。
 func TestImportBranches_TagResolveError_RowFailed(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -265,8 +265,8 @@ func TestImportBranches_TagResolveError_RowFailed(t *testing.T) {
 	}
 }
 
-// import.go:242-245 Create がエラーなら failed(作成に失敗)。
-// import.go:246-249 Create が検証エラーを返せば failed(検証エラー: validationText)。
+// commitOneCombo: Create がエラーなら failed(作成に失敗)。
+// commitOneCombo: Create が検証エラーを返せば failed(検証エラー: validationText)。
 func TestImportBranches_CreateErrorAndValidationError_RowFailed(t *testing.T) {
 	var vr validation.ValidationResult
 	vr.AddError("VAL-R99", "f", "一つ目")
@@ -302,7 +302,7 @@ func TestImportBranches_CreateErrorAndValidationError_RowFailed(t *testing.T) {
 	}
 }
 
-// import.go:176-177 選ばれていない行は取り込まず、レポートにも出さない。
+// Commit: 選ばれていない行は取り込まず、レポートにも出さない。
 func TestImportBranches_UnselectedRowNotImportedNorReported(t *testing.T) {
 	h := newHarness(t)
 	p2 := h.publishedRow("p2")
@@ -320,8 +320,8 @@ func TestImportBranches_UnselectedRowNotImportedNorReported(t *testing.T) {
 	}
 }
 
-// import.go:93-96 プレビューは setup CSV のファイル拒否を [CODE] 付きの文字列で返す(全体エラーにしない)。
-// import.go:154-156 確定は setup CSV のファイル拒否を全体エラーで返し、何も書かない。
+// ParsePreview: プレビューは setup CSV のファイル拒否を [CODE] 付きの文字列で返す(全体エラーにしない)。
+// Commit: 確定は setup CSV のファイル拒否を全体エラーで返し、何も書かない。
 //
 // ★M52-05 で順を変えた: ファイル単位の判定はコンボを 1 行でも作成する前に行う。
 // ⇒ API を直接呼ぶ ・プレビューの後にファイルが変わる等でプレビューを経ない確定でも、
@@ -358,8 +358,8 @@ func TestImportBranches_SetupFileRejected_CommitWritesNothing(t *testing.T) {
 	}
 }
 
-// import.go:104-107 プレビューは setup 行の ERROR を行の Errors へ載せ、取込不可にする。
-// import.go:185-186 確定は ERROR の setup 行を黙って読み飛ばす(レポートに出さない)。
+// ParsePreview: プレビューは setup 行の ERROR を行の Errors へ載せ、取込不可にする。
+// Commit: 確定は ERROR の setup 行を黙って読み飛ばす(レポートに出さない)。
 func TestImportBranches_SetupErrorRow_PreviewListsCommitSkipsSilently(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
@@ -406,8 +406,9 @@ func (h *harness) seedCombo(t *testing.T) int64 {
 	return *res.Rows[0].ComboID
 }
 
-// import.go:320-322 数値の親 local_id は既存コンボ ID として解決し、その配下に作る。
-// import.go:280-283 数値でも存在しない ID なら、親の取得に失敗して failed。
+// resolveSetupParent: 同じ CSV のコンボ行に現れない数値の親 local_id は既存コンボ ID として解決し、
+// その配下に作る(★M57-01 F-01: 同じ CSV に現れる数値は、その行で作られたコンボにだけ付く)。
+// commitOneSetup: 数値でも存在しない ID なら、親の取得に失敗して failed。
 func TestImportBranches_NumericParent_ResolvesExistingOrFails(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
@@ -444,8 +445,8 @@ func TestImportBranches_NumericParent_ResolvesExistingOrFails(t *testing.T) {
 	})
 }
 
-// import.go:292-295 CreateSetup がエラーなら failed(作成に失敗)。
-// import.go:308-309 VAL-S04 以外の検証エラーなら failed(検証エラー: validationText)。
+// commitOneSetup: CreateSetup がエラーなら failed(作成に失敗)。
+// commitOneSetup: VAL-S04 以外の検証エラーなら failed(検証エラー: validationText)。
 func TestImportBranches_CreateSetupErrorAndValidationError_RowFailed(t *testing.T) {
 	var vr validation.ValidationResult
 	vr.AddError(setupsvc.CodeS04Duplicate, "steps", "重複")
@@ -486,10 +487,10 @@ func TestImportBranches_CreateSetupErrorAndValidationError_RowFailed(t *testing.
 
 // ── 書き込んだ後の行(toCreateInput の写し)─────────────────────────────
 
-// import.go:436-438 起き攻めフラグが true の組だけ combo_oki_options に行を作る。
-// import.go:489     modifiers を持つステップは combo_steps.modifiers に JSON で載る。
-// import.go:526-527 名前が空のタグは紐付けない(行は取り込む)。
-// import.go:572-573 situation はセルの JSON をそのまま combos.situation へ載せる。
+// toCreateInput → okiOptionsFromFlatFlags: 起き攻めフラグが true の組だけ combo_oki_options に行を作る。
+// toComboSteps → toModelModifiers: modifiers を持つステップは combo_steps.modifiers に JSON で載る。
+// tagResolver.resolve: 名前が空のタグは紐付けない(行は取り込む)。
+// toCreateInput: situation はセルの JSON をそのまま combos.situation へ載せる。
 func TestImportBranches_CommitWritesOkiModifiersSituationAndSkipsEmptyTag(t *testing.T) {
 	h := newHarness(t)
 	tru, fls := true, false

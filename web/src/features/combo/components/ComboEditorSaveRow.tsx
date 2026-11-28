@@ -1,8 +1,11 @@
 import { useTranslation } from "react-i18next";
 
+import { useScopedDomId } from "@/lib/dom-id-scope";
+
 import type { BasicFieldsValue } from "../basicFieldsValue";
 import { SAVE_BLOCKED_REASON_ID } from "../comboEditorConstants";
-import type { ComboDetail, ValidationResult } from "../types";
+import type { ComboEditorSavedVia } from "../comboEditorExit";
+import type { Combo, ComboDetail, ValidationResult } from "../types";
 import { ComboDraftToggleField } from "./ComboDraftToggleField";
 import { PromoteToFinalButton } from "./PromoteToFinalButton";
 
@@ -17,11 +20,27 @@ interface Props {
   canSaveNow: boolean;
   onSave: () => void;
   handleCancel: () => void;
-  leaveAfterPartialFailure: (dest: string) => void;
+  leaveAfterPartialFailure: (dest: string, combo: Combo, via?: ComboEditorSavedVia) => void;
   setValidationResult: (value: ValidationResult | null) => void;
+  /** ★M57-01(別タブ): 本登録への昇格で送る版(フォームが元にした版)。 */
+  baseVersion: number | undefined;
+  /**
+   * ★★M56-05: コンボ一覧のその場の編集 ・簡易登録(M56-03)のとき true。本登録への昇格を出さない(決定 A＝専用画面で直す)。
+   *   ★仮登録のトグルを出すかは `showDraftToggle` が決める(既定＝`!inline`)。★M56-03: 簡易登録は inline でもトグルを出す。
+   * ★M56-06: ［全部の項目を編集］は区画の頭の 1 行へ移した(ComboEditor。指示書 §4.5)。本部品はもう出さない。
+   */
+  inline?: boolean;
+  /**
+   * ★M56-03: 仮登録のトグルを出すか(既定＝`!inline`＝その場の編集では出さない)。コンボ一覧の簡易登録(inline の新規)は出す(§9.4-2 の決定)。
+   */
+  showDraftToggle?: boolean;
 }
 
-/** 保存できない理由と、保存の行(本登録への昇格 ・仮登録のトグル ・キャンセル ・保存)。 */
+/**
+ * 保存できない理由と、保存の行(本登録への昇格 ・仮登録のトグル ・キャンセル ・保存)。
+ * ★M56-05: その場の編集(`inline`)では昇格を出さず、キャンセル ・保存(［全部の項目を編集］は M56-06 で頭の行へ)。
+ * ★M56-03: 仮登録のトグルは `showDraftToggle` で出す(既定は `!inline`＝その場の編集では出さない ・簡易登録では出す)。
+ */
 export function ComboEditorSaveRow({
   mode,
   initial,
@@ -35,8 +54,13 @@ export function ComboEditorSaveRow({
   handleCancel,
   leaveAfterPartialFailure,
   setValidationResult,
+  baseVersion,
+  inline,
+  showDraftToggle = !inline,
 }: Props) {
   const { t } = useTranslation();
+  // ★M56-01: 範囲(一覧の中で使う形)の中では接頭辞が付く。専用画面では SAVE_BLOCKED_REASON_ID のまま。
+  const saveBlockedReasonId = useScopedDomId(SAVE_BLOCKED_REASON_ID);
   return (
     <>
       {/*
@@ -60,7 +84,7 @@ export function ComboEditorSaveRow({
       <div role="status" aria-live="polite" className="empty:hidden">
         {saveBlockedReason && (
           <p
-            id={SAVE_BLOCKED_REASON_ID}
+            id={saveBlockedReasonId}
             data-testid="combo-editor-save-blocked-reason"
             tabIndex={0}
             className="rounded border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground"
@@ -74,28 +98,32 @@ export function ComboEditorSaveRow({
         className="flex flex-wrap items-center justify-end gap-2"
         data-testid="combo-editor-save-row"
       >
-        {mode === "edit" && initial?.isDraft && (
+        {!inline && mode === "edit" && initial?.isDraft && (
           <PromoteToFinalButton
             combo={initial}
+            // ★M57-01(別タブ): live の initial.version ではなく、フォームが元にした版を送る。
+            version={baseVersion}
             // ★★M24-12(レビュー 高-4): 本登録への昇格は PATCH による**保存**である。
             //   ⇒ 保存後の遷移として dirty を落とし、離脱ガードの補正を通す
             //     (DES-005 §5.7「保存後の遷移も補正を通すこと」)。
             //   ★素の navigate だと番人のエントリが残り、戻るを 1 回多く押すことになる。
             //   ★PromoteToFinalButton 側には触っていない。
             onPromoted={(updated) =>
-              leaveAfterPartialFailure(`/combos/${updated.id}`)
+              leaveAfterPartialFailure(`/combos/${updated.id}`, updated, "promote")
             }
             onValidationError={setValidationResult}
           />
         )}
         {/* ★★M48-02(CHANGE-247 f): 仮登録のトグルはキャンセル・保存の隣(旧は最上部)。 */}
-        <div className="mr-2">
-          <ComboDraftToggleField
-            inline
-            checked={basic.isDraft}
-            onChange={(checked) => setBasic({ ...basic, isDraft: checked })}
-          />
-        </div>
+        {showDraftToggle && (
+          <div className="mr-2">
+            <ComboDraftToggleField
+              inline
+              checked={basic.isDraft}
+              onChange={(checked) => setBasic({ ...basic, isDraft: checked })}
+            />
+          </div>
+        )}
         <button
           type="button"
           onClick={handleCancel}
@@ -111,7 +139,7 @@ export function ComboEditorSaveRow({
           //   伝わらず、M24-12 のキーボード順送りの経路そのものが消える。
           disabled={!canSaveNow}
           aria-describedby={
-            saveBlockedReason ? SAVE_BLOCKED_REASON_ID : undefined
+            saveBlockedReason ? saveBlockedReasonId : undefined
           }
           className="rounded bg-info px-4 py-2 text-sm font-medium text-info-foreground hover:bg-info/90 disabled:opacity-50"
         >

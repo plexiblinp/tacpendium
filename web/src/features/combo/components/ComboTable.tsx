@@ -1,10 +1,11 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -14,7 +15,7 @@ import { useSessionStorage } from "@/hooks/useSessionStorage";
 import { COLUMN_DEFINITIONS, type ColumnVisibility } from "@/constants/combo-list";
 import type { ComboSummary } from "../types";
 import ComboCard from "./ComboCard";
-import ComboTableRow from "./ComboTableRow";
+import ComboTableRow, { type RowInlineEdit } from "./ComboTableRow";
 import SetupTreeRow from "./SetupTreeRow";
 
 /**
@@ -26,6 +27,37 @@ import SetupTreeRow from "./SetupTreeRow";
  * ★セル側は nowrap にしない(M44-01 実測＝幅 1280 で表内の横スクロールが出る)。
  */
 const HEAD_CLASS = "whitespace-nowrap";
+
+/**
+ * その場で直す(M56-02)の切り替え。★既定は切(渡さない)——コンボ一覧だけが渡す(開発者の決定 A)。
+ *   マイコンボ ・影響コンボは渡さないため、口もフォームも描かれない。
+ * ★開いている行は 1 つ(決定 B)。どの行を開くか ・確かめるかは一覧(呼び手)が決め、表は描くだけである。
+ * ★セットプレイのツリーの展開(`combo-list-expanded-ids-v1`)とは別の仕組みとして並べる
+ *   (ツリーは今のまま複数開ける。フォームはツリーの下に描く)。
+ */
+export interface ComboTableInlineEdit {
+  /** フォームを開いている行の id。null＝どれも開いていない。 */
+  editingId: number | null;
+  /** 行の口を押した(開く ・閉じる)。 */
+  onToggle: (id: number) => void;
+  /** 開いた行の下に描くフォーム。 */
+  renderEditor: (combo: ComboSummary) => ReactNode;
+  /** 札「保存しました」を出す行の id。 */
+  savedId?: number | null;
+  /** 札の × を押した。 */
+  onDismissSaved?: () => void;
+  /**
+   * ★M56-03: 表の先頭(1 行目の上)に描くもの＝簡易登録の面、または保存の後の［続けて登録］。
+   *   ★一覧が 0 件のとき(空の案内)にも、その上に描く(初めてのキャラで 0 件はよくある)。
+   *   ★2 ページ目以降でも先頭に描く(どのページの表でも 1 行目の上)。
+   */
+  top?: ReactNode;
+  /** ★M56-03: 一時的に目立たせる行の id(簡易登録で作った行)。 */
+  highlightId?: number | null;
+}
+
+/** その場のフォームを包む領域の印(E2E ・テストが引く)。 */
+export const INLINE_EDITOR_TEST_ID = "combo-inline-editor";
 
 interface ComboTableProps {
   combos: ComboSummary[];
@@ -66,6 +98,15 @@ interface ComboTableProps {
    *   影響コンボの専用画面は渡さない(面の既定を変えない)。
    */
   recipeSurfaceDefault?: boolean;
+  /** ★M56-02: その場で直す(既定は切。コンボ一覧だけが渡す＝決定 A)。 */
+  inlineEdit?: ComboTableInlineEdit;
+  /** ★M56-02: 一覧を取り直している間(前のページを出したまま取る)。表に aria-busy を付ける。 */
+  busy?: boolean;
+  /**
+   * ★M56-02(レビュー 高-1): セットプレイのツリーの項目を押したとき。省略時は今のまま `/setups/:id` へ移る。
+   *   コンボ一覧は、その場の編集の確かめを通すために渡す。
+   */
+  onSetupClick?: (setupId: number) => void;
 }
 
 export default function ComboTable({
@@ -88,6 +129,9 @@ export default function ComboTable({
   acknowledgingId,
   acknowledgeFailedId,
   recipeSurfaceDefault = false,
+  inlineEdit,
+  busy = false,
+  onSetupClick,
 }: ComboTableProps) {
   const { t } = useTranslation();
   // ★M44-02(CHANGE-239 d): 幅 639px 以下は表の代わりにカードを出す(useIsMobile の境界)。
@@ -105,7 +149,11 @@ export default function ComboTable({
     );
   };
 
-  if (combos.length === 0) {
+  // ★M56-03: 表の先頭に描くもの(簡易登録の面 ・［続けて登録］)。
+  const top = inlineEdit?.top ?? null;
+
+  // 0 件のときの案内(今のまま)。
+  const renderEmpty = () => {
     if (emptyMessage) {
       return (
         <div className="bg-card border border-border rounded-lg px-6 py-12 text-center text-muted-foreground">
@@ -142,6 +190,19 @@ export default function ComboTable({
         )}
       </div>
     );
+  };
+
+  if (combos.length === 0) {
+    // ★M56-03: 0 件でも簡易登録の面 ・［続けて登録］を出す(空の案内の上)。
+    if (top != null) {
+      return (
+        <div className="space-y-3">
+          <div className="bg-card border border-border rounded-lg px-3 py-3">{top}</div>
+          {renderEmpty()}
+        </div>
+      );
+    }
+    return renderEmpty();
   }
 
   // ★★M27-03 追補: 表示中の列数は **COLUMN_DEFINITIONS の並びから数える**。
@@ -159,33 +220,67 @@ export default function ComboTable({
     // ★専用画面の 3 列(変わった技 / 前提バージョン / 問題なし)。
     (showGameUpdateColumns ? 3 : 0);
 
+  // ★M56-02: 行ごとの口の値(開いているか ・札)。
+  const rowInlineEdit = (combo: ComboSummary): RowInlineEdit | undefined =>
+    inlineEdit && {
+      open: inlineEdit.editingId === combo.id,
+      onToggle: () => inlineEdit.onToggle(combo.id),
+      saved: inlineEdit.savedId === combo.id,
+      onDismissSaved: inlineEdit.onDismissSaved,
+      highlight: inlineEdit.highlightId === combo.id,
+    };
+  const isEditing = (combo: ComboSummary) => !!inlineEdit && inlineEdit.editingId === combo.id;
+  // ★フォームの領域。名前は「コンボ N の編集」(支援技術が、どの行のフォームかを読める)。
+  const editorRegion = (combo: ComboSummary) => (
+    <section
+      aria-label={t("comboList.inlineEdit.regionLabel", { id: combo.id })}
+      data-testid={INLINE_EDITOR_TEST_ID}
+      data-combo-id={combo.id}
+    >
+      {inlineEdit?.renderEditor(combo)}
+    </section>
+  );
+
   if (isMobile) {
     return (
-      <ul className="space-y-2" data-testid="combo-card-list">
+      <ul className="space-y-2" data-testid="combo-card-list" aria-busy={busy || undefined}>
+        {/* ★M56-03: 簡易登録の面 ・［続けて登録］はカードの先頭。 */}
+        {top != null && (
+          <li className="bg-card border border-border rounded-lg px-3 py-3">{top}</li>
+        )}
         {combos.map((combo) => {
           const canExpand = (combo.setups?.length ?? 0) > 0;
           return (
-            <ComboCard
-              key={combo.id}
-              combo={combo}
-              expanded={canExpand && expandedIds.includes(combo.id)}
-              canExpand={canExpand}
-              onToggleExpand={toggleExpand}
-              onDelete={onDelete}
-              visibility={visibility}
-              onStatusChange={onStatusChange}
-              statusChanging={statusChangingId === combo.id}
-              showCopy={showCopy}
-              showGameUpdateColumns={showGameUpdateColumns}
-              onAcknowledge={onAcknowledge}
-              acknowledging={acknowledgingId === combo.id}
-              acknowledgeFailed={acknowledgeFailedId === combo.id}
-              isSelectMode={isSelectMode}
-              selected={selectedIds?.includes(combo.id)}
-              onToggleSelect={onToggleSelect}
-              selectionDisabled={!!isSelectionAtMax && !selectedIds?.includes(combo.id)}
-              recipeSurfaceDefault={recipeSurfaceDefault}
-            />
+            <Fragment key={combo.id}>
+              <ComboCard
+                combo={combo}
+                expanded={canExpand && expandedIds.includes(combo.id)}
+                canExpand={canExpand}
+                onToggleExpand={toggleExpand}
+                onDelete={onDelete}
+                visibility={visibility}
+                onStatusChange={onStatusChange}
+                statusChanging={statusChangingId === combo.id}
+                showCopy={showCopy}
+                showGameUpdateColumns={showGameUpdateColumns}
+                onAcknowledge={onAcknowledge}
+                acknowledging={acknowledgingId === combo.id}
+                acknowledgeFailed={acknowledgeFailedId === combo.id}
+                isSelectMode={isSelectMode}
+                selected={selectedIds?.includes(combo.id)}
+                onToggleSelect={onToggleSelect}
+                selectionDisabled={!!isSelectionAtMax && !selectedIds?.includes(combo.id)}
+                recipeSurfaceDefault={recipeSurfaceDefault}
+                inlineEdit={rowInlineEdit(combo)}
+                onSetupClick={onSetupClick}
+              />
+              {/* ★M56-02: スマホ幅ではフォームをカードの下に出す(開発者の決定 2026-11-14)。 */}
+              {isEditing(combo) && (
+                <li className="bg-card border border-border rounded-lg px-3 py-3">
+                  {editorRegion(combo)}
+                </li>
+              )}
+            </Fragment>
           );
         })}
       </ul>
@@ -193,12 +288,13 @@ export default function ComboTable({
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-x-auto">
+    <div className="bg-card border border-border rounded-lg overflow-x-auto" aria-busy={busy || undefined}>
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             {isSelectMode && <TableHead className={`w-10 ${HEAD_CLASS}`}></TableHead>}
-            <TableHead className={`w-10 ${HEAD_CLASS}`}></TableHead>
+            {/* ★M56-05: 先頭の列(セットプレイ ・直す の口)は横の余白を詰める(幅 1280 で表を枠に収めるため)。 */}
+            <TableHead className={`w-10 ${HEAD_CLASS} px-2`}></TableHead>
             {/* ★★M31-03(開発者確定 2026-09-09・案C): 列の並びは
                   ルート / ダメージ / ヒット種別 / 始動位置 / 相手の状態 /
                   タグ / 登録状態 / 備考 / セットプレイ数
@@ -243,12 +339,21 @@ export default function ComboTable({
               </>
             )}
             {onStatusChange && (
-              <TableHead className={HEAD_CLASS}>{t("myCombo.statusColumn")}</TableHead>
+              // ★M56-05: ステータスの列も横の余白を詰める(先頭の列が文言つきの口で広がったぶんを戻す)。
+              <TableHead className={`${HEAD_CLASS} px-2`}>{t("myCombo.statusColumn")}</TableHead>
             )}
             <TableHead className={HEAD_CLASS}>{t("comboList.column.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
+          {/* ★M56-03: 簡易登録の面 ・［続けて登録］は表の先頭(1 行目の上)の全幅の 1 セル。 */}
+          {top != null && (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={colSpan} className="bg-muted/20 p-4">
+                {top}
+              </TableCell>
+            </TableRow>
+          )}
           {combos.map((combo) => {
             const canExpand = (combo.setups?.length ?? 0) > 0;
             const isExpanded = expandedIds.includes(combo.id);
@@ -273,12 +378,23 @@ export default function ComboTable({
                   onToggleSelect={onToggleSelect}
                   selectionDisabled={!!isSelectionAtMax && !selectedIds?.includes(combo.id)}
                   recipeSurfaceDefault={recipeSurfaceDefault}
+                  inlineEdit={rowInlineEdit(combo)}
                 />
                 {canExpand && isExpanded && (
                   <SetupTreeRow
                     setups={combo.setups!}
                     colSpan={colSpan}
+                    onSetupClick={onSetupClick}
                   />
+                )}
+                {/* ★M56-02: その行の下にフォームを出す(全幅の 1 セル)。ツリーを開いていればその下。
+                    ★★M56-05: 中身は最小の項目の形(9 項目 ・PC は 2 段組)。全項目は［全部の項目を編集］(専用画面)で直す。 */}
+                {isEditing(combo) && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={colSpan} className="bg-muted/20 p-4">
+                      {editorRegion(combo)}
+                    </TableCell>
+                  </TableRow>
                 )}
               </Fragment>
             );

@@ -27,7 +27,6 @@ DENY	docs/seed-data/**	同ディレクトリの README が「OSS 公開版リポ
 DENY	docs/progress/20260906-squash-research/**	スカッシュ関連作業の一時調査資料。作業完了後は開発者がフォルダ全体を削除し、公開用リポジトリには送らない(同フォルダの README・開発者確定 2026-09-08)。★存在しても出さない
 DENY	docs/human-notes/future-notes/combmgr-features.txt	陳腐化しており開発者が削除予定(D-656)。★存在しても出さない形で書いてある。消えたら本行は自然に不要になる
 DENY	docs/progress/evidence/m26-04-scanoss/scan-review-chronology-initial.csv	非公開リポの初出 commit SHA(一意 21 件)と author date(2026-04-30〜09-05)を持ち、公開リポにその SHA は存在しないため第三者が検証できない。M26-04 追補報告 §7.1「非公開履歴を常時掲載しない」に合わせる。開発者確定 2026-09-20(M40-01)。★同ディレクトリの他 3 ファイルは非公開 SHA 0 件のため公開する
-DENY	tacpendium-comboauction	別プロジェクト(同じ devContainer で作業中に混入した埋め込みリポジトリ＝gitlink。8e7de83 で追跡に入った)。開発者確定 2026-11-06。★.gitignore にも足した。追跡から外すのは開発者(git rm --cached)。外れたら本行は自然に不要になる
 DENY	**/.env	機密(checklist A3 の「.env / secrets 系」)。★追跡していないので通常 0 件。予防として置く。★深さ無制限にしてある(理由は本節末)
 DENY	**/.env.*	同上。★`.env.example` にも当たる。置くことになったらここを見直すこと(.gitignore は `!.env.example` で追跡を意図している)
 DENY	**/secrets/**	同上

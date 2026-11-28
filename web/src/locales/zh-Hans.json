@@ -1,6 +1,9 @@
 {
   "app": {
-    "title": "Tacpendium"
+    "title": "Tacpendium",
+    "entry": {
+      "reload": "重新加载"
+    }
   },
   "health": {
     "ok": "服务器连接正常：版本 {{version}}",
@@ -192,7 +195,40 @@
       "label": "目标角色",
       "note": "同时用于列表筛选和新建连招的角色"
     },
-    "registeredCount": "已登记连招: {{count}}",
+    "pagination": {
+      "summary": "共 {{total}} 条，显示第 {{from}}–{{to}} 条",
+      "pageSizeLabel": "每页条数",
+      "pageSizeOption": "{{count}} 条",
+      "prev": "上一页",
+      "next": "下一页",
+      "nav": "分页",
+      "pageNumber": "第 {{page}} 页",
+      "selectedOffPage": "（含当前页以外的 {{count}} 条）"
+    },
+    "inlineEdit": {
+      "open": "就地编辑",
+      "close": "关闭",
+      "openAria": "就地编辑连段 {{id}}",
+      "closeAria": "关闭连段 {{id}} 的编辑",
+      "regionLabel": "正在编辑连段 {{id}}",
+      "saved": "已保存",
+      "savedOffPage": "已保存（排序已变化，该连段不在此页）",
+      "dismissSaved": "清除“已保存”标记",
+      "discardTitle": "有未保存的更改",
+      "discardDescription": "打开的行有未保存的输入。若放弃并继续，输入的内容将会丢失。",
+      "discardStay": "留下",
+      "discardProceed": "放弃并继续",
+      "openShort": "就地编辑",
+      "closeShort": "关闭",
+      "statusLocked": "此行正在原地编辑。请关闭编辑后再更改状态。"
+    },
+    "quickCreate": {
+      "open": "＋ 快速登记",
+      "openAria": "快速登记连段",
+      "regionLabel": "连段的快速登记",
+      "continue": "继续登记",
+      "savedOffPage": "已保存（#{{id}} 在当前排序下位于其他页）"
+    },
     "filter": {
       "draft": "登记状态",
       "draftAll": "全部",
@@ -275,7 +311,11 @@
         "desc": "起手招式 ID 降序"
       }
     },
-    "selectComboAria": "选择连招 #{{id}}"
+    "selectComboAria": "选择连招 #{{id}}",
+    "setupTree": {
+      "toggle": "起身压制设置",
+      "toggleAria": "连段 {{id}} 的起身压制设置"
+    }
   },
   "comboDetail": {
     "title": "连招详情",
@@ -338,7 +378,27 @@
     },
     "notFound": "找不到指定的连招",
     "deleteConfirm": "要删除该连招吗？（将进行逻辑删除）",
-    "deleteCombo": "删除连招"
+    "deleteCombo": "删除连招",
+    "band": {
+      "starter": "起手招式",
+      "damage": "伤害",
+      "knockdownAdvantage": "有利",
+      "driveAtStart": "开始 D",
+      "saAtStart": "开始 SA"
+    },
+    "group": {
+      "basic": "基本信息",
+      "tagsMemo": "标签与备注",
+      "links": "链接与媒体",
+      "record": "记录",
+      "edit": "修改",
+      "editAria": "修改{{name}}",
+      "expand": "展开{{name}}",
+      "collapse": "收起{{name}}"
+    },
+    "suggestion": {
+      "close": "收起自动建议"
+    }
   },
   "conflict": {
     "versionConflict": {
@@ -488,7 +548,10 @@
       "title": "已保存 — 有警告",
       "body": "确认警告后，前往{{target}}吗？",
       "stay": "留在此页",
-      "proceed": "继续（前往{{target}}）"
+      "proceed": "继续（前往{{target}}）",
+      "inlineBody": "连段已保存。确认警告后关闭表单吗?",
+      "inlineStay": "留在表单",
+      "inlineProceed": "关闭表单"
     },
     "fieldLabel": {
       "damage": "伤害",
@@ -579,6 +642,12 @@
     "massPercent": {
       "ofMax": "/ {{max}} 格"
     },
+    "userSwitched": {
+      "title": "用户已切换",
+      "description": "在其他标签页中用户已切换为“{{name}}”。当前输入的内容是以之前的用户打开的。重新载入将丢失输入。",
+      "reload": "重新载入",
+      "keep": "继续编辑"
+    },
     "characterChange": {
       "title": "确认：更改角色将丢弃已输入的内容",
       "description": "配方、起手招及附带的起身压制设置均由所选角色的招式构成，因此更改角色后当前输入无法保留。要更改吗？",
@@ -630,13 +699,34 @@
       "modifiersHeading": "备注：",
       "notesPlaceholder": "步骤备注（可选）",
       "notesOver": "{{n}} 个字符 — 超过 50",
-      "add": "添加"
+      "add": "添加",
+      "stepLimitReached": "最多 {{max}} 个步骤，无法再添加"
     },
     "formError": {
       "min": "请输入 {{min}} 以上的值",
       "max": "请输入 {{max}} 以下的值",
       "stepsRequired": "请至少输入一个配方步骤",
+      "stepsTooMany": "配方最多只能有 {{max}} 个步骤",
       "requiredPublished": "正式发布的连招必须填写"
+    },
+    "refetchError": "无法获取最新状态。输入已保留。保存时会确认是否在别处被修改。",
+    "inline": {
+      "scopeNote": "此处只能修改连段本身。标签、状态、起身压制、媒体等请在［编辑全部项目］中修改。",
+      "openFullEditor": "编辑全部项目",
+      "notEditableHere": "（无法在此修改）",
+      "hiddenFieldErrorNote": "未在此处显示的项目有错误。请在［编辑全部项目］中修改。",
+      "editingHeading": "正在编辑连段 #{{id}}",
+      "creatingHeading": "快速登记（{{name}}）",
+      "createScopeNote": "此处只能输入连段本身。标签、状态、起身压制、媒体等请在保存后修改，或使用［详细登记］。",
+      "openFullCreate": "详细登记",
+      "createHiddenFieldErrorNote": "此处未显示的项目有错误。请使用［详细登记］修改（已输入的内容会一并带过去）。",
+      "creatingHeadingPlain": "快速登记"
+    },
+    "boardDialog": {
+      "open": "添加招式",
+      "addTitle": "添加招式",
+      "replaceTitle": "正在更换第 {{n}} 步的招式",
+      "appendHere": "（添加到这里）"
     }
   },
   "myCombo": {
@@ -870,6 +960,9 @@
       "title": "导出",
       "targetSelected": "将导出所选的 {{count}} 个连招",
       "targetAll": "将导出当前筛选结果中的全部 {{count}} 个连招",
+      "targetCounting": "正在统计要导出的连段数量…",
+      "targetFetchFailed": "无法获取要导出的连段：{{reason}}",
+      "retryFetch": "重新获取",
       "fileNameLabel": "文件名",
       "fileNameHint": "自动填入,连续导出也不会重名。如需更改,请直接修改(扩展名会按格式自动添加)。",
       "formatLabel": "导出格式",
@@ -1130,7 +1223,14 @@
       "VAL-C15": "公开的连段必须填写 {{col}}（第 {{row}} 行）",
       "VAL-C19": "伤害超出范围（第 {{row}} 行）",
       "VAL-T02": "标签名称为空（第 {{row}} 行；不导入该标签）",
-      "VAL-S06": "Setup 名称为空（第 {{row}} 行）"
+      "VAL-S06": "Setup 名称为空（第 {{row}} 行）",
+      "VAL-I11": "还有其他行使用相同的 local_id（第 {{row}} 行）。setplay 的父连段将是这些行中最后一个被导入的行的连段",
+      "VAL-C22": "备注过长（第 {{row}} 行）",
+      "VAL-C23": "配方步骤过多（第 {{row}} 行）",
+      "VAL-C24": "{{col}}过长（第 {{row}} 行）",
+      "VAL-C25": "步骤备注过长（第 {{row}} 行）",
+      "VAL-S10": "Setup 配方步骤过多（第 {{row}} 行）",
+      "VAL-S11": "{{col}}的字数超过了上限（名称、说明或步骤备注；第 {{row}} 行）"
     },
     "col": {
       "character_code": "角色",
@@ -1150,7 +1250,13 @@
       "damage": "伤害",
       "drive_gauge_consumed": "消耗的 Drive 槽",
       "sa_gauge_consumed": "消耗的 SA 槽",
-      "name": "名称"
+      "name": "名称",
+      "local_id": "本地 ID",
+      "memo": "备注",
+      "link": "链接",
+      "video_path": "视频路径",
+      "image_path": "图片路径",
+      "description": "说明"
     }
   },
   "setplay": {
@@ -1167,9 +1273,7 @@
     "nRangeLabel": "起身时重叠的持续帧",
     "rangeSeparator": "~",
     "nRangeUnit": "（持续帧）",
-    "nRangeHelp": "招式持续帧中的第几帧与对手起身重叠。1 = 持续的第一帧；数字越大，重叠越靠后的持续帧。右侧留空表示无上限。",
     "nMaxPlaceholder": "无上限",
-    "projectileNote": "飞行道具等招式持续时间很长，起身时可能已经飞过。要减少无效候选，请调整右侧的框（最大值）。",
     "nMinLabel": "起身时重叠的持续帧 最小值",
     "nMaxLabel": "起身时重叠的持续帧 最大值",
     "nMaxBelowMinHint": "最大值小于最小值，无法生成建议。请将最大值设为不小于最小值",
@@ -1185,12 +1289,25 @@
     "sortByTarget": "按压起身招式排序",
     "hitOnActive": "持续第 {{n}} 帧命中",
     "truncated": "候选过多，仅计算了一部分。请缩小条件",
+    "truncatedSearchLimit": "计算量已达上限，仅显示部分结果。请缩小条件",
     "notSearched": "请设置条件后点击“生成建议”",
     "generate": "生成建议",
-    "targetTypeLegend": "要命中的招式类型",
+    "targetTypeLegend": "压起身招式",
+    "targetModeLabel": "选择方式",
+    "targetModeTypes": "按类型选择",
+    "targetModeMove": "指定 1 个招式",
+    "targetMoveRequired": "请选择招式",
+    "targetTypesRequired": "请至少选择 1 种压起身招式类型",
+    "reset": "重置条件",
+    "formErrorsLabel": "有需要修正的栏位(点击即可移到该栏位)",
+    "blocked": {
+      "running": "计算中无法点击",
+      "fieldErrors": "修正栏位错误后即可点击"
+    },
+    "meatyAdvantage": "防御 {{block}} / 命中 {{hit}}",
+    "meatyAdvantageBlock": "防御 {{block}}",
+    "meatyAdvantageHit": "命中 {{hit}}",
     "includeZeroDamage": "包含 0 伤害的招式",
-    "pickTargetToggle": "从指定招式查找",
-    "clearSelectedMove": "清除所选招式",
     "modeLabel": "模式",
     "modeMeaty": "压起身",
     "modeGap": "故意空档",
@@ -1218,8 +1335,7 @@
     "picker": {
       "category": "类别",
       "allCategories": "全部",
-      "placeholder": "选择招式",
-      "clear": "清除"
+      "placeholder": "选择招式"
     },
     "adopt": "采用",
     "adopted": "已采用",
@@ -1231,6 +1347,7 @@
     "adoptDuplicate": "该配方已登记到此连招",
     "adoptError": "保存失败",
     "modeFiller": "调整有利帧",
+    "modeSafeJump": "安全跳跃",
     "fillerRemainLabel": "调整后的有利帧",
     "fillerRemainUnit": "F",
     "fillerRemainAria": "调整后的有利帧数",
@@ -1239,6 +1356,8 @@
     "fillerRemainNotBelowKnockdown": "调整后的有利帧不低于连招的倒地有利帧，无法放入衔接",
     "remainAfterFiller": "剩余 {{remain}}F",
     "safeJumpLegend": "安全跳跃",
+    "safeJumpHelp": "不使用要命中的招式，仅用空挥的衔接把有利帧减到该角色的安全跳跃数值。采用后按“衔接 > 前跳 > 所选招式”保存。",
+    "safeJumpSelectedValue": "{{kind}}：衔接后保留的有利帧 +{{value}}F（角色数值）",
     "safeJumpButton": "{{kind}} (+{{value}})",
     "safeJumpUnavailable": "该角色未登记安全跳跃数值，无法建议安全跳跃",
     "safeJumpRowLabel": "{{kind}} (剩余 {{remain}}F)",
@@ -1268,7 +1387,7 @@
       "negativeKnockdown": "倒地有利帧为负的连招无法给出建议。",
       "gapDependsOpponent": "“故意空档”建议以对手有所行动为前提，因此是否成立取决于对手。",
       "topOnly": "候选较多时仅显示靠前的部分（可用“显示更多”追加）。",
-      "safeJumpScope": "安全跳跃只处理通过普通前跳实现的（5F 安全跳跃、6F 安全跳跃、真安全跳跃）。通过角色专属特殊技等实现的跳跃（强化跳跃、高跳等）的安全跳跃不在范围内。",
+      "safeJumpScope": "安全跳跃模式只处理通过普通前跳实现的（5F 安全跳跃、6F 安全跳跃、真安全跳跃）。通过角色专属特殊技等实现的跳跃（强化跳跃、高跳等）的安全跳跃不在范围内。",
       "close": "关闭"
     },
     "confirmedConditionsLegend": "已确认的条件（可选）",
@@ -1620,7 +1739,8 @@
       "categoryAll": "全部",
       "movesLoading": "正在加载招式...",
       "addStep": "添加步骤",
-      "moveFallback": "招式 #{{id}}"
+      "moveFallback": "招式 #{{id}}",
+      "stepLimitReached": "最多 {{max}} 个步骤，无法再添加"
     }
   },
   "comboCommon": {
@@ -1661,7 +1781,17 @@
       "VAL-RANGE": "{{field}}超出范围",
       "VAL-S01": "角色不存在或未指定",
       "VAL-S03": "某一步骤的招式在该角色中不存在",
-      "VAL-S07": "该连段的回收站中也有相同的 setplay（已注册成功）"
+      "VAL-S07": "该连段的回收站中也有相同的 setplay（已注册成功）",
+      "VAL-C20": "配方或起手技中包含不存在的招式",
+      "VAL-S08": "setplay 配方中包含不存在的招式",
+      "VAL-S09": "setplay 的角色与父连段的角色不同",
+      "VAL-C21": "指定的角色、招式或连段不存在",
+      "VAL-C22": "备注超过了最大长度",
+      "VAL-C23": "配方步骤过多",
+      "VAL-C24": "链接或文件路径超过了最大长度",
+      "VAL-C25": "步骤备注超过了最大长度",
+      "VAL-S10": "setplay 配方步骤过多",
+      "VAL-S11": "setplay 名称、说明或步骤备注超过了最大长度"
     },
     "api": {
       "alias_move_not_found": "无法编辑不在该预设中的招式的别名",
@@ -1686,7 +1816,7 @@
       "invalid_setup_carry_mode": "setplay 的继承模式无效",
       "invalid_setup_id": "setplay ID无效",
       "invalid_setup_result": "受身类型或结果值无效",
-      "invalid_tag_id": "tagIds 中包含不存在的标签ID",
+      "invalid_tag_id": "tagIds 中包含不可使用的标签（不存在或属于其他用户）",
       "knockdown_advantage_required": "未填写有利帧，无法给出建议",
       "missing_setup_carry_options": "knockdown_advantage 变更时，必须提供 setplay 继承选项",
       "no_update_to_collapse": "没有需要公告的新版本",
@@ -1706,6 +1836,7 @@
       "update_check_disabled": "更新检查已关闭",
       "user_name_duplicate": "已存在同名用户",
       "user_name_empty": "请输入用户名",
+      "user_name_invalid": "用户名中包含不可使用的字符（控制字符）",
       "user_not_found": "找不到该用户",
       "internal_error": "发生服务器错误",
       "not_found": "找不到请求的项目",
@@ -1771,7 +1902,9 @@
       "knockdownAdvantage": "有利帧",
       "startPositionMass": "起始位置",
       "carryDistanceMass": "运送距离"
-    }
+    },
+    "unreachable": "无法连接到服务器。应用可能已停止。",
+    "unreachableWithStatus": "无法连接到服务器。应用可能已停止。（HTTP {{status}}）"
   },
   "modifier": {
     "flag": {
@@ -2257,7 +2390,15 @@
       "hideFailed": "隐藏失败: {{reason}}",
       "unadopted": "已取消确定反击的采用",
       "removeFailed": "取消失败: {{reason}}",
-      "restored": "已重新显示"
+      "restored": "已重新显示",
+      "pruneFailed": "无法隐藏",
+      "pruneFailedWithReason": "无法隐藏: {{reason}}",
+      "verdictFailed": "无法记录采用与否",
+      "verdictFailedWithReason": "无法记录采用与否: {{reason}}",
+      "verdictClearFailed": "无法解除采用与否的记录",
+      "verdictClearFailedWithReason": "无法解除采用与否的记录: {{reason}}",
+      "unadoptFailed": "无法解除确定反击的采用",
+      "unadoptFailedWithReason": "无法解除确定反击的采用: {{reason}}"
     },
     "row": {
       "comboNumber": "连招 #{{id}}",
@@ -2334,6 +2475,33 @@
       "selectOpponent": "选择对手角色后，将扫描确定反击的候选。",
       "scanning": "扫描中...",
       "scanFailed": "扫描失败: {{reason}}"
+    },
+    "filter": {
+      "heading": "选择对手的招式",
+      "lead": "选择想查看的对手招式后，只显示该招式的确定反击候选。",
+      "searchLabel": "按招式名称搜索",
+      "showAll": "显示全部招式",
+      "narrow": "筛选招式",
+      "showingAll": "正在显示对手的全部招式。",
+      "selected": "已选招式:",
+      "clear": "清除选择",
+      "edit": "重新选择",
+      "close": "关闭选择栏",
+      "loading": "正在读取招式列表...",
+      "noMatch": "没有符合的招式。",
+      "otherCategory": "其他",
+      "hint": "选择对手的招式后，将显示确定反击的候选。",
+      "status": {
+        "pruned": "已隐藏的招式",
+        "manual": "无法自动判定"
+      },
+      "modeLabel": "选择方式",
+      "modeTypes": "按种类选择",
+      "modeMove": "指定招式",
+      "typesLead": "选择想查看的对手招式种类后，只显示该种类招式的确定反击候选。",
+      "selectedTypes": "已选种类:",
+      "droppedOnTab": "以下招式在此标签页没有确定反击，已从选择中移除:",
+      "typesEmpty": "所选种类中，没有在此标签页可确定反击的招式。"
     },
     "listPage": {
       "title": "确定反击列表",

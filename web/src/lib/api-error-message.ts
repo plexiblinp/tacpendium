@@ -27,6 +27,12 @@ import i18next, { type TFunction } from "i18next";
 //   タグの保存の失敗(tagApiErrorReason)・fetchJSON の読み込みの失敗(一覧 ・マイコンボ ・詳細 ・詳細のレシピ ・
 //   設定 ・エディタ ・ヘルスチェック)・ゴミ箱の復元 ・完全削除の失敗(以上 M51-02c)。
 //   ★backup ・auth はコード ・status から訳のキーを引いており、サーバの文面を出していない(M51-02c の実査)。
+//   選択ゼロの書き出しダイアログの全件の取得の失敗(M59-02 ②で足した 16 面目)。
+//   ★M60-01: アプリの入口(App)の設定の取得の失敗(ConfigUnreachableScreen に出す文)。
+//   ★★M59-02 追補 A: **サーバに届かない失敗**(本文の無い 5xx ・fetch の失敗)は、apiErrorReason が
+//     `errors.unreachable` ／ `errors.unreachableWithStatus` の文面にする(下の unreachableReason)。
+//     ★本文のある誤りは変えない。fetchJSON が投げる message の形(`HTTP <status>: <body>`)も変えない
+//       (http-interceptor.ts が `HTTP 401` ・`HTTP 428` の前方一致を見ている)。
 
 /** 訳文を引くのに要る issue の形(ValidationIssue が満たす)。 */
 export interface IssueLike {
@@ -173,10 +179,52 @@ export function translateApiErrorCode(
 // fetchJSON ・postMultipart は失敗時に `HTTP <status>: <body>` の Error を投げる(web/src/lib/api-client.ts)。
 const HTTP_ERROR_PREFIX = /^HTTP \d+: /;
 
+// ★M59-02 追補 A(D-1386): 本文の無い 5xx。
+//   - fetchJSON の形＝`HTTP 500: `(本文が空。空白だけも空とみなす)
+//   - ApiError の形(features/combo/api.ts ・setup ・ゴミ箱の復元 ・完全削除)＝本文に error が無いときの message `HTTP 500`
+//     ★この形は「本文が JSON でない 5xx(HTML の 502 等)」とも区別できない(ApiError が本文を null ・{} に畳むため)。
+//       ⇒ ApiError の経路では、JSON でない本文の 5xx も「届かない」になる(fetchJSON の経路では本文が残るため今のまま)。
+//   ★開発用の Vite の proxy は、上流(Go のサーバ)に繋がらないと本文の無い 500 を返す(Vite 6.4.5 の
+//     proxy の誤りの処理。サーバを止めて実物で確かめた＝M59-02 完了報告 追補 A)。
+//   ★4xx は対象にしない(サーバに届いて断られている)。
+const HTTP_5XX_EMPTY_BODY = /^HTTP (5\d\d)(?::\s*)?$/;
+
+// ★fetch の失敗(サーバに届かない ・接続が切れた)。fetch はブラウザごとに文面の違う TypeError を投げる。
+//   推測: 主要なブラウザ ・Node の文面を並べた(Chromium "Failed to fetch" ／ Firefox "NetworkError when
+//   attempting to fetch resource." ／ Safari "Load failed" ／ Node(undici) "fetch failed")。
+//   ★TypeError だけを見る——コードの不具合の TypeError(`x is undefined` 等)を「届かない」と言わない。
+const FETCH_FAILURE_MESSAGE = /^(Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed|fetch failed)$/;
+
+/**
+ * unreachableMessage は、サーバに届かない失敗のときだけ「届かない」の文面を返す(それ以外は null)。
+ * ★`ja` も訳文を持つ(空文字にしない)。`errors.*` の空文字は「サーバの文面を出す」の意味だが、
+ *   ここにはそのサーバの文面が無い(D-1386 ・DES-006 §11.3)。
+ * ★キーが引けないとき(i18n を読まないテスト)は null＝元の message へ落ちる(情報を捨てない)。
+ * ★M60-01: export した。保存の失敗(classifySaveError を通る経路＝コンボ ・セットプレイの編集)が、
+ *   届かないときだけこの文面を出すのに使う。**共有するのは「届かない」の判定だけ**である
+ *   (apiErrorReason と違い、本文を構造で持つ誤り〔body.error.message〕を先に除かない。呼び手は
+ *   エラーコードの無い失敗にだけ呼ぶ)。判定の中身は M59-02 追補 A のまま。
+ *   入口(App)の失敗の表示は apiErrorReason を通る。
+ */
+export function unreachableMessage(err: unknown, t?: TFunction): string | null {
+  if (!(err instanceof Error)) return null;
+  return unreachableReason(err, t ?? defaultT());
+}
+
+function unreachableReason(err: Error, t: TFunction): string | null {
+  if (err instanceof TypeError && FETCH_FAILURE_MESSAGE.test(err.message)) {
+    return lookup("errors.unreachable", t) || null;
+  }
+  const m = HTTP_5XX_EMPTY_BODY.exec(err.message.trimEnd());
+  if (m) return lookup("errors.unreachableWithStatus", t, { status: m[1] }) || null;
+  return null;
+}
+
 /**
  * apiErrorReason は、失敗した API 呼び出しの Error を利用者向けの「理由」の文にする(M51-02b)。
  * 本文が API のエラー(`{ error: { code, message } }`)なら translateApiErrorCode(コードに訳文が
- * 在れば訳文、無ければサーバの message)。★JSON でない(通信エラー等)・message が無いときは
+ * 在れば訳文、無ければサーバの message)。★本文の無い 5xx ・fetch の失敗(サーバに届かない)は
+ * `errors.unreachable*` の文面(M59-02 追補 A)。★それ以外で JSON でない ・message が無いときは
  * 元の message をそのまま返す(情報を捨てない)。
  * ★着手前、確定反撃 ・取込 ・他から引っ越しの失敗の表示は生の `HTTP 400: {json}` を出していた。
  *   日本語ではサーバの文面へ変わる(開発者の決定＝M51-02b の Plan 案 A。02a の moveErrorReason と同じ形)。
@@ -187,6 +235,9 @@ export function apiErrorReason(err: unknown, t?: TFunction): string {
   //   ゴミ箱の復元 ・完全削除はこの形で投げる(message はサーバの message のまま＝ja の見え方は変わらない)。
   const structured = (err as { body?: { error?: { code?: string; message?: string } } | null }).body?.error;
   if (structured?.message) return translateApiErrorCode(structured.code, structured.message, t);
+  // ★M59-02 追補 A: 本文の無い 5xx ・fetch の失敗は「サーバに届かない」の文面。本文のある誤りは上と下の経路のまま。
+  const unreachable = unreachableReason(err, t ?? defaultT());
+  if (unreachable) return unreachable;
   try {
     const body = JSON.parse(err.message.replace(HTTP_ERROR_PREFIX, "")) as {
       error?: { code?: string; message?: string };

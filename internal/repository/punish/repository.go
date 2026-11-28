@@ -171,6 +171,9 @@ type Repository interface {
 	// ListPrunings は自キャラの pruning(確定反撃のない技)を表示用投影で返す。
 	ListPrunings(ctx context.Context, selfCharacterID int64, opponentCharacterID *int64) ([]PruningEntry, error)
 
+	// FirstMissingRef は refs のうち表に行の無い最初の参照を返す(全部在れば nil。M57-01 F-05)。
+	FirstMissingRef(ctx context.Context, refs ...Ref) (*Ref, error)
+
 	// UpsertStarter は始動技の検証結果を登録/更新する(UNIQUE 衝突時は verdict/note を更新)。
 	UpsertStarter(ctx context.Context, selfCharacterID, opponentMoveID, starterMoveID int64, verdict string, note *string) error
 	// DeleteStarter は始動技の検証結果を解除する。

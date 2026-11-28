@@ -23,11 +23,11 @@ allowed-tools: Read, Edit, Grep, Glob, Bash(ls:*), Bash(grep:*)
 
 ## 手順
 1. **実体一覧**: `find .claude/commands -name '*.md' | sort` で全 `*.md` を取得する。
-   **★平置きだけを見ないこと**(`ls .claude/commands/` では足りない)。
-   **`.claude/commands/` のサブディレクトリは Claude Code の名前空間になる**——
+   **平置きだけを見ないこと**(`ls .claude/commands/` では足りない)。
+   `.claude/commands/` のサブディレクトリは Claude Code の名前空間になる——
    `old/resume_milestone_kit.md` のコマンド名は **`old:resume_milestone_kit`** であって
-   `resume_milestone_kit` ではない。**コマンド名 ＝ `.claude/commands/` からの相対パスの `.md` を除いたもの、`/` はそのまま区切りとして残る。**
-   **★2026-09-02 まで本手順は平置き前提で、`old/` へ退避したコマンドを「実体消失」と誤検出する状態だった**(`D-682`)。
+   `resume_milestone_kit` ではない。コマンド名 ＝ `.claude/commands/` からの相対パスの `.md` を除いたもの、`/` はそのまま区切りとして残る。
+   2026-09-02 まで本手順は平置き前提で、`old/` へ退避したコマンドを「実体消失」と誤検出する状態だった(`D-682`)。
 2. **掲載確認**: 各コマンド名 `<n>` について、起動行の**行頭からの完全一致**で有無を確認する
    (`prompt-refine` 等ハイフン名もそのまま)。
 
@@ -35,11 +35,11 @@ allowed-tools: Read, Edit, Grep, Glob, Bash(ls:*), Bash(grep:*)
    grep -nE "^\`/<n>(\`| )" docs/human-notes/custom-commands.md
    ```
 
-   **★部分一致 (`grep -F "/<n>"`) で見ないこと**(2026-09-21 是正)。**短い名前が長い名前の接頭辞に
-   なっている場合、長いほうの行に当たって「掲載済み」と誤判定する**——実例＝短縮エイリアス `memo` は
+   **部分一致 (`grep -F "/<n>"`) で見ないこと**(2026-09-21 是正)。短い名前が長い名前の接頭辞に
+   なっている場合、長いほうの行に当たって「掲載済み」と誤判定する——実例＝短縮エイリアス `memo` は
    `memo_someday_cleanup` の起動行に当たるため、`/memo` の掲載が無くても部分一致では検出できない。
-   **★正本である `scripts/check-derived-docs.sh` の `catalog_gap()` は完全集合比較なので取りこぼさない。
-   ⇒ 本手順だけが緩い状態だった。**
+   正本である `scripts/check-derived-docs.sh` の `catalog_gap()` は完全集合比較なので取りこぼさない。
+   ⇒ 本手順だけが緩い状態だった。
 3. **掲載漏れのエントリ作成**: 未掲載の各コマンドファイルを Read し、次の体裁で簡潔なエントリ案を作る。
    - 1行目(説明): `<短い役割名>担当CLI（補足）: <1〜2文の要約>`。要約は frontmatter `description`、
      無ければ本文1行目(ロール宣言)から起こす(frontmatter 非使用の旧コマンドがある)。
@@ -49,11 +49,11 @@ allowed-tools: Read, Edit, Grep, Glob, Bash(ls:*), Bash(grep:*)
    - **ラベル整形の注意**: ビューア(`scripts/list-commands.sh`)は説明行を「最初の `:` の前 →
      さらに `CLI` 以降を除去」してラベル化する。先頭に短い役割名 + `: ` を置くと綺麗に出る。
 4. **配置**: 通常コマンドは主一覧(最初の `---` の前)の末尾、`*_wt` は「git worktree 並列作業用」節、
-   **`old:` 名前空間のものは「`old/` 退避(現役ではない)」節**へ、その他は最も妥当な節へ。各エントリは前後を空行で区切る。
+   `old:` 名前空間のものは「`old/` 退避(現役ではない)」節へ、その他は最も妥当な節へ。各エントリは前後を空行で区切る。
 5. **実体消失の警告**: custom-commands.md の各起動行 `` `/<x>` `` について `.claude/commands/<x>.md`
-   が無ければ警告として列挙する(削除はしない)。**★`<x>` に `:` を含む名前空間コマンドは
-   `.claude/commands/<x の `:` を `/` に置換>.md` を見ること**(例 `/old:resume_milestone_kit`
-   → `.claude/commands/old/resume_milestone_kit.md`)。**素直に `<x>.md` を探すと必ず消失と出る。**
+   が無ければ警告として列挙する(削除はしない)。`<x>` に `:` を含む名前空間コマンドは
+   `.claude/commands/<x の `:` を `/` に置換>.md` を見ること(例 `/old:resume_milestone_kit`
+   → `.claude/commands/old/resume_milestone_kit.md`)。素直に `<x>.md` を探すと必ず消失と出る。
 6. **差分提示 → 承認 → Edit で追記**。
 
 ## 出力

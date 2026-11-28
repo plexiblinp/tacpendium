@@ -691,19 +691,22 @@ func TestMaterialize_FR301_BaseDoesNotCollide(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // combo_punishes.opponent_move_id は moves(id) への FK(NOT NULL)。存在しない相手技 id を
-// 渡すと最後の INSERT が失敗し、combos INSERT ごとロールバックされる(何も残らない)。
+// 渡しても何も残らない。
+// ★M57-01 F-05 で期待を直した(指示書 §2.3): 着手前は最後の INSERT の FK 違反(err ・500)で
+// 落ちていたが、いまは tx の冒頭の検証で ERROR(VAL-C20・400)として止まる。
+// ⇒ 見るのは「err ではなく検証の ERROR で返る」「combos が増えない」の 2 点である。
 func TestMaterialize_Atomic_RollbackOnPunishFailure(t *testing.T) {
 	db, svc := newSvc(t)
 	base := createBase(t, db, svc, baseComboInput(t, db))
 	before := countCombos(t, db)
 
-	_, _, err := svc.Materialize(context.Background(), combosvc.MaterializeInput{
+	_, vres, err := svc.Materialize(context.Background(), combosvc.MaterializeInput{
 		UserID:         1,
 		BaseComboID:    base.ID,
-		OpponentMoveID: 999999, // 存在しない move → combo_punishes の FK 違反
+		OpponentMoveID: 999999, // 存在しない move
 	})
-	if err == nil {
-		t.Fatal("expected error from punish FK violation")
+	if err != nil || !vres.HasError() {
+		t.Fatalf("err = %v, issues = %+v, want a validation error (VAL-C20)", err, vres.Issues)
 	}
 	if after := countCombos(t, db); after != before {
 		t.Fatalf("combo must be rolled back: before=%d after=%d", before, after)

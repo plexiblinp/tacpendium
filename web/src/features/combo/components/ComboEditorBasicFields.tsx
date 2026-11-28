@@ -52,6 +52,14 @@ interface Props {
    *   ★メモ欄(基本情報タブの末尾)は順送りを無効にしてあるため、そこからは呼ばれない。
    */
   onSequenceEnd?: () => void;
+  /**
+   * ★★M56-05(決定 A): `inline` ＝コンボ一覧のその場の編集。基本情報は結果と開始残量 ・始動位置 ・ヒット種別だけ、
+   *   メモの節はメモだけを描く(節の枠なし)。省略時は `full`(今の形)。
+   *   ★M56-06: キャラ固有状態も枠 ・見出し ・「隠す」なしの 1 行(CustomStatesSection の `variant`)。
+   *     始動位置 ・ヒット種別はプルダウン(BasicInfoSection の inline の枝)。
+   *   ★描く節そのものは `sections` で絞る(呼び手が basic ・customStates ・memo を渡す)。
+   */
+  variant?: "full" | "inline";
 }
 
 export function ComboEditorBasicFields({
@@ -70,6 +78,7 @@ export function ComboEditorBasicFields({
   showDraftToggle = false,
   sections,
   onSequenceEnd,
+  variant = "full",
 }: Props) {
   const set = <K extends keyof BasicFieldsValue>(key: K, v: BasicFieldsValue[K]) =>
     onChange({ ...value, [key]: v });
@@ -107,6 +116,7 @@ export function ComboEditorBasicFields({
           hitTypeLockedReason={hitTypeLockedReason}
           open={openSections.basic}
           onOpenChange={(o) => setOpenSections((p) => ({ ...p, basic: o }))}
+          variant={variant}
         />
       )}
 
@@ -120,6 +130,7 @@ export function ComboEditorBasicFields({
           handlers={customStateHandlers}
           open={openSections.customStates}
           onOpenChange={(o) => setOpenSections((p) => ({ ...p, customStates: o }))}
+          variant={variant}
         />
       )}
 
@@ -158,6 +169,7 @@ export function ComboEditorBasicFields({
           tagCreating={tagCreating}
           open={openSections.memo}
           onOpenChange={(o) => setOpenSections((p) => ({ ...p, memo: o }))}
+          variant={variant}
         />
       )}
 

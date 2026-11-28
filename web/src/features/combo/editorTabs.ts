@@ -39,6 +39,23 @@ export const COMBO_EDITOR_TAB_LABEL_KEYS: Record<ComboEditorTab, string> = {
   links: "comboEditor.tab.links",
 };
 
+/**
+ * URL の `?tab=` の値をタブへ読む(M58-01 §4.4。コンボ詳細の「直す」が使う口)。
+ * ★知らない値 ・空は null(＝タブを指さずに開く＝今の振る舞いのまま)。
+ */
+export function parseComboEditorTab(value: string | null | undefined): ComboEditorTab | null {
+  if (!value) return null;
+  return (COMBO_EDITOR_TABS as readonly string[]).includes(value) ? (value as ComboEditorTab) : null;
+}
+
+/**
+ * 専用の編集画面を、指したタブで開く URL(M58-01 §4.4)。
+ * ★タブを指さないとき(上の「編集」)は今の `/combos/:id/edit` のまま。
+ */
+export function comboEditTabHref(comboId: number, tab: ComboEditorTab): string {
+  return `/combos/${comboId}/edit?tab=${tab}`;
+}
+
 // レシピ側で直すフィールド。
 // ★starterMoveId はレシピ側である——始動技は入力欄ではなくレシピから自動で決まり
 //   (既定は最初の技。★M43-13 から [移動, 始動技, …] の形なら 2 手目＝lockedLead.ts)、

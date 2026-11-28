@@ -1,6 +1,6 @@
 # code-facts.md(自動生成 — **手編集禁止**)
 
-生成: 2026-10-31 / commit `9a1b3c2` / `scripts/generate-code-facts.sh`
+生成: 2026-11-18 / commit `53171a0` / `scripts/generate-code-facts.sh`
 
 本資料は設計担当(Web 版 Claude)が指示書を書く際の **機械的事実の参照元** です。
 retrospective-log.md §1 パターン A/C「実コード確認の省略」を防ぐため、Props・queryKey・
@@ -69,19 +69,29 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | CharacterChangeConfirmDialog | web/src/features/combo/components/CharacterChangeConfirmDialog.tsx | Props | open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void; onCancel: () => void; |
 | CollapsibleFieldset | web/src/features/combo/components/CollapsibleFieldset.tsx | Props | legend: string; defaultOpen?: boolean; summary?: ReactNode; children: ReactNode; contentClassName?: string; open?: boolean; onOpenChange?: (open: boolean) => void; openLabel?: string; closedLabel?: string; summaryPlacement?: "below" \| "inline"; summaryClassName?: string; className?: string; "data-testid"?: string; |
 | ColumnVisibilityMenu | web/src/features/combo/components/ColumnVisibilityMenu.tsx | ColumnVisibilityMenuProps | visibility: ColumnVisibility; onChange: (next: ColumnVisibility) => void; onReset: () => void; |
-| ComboCard | web/src/features/combo/components/ComboCard.tsx | ComboCardProps | combo: ComboSummary; expanded: boolean; canExpand: boolean; onToggleExpand: (id: number) => void; onDelete?: (id: number) => void; visibility: ColumnVisibility; onStatusChange?: (comboId: number, combo: ComboSummary, newStatus: string) => void; statusChanging?: boolean; isSelectMode?: boolean; selected?: boolean; onToggleSelect?: (id: number) => void; selectionDisabled?: boolean; showCopy?: boolean; showGameUpdateColumns?: boolean; onAcknowledge?: (comboId: number) => void; acknowledging?: boolean; acknowledgeFailed?: boolean; recipeSurfaceDefault?: boolean; |
+| ComboCard | web/src/features/combo/components/ComboCard.tsx | ComboCardProps | combo: ComboSummary; expanded: boolean; canExpand: boolean; onToggleExpand: (id: number) => void; onDelete?: (id: number) => void; visibility: ColumnVisibility; onStatusChange?: (comboId: number, combo: ComboSummary, newStatus: string) => void; statusChanging?: boolean; isSelectMode?: boolean; selected?: boolean; onToggleSelect?: (id: number) => void; selectionDisabled?: boolean; showCopy?: boolean; showGameUpdateColumns?: boolean; onAcknowledge?: (comboId: number) => void; acknowledging?: boolean; acknowledgeFailed?: boolean; recipeSurfaceDefault?: boolean; inlineEdit?: RowInlineEdit; onSetupClick?: (setupId: number) => void; |
 | ComboDetailHeader | web/src/features/combo/components/ComboDetailHeader.tsx | ComboDetailHeaderProps | combo: ComboDetail; |
+| ComboDetailInfoColumn | web/src/features/combo/components/ComboDetailInfoColumn.tsx | DetailGroupProps | group: ComboDetailGroupId; comboId: number; editReturnState?: GameUpdateReturnState; headingExtra?: ReactNode; children: ReactNode; |
+| ComboDetailInfoColumn | web/src/features/combo/components/ComboDetailInfoColumn.tsx | ComboDetailInfoColumnProps | combo: ComboDetail; editReturnState?: GameUpdateReturnState; |
 | ComboDetailMetadata | web/src/features/combo/components/ComboDetailMetadata.tsx | ComboDetailMetadataProps | combo: ComboDetail; inTrash?: boolean; |
-| ComboDetailRecipe | web/src/features/combo/components/ComboDetailRecipe.tsx | ComboDetailRecipeProps | comboId: number; memo?: string; |
+| ComboDetailRecipe | web/src/features/combo/components/ComboDetailRecipe.tsx | ComboDetailRecipeProps | comboId: number; memo?: string; steps?: ComboStep[]; presetId?: number; onPresetChange?: (id: number) => void; headingExtra?: ReactNode; |
+| ComboDetailSummaryBand | web/src/features/combo/components/ComboDetailSummaryBand.tsx | ComboDetailSummaryBandProps | combo: ComboDetail; starterLabel?: string \| null; |
 | ComboDraftToggleField | web/src/features/combo/components/ComboDraftToggleField.tsx | Props | checked: boolean; onChange: (checked: boolean) => void; inline?: boolean; |
-| ComboEditor | web/src/features/combo/components/ComboEditor.tsx | Props | mode: "new" \| "edit" \| "copy"; initial?: ComboDetail; initialCharacterId?: number; modeLabel?: string; |
-| ComboEditorBasicFields | web/src/features/combo/components/ComboEditorBasicFields.tsx | Props | value: BasicFieldsValue; sections?: readonly BasicFieldsSection[]; customStateDefs: CustomStateDef[]; onChange: (next: BasicFieldsValue) => void; onCreateTag?: (name: string) => Promise<number \| null>; tagCreating?: boolean; hitTypeLockedReason?: string; showDraftToggle?: boolean; onSequenceEnd?: () => void; |
+| ComboEditor | web/src/features/combo/components/ComboEditor.tsx | Props | mode: "new" \| "edit" \| "copy"; initial?: ComboDetail; initialCharacterId?: number; modeLabel?: string; exit?: ComboEditorExit; initialTab?: ComboEditorTab \| null; |
+| ComboEditorBasicFields | web/src/features/combo/components/ComboEditorBasicFields.tsx | Props | value: BasicFieldsValue; sections?: readonly BasicFieldsSection[]; customStateDefs: CustomStateDef[]; onChange: (next: BasicFieldsValue) => void; onCreateTag?: (name: string) => Promise<number \| null>; tagCreating?: boolean; hitTypeLockedReason?: string; showDraftToggle?: boolean; onSequenceEnd?: () => void; variant?: "full" \| "inline"; |
 | ComboEditorCharacterField | web/src/features/combo/components/ComboEditorCharacterField.tsx | Props | characterId: number; mode: "new" \| "edit" \| "copy"; onChange: (characterId: number) => void; lockedReason?: string; modeLabel?: string; |
+| ComboEditorDialogs | web/src/features/combo/components/ComboEditorDialogs.tsx | Props | initial?: ComboDetail; showKnockdownModal: boolean; setShowKnockdownModal: (open: boolean) => void; handleKnockdownConfirm: (options: SetupCarryOptionsInput) => void; showPutConfirm: boolean; setShowPutConfirm: (open: boolean) => void; runPut: () => void; trashCandidates: DuplicateCandidate[]; createMut: { isPending: boolean }; restoreMut: { isPending: boolean }; restoreFailed: boolean; handleTrashRestore: (id: number) => void; handleTrashCreateNew: () => void; handleTrashCancel: () => void; conflictKind: ConflictKind \| null; setConflictKind: (kind: ConflictKind \| null) => void; handleConflictReload: () => void; handleConflictSaveAsNew: () => void; handleConflictGoToList: () => void; pendingCharacterId: number \| null; confirmCharacterChange: () => void; cancelCharacterChange: () => void; duplicateIssue: ValidationIssue \| null; setDuplicateIssue: (issue: ValidationIssue \| null) => void; |
+| ComboEditorFieldsPanel | web/src/features/combo/components/ComboEditorFieldsPanel.tsx | Props | tab: Exclude<ComboEditorTab, "recipe">; sections: readonly BasicFieldsSection[]; activeTab: ComboEditorTab; basic: BasicFieldsValue; customStateDefs: CustomStateDef[]; setBasic: (value: BasicFieldsValue) => void; handleCreateTag: (name: string) => Promise<number \| null>; tagCreating: boolean; isPunishSearchContext: boolean; focusTabNav: () => void; |
+| ComboEditorLoader | web/src/features/combo/components/ComboEditorLoader.tsx | Props | comboId: number \| string \| null; renderStatus?: (status: ReactNode) => ReactNode; children: (initial: ComboDetail \| undefined) => ReactNode; |
+| ComboEditorRecipePanel | web/src/features/combo/components/ComboEditorRecipePanel.tsx | Props | activeTab: ComboEditorTab; mode: "new" \| "edit" \| "copy"; basic: BasicFieldsValue; steps: Step[]; lockedLead: LockedLead \| null; orderedMoves: Move[] \| undefined; movesQ: { isLoading: boolean }; setSteps: (next: Step[]) => void; onSave: () => void; canSaveNow: boolean; setupsToCreate: CreateSetupInput[]; setSetupsToCreate: (value: CreateSetupInput[]) => void; linkedSetups: SetupSummary[]; setLinkedSetups: (value: SetupSummary[]) => void; aliasLookup: Parameters<typeof SetupRegistrationSection>[0]["aliasLookup"]; standalone?: boolean; compact?: boolean; |
+| ComboEditorSaveRow | web/src/features/combo/components/ComboEditorSaveRow.tsx | Props | mode: "new" \| "edit" \| "copy"; initial?: ComboDetail; basic: BasicFieldsValue; setBasic: (value: BasicFieldsValue) => void; saveBlockedReason: string \| null; isMutating: boolean; isSavingNow: boolean; canSaveNow: boolean; onSave: () => void; handleCancel: () => void; leaveAfterPartialFailure: (dest: string, combo: Combo, via?: ComboEditorSavedVia) => void; setValidationResult: (value: ValidationResult \| null) => void; baseVersion: number \| undefined; inline?: boolean; showDraftToggle?: boolean; |
+| ComboEditorTabList | web/src/features/combo/components/ComboEditorTabList.tsx | Props | visibleTabs: readonly ComboEditorTab[]; activeTab: ComboEditorTab; tabErrorCounts: Record<ComboEditorTab, number>; setActiveTab: (tab: ComboEditorTab) => void; |
 | ComboListFilters | web/src/features/combo/components/ComboListFilters.tsx | ComboListFiltersProps | filters: ComboListFiltersState; onFilterChange: (next: Partial<ComboListFiltersState>) => void; characterId: number; availableTags: Tag[]; visibility: ColumnVisibility; onVisibilityChange: (next: ColumnVisibility) => void; onVisibilityReset: () => void; hasActiveFilters: boolean; onClearFilters: () => void; |
+| ComboListPagination | web/src/features/combo/components/ComboListPagination.tsx | ComboListPaginationProps | page: number; pageSize: number; total: number; onPageChange: (page: number) => void; onPageSizeChange: (pageSize: number) => void; showSummary?: boolean; selectedOffPageCount?: number; |
 | ComboSortControls | web/src/features/combo/components/ComboSortControls.tsx | ComboSortControlsProps | sort: SortField; order: SortOrder; onSortChange: (next: SortField) => void; onOrderChange: (next: SortOrder) => void; |
 | ComboSortDisplayRow | web/src/features/combo/components/ComboSortDisplayRow.tsx | ComboSortDisplayRowProps | sort: SortField; order: SortOrder; onSortChange: (next: SortField) => void; onOrderChange: (next: SortOrder) => void; visibility: ColumnVisibility; onVisibilityChange: (next: ColumnVisibility) => void; onVisibilityReset: () => void; clearFilters?: { onClear: () => void; hasActiveFilters: boolean }; |
-| ComboTable | web/src/features/combo/components/ComboTable.tsx | ComboTableProps | combos: ComboSummary[]; onDelete?: (id: number) => void; visibility: ColumnVisibility; onStatusChange?: (comboId: number, combo: ComboSummary, newStatus: string) => void; statusChangingId?: number \| null; hasActiveFilters?: boolean; onClearFilters?: () => void; emptyMessage?: string; newComboHref?: string; isSelectMode?: boolean; selectedIds?: number[]; onToggleSelect?: (id: number) => void; isSelectionAtMax?: boolean; showCopy?: boolean; showGameUpdateColumns?: boolean; onAcknowledge?: (comboId: number) => void; acknowledgingId?: number \| null; acknowledgeFailedId?: number \| null; recipeSurfaceDefault?: boolean; |
-| ComboTableRow | web/src/features/combo/components/ComboTableRow.tsx | ComboTableRowProps | combo: ComboSummary; expanded: boolean; canExpand?: boolean; onToggleExpand: (id: number) => void; onDelete?: (id: number) => void; visibility: ColumnVisibility; onStatusChange?: (comboId: number, combo: ComboSummary, newStatus: string) => void; statusChanging?: boolean; isSelectMode?: boolean; selected?: boolean; onToggleSelect?: (id: number) => void; selectionDisabled?: boolean; showCopy?: boolean; showGameUpdateColumns?: boolean; onAcknowledge?: (comboId: number) => void; acknowledging?: boolean; acknowledgeFailed?: boolean; recipeSurfaceDefault?: boolean; |
+| ComboTable | web/src/features/combo/components/ComboTable.tsx | ComboTableProps | combos: ComboSummary[]; onDelete?: (id: number) => void; visibility: ColumnVisibility; onStatusChange?: (comboId: number, combo: ComboSummary, newStatus: string) => void; statusChangingId?: number \| null; hasActiveFilters?: boolean; onClearFilters?: () => void; emptyMessage?: string; newComboHref?: string; isSelectMode?: boolean; selectedIds?: number[]; onToggleSelect?: (id: number) => void; isSelectionAtMax?: boolean; showCopy?: boolean; showGameUpdateColumns?: boolean; onAcknowledge?: (comboId: number) => void; acknowledgingId?: number \| null; acknowledgeFailedId?: number \| null; recipeSurfaceDefault?: boolean; inlineEdit?: ComboTableInlineEdit; busy?: boolean; onSetupClick?: (setupId: number) => void; |
+| ComboTableRow | web/src/features/combo/components/ComboTableRow.tsx | ComboTableRowProps | combo: ComboSummary; expanded: boolean; canExpand?: boolean; onToggleExpand: (id: number) => void; onDelete?: (id: number) => void; visibility: ColumnVisibility; onStatusChange?: (comboId: number, combo: ComboSummary, newStatus: string) => void; statusChanging?: boolean; isSelectMode?: boolean; selected?: boolean; onToggleSelect?: (id: number) => void; selectionDisabled?: boolean; showCopy?: boolean; showGameUpdateColumns?: boolean; onAcknowledge?: (comboId: number) => void; acknowledging?: boolean; acknowledgeFailed?: boolean; recipeSurfaceDefault?: boolean; inlineEdit?: RowInlineEdit; |
 | CompareTable | web/src/features/combo/components/CompareTable.tsx | CompareTableProps | combos: (ComboDetail \| undefined)[]; errors: (Error \| null)[]; loadings: boolean[]; ids: number[]; onRemove: (id: number) => void; |
 | CompareTargetList | web/src/features/combo/components/CompareTargetList.tsx | CompareTargetListProps | combos: (ComboDetail \| undefined)[]; errors: (Error \| null)[]; loadings: boolean[]; ids: number[]; onRemove: (id: number) => void; |
 | ControllerInputOmissionToggle | web/src/features/combo/components/ControllerInputOmissionToggle.tsx | Props | checked: boolean; onChange: (next: boolean) => void; omittedCount: number; testId?: string; |
@@ -90,6 +100,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | DuplicateRealtimeWarning | web/src/features/combo/components/DuplicateRealtimeWarning.tsx | Props | duplicates: DuplicateInfo[]; moves: Move[]; draft?: DuplicateDraftValues; |
 | DuplicateWarning | web/src/features/combo/components/DuplicateWarning.tsx | Props | open: boolean; issue: ValidationIssue \| null; onOpenChange: (open: boolean) => void; |
 | EditorTabNav | web/src/features/combo/components/EditorTabNav.tsx | Props | visibleTabs: readonly ComboEditorTab[]; activeTab: ComboEditorTab; onSelect: (tab: ComboEditorTab) => void; onBackToFields?: () => void; |
+| InlineEditDiscardDialog | web/src/features/combo/components/InlineEditDiscardDialog.tsx | Props | open: boolean; onStay: () => void; onDiscard: () => void; |
 | KnockdownAdvantageChangeModal | web/src/features/combo/components/KnockdownAdvantageChangeModal.tsx | Props | open: boolean; linkedSetups: SetupSummary[]; onConfirm: (options: SetupCarryOptionsInput) => void; onOpenChange: (open: boolean) => void; |
 | MassPercentInput | web/src/features/combo/components/MassPercentInput.tsx | MassPercentInputProps | mode: "mass" \| "percent"; testIdPrefix: string; value: string; onChange: (massText: string) => void; ariaLabel: string; disabled?: boolean; onBlur?: () => void; |
 | ModifierOdVariantFields | web/src/features/combo/components/ModifierOdVariantFields.tsx | Props | flags: string[]; onToggle: (flag: string) => void; move: Move \| null \| undefined; layout: "dialog" \| "inline"; |
@@ -97,23 +108,28 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | ModifiersSummary | web/src/features/combo/components/ModifiersSummary.tsx | Props | modifiers?: Modifiers \| null; |
 | PermanentDeleteConfirm | web/src/features/combo/components/PermanentDeleteConfirm.tsx | Props | open: boolean; count: number; onOpenChange: (open: boolean) => void; onConfirm: () => void; |
 | PresetSwitcher | web/src/features/combo/components/PresetSwitcher.tsx | PresetSwitcherProps | presets: Preset[]; selectedId: number \| undefined; onChange: (presetId: number) => void; disabled?: boolean; |
-| PromoteToFinalButton | web/src/features/combo/components/PromoteToFinalButton.tsx | Props | combo: Combo; onPromoted?: (updatedCombo: Combo) => void; onValidationError?: (result: ValidationResult \| null) => void; |
+| PromoteToFinalButton | web/src/features/combo/components/PromoteToFinalButton.tsx | Props | combo: Combo; version?: number; onPromoted?: (updatedCombo: Combo) => void; onValidationError?: (result: ValidationResult \| null) => void; |
 | PutConfirmDialog | web/src/features/combo/components/PutConfirmDialog.tsx | Props | open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void; |
-| RecipeBuilder | web/src/features/combo/components/RecipeBuilder.tsx | Props | characterId: number; steps: Step[]; moves: Move[]; movesLoading: boolean; onChange: (next: Step[]) => void; onSave?: () => void; canSave?: boolean; lockedCount?: number; |
+| RecipeBoardDialog | web/src/features/combo/components/RecipeBoardDialog.tsx | Props | open: boolean; onOpenChange: (open: boolean) => void; replacingIndex: number \| null; recipeWords: string[]; children: ReactNode; |
+| RecipeBuilder | web/src/features/combo/components/RecipeBuilder.tsx | Props | characterId: number; steps: Step[]; moves: Move[]; movesLoading: boolean; onChange: (next: Step[]) => void; onSave?: () => void; canSave?: boolean; lockedCount?: number; boardPresentation?: "panel" \| "dialog"; |
+| RecipeSplitLayout | web/src/features/combo/components/RecipeSplitLayout.tsx | Props | board: ReactNode; steps: ReactNode; stepCount: number; |
+| RecipeStepColumns | web/src/features/combo/components/RecipeStepColumns.tsx | RecipeStepColumnsProps | columns: DetailStepColumns[]; className?: string; |
 | RecipeText | web/src/features/combo/components/RecipeText.tsx | RecipeTextProps | recipe: string \| null \| undefined; fullView: boolean; compactClassName?: string; className?: string; |
 | RecipeText | web/src/features/combo/components/RecipeText.tsx | MemoFirstLineProps | memo: string \| null \| undefined; className?: string; |
 | RecipeViewToggle | web/src/features/combo/components/RecipeViewToggle.tsx | RecipeViewToggleProps | surfaceDefault: boolean; className?: string; |
+| SaveWarningConfirmDialog | web/src/features/combo/components/SaveWarningConfirmDialog.tsx | Props | pendingNavigateTo: string \| null; setPendingNavigateTo: (dest: string \| null) => void; validationResult: ValidationResult \| null; onProceed: (dest: string) => void; onStay?: () => void; isInline?: boolean; |
 | SetupInputRow | web/src/features/combo/components/SetupInputRow.tsx | Props | value: CreateSetupInput; onChange: (value: CreateSetupInput) => void; onRemove: () => void; characterId: number; index: number; moves?: Move[]; aliasLookup?: AliasLookup; |
 | SetupRegistrationSection | web/src/features/combo/components/SetupRegistrationSection.tsx | Props | value: CreateSetupInput[]; onChange: (setups: CreateSetupInput[]) => void; characterId: number; knockdownAdvantage: number \| null; linkedSetups: SetupSummary[]; onLinkedSetupsChange: (setups: SetupSummary[]) => void; moves?: Move[]; aliasLookup?: AliasLookup; |
 | SetupSelectorModal | web/src/features/combo/components/SetupSelectorModal.tsx | Props | open: boolean; characterId: number; knockdownAdvantage: number \| null; excludeSetupIds: number[]; onSelect: (setup: SetupSummary) => void; onOpenChange: (open: boolean) => void; |
 | SetupTreeRow | web/src/features/combo/components/SetupTreeRow.tsx | SetupTreeRowProps | setups: SetupSummary[]; colSpan: number; onSetupClick?: (setupId: number) => void; |
 | SortableStepList | web/src/features/combo/components/SortableStepList.tsx | Props | count: number; onMove: (from: number, to: number) => void; onDragStart?: () => void; lockedCount?: number; renderOverlay: (index: number) => ReactNode; children: ReactNode; |
 | StepReplaceBanner | web/src/features/combo/components/StepReplaceBanner.tsx | Props | index: number \| null; onCancel: () => void; |
-| StepRow | web/src/features/combo/components/StepRow.tsx | Props | step: Step; index: number; total: number; movesById: Map<number, Move>; sortableId: string; replacing: boolean; locked?: boolean; moveUpBlocked?: boolean; onMoveUp: () => void; onMoveDown: () => void; onReplace: () => void; onDelete: () => void; onEdit: () => void; aliasLookup?: AliasLookup; label?: string; |
+| StepRow | web/src/features/combo/components/StepRow.tsx | Props | step: Step; index: number; total: number; movesById: Map<number, Move>; sortableId: string; replacing: boolean; locked?: boolean; moveUpBlocked?: boolean; onMoveUp: () => void; onMoveDown: () => void; onReplace: () => void; onDelete: () => void; onEdit: () => void; aliasLookup?: AliasLookup; label?: string; dense?: boolean; stackAtLg?: boolean; |
 | TrashBulkActions | web/src/features/combo/components/TrashBulkActions.tsx | Props | selectedCombos: ComboSummary[]; selectedSetups: SetupResponse[]; onComplete: () => void; |
 | TrashList | web/src/features/combo/components/TrashList.tsx | Props | combos: ComboSummary[]; selectedIds: number[]; onSelectionChange: (ids: number[]) => void; onComboChanged: () => void; |
 | TrashListRow | web/src/features/combo/components/TrashListRow.tsx | Props | combo: ComboSummary; selected: boolean; onSelectionChange: (id: number, selected: boolean) => void; onComboChanged: () => void; |
-| ValidationDisplay | web/src/features/combo/components/ValidationDisplay.tsx | Props | result?: ValidationResult \| null; fieldLabel?: (field: string) => string; |
+| UserSwitchedDialog | web/src/features/combo/components/UserSwitchedDialog.tsx | Props | open: boolean; userName: string; onReload: () => void; onKeep: () => void; |
+| ValidationDisplay | web/src/features/combo/components/ValidationDisplay.tsx | Props | result?: ValidationResult \| null; fieldLabel?: (field: string) => string; issueNote?: (issue: ValidationIssue) => string \| undefined; |
 | CommonMovePanel | web/src/features/combo/components/VirtualController/CommonMovePanel.tsx | Props | list: Move[]; moves: Move[]; onAdd: (moveId: number) => void; onRawRush: () => void; heldCodes?: ReadonlySet<string>; |
 | ControllerButton | web/src/features/combo/components/VirtualController/ControllerButton.tsx | Props | label: string; aria: string; onClick: () => void; disabled?: boolean; active?: boolean; variant?: "default" \| "danger"; tone?: ButtonTone; subLabel?: string; size?: ButtonSize; testId?: string; held?: boolean; |
 | DeleteRow | web/src/features/combo/components/VirtualController/DeleteRow.tsx | Props | onDelete: () => void; |
@@ -121,7 +137,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | HitBoxLayout | web/src/features/combo/components/VirtualController/HitBoxLayout.tsx | Props | moves: Move[]; entries: CommandIndexEntries; direction: NumpadDirection; onDirectionChange: (direction: NumpadDirection) => void; rushOn: boolean; onRushToggle: () => void; onAdd: (moveId: number) => void; heldDirection?: NumpadDirection \| null; heldAttacks?: ReadonlySet<string>; |
 | RushToggleRow | web/src/features/combo/components/VirtualController/RushToggleRow.tsx | Props | checked: boolean; onToggle: () => void; ariaLabel: string; label: string; hint: string; testId: string; |
 | SpecialMovePanel | web/src/features/combo/components/VirtualController/SpecialMovePanel.tsx | Props | moves: Move[]; onAdd: (moveId: number, flags?: string[]) => void; aliasLookup?: AliasLookup; |
-| VirtualController | web/src/features/combo/components/VirtualController/VirtualController.tsx | Props | characterId: number; moves: Move[]; context: RecipeInputContext; onStepAdd: (step: StepInput) => void; onStepDelete: () => void; onSave?: () => void; canSave?: boolean; onOpenLastStepModifiers?: () => void; stepCount: number; replacing?: boolean; |
+| VirtualController | web/src/features/combo/components/VirtualController/VirtualController.tsx | Props | characterId: number; moves: Move[]; context: RecipeInputContext; onStepAdd: (step: StepInput) => void; onStepDelete: () => void; onSave?: () => void; canSave?: boolean; onOpenLastStepModifiers?: () => void; stepCount: number; replacing?: boolean; showPhysicalInputUi?: boolean; |
 | LanModeConfirmDialog | web/src/features/config/LanModeConfirmDialog.tsx | Props | open: boolean; passwordSet: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void; |
 | QRCodeModal | web/src/features/config/QRCodeModal.tsx | QRCodeModalProps | url: string; onClose: () => void; |
 | SettingsHeaderInfo | web/src/features/config/SettingsHeaderInfo.tsx | Props | config: ConfigResponse; |
@@ -145,16 +161,26 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | PresetListTable | web/src/features/preset/components/PresetListTable.tsx | Props | builtins: Preset[]; customs: Preset[]; sampleCharacterId: number \| undefined; currentPresetId: number \| undefined; limitReached: boolean; onCopy: (base: Preset) => void; onDelete: (preset: Preset) => void; onUse: (preset: Preset) => void; isApplying?: boolean; currentUserId?: number; ownerName?: (userId: number) => string \| undefined; |
 | PresetSamplePreview | web/src/features/preset/components/PresetSamplePreview.tsx | Props | presetId: number; characterId: number; |
 | PunishAttributionBadge | web/src/features/punish/components/PunishAttributionBadge.tsx | PunishAttributionBadgeProps | side: "opponent" \| "own"; |
+| SetplayAdoptPanel | web/src/features/setplay/components/SetplayAdoptPanel.tsx | Props | adopt: SetplaySuggestionAdopt; displayName: (moveId: number, code: string) => string; |
+| SetplayConditionPanel | web/src/features/setplay/components/SetplayConditionPanel.tsx | Props | cond: SetplaySuggestionConditions; characterId: number; knockdownAdvantage: number; safeJumpValues: SafeJumpValues \| null; showSlowWarning: boolean; running: boolean; moveName: (move: Move) => string; onSearch: () => void; onReset: () => void; |
+| SetplayRangeFields | web/src/features/setplay/components/SetplayRangeFields.tsx | FillerFieldsProps | cond: SetplaySuggestionConditions; knockdownAdvantage: number; |
+| SetplayRangeFields | web/src/features/setplay/components/SetplayRangeFields.tsx | SafeJumpFieldsProps | cond: SetplaySuggestionConditions; safeJumpValues: SafeJumpValues \| null; |
+| SetplaySuggestionResults | web/src/features/setplay/components/SetplaySuggestionResults.tsx | Props | hasApplied: boolean; canceled: boolean; isLoading: boolean; isError: boolean; isPlaceholderData: boolean; isNegativeKnockdown: boolean; isRemainNotBelowKnockdown: boolean; appliedFiltered: boolean; truncated: boolean \| undefined; truncatedReason: string \| undefined; totalFound: number; canShowMore: boolean; visibleItems: SetplaySuggestion[]; appliedSafeJump: SafeJumpKind \| null; comboId: number; characterId: number; displayName: (moveId: number, code: string) => string; officialName: (moveId: number, code: string) => string; moveById: (moveId: number) => Move \| undefined; moves: readonly Move[]; onAdopted: () => void; onReject: (key: string) => void; onCancel: () => void; onShowMore: () => void; |
+| SetplaySuggestionRow | web/src/features/setplay/components/SetplaySuggestionRow.tsx | RowProps | suggestion: SetplaySuggestion; comboId: number; characterId: number; displayName: (moveId: number, code: string) => string; officialName: (moveId: number, code: string) => string; advantage: MeatyAdvantage \| null; safeJumpKind: SafeJumpKind \| null; moves: readonly Move[]; onAdopted: () => void; onReject: () => void; |
 | SetplaySuggestionSection | web/src/features/setplay/components/SetplaySuggestionSection.tsx | Props | comboId: number; characterId: number; knockdownAdvantage: number \| null; onAdopted?: () => void; |
-| SetplaySuggestionSection | web/src/features/setplay/components/SetplaySuggestionSection.tsx | RowProps | suggestion: SetplaySuggestion; comboId: number; characterId: number; displayName: (moveId: number, code: string) => string; safeJumpKind: SafeJumpKind \| null; moves: readonly Move[]; onAdopted: () => void; onReject: () => void; |
-| SetplayTargetPicker | web/src/features/setplay/components/SetplayTargetPicker.tsx | Props | characterId: number; value: number \| null; onChange: (moveId: number \| null) => void; |
+| SetplayTargetPicker | web/src/features/setplay/components/SetplayTargetPicker.tsx | Props | characterId: number; value: number \| null; onChange: (moveId: number \| null) => void; moveName: (move: Move) => string; |
 | SetupAccordionItem | web/src/features/setup/components/SetupAccordionItem.tsx | Props | setup: SetupSummary; onUnlink: (setupId: number) => void; isDeleting?: boolean; onDelete?: (setup: SetupSummary, unlinkAlso: boolean) => void; isSoftDeleting?: boolean; onEdit?: () => void; comboId?: number; onResultsChanged?: () => void; |
 | SetupBasicInfoForm | web/src/features/setup/components/SetupBasicInfoForm.tsx | Props | characterId: number; name: string \| null; description: string \| null; onChange: (changes: Partial<{ name: string \| null; description: string \| null }>) => void; |
 | SetupCandidateList | web/src/features/setup/components/SetupCandidateList.tsx | Props | parentComboId: number; candidates: SetupSummary[]; |
-| SetupRecipeEditor | web/src/features/setup/components/SetupRecipeEditor.tsx | Props | characterId: number; steps: SetupStepInput[]; onChange: (newSteps: SetupStepInput[]) => void; onSave?: () => void; canSave?: boolean; |
+| SetupEditorActions | web/src/features/setup/components/SetupEditorActions.tsx | Props | isSaving: boolean; saveDisabled: boolean; onSave: () => void; onCancel: () => void; |
+| SetupEditorDialogs | web/src/features/setup/components/SetupEditorDialogs.tsx | Props | trashCandidates: DuplicateCandidate[]; trashDialogBusy: boolean; restoreFailed: boolean; onTrashRestore: (id: number) => void; onTrashCreateNew: () => void; onTrashCancel: () => void; conflictKind: ConflictKind \| null; parentComboId: number \| null; onConflictReload: () => void; onConflictClose: () => void; |
+| SetupEditorFields | web/src/features/setup/components/SetupEditorFields.tsx | Props | mode: "create" \| "edit"; characterId: number \| null; name: string \| null; description: string \| null; steps: SetupStepInput[]; verifiedConditions: SetupResultCondition[]; validationError: ValidationResult \| null; saveDisabled: boolean; onFormChange: (changes: Partial<{ name: string \| null; description: string \| null }>) => void; onStepsChange: (steps: SetupStepInput[]) => void; onVerifiedConditionsChange: (value: SetupResultCondition[]) => void; onSave: () => void; |
+| SetupEditorHeader | web/src/features/setup/components/SetupEditorHeader.tsx | Props | mode: "create" \| "edit"; comboId: number \| null; setupId: number \| null; parentComboId: number \| null; title: string; onCancel: () => void; |
+| SetupRecipeEditor | web/src/features/setup/components/SetupRecipeEditor.tsx | Props | characterId: number; steps: SetupStepInput[]; onChange: (newSteps: SetupStepInput[]) => void; onSave?: () => void; canSave?: boolean; layout?: "stacked" \| "split"; |
 | SetupResultEditor | web/src/features/setup/components/SetupResultEditor.tsx | Props | comboId: number; setupId: number; results?: SetupResultCell[]; onChanged: () => void; |
 | SetupResultGrid | web/src/features/setup/components/SetupResultGrid.tsx | StateIconProps | state: SetupResultState; |
 | SetupResultGrid | web/src/features/setup/components/SetupResultGrid.tsx | Props | results?: SetupResultCell[]; |
+| SetupSaveRejectionNotice | web/src/features/setup/components/SetupSaveRejectionNotice.tsx | Props | duplicateSetup: boolean; duplicateSetupId: number \| null; fatalError: string \| null; |
 | TrashSetupDeleteConfirm | web/src/features/setup/components/TrashSetupDeleteConfirm.tsx | Props | open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void; |
 | TrashSetupList | web/src/features/setup/components/TrashSetupList.tsx | Props | setups: SetupResponse[]; selectedIds: number[]; onSelectionChange: (ids: number[]) => void; onSetupChanged: () => void; |
 | TrashSetupListRow | web/src/features/setup/components/TrashSetupListRow.tsx | Props | setup: SetupResponse; selected: boolean; onSelectionChange: (id: number, selected: boolean) => void; onSetupChanged: () => void; |
@@ -194,6 +220,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useAppUpdateStatus` | web/src/features/app-update/api.ts |
 | `useAuthStatus` | web/src/features/auth/useAuthStatus.ts |
 | `useBackups` | web/src/features/backup/api.ts |
+| `useBasicFieldsSections` | web/src/features/combo/hooks/useBasicFieldsSections.ts |
 | `useCharacterName` | web/src/features/character/hooks/useCharacters.ts |
 | `useCharacterSetups` | web/src/features/setup/hooks/useCharacterSetups.ts |
 | `useCharacters` | web/src/features/character/hooks/useCharacters.ts |
@@ -203,10 +230,21 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useCollapseAppUpdate` | web/src/features/app-update/api.ts |
 | `useColumnVisibility` | web/src/features/combo/hooks/useColumnVisibility.ts |
 | `useCombo` | web/src/features/combo/api.ts |
+| `useComboEditorCharacterChange` | web/src/features/combo/hooks/useComboEditorCharacterChange.ts |
+| `useComboEditorDirtyGuard` | web/src/features/combo/hooks/useComboEditorDirtyGuard.ts |
+| `useComboEditorFormState` | web/src/features/combo/hooks/useComboEditorFormState.ts |
+| `useComboEditorPunishContext` | web/src/features/combo/hooks/useComboEditorPunishContext.ts |
+| `useComboEditorRealtimeDuplicate` | web/src/features/combo/hooks/useComboEditorRealtimeDuplicate.ts |
+| `useComboEditorSaveState` | web/src/features/combo/hooks/useComboEditorSaveState.ts |
+| `useComboEditorStarter` | web/src/features/combo/hooks/useComboEditorStarter.ts |
+| `useComboEditorTabs` | web/src/features/combo/hooks/useComboEditorTabs.ts |
+| `useComboEditorUserSwitch` | web/src/features/combo/hooks/useComboEditorUserSwitch.ts |
 | `useComboListFilters` | web/src/features/combo/hooks/useComboListFilters.ts |
 | `useComboRecipe` | web/src/features/combo/api.ts |
 | `useCombos` | web/src/features/combo/api.ts |
 | `useCommandIndex` | web/src/features/moves/api.ts |
+| `useCommandMode` | web/src/features/physical-input/useCommandMode.ts |
+| `useCommandModeSample` | web/src/features/physical-input/useCommandModeSample.ts |
 | `useCompareCombos` | web/src/features/combo/hooks/useCompareCombos.ts |
 | `useConfig` | web/src/features/config/useConfig.ts |
 | `useControllerInput` | web/src/features/combo/components/VirtualController/useControllerInput.ts |
@@ -225,6 +263,9 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useDeleteSetupLink` | web/src/features/setup/hooks/useSetupLinks.ts |
 | `useDeleteStarterVerdict` | web/src/features/punish/api.ts |
 | `useDeletedCombo` | web/src/features/combo/hooks/useDeletedCombo.ts |
+| `useDetailRecipePreset` | web/src/features/combo/hooks/useDetailRecipePreset.ts |
+| `useDomIdScope` | web/src/lib/dom-id-scope.tsx |
+| `useDraggableDialogOffset` | web/src/features/combo/hooks/useDraggableDialogOffset.ts |
 | `useExportCombo` | web/src/features/combo-io/api.ts |
 | `useFieldSequence` | web/src/features/combo/useFieldSequence.ts |
 | `useFilterPanelCollapsed` | web/src/features/combo/hooks/useFilterPanelCollapsed.ts |
@@ -235,31 +276,39 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useGenerateRushVariant` | web/src/features/moves/api.ts |
 | `useImportComboCommit` | web/src/features/combo-io/api.ts |
 | `useImportComboPreview` | web/src/features/combo-io/api.ts |
+| `useInlineComboEdit` | web/src/features/combo/hooks/useInlineComboEdit.ts |
+| `useInputLifecycle` | web/src/features/physical-input/useInputLifecycle.ts |
+| `useInputSources` | web/src/features/physical-input/useInputSources.ts |
 | `useIntakeBuildCsv` | web/src/features/intake/api.ts |
 | `useIntakeResolve` | web/src/features/intake/api.ts |
 | `useInvalidatePunish` | web/src/features/punish/api.ts |
 | `useInvalidateRecipeCacheConsumers` | web/src/features/preset/api.ts |
 | `useIsMobile` | web/src/hooks/useIsMobile.ts |
 | `useKeyboardBindings` | web/src/features/keyboard/useKeyboardBindings.ts |
+| `useKeyboardCapturing` | web/src/features/physical-input/useKeyboardCapturing.ts |
 | `useKeyboardInput` | web/src/features/keyboard/useKeyboardInput.ts |
 | `useLeaveWithoutConfirm` | web/src/features/navigation-guard/useUnsavedChangesGuard.ts |
 | `useListboxKeyNav` | web/src/hooks/useListboxKeyNav.ts |
 | `useLogin` | web/src/features/auth/useLogin.ts |
 | `useLogout` | web/src/features/auth/useLogout.ts |
 | `useMaterialize` | web/src/features/punish/api.ts |
+| `useMergedInput` | web/src/features/physical-input/useMergedInput.ts |
 | `useMotionCommands` | web/src/features/moves/api.ts |
 | `useMoveAliasLookup` | web/src/features/combo/hooks/useMoveAliasLookup.ts |
 | `useMoveDetail` | web/src/features/moves/api.ts |
 | `useMovesByCharacter` | web/src/features/moves/api.ts |
 | `useMyComboStatusCounts` | web/src/features/mycombo/hooks/useMyComboStatusCounts.ts |
+| `useMyComboStatusField` | web/src/features/combo/hooks/useMyComboStatusField.ts |
 | `useMyComboStatusTags` | web/src/features/mycombo/hooks/useMyComboStatusTags.ts |
 | `useMyComboViewRetention` | web/src/features/mycombo/hooks/useMyComboViewRetention.ts |
 | `useNavigationGuardContext` | web/src/features/navigation-guard/NavigationGuardProvider.tsx |
+| `useOkiFieldHandlers` | web/src/features/combo/hooks/useOkiFieldHandlers.ts |
 | `useOrderedMoves` | web/src/features/moves/moveOrderDictionary.ts |
 | `usePermanentDelete` | web/src/features/combo/hooks/usePermanentDelete.ts |
 | `usePermanentDeleteSetup` | web/src/features/setup/hooks/usePermanentDeleteSetup.ts |
-| `usePhysicalInputContext` | web/src/features/physical-input/PhysicalInputProvider.tsx |
-| `usePhysicalInputSurfaceId` | web/src/features/physical-input/PhysicalInputProvider.tsx |
+| `usePhysicalInputContext` | web/src/features/physical-input/physicalInputContext.ts |
+| `usePhysicalInputSurfaceId` | web/src/features/physical-input/physicalInputContext.ts |
+| `usePhysicalInputValue` | web/src/features/physical-input/usePhysicalInputValue.ts |
 | `usePhysicalRecipeInput` | web/src/features/physical-input/usePhysicalRecipeInput.ts |
 | `usePostponeGameUpdateNotice` | web/src/features/game-update/api.ts |
 | `usePrefersReducedMotion` | web/src/hooks/usePrefersReducedMotion.ts |
@@ -267,7 +316,9 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `usePresets` | web/src/features/preset/api.ts |
 | `usePreviewNames` | web/src/features/combo-io/usePreviewNames.ts |
 | `usePunishList` | web/src/features/punish/api.ts |
+| `usePunishReturnFocus` | web/src/features/punish/components/usePunishReturnFocus.ts |
 | `usePunishTree` | web/src/features/punish/api.ts |
+| `usePunishTreeActions` | web/src/features/punish/components/usePunishTreeActions.ts |
 | `useRebuildRecipeCache` | web/src/features/preset/api.ts |
 | `useRecentCombos` | web/src/hooks/useRecentCombos.ts |
 | `useRecipeFullView` | web/src/features/combo/hooks/useRecipeFullView.ts |
@@ -281,24 +332,39 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | `useRestoreCombo` | web/src/features/combo/hooks/useRestoreCombo.ts |
 | `useRestoreSetup` | web/src/features/setup/hooks/useRestoreSetup.ts |
 | `useRetryCountdown` | web/src/features/auth/useRetryCountdown.ts |
+| `useScopedDomId` | web/src/lib/dom-id-scope.tsx |
 | `useSelectMode` | web/src/features/combo/hooks/useSelectMode.ts |
 | `useSelectUser` | web/src/features/user/useUsers.ts |
 | `useSessionStorage` | web/src/hooks/useSessionStorage.ts |
 | `useSessionUser` | web/src/features/user/useUsers.ts |
 | `useSetPassword` | web/src/features/auth/useSetPassword.ts |
 | `useSetStarterVerdict` | web/src/features/punish/api.ts |
+| `useSetplaySuggestionAdopt` | web/src/features/setplay/hooks/useSetplaySuggestionAdopt.ts |
+| `useSetplaySuggestionConditions` | web/src/features/setplay/hooks/useSetplaySuggestionConditions.ts |
+| `useSetplaySuggestionSearch` | web/src/features/setplay/hooks/useSetplaySuggestionSearch.ts |
 | `useSetplaySuggestions` | web/src/features/setplay/hooks/useSetplaySuggestions.ts |
 | `useSetup` | web/src/features/setup/hooks/useSetup.ts |
 | `useSetupAccordionActions` | web/src/features/setup/hooks/useSetupAccordionActions.ts |
 | `useSetupCandidates` | web/src/features/setup/hooks/useSetupCandidates.ts |
 | `useSetupCandidatesByKnockdown` | web/src/features/setup/hooks/useSetupCandidatesByKnockdown.ts |
+| `useSetupCreate` | web/src/features/setup/hooks/useSetupCreate.ts |
+| `useSetupEditorForm` | web/src/features/setup/hooks/useSetupEditorForm.ts |
+| `useSetupEditorTarget` | web/src/features/setup/hooks/useSetupEditorTarget.ts |
+| `useSetupPreSaveTrash` | web/src/features/setup/hooks/useSetupPreSaveTrash.ts |
 | `useSetupResultMutations` | web/src/features/setup/hooks/useSetupResults.ts |
+| `useSetupSave` | web/src/features/setup/hooks/useSetupSave.ts |
+| `useSetupSaveRejection` | web/src/features/setup/hooks/useSetupSaveRejection.ts |
+| `useShortcutPrefix` | web/src/features/physical-input/useShortcutPrefix.ts |
+| `useStartPositionInput` | web/src/features/combo/hooks/useStartPositionInput.ts |
+| `useStepDelivery` | web/src/features/physical-input/useStepDelivery.ts |
 | `useStepDetection` | web/src/features/gamepad/useStepDetection.ts |
 | `useStepListEditing` | web/src/features/combo/hooks/useStepListEditing.ts |
+| `useSurfaceRouting` | web/src/features/physical-input/useSurfaceRouting.ts |
 | `useTagFormDialog` | web/src/features/tag/hooks/useTagFormDialog.ts |
 | `useTagManagement` | web/src/features/tag/hooks/useTagManagement.ts |
 | `useTagSelectorForm` | web/src/features/tag/hooks/useTagSelectorForm.ts |
 | `useTagsForSelector` | web/src/features/tag/hooks/useTagsForSelector.ts |
+| `useTheme` | web/src/hooks/useTheme.ts |
 | `useTrashCombos` | web/src/features/combo/hooks/useTrashCombos.ts |
 | `useTrashSetups` | web/src/features/setup/hooks/useTrashSetups.ts |
 | `useUnsavedChangesGuard` | web/src/features/navigation-guard/useUnsavedChangesGuard.ts |
@@ -409,7 +475,9 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 
 ---
 
-## 4. Go ルート ↔ ハンドラ(source: `internal/api/*/routes.go`, `cmd/tacpendium/main.go`)
+## 4. Go ルート ↔ ハンドラ(source: `internal/api/*/routes.go`, `cmd/tacpendium/routes.go`)
+
+> 静的配信 `GET /*`(`internal/api/static/handler.go`。SPA とアセットの配信)は対象外(API のルートではない)。
 
 | METHOD `/api`+path | ハンドラ | ドメイン |
 |---|---|---|
@@ -505,7 +573,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | PATCH /api/users/:id | `user.Handler.Update` | user |
 | GET /api/session/user | `usersession.Handler.Get` | usersession |
 | PUT /api/session/user | `usersession.Handler.Put` | usersession |
-| GET /api/health | `healthapi.Handler` | (main.go 直登録) |
+| GET /api/health | `healthapi.Handler` | (routes.go 直登録) |
 
 ### 4-1. ルート未登録の公開ハンドラ(レイヤ確認用)
 
@@ -532,19 +600,19 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 
 > 画面追加時はナビへのリンク追加漏れに注意(M6-6)。`disabled` は未実装リンク。
 
-| 配置 | to | label / 抜粋 | 状態 |
+| 配置 | to | label / labelKey | 状態 |
 |---|---|---|---|
-| Header | `/combos` | "コンボ一覧" | active |
-| Header | `/mycombo` | "マイコンボ" | active |
-| Header | `/compare` | "コンボ比較" | active |
-| Header | `/punish/search` | "確定反撃サーチ" | active |
-| Header | `/punish/list` | "確定反撃マイリスト" | active |
-| Header | `/tags/manage` | "タグ管理" | active |
-| Header | `/import/combo` | "取込" | active |
-| Header | `/import/combo/helper` | "他から引っ越し" | active |
-| Header | `/presets` | "プリセット管理" | active |
-| Header | `/trash` | "ゴミ箱" | active |
-| Header | `/settings` | "設定" | active |
+| Header | `/combos` | labelKey: "header.nav.combos" | active |
+| Header | `/mycombo` | labelKey: "header.nav.mycombo" | active |
+| Header | `/compare` | labelKey: "header.nav.compare" | active |
+| Header | `/punish/search` | labelKey: "header.nav.punishSearch" | active |
+| Header | `/punish/list` | labelKey: "header.nav.punishList" | active |
+| Header | `/tags/manage` | labelKey: "header.nav.tags" | active |
+| Header | `/import/combo` | labelKey: "header.nav.import" | active |
+| Header | `/import/combo/helper` | labelKey: "header.nav.importHelper" | active |
+| Header | `/presets` | labelKey: "header.nav.presets" | active |
+| Header | `/trash` | labelKey: "header.nav.trash" | active |
+| Header | `/settings` | labelKey: "header.nav.settings" | active |
 | Footer | `/combos` | t("footer.combos") | active |
 | Footer | `/mycombo` | t("footer.myCombos") | active |
 | Footer | `/combos/new` | t("footer.newCombo") | active |
@@ -591,7 +659,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 - **PresetResponse** (`internal/api/preset/dto.go`): id `int64` / code `string` / name `string` / basePresetCode,omitempty `*string` / isBuiltin `bool` / userId,omitempty `*int64`
 - **AliasResponse** (`internal/api/preset/dto.go`): moveId `int64` / moveCode `string` / moveCategory `string` / characterId `int64` / aliasText `string` / aliasTextEn,omitempty `*string` / officialAliasText,omitempty `*string`
 - **RecipeCacheRebuildResponse** (`internal/api/preset/dto.go`): presetId `int64`
-- **SuggestionsResponse** (`internal/api/setplay/dto.go`): items `[]SuggestionDTO` / truncated `bool` / totalFound `int` / reason,omitempty `string`
+- **SuggestionsResponse** (`internal/api/setplay/dto.go`): items `[]SuggestionDTO` / truncated `bool` / totalFound `int` / reason,omitempty `string` / truncatedReason,omitempty `string`
 - **CheckSetupDuplicateResponse** (`internal/api/setup/dto.go`): duplicates `[]model.SetupRef` / deletedDuplicates `[]model.SetupRef`
 - **SetupResponse** (`internal/api/setup/dto.go`): id `int64` / characterId `int64` / name,omitempty `*string` / description,omitempty `*string` / stepCount `int` / version `int` / createdAt `time.Time` / updatedAt `time.Time` / deletedAt,omitempty `*time.Time` / steps,omitempty `[]SetupStepResponse` / defaultRecipe `string` / parentComboIds `[]int64` / validations,omitempty `*validation.ValidationResult` / warnings,omitempty `[]validation.ValidationIssue`
 - **SetupStepResponse** (`internal/api/setup/dto.go`): id `int64` / stepOrder `int` / moveId,omitempty `*int64` / moveCode,omitempty `*string` / modifiers,omitempty `*model.Modifiers`
@@ -749,6 +817,8 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 - **MoveDetail** (`internal/repository/move/repository.go`): NameJa `*string`
 - **UpdateMoveFields** (`internal/repository/move/repository.go`): Total `*int` / Startup `*int` / Active `*int` / OnHit `*int` / OnBlock `*int` / Damage `*int` / Recovery `*int` / IsAerial `*bool` / RawData `*string`
 - **Row** (`internal/repository/movecommand/repository.go`): MoveID `int64` / MoveCode `string` / TokenKey `string` / Category `string` / IsAerial `bool`
+- **Ref** (`internal/repository/punish/refs.go`): Field `string` / Kind `RefKind` / ID `int64`
+- **RefMissingError** (`internal/repository/punish/refs.go`): Ref `Ref`
 - **ScanMove** (`internal/repository/punish/repository.go`): ID `int64` / CharacterID `int64` / Code `string` / Category `string` / Startup `*int` / Damage `*int` / OnBlock `*int` / Recovery `*int` / Total `*int` / IsProjectile `bool` / IsAerial `bool` / StartupBasis `string` / IsDerived `bool` / FirstHitStartup `*int` / NameJa `*string`
 - **MovementTotals** (`internal/repository/punish/repository.go`): DashForward `*int` / JumpForward `*int`
 - **StarterVerdict** (`internal/repository/punish/repository.go`): OpponentMoveID `int64` / StarterMoveID `int64` / Verdict `string` / Note `*string`
@@ -787,6 +857,7 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
 | 000013 | data_fix_air_throw_fastest_unreachable | ✓ | ✓ |
 | 000014 | data_preset_aliases_tc_aerial_and_kimberly_derivations | ✓ | ✓ |
 | 000015 | data_seed_arjun | ✓ | ✓ |
+| 000016 | create_move_features | ✓ | ✓ |
 
 ### 10-2. 各 up マイグレーションの DDL 操作
 
@@ -1059,3 +1130,9 @@ repository 構造体(scan/filter/input)・マイグレーション(DB スキー�
   - INSERT INTO `preset_aliases`(データ投入)
   - INSERT INTO `move_commands`(データ投入)
   - INSERT INTO `move_derivations`(データ投入)
+- **000016_create_move_features**
+  - CREATE TABLE `move_features`:
+    - `move_id INTEGER NOT NULL REFERENCES moves(id) ON DELETE CASCADE`
+    - `language TEXT NOT NULL`
+    - `feature TEXT NOT NULL`
+    - `PRIMARY KEY (move_id, language)`

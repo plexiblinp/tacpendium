@@ -191,13 +191,21 @@ test-web: ensure-web-deps
 #
 # ★F を省略すると「何に関係するテストを回したか」が記録に残らないため、e2e-only と同じく
 #   空のときは使い方を出して落とす。
+#
+# ★vitest の後に scripts/e2e-specs-for-files.sh を同じ F で呼び、共有の表の部品(ComboTable 系)に
+#   触れていれば幅の検査の E2E の `make e2e-only P="…"` 行を出す(改善レーン 束 10・followup
+#   `table-width-specs-in-stage-i`。M56-02 ・M56-05 は段 (ii) で初めてはみ出しを見つけた)。
+#   **E2E は走らせない**(出た行を自分で回す)。終了コードは vitest のものだけ(引けなくても落とさない)。
 test-web-related: ensure-web-deps
 	@if [ -z "$(F)" ]; then \
 		echo 'usage: make test-web-related F="<web/ からの相対パス>..."' >&2; \
 		echo '  例: make test-web-related F=src/lib/browser-storage.ts' >&2; \
 		exit 1; \
 	fi
-	cd web && pnpm exec vitest related --run --passWithNoTests=false $(patsubst web/%,%,$(F))
+	rc=0; (cd web && pnpm exec vitest related --run --passWithNoTests=false $(patsubst web/%,%,$(F))) || rc=$$?; \
+	echo '--- E2E(部品から引く。scripts/e2e-specs-for-files.sh。走らせはしない) ---'; \
+	bash scripts/e2e-specs-for-files.sh $(F) || echo 'e2e-specs-for-files: 引けなかった(bash scripts/check-e2e-watch.sh で確かめること)' >&2; \
+	exit $$rc
 
 run-server-debug:
 	go run -tags=debug ./cmd/tacpendium
@@ -337,14 +345,26 @@ e2e-build: ensure-web-deps
 #   例) make e2e-only P=combo-crud
 #       make e2e-only P="m24-13 -g 保存"
 #       make e2e-only P="--repeat-each=3 aa-interference-probe-a"
+#       make e2e-only P="m54-01 m47-04"     ← ★複数の spec は空白で区切る
 #
+# ★P に `|` を入れない(2026-11-16・改善レーン 束 8b・followup makefile-e2e-only-multi-spec-pipe)。
+#   P="a|b" はレシピの中で展開されてシェルのパイプになり、playwright の出力が `b` という
+#   コマンドへ流れて **テストが 1 本も走らない**(終了コードも playwright のものではなくなる)。
+#   ⇒ `|` を見つけたら(レシピの前・前提の前に)案内を出して落とす。playwright は位置引数を複数受け取れる。
 # ★P を省略すると全数実行になってしまい「絞ったつもりで絞れていない」状態を作るため、
 #   空のときは使い方を出して落とす。
+# ★| の判定は前提(ensure-web-deps＝pnpm install が走りうる)より前に置く(束 8b レビュー 低-5)。
+ifneq (,$(filter e2e-only,$(MAKECMDGOALS)))
+ifneq (,$(findstring |,$(P)))
+$(error make e2e-only: P に | が入っています。シェルのパイプになり、テストが 1 本も走りません。複数の spec は空白で区切ってください: make e2e-only P="m54-01 m47-04")
+endif
+endif
 e2e-only: ensure-web-deps
 	@if [ -z "$(P)" ]; then \
 		echo 'usage: make e2e-only P=<playwright へ渡す引数>' >&2; \
 		echo '  例: make e2e-only P=combo-crud' >&2; \
 		echo '      make e2e-only P="m24-13 -g 保存"' >&2; \
+		echo '      make e2e-only P="m54-01 m47-04"   (複数は空白で区切る)' >&2; \
 		exit 1; \
 	fi
 	@$(ENSURE_PW_CHROMIUM)

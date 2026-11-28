@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { MAX_COMBO_MEDIA_LENGTH, MAX_COMBO_MEMO_LENGTH } from "@/constants/input-limits";
 import { TAG_CATEGORY_MYCOMBO_STATUS, type MyComboStatus } from "@/constants/mycombo";
 import { TagSelector } from "@/features/tag/components/TagSelector";
 
@@ -21,6 +22,7 @@ export function MemoSection({
   tagCreating,
   open,
   onOpenChange,
+  variant = "full",
 }: {
   value: BasicFieldsValue;
   set: SetBasicField;
@@ -29,9 +31,30 @@ export function MemoSection({
   tagCreating?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * ★★M56-05(決定 A): `inline` ＝コンボ一覧のその場の編集。メモだけを、節の枠なしで描く
+   *   (マイコンボ ・タグは出さない＝専用画面で直す)。省略時は `full`(今の形)。
+   */
+  variant?: "full" | "inline";
 }) {
   const { t } = useTranslation();
   const { currentMyComboStatus, handleMyComboStatusChange, statusTagsLoading } = myComboStatus;
+  if (variant === "inline") {
+    return (
+      <div data-seq-section="memo" data-testid="combo-editor-memo-section">
+        <Field stacked label={t("comboEditor.field.memo")}>
+          <Textarea
+            rows={2}
+            maxLength={MAX_COMBO_MEMO_LENGTH}
+            data-testid="combo-editor-memo"
+            value={value.memo}
+            onChange={(e) => set("memo", e.target.value)}
+            placeholder={t("comboEditor.placeholder.memo")}
+          />
+        </Field>
+      </div>
+    );
+  }
   return (
     <div data-seq-section="memo">
     <CollapsibleFieldset
@@ -79,7 +102,7 @@ export function MemoSection({
       <Field label={t("comboEditor.field.memo")}>
         <Textarea
           rows={3}
-          maxLength={2000}
+          maxLength={MAX_COMBO_MEMO_LENGTH}
           data-testid="combo-editor-memo"
           value={value.memo}
           onChange={(e) => set("memo", e.target.value)}
@@ -122,7 +145,7 @@ export function LinksSection({
       <Field label={t("comboEditor.field.link")}>
         <Input
           type="text"
-          maxLength={2000}
+          maxLength={MAX_COMBO_MEDIA_LENGTH}
           data-testid="combo-editor-link"
           value={value.link}
           onChange={(e) => set("link", e.target.value)}
@@ -133,7 +156,7 @@ export function LinksSection({
       <Field label={t("comboEditor.field.videoPath")}>
         <Input
           type="text"
-          maxLength={2000}
+          maxLength={MAX_COMBO_MEDIA_LENGTH}
           data-testid="combo-editor-video-path"
           value={value.videoPath}
           onChange={(e) => set("videoPath", e.target.value)}
@@ -144,7 +167,7 @@ export function LinksSection({
       <Field label={t("comboEditor.field.imagePath")}>
         <Input
           type="text"
-          maxLength={2000}
+          maxLength={MAX_COMBO_MEDIA_LENGTH}
           data-testid="combo-editor-image-path"
           value={value.imagePath}
           onChange={(e) => set("imagePath", e.target.value)}

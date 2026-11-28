@@ -9,7 +9,7 @@
 | 型 | **文書だけ**（`README.md` ・`README.en.md` ・リリースノート ・`docs/usermanual/`）。**実装 ・設計書 ・スキーマの変更なし** |
 | CHANGE | **なし**（`docs/design/` を変えない） |
 | 機械レビュー | 必須。チェックリスト＝`docs/instructions/reviews/M43-02-review-checklist.md` |
-| 参照してよい先行資料 | `README.md` ／ `README.en.md` ／ `docs/usermanual/` ／ `docs/usermanual/images/SCREENSHOT-RULES.md` ／ `scripts/generate-release-notes.sh` ／ `docs/instructions/M47-overview.md` ・`M48-overview.md`（何が入ったか）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
+| 参照してよい先行資料 | `README.md` ／ `README.en.md` ／ `docs/usermanual/` ／ `docs/usermanual/images/SCREENSHOT-RULES.md` ／ `scripts/generate-release-notes.sh` ／ `docs/instructions/phase5/M47-overview.md` ・`M48-overview.md`（何が入ったか）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
 | 並列性 | **★投入は、次の公開に入れるサブがすべて受理 ・マージされた後**（`M48-05` ・`M47-03` ・`M48-07` ・`M48-08` ・`M47-05`＝開発者の決定＝`D-1039`。**★【1.0.1】`M43-03`（ダルシム ・豪鬼のデータの訂正）も入れる＝`D-1041`**）。README に書く内容が最終の形になってから書くため |
 | 依存 | 上の 5 本の成果が `main` に在ること |
 | 想定所要時間 | 150〜240 分 |
@@ -89,8 +89,8 @@
 | 文書 | 節 | なぜ |
 |---|---|---|
 | `README.md` ・`README.en.md` | 全体 | 足す先 |
-| `docs/instructions/M47-overview.md` ・`M48-overview.md` | §3（受理したサブの行） | 何が入ったか |
-| `docs/instructions/M42-overview.md` | §6 ・`docs/handover/m42-close-report.md` | 安全網 |
+| `docs/instructions/phase5/M47-overview.md` ・`M48-overview.md` | §3（受理したサブの行） | 何が入ったか |
+| `docs/instructions/phase5/M42-overview.md` | §6 ・`docs/handover/m42-close-report.md` | 安全網 |
 | `docs/usermanual/images/SCREENSHOT-RULES.md` | §4 | `todo` の扱い |
 | `scripts/generate-release-notes.sh` ・`docs/design/02-architecture.md` §11 | — | リリースノートの作られ方 |
 | `docs/process/rules-work-map.md` | §1.1 の製造の行 ／ §2 | 回す検査の段 |
@@ -200,7 +200,7 @@
 | 文書（実パス） | 節 | 用途 |
 |------|-----|------|
 | `README.md` ・`README.en.md` | 全体 | 足す先 |
-| `docs/instructions/M47-overview.md` ・`M48-overview.md` ・`M42-overview.md` | §3 ・§6 | 入ったもの |
+| `docs/instructions/phase5/M47-overview.md` ・`M48-overview.md` ・`M42-overview.md` | §3 ・§6 | 入ったもの |
 | `docs/usermanual/images/SCREENSHOT-RULES.md` | §4 | 画像の扱い |
 | `docs/design/02-architecture.md`（`DES-002`） | §11 | リリースノートの正本 |
 

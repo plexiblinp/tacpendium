@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { InfoMark } from "@/components/InfoMark";
 import { Input } from "@/components/ui/input";
 import { STARTER_MEATY_LABEL_KEY } from "@/constants/combo-list";
+import { representativeMassOf } from "@/constants/position";
 import {
   FIELD_REQUIREMENT_LEGEND_KEY,
   type FieldRequirement,
@@ -40,6 +41,7 @@ import {
   blockNonNumericKeys,
   clampNumericString,
 } from "../numericInput";
+import { formatPositionMass } from "../utils";
 
 // ★★M37-01: NO_SPINNER の定義は、分割の前の ComboEditorBasicFields.tsx から ../numericInput へ
 //   移した(MassPercentInput と共有するため。MassPercentInput が ComboEditorBasicFields.tsx から
@@ -55,6 +57,11 @@ interface BasicInfoSectionProps extends GroupProps {
   hitTypeLockedReason?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * ★★M56-05(決定 A): `inline` ＝コンボ一覧のその場の編集。結果と開始残量の 4 欄 ・始動位置 ・ヒット種別だけを、
+   *   節の枠(折りたたみ ・見出し ・注記)なしで描く。省略時は `full`(今の形。専用画面)。
+   */
+  variant?: "full" | "inline";
 }
 
 /** 基本情報の節(結果と開始残量 ・始動位置 ・状況 ・運び量 ・ゲージ)。値は親が持つ。 */
@@ -66,8 +73,36 @@ export function BasicInfoSection({
   hitTypeLockedReason,
   open,
   onOpenChange,
+  variant = "full",
 }: BasicInfoSectionProps) {
   const { t } = useTranslation();
+  if (variant === "inline") {
+    // ★M56-05: 順送りの節の目印(data-seq-section)は残す。節の開閉は持たない(枠が無い)。
+    return (
+      <div data-seq-section="basic" data-testid="combo-editor-basic-section">
+        <div className="space-y-0.5">
+          <div className="grid grid-cols-2 items-end sm:grid-cols-4">
+            <BasicResultAndStartGaugeFields
+              value={value}
+              set={set}
+              requirementFor={requirementFor}
+              stacked
+            />
+          </div>
+          {/* ★★M56-06(決定 A ・B ・§4.1): 区分の 2 つはプルダウンにして 1 行に並べる(スマホ幅は 2 行)。
+              ★入力方式の切り替えは出さない(マス ・％の入力は専用画面で直す)。 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2">
+            <InlineStartPositionSelect value={value} startPosition={startPosition} />
+            <InlineHitTypeSelect
+              value={value}
+              set={set}
+              hitTypeLockedReason={hitTypeLockedReason}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div data-seq-section="basic">
     <CollapsibleFieldset
@@ -143,7 +178,16 @@ export function BasicInfoSection({
 }
 
 /** 結果 2 欄(ダメージ ・有利フレーム)と開始残量 2 欄。 */
-function BasicResultAndStartGaugeFields({ value, set, requirementFor }: GroupProps & { requirementFor: (field: string) => FieldRequirement }) {
+function BasicResultAndStartGaugeFields({
+  value,
+  set,
+  requirementFor,
+  stacked,
+}: GroupProps & {
+  requirementFor: (field: string) => FieldRequirement;
+  /** ★M56-05: ラベルを入力の上に置く(その場の編集で 4 欄を 1 行に並べる)。 */
+  stacked?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <>
@@ -165,6 +209,8 @@ function BasicResultAndStartGaugeFields({ value, set, requirementFor }: GroupPro
             ★追補2 で運び量を相手の大きさの直下へ移し、始動技の表示を消したが、
               どちらも状況の塊より後ろであり、上記はいずれも動いていない。 */}
       <Field
+        fieldKey="damage"
+        stacked={stacked}
         label={t("comboEditor.field.damage")}
         requirement={requirementFor("damage")}
         topic="damage"
@@ -181,6 +227,8 @@ function BasicResultAndStartGaugeFields({ value, set, requirementFor }: GroupPro
       </Field>
 
       <Field
+        fieldKey="knockdownAdvantage"
+        stacked={stacked}
         label={t("comboEditor.field.knockdownAdvantage")}
         requirement={requirementFor("knockdownAdvantage")}
         topic="knockdownAdvantage"
@@ -201,7 +249,7 @@ function BasicResultAndStartGaugeFields({ value, set, requirementFor }: GroupPro
           placeholder に薄く「不問」と出る。⇒ 必須の印も、不問のトグルも持たない。
           ★追補1 までは VAL-C15 の必須欄であり、Space で切り替える「不問」トグルを
             持っていたが、**開発者裁定で必須ごと外れた**(空欄と NULL が見分けにくいため)。 */}
-      <Field label={gaugeFieldLabel("start", "drive", t)}>
+      <Field fieldKey="driveAvailableAtStart" stacked={stacked} label={gaugeFieldLabel("start", "drive", t)}>
         <Input
           type="number"
           className={`w-24 ${NO_SPINNER}`}
@@ -228,7 +276,7 @@ function BasicResultAndStartGaugeFields({ value, set, requirementFor }: GroupPro
 
       {/* M16-06(A-3/F-1(a)): 正典ラベル＋消費欄と対称の UI クランプ(0〜3)。 */}
       {/* ★上の開始ドライブと同じく**任意・空欄＝不問**である(M38-01 追補2)。 */}
-      <Field label={gaugeFieldLabel("start", "sa", t)}>
+      <Field fieldKey="saAvailableAtStart" stacked={stacked} label={gaugeFieldLabel("start", "sa", t)}>
         <Input
           type="number"
           className={`w-24 ${NO_SPINNER}`}
@@ -276,7 +324,7 @@ function BasicStartPositionField({
           ★ⓘ は OptionButtonGroup の hint へ渡す —— Field(=data-seq-stop)の中で
             ボタン群より前に置くと、useFieldSequence の focusableIn が最初の
             focusable を拾って ⓘ にフォーカスが載り、群の数字キーが効かなくなる。 */}
-      <Field label={t("comboEditor.field.position")}>
+      <Field fieldKey="position" label={t("comboEditor.field.position")}>
         <div className="space-y-1.5">
           {/* ★見出し語は span であり focusable ではない。⇒ 群より前に置いても
               useFieldSequence の focusableIn を奪わない(ⓘ は button なので
@@ -346,6 +394,107 @@ function BasicStartPositionField({
   );
 }
 
+/** ★M56-06: その場の編集のプルダウン(ネイティブの select。全技一覧の区分の絞り込みと同じ部品の型)。 */
+const INLINE_SELECT_CLASS =
+  "h-9 w-full min-w-0 truncate rounded-md border border-input bg-background px-2 text-sm disabled:cursor-not-allowed disabled:opacity-50";
+
+/**
+ * ★★M56-06(決定 B ・§9.4-2 の決定): その場の編集の始動位置＝8 択のプルダウン(不問 ＋ 7 区分)。
+ *
+ * - 選んだときの処理は専用画面の区分のボタンと同じ `setPositionBand`(開発者の決定＝専用画面と同じ規則)。
+ *   ⇒ 区分を変えなければマス数は保つ(ほかの欄を直して保存しても、マス ・％で入れた値はそのまま)。
+ *     別の区分を選ぶと代表値、不問を選ぶと空(不変条件 `start_position_mass IS NULL` ⇔ 不問＝D-864)。
+ *   ★別の区分を選んでもマス数を残す形は採らない——サーバは区分とマス数が食い違うとマス数を勝たせるため、
+ *     選んだ区分が保存で消える。
+ * - マス数が区分の代表値と違うとき(＝マス ・％で入れた行)だけ、横に「85 マス (53.1%)」を読むだけで出す
+ *   (§9.4-2 の決定)。代表値どおり ・不問のときは出さない(通常入力で選んだ行と見分けがつかないため)。
+ */
+function InlineStartPositionSelect({
+  value,
+  startPosition,
+}: {
+  value: BasicFieldsValue;
+  startPosition: StartPositionInput;
+}) {
+  const { t } = useTranslation();
+  const { displayedPositionBand, setPositionBand } = startPosition;
+  const label = t("comboEditor.field.position");
+  const options = withUnspecifiedFirst(translateOptions(POSITION_OPTIONS, t), t);
+  const massText = value.startPositionMass.trim();
+  const mass = massText === "" ? null : Number(massText);
+  const showMass =
+    mass !== null &&
+    Number.isFinite(mass) &&
+    displayedPositionBand !== "" &&
+    mass !== representativeMassOf(displayedPositionBand);
+  const massLabel = showMass ? formatPositionMass(mass, t) : null;
+  return (
+    <Field stacked label={label}>
+      <div className="flex min-w-0 items-center gap-2">
+        <select
+          className={INLINE_SELECT_CLASS}
+          aria-label={massLabel ? `${label} ${massLabel}` : label}
+          data-testid="combo-editor-position-select"
+          value={displayedPositionBand}
+          onChange={(e) => setPositionBand(e.target.value)}
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {massLabel && (
+          <span
+            className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
+            data-testid="combo-editor-position-mass-readout"
+          >
+            {massLabel}
+          </span>
+        )}
+      </div>
+    </Field>
+  );
+}
+
+/**
+ * ★★M56-06(決定 A ・§4.1): その場の編集のヒット種別＝9 択のプルダウン。
+ *   ★閉じた欄では長い語(パニッシュカウンター(インパクト、ジャストパリィ反撃))を省略し、`title` に全文を入れる。
+ *     開いた一覧では全文が出る。★選択肢 ・古い「(未指定)」・ロックは専用画面のボタン群と同じ(`hitTypeOptionsFor`)。
+ */
+function InlineHitTypeSelect({
+  value,
+  set,
+  hitTypeLockedReason,
+}: GroupProps & { hitTypeLockedReason?: string }) {
+  const { t } = useTranslation();
+  const label = t("comboEditor.field.hitType");
+  const options = hitTypeOptionsFor(value.hitType, t);
+  const current = options.find((o) => o.value === value.hitType)?.label;
+  return (
+    <Field stacked label={label}>
+      <select
+        className={INLINE_SELECT_CLASS}
+        aria-label={label}
+        title={hitTypeLockedReason ? `(${hitTypeLockedReason})` : current}
+        data-testid="combo-editor-hit-type-select"
+        value={value.hitType}
+        disabled={hitTypeLockedReason != null}
+        onChange={(e) => set("hitType", e.target.value)}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {hitTypeLockedReason && (
+        <span className="text-xs text-muted-foreground">{`(${hitTypeLockedReason})`}</span>
+      )}
+    </Field>
+  );
+}
+
 /** 状況の欄(相手の状態 ・ヒット種別 ・持続当て ・相手の大きさ)。 */
 function BasicSituationFields({
   value,
@@ -360,7 +509,7 @@ function BasicSituationFields({
           ——空文字へ戻すと保存値が変わる(DES-006 §2.4)。
           ⇒ 中立を兼ねるのは "any" であり、空の選択肢は旧データを読み込んだ
             ときだけ出す(stanceOptionsFor)。 */}
-      <Field label={t("comboEditor.field.opponentStance")}>
+      <Field fieldKey="opponentStance" label={t("comboEditor.field.opponentStance")}>
         <OptionButtonGroup
           mode="single"
           ariaLabel={t("comboEditor.field.opponentStance")}
@@ -372,42 +521,18 @@ function BasicSituationFields({
         />
       </Field>
 
-      {/* ★★★M38-01(射程 5): 「不問」を選択肢から外した ——
-          `SUPP-001` §3.2 の値域は「不問」を含まない。
-          ★外したのは選択肢からであって値域からではない(値は 1 つも動かしていない)。
-          ★★`hitTypeOptionsFor` は `stanceOptionsFor` と同型で、**読み込んだ値が
-            空のときだけ**末尾へ「(未指定)」を足す。⇒ 既存の NULL 行を開いても
-            「何も選ばれていない」状態にならず、開いて保存しただけで `normal` へ
-            化けることもない(`hit_type` は重複判定キーの 1 つである)。 */}
-      <Field label={t("comboEditor.field.hitType")}>
-        <OptionButtonGroup
-          mode="single"
-          ariaLabel={t("comboEditor.field.hitType")}
-          testIdPrefix="combo-editor-hit-type"
-          options={hitTypeOptionsFor(value.hitType, t)}
-          // ★M44-03(CHANGE-240): 4 列の格子。狭い幅では 2 列。
-          // ★M43-12(§9.4-2 (a)): 9 値目「パニッシュカウンター(インパクト、ジャストパリィ反撃)」は
-          //   ラベルが長いため 3 行目を丸ごと使い、他の 8 個の大きさ ・並び(数字キー 1〜8)を変えない。
-          //   ★編集で「(未指定)」が末尾に足されると、それが 4 行目に 1 つ残る(数字キー 0)。
-          //     並べ替えると数字キーの割当が狂うため、工夫を足さない(M44-03 と同じ判断)。
-          columns={4}
-          narrowColumns={2}
-          fullRowValues={HIT_TYPE_FULL_ROW_VALUES}
-          value={value.hitType}
-          disabled={hitTypeLockedReason != null}
-          disabledReason={
-            hitTypeLockedReason ? `(${hitTypeLockedReason})` : undefined
-          }
-          onChange={(v) => set("hitType", v)}
-        />
-      </Field>
+      <BasicHitTypeField
+        value={value}
+        set={set}
+        hitTypeLockedReason={hitTypeLockedReason}
+      />
 
       {/* ★M37-07: 始動技の持続当て。ヒット種別の隣が素直である(指示書 §2.4-4)。
           ★★「不問」を置かない —— 列が NOT NULL DEFAULT 0 の 2 値であり、
             3 値にすると重複判定キーへ意味の無い分岐が入る(§0.5)。
           ★欄の語に「（始動技）」が付くのは、step の modifier「持続当て」と
             画面上で紛れるためである(開発者裁定の逐語)。modifier 側は変えていない。 */}
-      <Field label={t(STARTER_MEATY_LABEL_KEY)}>
+      <Field fieldKey="starterMeaty" label={t(STARTER_MEATY_LABEL_KEY)}>
         <OptionButtonGroup
           mode="single"
           ariaLabel={t(STARTER_MEATY_LABEL_KEY)}
@@ -430,7 +555,7 @@ function BasicSituationFields({
             最初の focusable を拾うため ⓘ にフォーカスが載る。
             すると群にフォーカスが無くなり **数字キー 1〜5 が効かなくなる**。
             OptionButtonGroup は hint をボタン群の後ろへ描くので DOM 順が安全。 */}
-      <Field label={t("comboEditor.field.opponentSize")}>
+      <Field fieldKey="opponentSize" label={t("comboEditor.field.opponentSize")}>
         <OptionButtonGroup
           mode="single"
           ariaLabel={t("comboEditor.field.opponentSize")}
@@ -447,6 +572,53 @@ function BasicSituationFields({
               ariaLabel={t("comboEditor.aria.opponentSizeHelp")}
             />
           }
+        />
+      </Field>
+    </>
+  );
+}
+
+/**
+ * ヒット種別の欄。★M56-05: 状況の欄(BasicSituationFields)から切り出した。その場の編集は状況のうち本欄だけを描く。
+ *   専用画面の描画(DOM の順 ・中身)は切り出す前と同じ。
+ */
+function BasicHitTypeField({
+  value,
+  set,
+  hitTypeLockedReason,
+}: GroupProps & {
+  hitTypeLockedReason?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {/* ★★★M38-01(射程 5): 「不問」を選択肢から外した ——
+          `SUPP-001` §3.2 の値域は「不問」を含まない。
+          ★外したのは選択肢からであって値域からではない(値は 1 つも動かしていない)。
+          ★★`hitTypeOptionsFor` は `stanceOptionsFor` と同型で、**読み込んだ値が
+            空のときだけ**末尾へ「(未指定)」を足す。⇒ 既存の NULL 行を開いても
+            「何も選ばれていない」状態にならず、開いて保存しただけで `normal` へ
+            化けることもない(`hit_type` は重複判定キーの 1 つである)。 */}
+      <Field fieldKey="hitType" label={t("comboEditor.field.hitType")}>
+        <OptionButtonGroup
+          mode="single"
+          ariaLabel={t("comboEditor.field.hitType")}
+          testIdPrefix="combo-editor-hit-type"
+          options={hitTypeOptionsFor(value.hitType, t)}
+          // ★M44-03(CHANGE-240): 4 列の格子。狭い幅では 2 列。
+          // ★M43-12(§9.4-2 (a)): 9 値目「パニッシュカウンター(インパクト、ジャストパリィ反撃)」は
+          //   ラベルが長いため 3 行目を丸ごと使い、他の 8 個の大きさ ・並び(数字キー 1〜8)を変えない。
+          //   ★編集で「(未指定)」が末尾に足されると、それが 4 行目に 1 つ残る(数字キー 0)。
+          //     並べ替えると数字キーの割当が狂うため、工夫を足さない(M44-03 と同じ判断)。
+          columns={4}
+          narrowColumns={2}
+          fullRowValues={HIT_TYPE_FULL_ROW_VALUES}
+          value={value.hitType}
+          disabled={hitTypeLockedReason != null}
+          disabledReason={
+            hitTypeLockedReason ? `(${hitTypeLockedReason})` : undefined
+          }
+          onChange={(v) => set("hitType", v)}
         />
       </Field>
     </>
@@ -476,7 +648,7 @@ function BasicCarryDistanceField({
               申告した)。⇒ 状況の塊の末尾へ寄せ、読む順を優先した。
             ★★**運び量が重複判定キーでないことは 1 ビットも変わらない。**
               キーの正典は SUPP-001 §3.2 であり、画面の並びはそれを表さない。 */}
-      <Field label={t("comboEditor.field.carryDistance")}>
+      <Field fieldKey="carryDistance" label={t("comboEditor.field.carryDistance")}>
         <div className="space-y-1.5">
           {/* ★★★選択肢は 2 つである。⇒ 「通常入力（区分）」を*持たない*のは
               D-731 の不変条件 2 そのものである。★CARRY_INPUT_MODE_OPTIONS は
@@ -522,7 +694,7 @@ function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: Group
   return (
     <>
       {/* C-11: drive_damage は -6〜6・小数許容(回復で負値、1 本未満の増減で小数)。 */}
-      <Field label={t("comboEditor.field.driveDamage")}>
+      <Field fieldKey="driveDamage" label={t("comboEditor.field.driveDamage")}>
         {/* ★★M27-03(SD-009): 「マイナスを許容している理由」を画面に出す。
             ★★これまで、その理由はソースのコメントと DES-003 / DES-005 にしか
               書かれておらず、画面には 1 文字も出ていなかった。
@@ -556,6 +728,7 @@ function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: Group
 
       {/* M16-02: 消費ゲージ。始動残量(同じ節の上の欄)と区別できるようラベルに「消費」を明示。VAL 非連動。 */}
       <Field
+        fieldKey="saGaugeConsumed"
         label={gaugeFieldLabel("consumed", "sa", t)}
         requirement={requirementFor("saGaugeConsumed")}
         topic="saGaugeConsumed"
@@ -575,6 +748,7 @@ function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: Group
       </Field>
 
       <Field
+        fieldKey="driveGaugeConsumed"
         label={gaugeFieldLabel("consumed", "drive", t)}
         requirement={requirementFor("driveGaugeConsumed")}
         topic="driveGaugeConsumed"

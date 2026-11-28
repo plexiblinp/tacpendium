@@ -22,6 +22,13 @@ func (s *stubCharacterReader) ExistsByID(_ context.Context, id int64) (bool, err
 
 type stubMoveReader struct {
 	existsForCharacter map[[2]int64]bool
+	// missing は moves にそもそも無い id(M57-01 F-05)。★既定(nil)は「どの id も存在する」
+	// ⇒ existsForCharacter に無い id は従来どおり VAL-S03(他キャラの技)の WARNING へ倒れる。
+	missing map[int64]bool
+}
+
+func (s *stubMoveReader) MoveExists(_ context.Context, moveID int64) (bool, error) {
+	return !s.missing[moveID], nil
 }
 
 func (s *stubMoveReader) ExistsForCharacter(_ context.Context, characterID, moveID int64) (bool, error) {

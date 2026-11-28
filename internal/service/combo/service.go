@@ -54,7 +54,8 @@ func busyOr(err error, what string) error {
 // ErrComboNotInTrash は論理削除されていないコンボへの完全削除要求で返すセンチネル。
 var ErrComboNotInTrash = errors.New("combo: not in trash")
 
-// ErrInvalidTagID は存在しないタグ ID が tagIds に含まれていた場合のセンチネル(M3-02)。
+// ErrInvalidTagID は、操作する利用者のタグでない ID(存在しない ID ・他の利用者のタグ)が
+// tagIds に含まれていた場合のセンチネル(M3-02。★他の利用者のタグは M57-01 F-03 で足した)。
 var ErrInvalidTagID = errors.New("combo: invalid tag id")
 
 // ErrInvalidSetupCarryMode は不正な setupCarryOptions.mode が指定された場合のセンチネル。
@@ -440,6 +441,18 @@ func (s *service) Create(ctx context.Context, input CreateInput) (*model.Combo, 
 
 	// M4-04: セットプレイ同時登録
 	if len(input.Setups) > 0 && s.setupSvc != nil {
+		// ★M57-01 仮説 9: 同梱のセットプレイのキャラは、親(いま作ったコンボ)と同じであること。
+		//   親はまだコミットされていないため setup 側では読めない。⇒ ここで要求どうしを比べる。
+		for i, setupInput := range input.Setups {
+			if setupInput.CharacterID != input.CharacterID {
+				result.AddError(setupsvc.CodeSParentCharacter, fmt.Sprintf("setups[%d].characterId", i),
+					"セットプレイのキャラクターが親コンボのキャラクターと違います")
+			}
+		}
+		if result.HasError() {
+			_ = tx.Rollback()
+			return nil, result, nil
+		}
 		for i, setupInput := range input.Setups {
 			_, setupResult, setupErr := s.setupSvc.CreateSetupInTx(ctx, tx, newID, setupInput)
 			if setupErr != nil {
@@ -1286,10 +1299,18 @@ func (a *ComboDuplicateAdapter) stepsForCandidates(ctx context.Context, candidat
 	return stepsByID, nil
 }
 
-// isInvalidTagIDErr は FK 制約違反(存在しないタグ ID)のエラーかを判定する(M3-02)。
-// modernc.org/sqlite は "FOREIGN KEY constraint failed" を含むエラーメッセージを返す。
+// isInvalidTagIDErr は ReplaceTagAssociations の誤りが「使えないタグ ID」かを判定する。
+//
+// ★M57-01 F-03: 主の経路はリポジトリの持ち主の検査(comborepo.ErrTagNotOwned)である。
+// 存在しない ID も持ち主の検査で止まるため、FK 制約違反
+// (modernc.org/sqlite の "FOREIGN KEY constraint failed"。M3-02 の当初の判定)は
+// 検査と挿入の間でタグが消えたときの防壁として残している。
 func isInvalidTagIDErr(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "FOREIGN KEY constraint failed")
+	if err == nil {
+		return false
+	}
+	return errors.Is(err, comborepo.ErrTagNotOwned) ||
+		strings.Contains(err.Error(), "FOREIGN KEY constraint failed")
 }
 
 func intPtrEqual(a, b *int) bool {

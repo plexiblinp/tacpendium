@@ -124,7 +124,7 @@ test.describe("M43-13 確定反撃サーチからの新規登録は先頭の手�
       const expectedLead = lead ? [lead.id, starter!.moveId] : [starter!.moveId];
       const follow = ryuMoves.find((m) => m.code === "standing_light_punch")!;
 
-      await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+      await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
       const starterRow = await expandStarter(page, label(opponent!), label(starter!), lane);
       await starterRow.getByRole("button", { name: "このコンボを新規登録する" }).click();
       await expect(page).toHaveURL(/\/combos\/new\?character=\d+/);
@@ -173,7 +173,7 @@ test.describe("M43-13 確定反撃サーチからの新規登録は先頭の手�
       expect(node.combos.map((c) => c.comboId)).toContain(comboId);
 
       // ★画面のツリーでも同じ始動技 ・同じレーンの下に出る。
-      await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+      await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
       const refreshed = await expandStarter(page, label(opponent!), label(starter!), lane);
       await expect(refreshed.getByText(`コンボ #${comboId}`)).toBeVisible();
     });

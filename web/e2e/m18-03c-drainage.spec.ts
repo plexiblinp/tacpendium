@@ -249,7 +249,7 @@ test.describe("M18-03c drainage", () => {
 
     // ★M43-10: 探す画面の孫の通常版には採用のボタンが無い(PC 版を作るだけ)。
     //   ⇒ 第3セクションの入力(既存の区分を判定できない採用)は debug の口で作る。
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     const initialStarterRow = await expandSearchPath(
       page,
       opponentLabel,
@@ -333,7 +333,7 @@ test.describe("M18-03c drainage", () => {
 
     // ★M43-09: ジャストパリィのタブではガード版は「作成済み」に数えない。⇒ 畳まれず、
     //   ジャストパリィ版を作るボタンが出る(誤ってガードで作ったコンボを作り直せる)。
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     const jpStarterRow = await expandSearchPath(page, opponentLabel, starterLabel);
     await expect(
       jpStarterRow
@@ -344,7 +344,7 @@ test.describe("M18-03c drainage", () => {
     ).toBeVisible();
 
     // 基底は消えず、生成した区分(ガード)のタブで、探す画面の孫の末尾に畳まれる。
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);
     const materializedStarterRow = await expandSearchPath(
       page,
       opponentLabel,
@@ -385,7 +385,7 @@ test.describe("M18-03c drainage", () => {
     expect(manual, "hadoken_light が手動確認レーンに無い").toBeTruthy();
     const label = manual!.nameJa || manual!.code;
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);
     const manualRow = page.locator("li").filter({ hasText: label }).last();
     await manualRow
       .getByRole("button", { name: "登録して採用" })
@@ -424,7 +424,7 @@ test.describe("M18-03c drainage", () => {
     expect((await linkResponse).status()).toBe(204);
 
     await expect(page).toHaveURL(
-      `/punish/search?self=${ryu}&opp=${ken}&guard=block`,
+      `/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`,
     );
     const refreshedManualRow = page
       .locator("li")
@@ -447,7 +447,7 @@ test.describe("M18-03c drainage", () => {
     const candidate = tree.nodes.find((node) => node.starters.length > 0);
     expect(candidate, "read-only 走査に始動技候補が無い").toBeTruthy();
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     const starterRow = await expandSearchPath(
       page,
       moveLabel(candidate!),

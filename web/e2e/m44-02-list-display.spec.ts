@@ -9,6 +9,10 @@ import {
   setRecipeFullView,
 } from "./support/recipe-view";
 
+// @e2e-watch: combo-table-width
+// ↑ 共有の表の部品(ComboTable 系)の幅を測る spec の目印。部品を触ると段 (i) で引かれる
+//   (scripts/e2e-specs-for-files.sh ・検査は scripts/check-e2e-watch.sh。改善レーン 束 10)。
+
 // M44-02(CHANGE-239): コンボ一覧・比較の表示。
 //
 // ★本 spec が固定するもの

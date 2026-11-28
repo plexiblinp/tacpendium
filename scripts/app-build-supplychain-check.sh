@@ -17,6 +17,9 @@
 #   - 勧告は **ID だけで** 当てる(パッケージ名 ・重さでは除外しない)。
 #   - 除外した ID は出力の「除外した」の節に必ず並ぶ(黙って消さない)。
 #   - 一覧に在るのに出なくなった ID は「一覧に在るが出ていない」の節に並ぶ(赤にはしない)。
+#   - ★期限(8 列目 expires。空＝期限なし。改善レーン 束 9・followup `vuln-exclusions-no-expiry-column`):
+#     今日が期限を**過ぎた**行(今日 > 期限。当日はまだ有効)は除外として効かせず、「期限切れの除外」に並べて
+#     判定を WAIT へ上げる＝期限つきで容認した行が、期限が来ても黙って緑のまま残らない。
 #   ⇒ **SAFE の意味は「除外の一覧で容認した ID を除いて、既知の問題が無い」である。**
 #
 # 使い方:
@@ -36,6 +39,8 @@
 #                         - 検査を実行できなかった(ネットワーク ・道具の欠如)ときは
 #                           CAUTION ではなく ERROR(exit 1)にする＝CI では SKIP を緑にしない
 #   APP_CHECK_EXCLUSIONS  除外の一覧のパス(既定 scripts/vuln-exclusions.tsv。自己検査が差し替える)
+#   APP_CHECK_TODAY       今日の日付(YYYY-MM-DD)。除外の期限(8 列目 expires)の判定に使う。既定は date +%F
+#                         (自己検査が期限の前日 ・当日 ・翌日を作るために差し替える)
 #
 # 終了コード:
 #   0 = SAFE または CAUTION(ビルド続行可。CAUTION は警告付き)
@@ -55,7 +60,7 @@ GOVULNCHECK_VERSION="v1.8.0"
 
 SCRIPT_PATH="${BASH_SOURCE[0]}"
 ROOT="$(cd "$(dirname "${SCRIPT_PATH}")/.." && pwd)"
-cd "${ROOT}"
+cd "${ROOT}" || exit 1
 
 section() { printf '\n=== %s ===\n' "$1"; }
 note()    { printf '  %s\n' "$1"; }
@@ -73,7 +78,7 @@ self_test() {
     trap "rm -rf '${tmp}'" RETURN
 
     # 除外の一覧: GO-2099-0001 と GHSA-aaaa-aaaa-aaaa を容認。GHSA-zzzz-zzzz-zzzz は出てこない行。
-    printf '# self-test\nid\tecosystem\tdependency\tseverity\treason\trevisit\tchecked\n' > "${tmp}/excl.tsv"
+    printf '# self-test\nid\tecosystem\tdependency\tseverity\treason\trevisit\tchecked\texpires\n' > "${tmp}/excl.tsv"
     printf 'GO-2099-0001\tgo\tx\tunknown\tr\tv\t2099-01-01\n'                          >> "${tmp}/excl.tsv"
     printf 'GHSA-aaaa-aaaa-aaaa\tnpm\tx\thigh\tr\tv\t2099-01-01\n'                    >> "${tmp}/excl.tsv"
     printf 'GHSA-zzzz-zzzz-zzzz\tnpm\tx\tmoderate\tr\tv\t2099-01-01\n'                >> "${tmp}/excl.tsv"
@@ -106,9 +111,10 @@ self_test() {
 
     # $1 名前 $2 期待 exit $3 govuln $4 pnpm $5 出力に含むべき固定文字列(| 区切り) $6 CI か
     run_case() {
-        local name="$1" want_rc="$2" gv="$3" pnf="$4" musts="$5" ci="${6:-0}" m ok=1
+        local name="$1" want_rc="$2" gv="$3" pnf="$4" musts="$5" ci="${6:-0}" today="${7:-}" m ok=1
         out="$(APP_CHECK_EXCLUSIONS="${tmp}/excl.tsv" \
                APP_CHECK_FIXTURE_GOVULN="${gv}" APP_CHECK_FIXTURE_PNPM="${pnf}" \
+               APP_CHECK_TODAY="${today}" \
                APP_CHECK_CI="${ci}" bash "${SCRIPT_PATH}" 2>&1)"; rc=$?
         if [[ "${rc}" != "${want_rc}" ]]; then
             ok=0; printf '  [FAIL] %s: exit=%s(期待 %s)\n' "${name}" "${rc}" "${want_rc}"
@@ -158,6 +164,33 @@ self_test() {
         "一覧の書式の誤り: GHSA-cccc-cccc-cccc|ERROR" 1
     cp "${tmp}/excl_ok.tsv" "${tmp}/excl.tsv"
 
+    # (8) 期限(8 列目 expires。改善レーン 束 9)。GHSA-aaaa-aaaa-aaaa(high ・出ている)に期限 2099-06-15 を付ける。
+    #     前日 ・当日 → 除外が効いて SAFE ／ 翌日 → 期限切れ ⇒ 除外が外れて WAIT。
+    sed 's/^\(GHSA-aaaa-aaaa-aaaa\t.*\)$/\1\t2099-06-15/' "${tmp}/excl_ok.tsv" > "${tmp}/excl.tsv"
+    run_case "8a 期限の前日 → 除外が効く ・SAFE" 0 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "SAFE|除外した: GHSA-aaaa-aaaa-aaaa" 0 2099-06-14
+    run_case "8b 期限の当日 → まだ有効 ・SAFE" 0 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "SAFE|除外した: GHSA-aaaa-aaaa-aaaa" 0 2099-06-15
+    run_case "8c 期限の翌日 → 期限切れ ・WAIT" 2 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "期限切れの除外: GHSA-aaaa-aaaa-aaaa(期限 2099-06-15)|- GHSA-aaaa-aaaa-aaaa [high]" 0 2099-06-16
+    # (8d) 期限が出ていない ID(GHSA-zzzz)でも、過ぎたら WAIT(一覧の行を見直す合図を黙らせない)
+    sed 's/^\(GHSA-zzzz-zzzz-zzzz\t.*\)$/\1\t2099-06-15/' "${tmp}/excl_ok.tsv" > "${tmp}/excl.tsv"
+    run_case "8d 出ていない ID の期限切れ → WAIT" 2 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "期限切れの除外: GHSA-zzzz-zzzz-zzzz(期限 2099-06-15)" 0 2099-06-16
+    # (8f) 7 列目(checked)が空で期限が過去 → 期限が 7 列目へずれずに読まれ WAIT(束 9 レビュー 中-1)
+    printf 'GHSA-aaaa-aaaa-aaaa\tnpm\tx\thigh\tr\tv\t\t2099-06-15\n' > "${tmp}/excl.tsv"
+    run_case "8f 空の列を挟んだ期限切れ → WAIT" 2 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "期限切れの除外: GHSA-aaaa-aaaa-aaaa(期限 2099-06-15)" 0 2099-06-16
+    # (8g) 理由(5 列目)が空 → 列が詰まらずに書式の誤りとして出る(以前は 1 列ずつずれてすり抜けていた)
+    printf 'GHSA-aaaa-aaaa-aaaa\tnpm\tx\thigh\t\tv\t2099-01-01\n' > "${tmp}/excl.tsv"
+    run_case "8g CI: 理由が空 → 書式の誤り ・ERROR" 1 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "一覧の書式の誤り: GHSA-aaaa-aaaa-aaaa|ERROR" 1
+    # (8e) 期限の形の誤り → 書式の誤り ・CI では ERROR
+    sed 's/^\(GHSA-zzzz-zzzz-zzzz\t.*\)$/\1\t2099\/06\/15/' "${tmp}/excl_ok.tsv" > "${tmp}/excl.tsv"
+    run_case "8e CI: 期限の形の誤り → ERROR" 1 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
+        "一覧の書式の誤り: GHSA-zzzz-zzzz-zzzz|ERROR" 1
+    cp "${tmp}/excl_ok.tsv" "${tmp}/excl.tsv"
+
     printf 'self-test: %d passed / %d failed\n' "${pass}" "${fail}"
     (( fail == 0 ))
 }
@@ -167,6 +200,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
     exit $?
 fi
 
+# shellcheck disable=SC2043  # 前提コマンドの一覧。今は 1 つだが、足せる形に残す
 for cmd in jq; do
     if ! command -v "${cmd}" >/dev/null 2>&1; then
         printf '前提コマンドがありません: %s\n' "${cmd}" >&2
@@ -177,6 +211,7 @@ done
 FAIL_LEVEL="${APP_CHECK_FAIL_LEVEL:-high}"
 CI_MODE="${APP_CHECK_CI:-0}"
 EXCLUSIONS_FILE="${APP_CHECK_EXCLUSIONS:-${ROOT}/scripts/vuln-exclusions.tsv}"
+TODAY="${APP_CHECK_TODAY:-$(date +%F)}"
 FIXTURE_GOVULN="${APP_CHECK_FIXTURE_GOVULN:-}"
 FIXTURE_PNPM="${APP_CHECK_FIXTURE_PNPM:-}"
 
@@ -207,13 +242,26 @@ declare -A EXCLUDED=()      # ID → ecosystem
 declare -A SEEN_EXCLUDED=() # 実際に出て、除外した ID
 declare -A SCANNED_ECO=()   # 実際に走査できた生態系(go / npm)
 EXCL_FORMAT_ERRORS=()       # 除外の一覧の書式の誤り
+EXPIRED_EXCL=()             # 期限を過ぎた除外(「ID(期限 YYYY-MM-DD)」)。除外として効かせない
 if [[ -f "${EXCLUSIONS_FILE}" ]]; then
-    while IFS=$'\t' read -r ex_id ex_eco _rest; do
+    while IFS= read -r ex_line; do
+        # ★タブを空白でない区切り(\x1f)へ置き換えてから読む(束 9 レビュー 中-1)。IFS のタブは空白の扱いで、
+        #   連続するタブ(＝空の列)が 1 つに詰まる ⇒ 7 列目が空だと 8 列目の期限が 7 列目へずれて黙って消えていた。
+        IFS=$'\x1f' read -r ex_id ex_eco _dep _sev ex_reason ex_revisit _checked ex_expires _extra \
+            <<<"${ex_line//$'\t'/$'\x1f'}"
         [[ -z "${ex_id}" || "${ex_id}" == \#* || "${ex_id}" == "id" ]] && continue
         # ★書式の誤りは黙って通さない(M53-01 レビュー 中-1)。生態系は「出ていない ／ 未走査」の振り分けに使う。
-        IFS=$'\t' read -r _dep _sev ex_reason ex_revisit _checked <<<"${_rest}"
         if [[ "${ex_eco}" != "go" && "${ex_eco}" != "npm" ]] || [[ -z "${ex_reason:-}" || -z "${ex_revisit:-}" ]]; then
             EXCL_FORMAT_ERRORS+=("${ex_id}(生態系が go ／ npm でない、または理由 ・見直す契機が空)")
+        fi
+        # ★期限(8 列目。空＝期限なし。改善レーン 束 9)。YYYY-MM-DD は文字列の大小で日付の前後になる。
+        if [[ -n "${ex_expires:-}" ]]; then
+            if [[ ! "${ex_expires}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+                EXCL_FORMAT_ERRORS+=("${ex_id}(期限 expires が YYYY-MM-DD でない: ${ex_expires})")
+            elif [[ "${TODAY}" > "${ex_expires}" ]]; then
+                EXPIRED_EXCL+=("${ex_id}(期限 ${ex_expires})")
+                continue   # 除外として効かせない ⇒ その ID は「除外の一覧に無い」として判定される
+            fi
         fi
         EXCLUDED["${ex_id}"]="${ex_eco:-?}"
     done < "${EXCLUSIONS_FILE}"
@@ -221,7 +269,7 @@ fi
 
 printf 'アプリビルド前 サプライチェーン安全確認  (%s)\n' "$(date +%Y-%m-%d\ %H:%M)"
 note "WAIT 閾値(npm): ${FAIL_LEVEL} 以上 ／ Go: コードから呼ばれている勧告"
-note "除外の一覧: ${EXCLUSIONS_FILE#"${ROOT}"/} (${#EXCLUDED[@]} 件)"
+note "除外の一覧: ${EXCLUSIONS_FILE#"${ROOT}"/} (有効 ${#EXCLUDED[@]} 件 ・期限切れ ${#EXPIRED_EXCL[@]} 件 ・今日 ${TODAY})"
 [[ "${CI_MODE}" == "1" ]] && note "CI のモード: 検査を実行できなければ ERROR(exit 1)"
 
 # =============================================================================
@@ -419,8 +467,14 @@ for fe in "${EXCL_FORMAT_ERRORS[@]+"${EXCL_FORMAT_ERRORS[@]}"}"; do
     escalate 1
     [[ "${CI_MODE}" == "1" ]] && ERRORED=1
 done
-if (( ${#EXCLUDED[@]} == 0 )); then
+for ee in "${EXPIRED_EXCL[@]+"${EXPIRED_EXCL[@]}"}"; do
+    note "期限切れの除外: ${ee} → 除外を外して判定した。直すか、容認を延ばすなら期限と理由を書き直す → WAIT"
+    escalate 2
+done
+if (( ${#EXCLUDED[@]} == 0 && ${#EXPIRED_EXCL[@]} == 0 )); then
     note "一覧が空か、ファイルがありません。"
+elif (( ${#EXCLUDED[@]} == 0 )); then
+    note "有効な除外はありません(在る行はすべて期限切れ。上の「期限切れの除外」)。"
 else
     for ex_id in $(printf '%s\n' "${!EXCLUDED[@]}" | sort); do
         eco="${EXCLUDED[${ex_id}]}"

@@ -21,7 +21,9 @@ package seedgen
 
 import "strings"
 
-// CSV 列順(25 列・character_data/*.csv の現行契約)。
+// CSV 列順(必須の 25 列・character_data/*.csv の現行契約)。★末尾に任意の 26 列目
+// csvColumnFeatureJA を持ってよい(M55-02a)。26 列目は本表に入れない —— 本表は
+// 「必ず在る列」の表であり、25 列の CSV のヘッダ照合は本表だけで完結する。
 //
 // ★数え違いの履歴: 「23 列」のまま 000104(last_changed_game_version)で 24 列へ、
 //
@@ -45,6 +47,23 @@ var csvColumns = []string{
 	//   インデックスが全部ずれる。⇒ 位置依存を増やさない。
 	"first_hit_startup",
 }
+
+// csvColumnFeatureJA は任意の 26 列目(技の特徴・日本語)のヘッダ名である(M55-02a・D-1322)。
+//
+// ★外部の入力ツールが csvColumns の後ろへ常に足して出す。⇒ 25 列(今の CSV)と
+//
+//	26 列(ツールが保存し直した CSV)の両方が並存する。Read は両方を読む。
+//
+// ★★値は MoveRow.FeatureJA に持つ(M55-02。M55-02a の間は読んで捨てていた)。前後の空白を落とす。
+//
+//	使うのは特徴の生成器(feature.go の継承 ・-mode features / feature-todo)だけであり、既存の生成器は
+//	読まない。⇒ 本列に値を入れても既存の生成物は 1 バイトも変わらない
+//	(csv_feature_column_test.go が全キャラの実 CSV で固定する)。
+//
+// ★26 列のときヘッダ名が本定数と違えば止める —— 黙って読むと、別の列を
+//
+//	末尾へ足した CSV を「特徴の列」として受け入れてしまう。
+const csvColumnFeatureJA = "feature_ja"
 
 // validStartupBases は moves.startup_basis の enum(DES-003 §3.3・000001_init_schema)。
 // 空欄は未記入(＝DDL の DEFAULT 'unknown' に委ねる)として許容する。
@@ -115,7 +134,12 @@ type MoveRow struct {
 	// ★CSV と DB の一致は internal/infra/migration/csv_db_sync_test.go が固定する
 	//   (本列は seedgen が SQL へ出さないため golden が守ってくれない)。
 	FirstHitStartup *int
-	RowIndex        int // 索引タイブレーク用の投入順(ファイル横断の通し番号)
+	// FeatureJA は任意の 26 列目 feature_ja の値(M55-02。前後の空白を落とした後)。25 列の CSV なら空。
+	//
+	// ★継承の前の値である(空＝継ぐ ／ "-"＝特徴なし ／ それ以外＝その行の値)。継承は
+	//   ResolveFeatures(feature.go)が行う。★既存の生成器は読まない(上の csvColumnFeatureJA の注記)。
+	FeatureJA string
+	RowIndex  int // 索引タイブレーク用の投入順(ファイル横断の通し番号)
 }
 
 // isMovementSystem は本行が drop 対象の移動 system move かを返す。

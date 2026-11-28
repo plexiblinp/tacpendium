@@ -9,7 +9,7 @@
 | 型 | 通常（データ ＋ 生成器）。**スキーマ変更なし。マイグレ 1 本の見込み**（連番は着手時に `migrations/` の最後を見て決める） |
 | CHANGE | **`CHANGE-257`**（`DES-004` の表記の規則 ・`DES-003` §3.20 の派生の as-built） |
 | 機械レビュー | 必須。チェックリスト＝`docs/instructions/reviews/M43-05-review-checklist.md` |
-| 参照してよい先行資料 | `docs/instructions/phase5-overview.md` §4（`M43` レーンのマイグレの作法）／ `docs/progress/M48-08-completion-report.md`（表記の生成器 ・被りの表 ・差分マイグレの出し方）／ `docs/progress/20260927-M48-08-alias-collisions-report.md` ／ `docs/progress/M47-05-completion-report.md` §13（キンバリーの疾駆け派生）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
+| 参照してよい先行資料 | `docs/instructions/phase5-overview.md` §4（`M43` レーンのマイグレの作法）／ `docs/progress/phase5/M48-08-completion-report.md`（表記の生成器 ・被りの表 ・差分マイグレの出し方）／ `docs/progress/20260927-M48-08-alias-collisions-report.md` ／ `docs/progress/phase5/M47-05-completion-report.md` §13（キンバリーの疾駆け派生）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
 | 並列性 | **★`migrations/` を触るサブと同時に走らせない**（連番の衝突）。`M43-06`（リリースノートの入口）・`M45-RESEARCH-01`（read-only）とは並列可 |
 | 依存 | なし（**★SF6 の 10/13 の追従より前に着地させる**＝追従の波が新しい規則で進むように） |
 | 想定所要時間 | 300〜480 分 |
@@ -85,7 +85,7 @@
 | `docs/instructions/phase5-overview.md` | §4（`M43` レーンの行） | **データのマイグレは忠実復元 down ＋ グラウンドトゥルース検証**（`D-926`） |
 | `docs/design/04-notation-spec.md`（`DES-004`） | §4（連結子）・§5（層 A ・B ・C の規則）・§5.5（被り）・§5.7.4（不変条件 ・`D-1050` の例外）・§6（カスタム） | 規則の現在地 |
 | `docs/design/03-data-model.md`（`DES-003`） | §3.3（`is_aerial`）・§3.20（`move_derivations`） | 空中の見分け方 ・派生の親 |
-| `docs/progress/M48-08-completion-report.md` | 生成の手順 ・被りの表 ・差分マイグレ | 直し方の型 |
+| `docs/progress/phase5/M48-08-completion-report.md` | 生成の手順 ・被りの表 ・差分マイグレ | 直し方の型 |
 | `docs/process/rules-work-map.md` | §1.1 の製造の行 ／ §2 | 回すテストの段 |
 
 ### 3.2 参照不要
@@ -192,7 +192,7 @@
 |------|-----|------|
 | `docs/design/04-notation-spec.md`（`DES-004`） | §4 ・§5 ・§6 | 規則 |
 | `docs/design/03-data-model.md`（`DES-003`） | §3.3 ・§3.20 | 空中 ・派生 |
-| `docs/progress/M48-08-completion-report.md` | 生成の手順 | 型 |
+| `docs/progress/phase5/M48-08-completion-report.md` | 生成の手順 | 型 |
 | `character_data/seed-progress.md` | 全体 | 手順を足す先 |
 
 ---

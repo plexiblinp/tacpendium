@@ -9,7 +9,7 @@
 | 型 | 通常（Go のテスト ＋ 生成器の案内 ＋ 手順書）。**スキーマ変更なし。マイグレの追加なし。既存のマイグレの中身は 1 バイトも変えない** |
 | CHANGE | **`CHANGE-260`**（`SUPP-001` §5.5 のマイグレ契約テストの規約に「固定の一覧」の規則を足す。起票のみ。反映は受理の手番で設計卓が行う） |
 | 機械レビュー | 必須。チェックリスト＝`docs/instructions/reviews/M43-07-review-checklist.md` |
-| 参照してよい先行資料 | `docs/handover/design-reports/20260930-m43-05-design-exceptions.md` §4-1 ・§4-6 ／ `docs/progress/M42-04-completion-report.md`（sha256 の固定の今の形）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
+| 参照してよい先行資料 | `docs/handover/design-reports/20260930-m43-05-design-exceptions.md` §4-1 ・§4-6 ／ `docs/progress/phase5/M42-04-completion-report.md`（sha256 の固定の今の形）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
 | 並列性 | **並列可**（`M45-01`〔`cmd/tacpendium/`〕・`M49-01`〔版 ・`Makefile` ・CI〕とは触る所が分かれる見込み）。**★`migrations/` に新しいマイグレを足すサブとは同時に走らせない**（固定の一覧が動く） |
 | 依存 | なし（決定＝`D-1074`）。**★SF6 の 2026-10-13 の追従の最初のデータのサブより前に着地させる** |
 | 想定所要時間 | 240〜360 分 |
@@ -195,7 +195,7 @@
 |------|-----|------|
 | `docs/design/supp-001-detailed-design.md`（`SUPP-001`） | §5.5.2 ・§5.5.4 ・§5.5.8 | 規約 |
 | `docs/handover/design-reports/20260930-m43-05-design-exceptions.md` | §4-1 ・§4-6 | 事実 |
-| `docs/progress/M42-04-completion-report.md` | sha256 の固定 | 今の形 |
+| `docs/progress/phase5/M42-04-completion-report.md` | sha256 の固定 | 今の形 |
 
 ---
 

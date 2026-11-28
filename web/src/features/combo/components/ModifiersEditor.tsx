@@ -15,6 +15,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import type { Move } from "@/features/moves/types";
 
+import { useScopedDomId } from "@/lib/dom-id-scope";
 import type { Translate } from "@/lib/translate";
 
 import {
@@ -38,6 +39,9 @@ interface Props {
 
 export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOpenChange }: Props) {
   const { t } = useTranslation();
+  // ★M56-01: 同じ画面にコンボのフォームが 2 つあっても重ならないように、範囲の接頭辞を付ける
+  //   (範囲の外＝専用画面 ・セットプレイのエディタでは今の "modifiers-notes" のまま)。
+  const notesId = useScopedDomId("modifiers-notes");
   const [localFlags, setLocalFlags] = useState<string[]>([]);
   const [localType, setLocalType] = useState<string>("");
   const [localNotes, setLocalNotes] = useState<string>("");
@@ -165,7 +169,7 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
 
           <div>
             <label
-              htmlFor="modifiers-notes"
+              htmlFor={notesId}
               className="mb-1.5 block text-sm font-medium text-foreground"
             >
               {t("modifier.editor.notesLabel")}
@@ -174,7 +178,7 @@ export function ModifiersEditor({ open, step, stepIndex, movesById, onSave, onOp
               </span>
             </label>
             <Textarea
-              id="modifiers-notes"
+              id={notesId}
               rows={2}
               value={localNotes}
               onChange={(e) => setLocalNotes(e.target.value)}

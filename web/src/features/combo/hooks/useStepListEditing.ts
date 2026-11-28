@@ -14,6 +14,12 @@ interface Options<T> {
    * ★固定の手は消せない ・技変更できない ・動かせない ・前へ手を入れられない。足す手は常にその後ろへ入る。
    */
   lockedCount?: number;
+  /**
+   * 並びの手数の上限(M57-02・VAL-C23 / VAL-S10。省略時は上限なし)。
+   * ★上限に達したら末尾へは足さない(技変更中の置き換えは手数が変わらないため通す)。
+   * ★値の正本は internal/model/input_limits.go(写し＝constants/input-limits.ts)。
+   */
+  maxCount?: number;
 }
 
 /**
@@ -36,6 +42,7 @@ export function useStepListEditing<T>({
   onChange,
   reorder,
   lockedCount = 0,
+  maxCount,
 }: Options<T>) {
   const [replacingIndex, setReplacingIndexState] = useState<number | null>(null);
   const latestRef = useRef(steps);
@@ -74,6 +81,9 @@ export function useStepListEditing<T>({
       commit(replaceItemAt(current, target, item));
       return;
     }
+    // ★M57-02: 上限に達したら足さない(201 手目の追加を無効にする＝開発者の決定 §9.4-3)。
+    //   ボタン ・仮想 ・物理コントローラ ・キーボード ・コマンド技の入力はすべてここを通る。
+    if (maxCount !== undefined && current.length >= maxCount) return;
     commit([...current, item]);
   };
 
@@ -117,6 +127,8 @@ export function useStepListEditing<T>({
 
   return {
     replacingIndex: activeReplacing,
+    /** 上限に達して末尾へ足せない状態か(技変更中の置き換えは別。M57-02)。 */
+    atLimit: maxCount !== undefined && steps.length >= maxCount,
     add,
     move,
     remove,

@@ -36,7 +36,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 # ---------------------------------------------------------------------------
 # ALLOW 表: 自己検査を持たなくてよい検査と、その理由
@@ -292,6 +292,13 @@ done < <({ find scripts -maxdepth 1 -name 'check-*.sh' -type f 2>/dev/null
            #   壊れていると「他レーンのブランチを黙って取り込める」状態に戻る。
            ls .claude/hooks/git-integrate-guard.sh 2>/dev/null
            ls .claude/hooks/merge-state-check.sh 2>/dev/null
+           # ★push のゲート(2026-11-10 改善レーン 束 7 で --self-test を持った)と、switch のゲート
+           #   (2026-11-06 束 6 で新設。--self-test を持つのに走査対象から漏れていた)。
+           ls .claude/hooks/pre-push-guard.sh 2>/dev/null
+           ls .claude/hooks/git-switch-guard.sh 2>/dev/null
+           # ★MCP の道具の許可リスト(2026-11-18 改善レーン・followup manufacturing-pr-watch-permission)。
+           #   settings.json の mcp__* 一括 deny を外した後の唯一の止め手。壊れていると main へ書く道具が通る。
+           ls .claude/hooks/mcp-allowlist-guard.sh 2>/dev/null
            # ★リリース本文の生成器(M36-02・射程 6)。名前が check-* でないため
            #   上の find では拾われない。⇒ **対照を 6 件持っているのに誰も回さない**
            #   状態になっていた(M36-02 レビュー 高-2)。⇒ 明示して走査対象へ入れる。

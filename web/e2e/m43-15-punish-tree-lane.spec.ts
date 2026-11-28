@@ -169,7 +169,7 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
     //   (M43-15 レビュー 低-2)。両タブの対称は Go の TestScan_OtherTabPunishCounterHiddenUnlessAdopted が持つ。
 
     // 画面: 2 つのノードを開き、それぞれの下に自分のレーンのコンボだけがある。
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     const opp = opponentRow(page, label(opponent));
     await expect(opp).toBeVisible({ timeout: 15_000 });
     await opp.getByLabel("expand").first().click();
@@ -239,7 +239,7 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
       "hadoken_light が手動確認レーンに無い",
     ).toBeTruthy();
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);
     const manualNode = page.locator(`[data-punish-manual-for="${hadoken!.id}"]`);
     await expect(manualNode).toBeVisible({ timeout: 15_000 });
     await manualNode.getByRole("button", { name: "登録して採用" }).click();
@@ -262,7 +262,7 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
 
     // ★戻った URL は検索の条件だけ(目印は読んだ後に消える)。
     await expect(page).toHaveURL(
-      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=block$`),
+      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=block&moves=all$`),
     );
     const row = page
       .locator(`[data-punish-manual-for="${hadoken!.id}"]`)
@@ -286,7 +286,7 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
     const ken = await charId(request, "ken");
     const hadoken = (await moves(request, ken)).find((m) => m.code === "hadoken_light")!;
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);
     const manualNode = page.locator(`[data-punish-manual-for="${hadoken.id}"]`);
     await expect(manualNode).toBeVisible({ timeout: 15_000 });
     await manualNode.getByRole("button", { name: "登録して採用" }).click();
@@ -294,7 +294,7 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
     await page.getByRole("button", { name: "キャンセル" }).click();
 
     await expect(page).toHaveURL(
-      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=block$`),
+      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=block&moves=all$`),
     );
     const button = page
       .locator(`[data-punish-manual-for="${hadoken.id}"]`)

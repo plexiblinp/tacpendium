@@ -1,0 +1,527 @@
+[
+  {
+    "name": "feature-merge-check-then-write-then-features-then-todo",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "ken.feature.csv",
+          "-check"
+        ],
+        "err": null,
+        "stdout": "line 29 hadoken_light: \"\" → \"前方へ弾を撃つ。\"\nline 33 shoryuken_light: \"\" → \"無敵の対空技。\"\nline 35 shoryuken_heavy: \"\" → \"-\"\nline 39 tatsumaki_senpu_kyaku_medium: \"\" → \"回転, 前進\"\nCHECK: character_data/ken.csv の 26 列目で 4 行が変わる(書かない)\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "ken.feature.csv"
+        ],
+        "err": null,
+        "stdout": "line 29 hadoken_light: \"\" → \"前方へ弾を撃つ。\"\nline 33 shoryuken_light: \"\" → \"無敵の対空技。\"\nline 35 shoryuken_heavy: \"\" → \"-\"\nline 39 tatsumaki_senpu_kyaku_medium: \"\" → \"回転, 前進\"\nwrote character_data/ken.csv(26 列目で 4 行が変わった)\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "ken.feature.csv"
+        ],
+        "err": null,
+        "stdout": "変更なし: character_data/ken.csv\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_move_features_wip",
+          "-note",
+          "M55-02 golden"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_data_seed_move_features_wip.up.sql\nwrote migrations/000099_data_seed_move_features_wip.down.sql\n特徴の行 合計 = 15 / 対象キャラ数 = 1\nken ja: 行 11\nken en: 行 4 / 訳が無い 1 / 古い訳 1 / 使われない訳 0\n  訳が無い: tatsumaki_senpu_kyaku_medium\n  古い訳: shoryuken_light\nken zh-Hans: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\nken zh-Hant: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\nken ko: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_move_features_wip",
+          "-note",
+          "M55-02 golden",
+          "-check"
+        ],
+        "err": null,
+        "stdout": "OK: 生成物は既存ファイルと一致\n特徴の行 合計 = 15 / 対象キャラ数 = 1\nken ja: 行 11\nken en: 行 4 / 訳が無い 1 / 古い訳 1 / 使われない訳 0\n  訳が無い: tatsumaki_senpu_kyaku_medium\n  古い訳: shoryuken_light\nken zh-Hans: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\nken zh-Hant: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\nken ko: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\n",
+        "stderr": ""
+      },
+      {
+        "args": [
+          "-mode",
+          "feature-todo",
+          "-chars",
+          "ken",
+          "-todo",
+          "todo.csv"
+        ],
+        "err": null,
+        "stdout": "ken ja: 行 11\nken en: 行 4 / 訳が無い 1 / 古い訳 1 / 使われない訳 0\n  訳が無い: tatsumaki_senpu_kyaku_medium\n  古い訳: shoryuken_light\nken zh-Hans: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\nken zh-Hant: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\nken ko: 行 0 / 訳が無い 3 / 古い訳 0 / 使われない訳 0\n  訳が無い: hadoken_light, shoryuken_light, tatsumaki_senpu_kyaku_medium\nwrote todo.csv(訳の要る行 11)\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/features/en/ken.csv",
+        "size": 134,
+        "sha256": "c55793ae59027431a8ed66baeaf758c59ebc5ffd779f90cce97dc61abdb52eef",
+        "content": "move_code,source_ja,feature\nhadoken_light,前方へ弾を撃つ。,Fires a projectile forward.\nshoryuken_light,昔の文。,Old text.\n"
+      },
+      {
+        "path": "character_data/ken.csv",
+        "size": 10570,
+        "sha256": "321b4e7fd83f0ff56bc4a35cf9639ed438781e3089c87098c4b3b4a1928de966",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup,feature_ja\nken,standing_light_punch,normal,立ち弱P,4,3,7,13,4,-1,300,false,false,false,,,,p_l,,,standalone,9,false,,,\nken,standing_light_kick,normal,立ち弱K,5,2,12,18,0,-2,300,false,false,false,,,,k_l,,,standalone,,false,,,\nken,standing_medium_punch,normal,立ち中P,5,4,14,22,4,-2,600,false,false,false,,,,p_m,,,standalone,,false,,,\nken,standing_medium_kick,normal,立ち中K,8,3,20,30,3,-5,600,false,false,false,,,,k_m,,,standalone,,false,,,\nken,standing_heavy_punch,normal,立ち強P,10,5,17,31,3,-2,800,false,false,false,,,,p_h,,,standalone,,false,,,\nken,standing_heavy_kick,normal,立ち強K,12,2,25,38,1,-5,800,false,false,false,,,,k_h,,,standalone,,false,,,\nken,crouching_light_punch,normal,しゃがみ弱P,4,2,9,14,5,-1,300,false,false,false,,,,d plus p_l,,,standalone,10,false,,,\nken,crouching_light_kick,normal,しゃがみ弱K,5,3,10,17,1,-3,200,false,false,false,,,,d plus k_l,,,standalone,13,false,,,\nken,crouching_medium_punch,normal,しゃがみ中P,6,3,16,24,3,0,700,false,false,false,,,,d plus p_m,,,standalone,,false,,,\nken,crouching_medium_kick,normal,しゃがみ中K,7,3,19,28,-2,-6,500,false,false,false,,,,d plus k_m,,,standalone,,false,,,\nken,crouching_heavy_punch,normal,しゃがみ強P,8,4,24,35,3,-7,800,false,false,false,,,,d plus p_h,,,standalone,,false,,,\nken,crouching_heavy_kick,normal,しゃがみ強K,8,3,24,34,,-10,900,false,false,false,,,,d plus k_h,,,standalone,,false,,,\nken,jumping_light_punch,normal,ジャンプ弱P,5,7,35,46,,,300,true,false,false,,,,p_l,,,standalone,,true,,,\nken,jumping_light_kick,normal,ジャンプ弱K,6,6,35,46,,,300,true,false,false,,,,k_l,,,standalone,,true,,,\nken,jumping_medium_punch,normal,ジャンプ中P,6,4,37,46,,,700,true,false,false,,,,p_m,,,standalone,,true,,,\nken,jumping_medium_kick,normal,ジャンプ中K,7,6,34,46,,,500,true,false,false,,,,k_m,,,standalone,,true,,,\nken,jumping_heavy_punch,normal,ジャンプ強P,9,6,32,46,,,800,true,false,false,,,,p_h,,,standalone,,true,,,\nken,jumping_heavy_kick,normal,ジャンプ強K,10,7,30,46,,,800,true,false,false,,,,k_h,,,standalone,,true,,,\nken,neutral_jumping_heavy_kick,normal,垂直ジャンプ強K,6,6,35,46,,,900,true,false,false,,,,k_h,,,standalone,,true,,,\nken,drive_impact,drive_impact,ドライブインパクト,26,2,35,62,,-3,800,false,false,false,,,,p_h k_h,,,standalone,,false,,,\nken,throw_forward,throw,前投げ,5,3,23,30,,,1200,false,false,false,,,,n or r plus p_l k_l,,,standalone,,false,,,\nken,throw_back,throw,後ろ投げ,5,3,23,30,,,1200,false,false,false,,,,l plus p_l k_l,,,standalone,,false,,,\nken,drive_parry,system,ドライブパリィ,1,12,33,45,,,0,false,false,false,,,,p_m k_m,,,standalone,,false,,,\nken,quick_dash,unique,奮迅脚,1,45,0,45,,,0,false,false,false,,,,k k,,,standalone,,false,,,\nken,emergency_stop,unique,急停止,1,27,0,27,,,0,false,false,true,,,,k_l,,,through,,false,,,\nken,thunder_kick,unique,紫電カカト落とし,29,3,20,51,3,-3,1000,false,false,true,,,,k_m,,,through,,false,,,\nken,forward_step_kick,unique,踏み込み前蹴り,21,4,20,44,3,-4,800,false,false,true,,,,k_h,,,through,,false,,,\nken,hadoken_light,special,弱波動拳,16,34,0,49,-1,-7,600,false,true,false,,,,d dr r plus p_l,,,standalone,,false,,,前方へ弾を撃つ。\nken,hadoken_medium,special,中波動拳,14,36,0,49,-3,-9,600,false,true,false,,,,d dr r plus p_m,,,standalone,,false,,,\nken,hadoken_heavy,special,強波動拳,12,38,0,49,-5,-11,600,false,true,false,,,,d dr r plus p_h,,,standalone,,false,,,\nken,hadoken_od,special,OD波動拳,12,29,0,40,2,-2,800,false,true,false,,,,d dr r plus p p,,,standalone,,false,,,\nken,shoryuken_light,special,弱昇龍拳,5,10,33,47,,-23,1100,false,false,false,,,,r d dr plus p_l,,,standalone,,false,,,無敵の対空技。\nken,shoryuken_medium,special,中昇龍拳,6,10,40,55,,-28,1300,false,false,false,,,,r d dr plus p_m,,,standalone,,false,,,\nken,shoryuken_heavy,special,強昇龍拳,7,10,50,66,,-36,1400,false,false,false,,,,r d dr plus p_h,,,standalone,,false,,,-\nken,shoryuken_od,special,OD昇龍拳,6,34,50,89,,-40,1600,false,false,false,,,,r d dr plus p p,,,standalone,,false,,,\nken,quick_dash_shoryuken,special,[奮迅脚]昇龍拳,19,11,48,77,,-35,1700,false,false,true,,,,r d dr plus p,,,through,,false,,,\nken,tatsumaki_senpu_kyaku_light,special,弱竜巻旋風脚,4,11,32,46,,-14,700,false,false,false,,,,d dl l plus k_l,,,standalone,,false,,,\nken,tatsumaki_senpu_kyaku_medium,special,中竜巻旋風脚,14,17,31,61,,-12,900,false,false,false,,,,d dl l plus k_m,,,standalone,,false,,,\"回転, 前進\"\nken,tatsumaki_senpu_kyaku_heavy,special,強竜巻旋風脚,16,32,31,78,,-12,1000,false,false,false,,,,d dl l plus k_h,,,standalone,,false,,,\nken,tatsumaki_senpu_kyaku_od,special,OD竜巻旋風脚,9,48,34,90,,-61,1700,false,false,false,,,,d dl l plus k k,,,standalone,,false,,,\nken,quick_dash_tatsumaki_senpu_kyaku,special,[奮迅脚]竜巻旋風脚,23,46,20,88,3,-9,1200,false,false,true,,,,d dl l plus k,,,through,,false,,,\nken,aerial_tatsumaki_senpu_kyaku,special,空中竜巻旋風脚,16,17,58,90,,,900,false,false,false,,,,d dl l plus k,,,standalone,,false,,,\nken,aerial_tatsumaki_senpu_kyaku_od,special,OD空中竜巻旋風脚,16,18,31,64,,,1800,false,false,false,,,,d dl l plus k k,,,standalone,,false,,,\nken,dragonlash_kick_light,special,弱龍尾脚,18,6,21,44,2,-4,1000,false,false,false,,,,r d dr plus k_l,,,standalone,,false,,,\nken,dragonlash_kick_medium,special,中龍尾脚,23,5,25,52,3,-8,1100,false,false,false,,,,r d dr plus k_m,,,standalone,,false,,,\nken,dragonlash_kick_heavy,special,強龍尾脚,28,5,21,53,3,1,1200,false,false,false,,,,r d dr plus k_h,,,standalone,,false,,,\nken,dragonlash_kick_od,special,OD龍尾脚,9,15,24,47,1,-9,700,false,false,false,,,,r d dr plus k k,,,standalone,,false,,,\nken,quick_dash_dragonlash_kick,special,[奮迅脚]龍尾脚,20,15,24,58,2,-8,700,false,false,true,,,,r d dr plus k,,,through,,false,,,\nken,jinrai_kick_light,special,弱迅雷脚,12,3,28,42,1,-11,500,false,false,false,,,,d dr r plus k_l,,,standalone,,false,,,\nken,jinrai_kick_medium,special,中迅雷脚,16,3,24,42,2,-7,600,false,false,false,,,,d dr r plus k_m,,,standalone,,false,,,\nken,jinrai_kick_heavy,special,強迅雷脚,25,3,19,46,,-2,700,false,false,false,,,,d dr r plus k_h,,,standalone,,false,,,\nken,jinrai_kick_od,special,OD迅雷脚,13,3,25,40,-4,-7,600,false,false,false,,,,d dr r plus k k,,,standalone,,false,,,\nken,kazekama_shin_kick_od,special,OD風鎌蹴り,26,3,20,48,3,-5,500,false,false,true,,,,r plus k_l,,,through,,false,,,\nken,kazekama_shin_kick,special,風鎌蹴り,6,4,19,28,3,-5,600,false,false,true,,,,r plus k_l,,,unknown,,false,,,\nken,gorai_axe_kick_od,special,OD轟雷落とし,37,3,24,63,-3,-7,1000,false,false,true,,,,r plus k_m,,,through,,false,,,\nken,gorai_axe_kick,special,轟雷落とし,18,3,20,40,3,-3,1000,false,false,true,,,,r plus k_m,,,unknown,,false,,,\nken,senka_snap_kick_od,special,OD閃火脚,28,6,18,51,,-4,800,false,false,true,,,,r plus k_h,,,through,,false,,,\nken,senka_snap_kick,special,閃火脚,10,3,25,37,,-3,800,false,false,true,,,,r plus k_h,,,unknown,,false,,,\nken,kasai_thrust_kick,special,火砕蹴(OD風鎌蹴り派生),45,3,29,76,,-12,500,false,false,true,,,,r plus k,,,through,,false,,,\nken,kasai_thrust_kick_during_od_gorai_axe_kick,special,火砕蹴(OD轟雷落とし派生),54,3,29,85,,-12,500,false,false,true,,,,r plus k,,,through,,false,,,\nken,kasai_thrust_kick_during_od_senka_snap_kick,special,火砕蹴(OD閃火脚派生),54,3,37,93,,-20,500,false,false,true,,,,r plus k,,,through,,false,,,\nken,sa1_dragonlash_flame,super_art,SA1 龍尾烈脚,7,3,41,50,,-24,2000,false,false,false,,,,d dl l d dl l plus k,,,standalone,,false,,,\nken,sa2_shippu_jinrai_kyaku,super_art,SA2  疾風迅雷脚,6,56,28,89,,-5,2800,false,false,false,,,,d dr r d dr r plus k,,,standalone,,false,,,\nken,sa3_shinryu_reppa,super_art,SA3 神龍烈破,7,39,55,100,,-40,4000,false,false,false,,,,d dr r d dr r plus p,,,standalone,,false,,,\nken,ca_shinryu_reppa,critical_art,CA 神龍烈破,7,39,55,100,,-40,4500,false,false,false,,,,d dr r d dr r plus p,,,standalone,,false,,,\nken,chin_buster,target_combo,顎撥二連,11,3,27,40,,-14,1000,false,false,true,,,,p_m chain p_h,,,standalone,,false,,5,\nken,triple_flash_kicks_2hits,target_combo,閃光連脚(2発止め),11,2,27,39,,-12,1000,false,false,true,,,,k_m chain k_m,,,standalone,,false,,8,\nken,triple_flash_kicks,target_combo,閃光連脚,13,3,28,43,,-11,1560,false,false,true,,,,k_m chain k_m chain k_h,,,standalone,,false,,8,\nken,rush_standing_light_punch,rush_variant,立ち弱P(ラッシュ),15,3,7,24,8,3,300,false,false,true,,,standing_light_punch,,,,through,,false,,,\nken,rush_standing_light_kick,rush_variant,立ち弱K(ラッシュ),16,2,12,29,4,2,300,false,false,true,,,standing_light_kick,,,,through,,false,,,\nken,rush_standing_medium_punch,rush_variant,立ち中P(ラッシュ),16,4,14,33,8,2,600,false,false,true,,,standing_medium_punch,,,,through,,false,,,\nken,rush_standing_medium_kick,rush_variant,立ち中K(ラッシュ),19,3,20,41,7,-2,600,false,false,true,,,standing_medium_kick,,,,through,,false,,,\nken,rush_standing_heavy_punch,rush_variant,立ち強P(ラッシュ),21,5,17,42,7,2,800,false,false,true,,,standing_heavy_punch,,,,through,,false,,,\nken,rush_standing_heavy_kick,rush_variant,立ち強K(ラッシュ),23,2,25,49,5,-1,800,false,false,true,,,standing_heavy_kick,,,,through,,false,,,\nken,rush_crouching_light_punch,rush_variant,しゃがみ弱P(ラッシュ),15,2,9,25,9,3,300,false,false,true,,,crouching_light_punch,,,,through,,false,,,\nken,rush_crouching_light_kick,rush_variant,しゃがみ弱K(ラッシュ),16,3,10,28,5,1,200,false,false,true,,,crouching_light_kick,,,,through,,false,,,\nken,rush_crouching_medium_punch,rush_variant,しゃがみ中P(ラッシュ),17,3,16,35,7,4,700,false,false,true,,,crouching_medium_punch,,,,through,,false,,,\nken,rush_crouching_medium_kick,rush_variant,しゃがみ中K(ラッシュ),18,3,19,39,2,-2,500,false,false,true,,,crouching_medium_kick,,,,through,,false,,,\nken,rush_crouching_heavy_punch,rush_variant,しゃがみ強P(ラッシュ),19,4,24,46,7,-3,800,false,false,true,,,crouching_heavy_punch,,,,through,,false,,,\nken,rush_crouching_heavy_kick,rush_variant,しゃがみ強K(ラッシュ),19,3,24,45,,-6,900,false,false,true,,,crouching_heavy_kick,,,,through,,false,,,\n"
+      },
+      {
+        "path": "ken.feature.csv",
+        "size": 162,
+        "sha256": "087caf4378fd76e4a25eb74ac9e1385975362eb604f6c630f0bd53a7f62e58fd",
+        "content": "move_code,feature_ja\nhadoken_light,前方へ弾を撃つ。\nshoryuken_light,無敵の対空技。\nshoryuken_heavy,-\ntatsumaki_senpu_kyaku_medium,\"回転, 前進\"\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_move_features_wip.down.sql",
+        "size": 928,
+        "sha256": "09b3d9d7a348604c924fa44a0ff5794cd26a615ccdd7627f592e79b3509f511e",
+        "head": "-- 000099_data_seed_move_features_wip.down.sql\n-- M55-02 golden\n-- 本ファイルは cmd/seedgen -mode features が character_data/\u003cキャラ\u003e.csv の 26 列目(feature_ja)と\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_move_features_wip.up.sql",
+        "size": 2422,
+        "sha256": "002edfbadbfd8197a0cc0a08b5d428e4d4c0fefad5d566c2a7bf91f312fa92e1",
+        "head": "-- 000099_data_seed_move_features_wip.up.sql\n-- M55-02 golden\n-- 本ファイルは cmd/seedgen -mode features が character_data/\u003cキャラ\u003e.csv の 26 列目(feature_ja)と\n"
+      },
+      {
+        "path": "todo.csv",
+        "size": 766,
+        "sha256": "e78ee4234a0fb2d1126d44f8adf5ab133ddc9736249fd1b41eff8c269cdb418a",
+        "content": "character_code,language,move_code,status,source_ja,old_source_ja,old_feature\nken,en,shoryuken_light,stale,無敵の対空技。,昔の文。,Old text.\nken,en,tatsumaki_senpu_kyaku_medium,missing,\"回転, 前進\",,\nken,zh-Hans,hadoken_light,missing,前方へ弾を撃つ。,,\nken,zh-Hans,shoryuken_light,missing,無敵の対空技。,,\nken,zh-Hans,tatsumaki_senpu_kyaku_medium,missing,\"回転, 前進\",,\nken,zh-Hant,hadoken_light,missing,前方へ弾を撃つ。,,\nken,zh-Hant,shoryuken_light,missing,無敵の対空技。,,\nken,zh-Hant,tatsumaki_senpu_kyaku_medium,missing,\"回転, 前進\",,\nken,ko,hadoken_light,missing,前方へ弾を撃つ。,,\nken,ko,shoryuken_light,missing,無敵の対空技。,,\nken,ko,tatsumaki_senpu_kyaku_medium,missing,\"回転, 前進\",,\n"
+      }
+    ]
+  },
+  {
+    "name": "features-without-feature-column",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_move_features_wip",
+          "-note",
+          "M55-02 golden"
+        ],
+        "err": null,
+        "stdout": "wrote migrations/000099_data_seed_move_features_wip.up.sql\nwrote migrations/000099_data_seed_move_features_wip.down.sql\n特徴の行 合計 = 0 / 対象キャラ数 = 1\n★警告: ken は特徴が 0 行。up はそのキャラの move_features を消すだけになる(-chars の取り違えでないか確かめること)\nken ja: 行 0\nken en: 行 0 / 訳が無い 0 / 古い訳 0 / 使われない訳 0\nken zh-Hans: 行 0 / 訳が無い 0 / 古い訳 0 / 使われない訳 0\nken zh-Hant: 行 0 / 訳が無い 0 / 古い訳 0 / 使われない訳 0\nken ko: 行 0 / 訳が無い 0 / 古い訳 0 / 使われない訳 0\n",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "migrations/000099_data_seed_move_features_wip.down.sql",
+        "size": 928,
+        "sha256": "09b3d9d7a348604c924fa44a0ff5794cd26a615ccdd7627f592e79b3509f511e",
+        "head": "-- 000099_data_seed_move_features_wip.down.sql\n-- M55-02 golden\n-- 本ファイルは cmd/seedgen -mode features が character_data/\u003cキャラ\u003e.csv の 26 列目(feature_ja)と\n"
+      },
+      {
+        "path": "migrations/000099_data_seed_move_features_wip.up.sql",
+        "size": 905,
+        "sha256": "ca929503ca58bbaa09b415b38b9be1c0550737b2f3df0398792663958c1371c1",
+        "head": "-- 000099_data_seed_move_features_wip.up.sql\n-- M55-02 golden\n-- 本ファイルは cmd/seedgen -mode features が character_data/\u003cキャラ\u003e.csv の 26 列目(feature_ja)と\n"
+      }
+    ]
+  },
+  {
+    "name": "feature-merge-bad-header",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "ken.feature.csv"
+        ],
+        "err": "character_data/ken.csv ← ken.feature.csv: 差分 CSV のヘッダ 1 列目 = \"code\", want \"move_code\"(ヘッダは move_code,feature_ja)(元の CSV は書き換えていない)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "ken.feature.csv",
+        "size": 32,
+        "sha256": "2387745b1bdef807a102462303c035d54b03b51be286b80bfd3a6956b81b0312",
+        "content": "code,feature_ja\nhadoken_light,x\n"
+      }
+    ]
+  },
+  {
+    "name": "feature-merge-unknown-move-code",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "ken.feature.csv"
+        ],
+        "err": "character_data/ken.csv ← ken.feature.csv: 差分の move_code が元の CSV に無い(1 件): no_such_move(元の CSV は書き換えていない)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "ken.feature.csv",
+        "size": 52,
+        "sha256": "bb10fcc0e732d27cde90513fd2119f26d137a76b47077b78b22d22054d715b04",
+        "content": "move_code,feature_ja\nhadoken_light,x\nno_such_move,y\n"
+      }
+    ]
+  },
+  {
+    "name": "feature-merge-duplicate-move-code",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "ken.feature.csv"
+        ],
+        "err": "character_data/ken.csv ← ken.feature.csv: 差分 CSV の line 3: move_code \"hadoken_light\" が 2 回ある(元の CSV は書き換えていない)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "ken.feature.csv",
+        "size": 53,
+        "sha256": "86b9999c8b24f7996e07fee65f0083d470545ff97db8b77cc9081e0ed8e471fa",
+        "content": "move_code,feature_ja\nhadoken_light,x\nhadoken_light,y\n"
+      }
+    ]
+  },
+  {
+    "name": "feature-merge-missing-diff",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "ken.feature.csv"
+        ],
+        "err": "read ken.feature.csv: open ken.feature.csv: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "feature-merge-missing-csv",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "nosuch",
+          "-diff",
+          "ken.feature.csv"
+        ],
+        "err": "read character_data/nosuch.csv: open character_data/nosuch.csv: no such file or directory",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "ken.feature.csv",
+        "size": 162,
+        "sha256": "087caf4378fd76e4a25eb74ac9e1385975362eb604f6c630f0bd53a7f62e58fd",
+        "content": "move_code,feature_ja\nhadoken_light,前方へ弾を撃つ。\nshoryuken_light,無敵の対空技。\nshoryuken_heavy,-\ntatsumaki_senpu_kyaku_medium,\"回転, 前進\"\n"
+      }
+    ]
+  },
+  {
+    "name": "features-out-without-data",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_seed_move_features_wip"
+        ],
+        "err": "-mode features の -out は層 B の名前(`_data_` を含む。例 000017_data_seed_move_features_ryu)にすること: \"000099_seed_move_features_wip\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "features-pinned-refused",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-chars",
+          "ken",
+          "-out",
+          "000012_data_preset_aliases_derived_priority"
+        ],
+        "err": "000012_data_preset_aliases_derived_priority.up.sql は固定済み(internal/migrationpin/applied.sha256 に載っている＝適用済み)のため書かない。★固定済みのマイグレは書き換えない。直すなら新しい連番のマイグレで。自分のマイグレを固定し忘れていないか(完了報告の前に internal/migrationpin/applied.sha256 へ sha256 を足す。レビューで未マージの自分のマイグレを直すときは、行を外し・出し直し・もう一度足す)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "features-broken-translation",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_move_features_wip",
+          "-note",
+          "M55-02 golden"
+        ],
+        "err": "character_data/features/ko/ken.csv: read header: record on line 1: wrong number of fields",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/features/ko/ken.csv",
+        "size": 18,
+        "sha256": "e59dc4769e239d2284b7b986a10238be063c8b232f94cbca079df23a9190c83a",
+        "content": "move_code,feature\n"
+      }
+    ]
+  },
+  {
+    "name": "features-same-strength-twice",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-chars",
+          "dupstr",
+          "-out",
+          "000099_data_seed_move_features_wip"
+        ],
+        "err": "dupstr: 特徴のまとまり \"x_y\" に強度 light の行が 2 つある(x_light_y ・x_y_light)。どちらを継承元にするかが行の順で変わるため止める。move_code を見直すこと",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": [
+      {
+        "path": "character_data/dupstr.csv",
+        "size": 435,
+        "sha256": "ae9f4ee4abd85d1afe774402b4045aa279e6ed7067b648e4cb87bc2f7862cc8e",
+        "content": "character_code,move_code,category,name_ja,startup,active,recovery,total,on_hit,on_block,damage,is_aerial,is_projectile,is_derived,notes,notes_tool,original_move_code,command,condition_ja,condition_en,startup_basis,chain_cancel_total,fastest_unreachable,last_changed_game_version,first_hit_startup\ndupstr,x_light_y,special,試し1,,,,,,,,false,false,false,,,,,,,,,,,\ndupstr,x_y_light,special,試し2,,,,,,,,false,false,false,,,,,,,,,,,\n"
+      }
+    ]
+  },
+  {
+    "name": "diff-outside-feature-merge",
+    "steps": [
+      {
+        "args": [
+          "-diff",
+          "x.csv",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "-diff は -mode feature-merge 専用",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "todo-outside-feature-todo",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "features",
+          "-todo",
+          "x.csv",
+          "-chars",
+          "ken",
+          "-out",
+          "000099_data_seed_move_features_wip"
+        ],
+        "err": "-todo は -mode feature-todo 専用",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "feature-merge-without-diff",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken"
+        ],
+        "err": "-mode feature-merge は -chars(1 キャラ)と -diff の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "feature-merge-two-chars",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken,juri",
+          "-diff",
+          "x.csv"
+        ],
+        "err": "-mode feature-merge の -chars は 1 キャラだけ(差分 CSV はキャラごとに 1 本): \"ken,juri\"",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "feature-merge-with-out",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-merge",
+          "-chars",
+          "ken",
+          "-diff",
+          "x.csv",
+          "-out",
+          "000099_data_seed_moves_wip"
+        ],
+        "err": "-mode feature-merge はマイグレを書かないため -out / -note / -index-report / -migrations を受けない",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "feature-todo-without-todo",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-todo",
+          "-chars",
+          "ken"
+        ],
+        "err": "-mode feature-todo は -chars と -todo の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "feature-todo-with-check",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "feature-todo",
+          "-chars",
+          "ken",
+          "-todo",
+          "x.csv",
+          "-check"
+        ],
+        "err": "-mode feature-todo は -check を受けない(マイグレを書かない。書くのは -todo の一覧だけ)",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  },
+  {
+    "name": "features-without-chars",
+    "steps": [
+      {
+        "args": [
+          "-mode",
+          "features"
+        ],
+        "err": "-mode features は -chars/-out の指定が必須",
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "files": []
+  }
+]

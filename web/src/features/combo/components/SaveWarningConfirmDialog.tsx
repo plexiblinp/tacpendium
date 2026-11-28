@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { useScopedDomId } from "@/lib/dom-id-scope";
 import { ModalPresenceMarker } from "@/lib/modal-presence";
 
 import { fieldLabel } from "../comboEditorFieldLabel";
@@ -11,17 +12,40 @@ interface Props {
   pendingNavigateTo: string | null;
   setPendingNavigateTo: (dest: string | null) => void;
   validationResult: ValidationResult | null;
-  leaveAfterSaveTo: (dest: string) => void;
+  /**
+   * ［進む］で出口へ進む(遷移先 dest を渡す)。★M56-01: page(専用画面)なら dest へ移り、
+   *   inline(一覧の中で使う形)なら画面を移らず呼び手の onSaved を呼ぶ(ComboEditor が flow.proceedAfterWarning を渡す)。
+   */
+  onProceed: (dest: string) => void;
+  /**
+   * ［留まる］の後に呼ぶ(M56-02)。★inline なら保存が済んだことを呼び手へ伝える(flow.stayAfterWarning)。
+   *   page では何もしない(画面に留まる)。
+   */
+  onStay?: () => void;
+  /**
+   * 一覧の中で使う形(inline)か(M56-02)。★文言を「フォームを閉じる ／ フォームに留まる」にする
+   *   ——inline は画面を移らないため、「…へ移動」と言うと動きと合わない。
+   */
+  isInline?: boolean;
 }
 
-/** 警告つきで保存できたとき、遷移する前に警告を見せて、留まるか進むかを選ばせる(遷移先が無いあいだは描かない)。 */
+/**
+ * 警告つきで保存できたとき、出口へ進む前に警告を見せて、留まるか進むかを選ばせる(遷移先が無いあいだは描かない)。
+ * ★M56-01: ［進む］の先は出口で決まる(page＝遷移 ／ inline＝onSaved)。
+ * ★★M56-02: inline の文言は「フォームを閉じる ／ フォームに留まる」(page は今のまま遷移先から導く)。
+ *   ［留まる］の後も inline なら呼び手へ伝える(onStay)。
+ */
 export function SaveWarningConfirmDialog({
   pendingNavigateTo,
   setPendingNavigateTo,
   validationResult,
-  leaveAfterSaveTo,
+  onProceed,
+  onStay,
+  isInline = false,
 }: Props) {
   const { t } = useTranslation();
+  // ★M56-01: 範囲の外(専用画面)では今の "warning-confirm-title" のまま。
+  const titleId = useScopedDomId("warning-confirm-title");
   // 保存後の警告ダイアログが案内する遷移先の呼び名。遷移先そのものから導く。
   //
   // ★遷移先は 3 通りある(M24-01 レビュー 高-2)。2 分岐にすると、確定反撃サーチから
@@ -42,7 +66,7 @@ export function SaveWarningConfirmDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="warning-confirm-title"
+      aria-labelledby={titleId}
       className="fixed inset-0 z-40 flex items-center justify-center bg-overlay/40 p-4"
     >
       {/* ★本ダイアログは共有プリミティブ（`components/ui/dialog`）を通らない自作である。
@@ -55,7 +79,7 @@ export function SaveWarningConfirmDialog({
       <div className="w-full max-w-md rounded-lg bg-card shadow-xl">
         <div className="border-b px-4 py-3">
           <h2
-            id="warning-confirm-title"
+            id={titleId}
             className="text-base font-semibold text-warning"
           >
             {t("comboEditor.warningDialog.title")}
@@ -69,7 +93,9 @@ export function SaveWarningConfirmDialog({
           <p className="mt-3 text-sm text-foreground">
             {/* M24-01 §4.4: 新規登録の遷移先が一覧になったため、文面を遷移先から導く。
                 ★固定文言のままだと「詳細へ移動」と言いながら一覧へ飛ぶ失効した記述になる。 */}
-            {t("comboEditor.warningDialog.body", { target: pendingNavigateLabel })}
+            {isInline
+              ? t("comboEditor.warningDialog.inlineBody")
+              : t("comboEditor.warningDialog.body", { target: pendingNavigateLabel })}
           </p>
         </div>
         <div className="flex justify-end gap-2 border-t px-4 py-3">
@@ -78,21 +104,24 @@ export function SaveWarningConfirmDialog({
             onClick={() => {
               setPendingNavigateTo(null);
               toast.success(t("comboEditor.toast.savedWithWarning"));
+              onStay?.();
             }}
             className="rounded bg-secondary px-4 py-1.5 text-sm font-medium text-foreground hover:bg-secondary/80"
           >
-            {t("comboEditor.warningDialog.stay")}
+            {isInline ? t("comboEditor.warningDialog.inlineStay") : t("comboEditor.warningDialog.stay")}
           </button>
           <button
             type="button"
             onClick={() => {
               const dest = pendingNavigateTo;
               setPendingNavigateTo(null);
-              leaveAfterSaveTo(dest);
+              onProceed(dest);
             }}
             className="rounded bg-info px-4 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90"
           >
-            {t("comboEditor.warningDialog.proceed", { target: pendingNavigateLabel })}
+            {isInline
+              ? t("comboEditor.warningDialog.inlineProceed")
+              : t("comboEditor.warningDialog.proceed", { target: pendingNavigateLabel })}
           </button>
         </div>
       </div>

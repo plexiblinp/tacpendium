@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCharacters } from "@/features/character/hooks/useCharacters";
+import { apiErrorReason } from "@/lib/api-error-message";
 import { useExportCombo } from "../api";
 import {
   formatExportBaseName,
@@ -42,16 +43,36 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** エクスポート対象のコンボ ID(呼び出し側で「選択中」/「現フィルタ全件」を解決済み)。 */
   comboIds: number[];
-  /** true = 選択中コンボを対象、false = 現フィルタ結果の全件を対象(WYSIWYG)。ダイアログの説明文に使う。 */
+  /**
+   * true = 選択中コンボを対象、false = 現フィルタ結果の全件を対象。ダイアログの説明文に使う。
+   * ★M56-04: 一覧 ・マイコンボはページ送りになったため、false のときの comboIds は
+   *   「画面に載った行」ではない —— 呼び出し側が同じ絞り込みで書き出しの上限
+   *   (MAX_EXPORT_SELECTION)まで別に取った id である(旧の WYSIWYG＝載った行は失効)。
+   */
   isSelectionActive: boolean;
   /**
    * 対象範囲に一致する総数(上限を掛けない数)。
    *
-   * ★★comboIds.length と別に受け取る理由(M29-02 §2.1) —— 一覧は BE 側で
-   * 上限にクランプされるため、comboIds は「載った分」でしかない。
+   * ★★comboIds.length と別に受け取る理由(M29-02 §2.1) —— 一覧の要求は BE 側で
+   * 上限にクランプされるため、comboIds は「取れた分」でしかない
+   * (M56-04 以降、選択ゼロは書き出しの上限 1000 件までを別に取る)。
    * 総数を知らないと「全件のつもりが一部だった」を検出できず、黙って切り捨てる。
    */
   comboTotalCount: number;
+  /**
+   * 選択ゼロのときの全件の取得の状態(M59-02 §4.2・followup export-dialog-fetch-error-silent)。
+   * ★呼び出し側(一覧 ・マイコンボ)が持つ書き出し用の全件の取得(`limit=1000`)を渡す。
+   *   選択があるとき(全件の取得をしない)は渡さない ⇒ 対象の行は今のまま。
+   * ★着手前は取得中に「全 0 件」と出し、失敗しても理由が出ないまま出力ボタンが押せなかった。
+   */
+  allFetch?: {
+    /** 取得中で、まだ id が 1 件も手元に無い。 */
+    isLoading: boolean;
+    /** 取得の失敗(無ければ null)。 */
+    error: unknown;
+    /** ［もう一度取得］で呼ぶ。 */
+    onRetry: () => void;
+  };
 }
 
 // 本ダイアログは既存の生成関数(resolveExportCombos/exportComboImage/clipboard.ts/useExportCombo)を
@@ -64,6 +85,7 @@ export default function ExportDialog({
   comboIds,
   isSelectionActive,
   comboTotalCount,
+  allFetch,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [formats, setFormats] = useState<Set<ExportFormat>>(
@@ -88,7 +110,7 @@ export default function ExportDialog({
   const { data: characters } = useCharacters();
   const exportCsv = useExportCombo();
 
-  // 名前に載せる対象の種別。★ワイヤ値は常に "selected"(§5.13a の WYSIWYG 契約)だが、
+  // 名前に載せる対象の種別。★ワイヤ値は常に "selected"(§5.13a の契約＝id を渡す)だが、
   //   利用者から見た対象は「選択中」か「現フィルタ結果」かで違うため、名前はそれを表す。
   const namingRange = isSelectionActive ? "selected" : "filter";
 
@@ -165,6 +187,12 @@ export default function ExportDialog({
     included: comboIds.length,
     reimportBlocked: false,
   };
+
+  // ★選択ゼロの全件の取得が、まだ終わっていない ／ 失敗した(M59-02 §4.2)。
+  //   どちらの間も出力ボタンは押せない(対象の id が手元に無い)。
+  const allFetchFailed = !isSelectionActive && allFetch != null && allFetch.error != null;
+  const allFetchLoading =
+    !isSelectionActive && allFetch != null && !allFetchFailed && allFetch.isLoading;
 
   const handleRun = async () => {
     if (formats.size === 0) {
@@ -249,11 +277,38 @@ export default function ExportDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("export.dialog.title")}</DialogTitle>
-          <DialogDescription>
-            {isSelectionActive
-              ? t("export.dialog.targetSelected", { count: comboIds.length })
-              : t("export.dialog.targetAll", { count: comboIds.length })}
-          </DialogDescription>
+          {/* ★M59-02 §4.2(開発者の決定 §9.4-2＝対象の行に出す): 取得中は件数を出さず
+              「数えています」、失敗は理由と［もう一度取得］を対象の行に置く。 */}
+          {allFetchFailed ? (
+            <div
+              role="alert"
+              data-testid="export-target-fetch-failed"
+              className="flex flex-wrap items-center gap-2 text-sm text-destructive"
+            >
+              <DialogDescription className="text-destructive">
+                {t("export.dialog.targetFetchFailed", {
+                  reason: apiErrorReason(allFetch?.error, t),
+                })}
+              </DialogDescription>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => allFetch?.onRetry()}
+                data-testid="export-target-retry"
+              >
+                {t("export.dialog.retryFetch")}
+              </Button>
+            </div>
+          ) : (
+            <DialogDescription data-testid="export-target">
+              {isSelectionActive
+                ? t("export.dialog.targetSelected", { count: comboIds.length })
+                : allFetchLoading
+                  ? t("export.dialog.targetCounting")
+                  : t("export.dialog.targetAll", { count: comboIds.length })}
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         <fieldset className="space-y-2">
@@ -372,7 +427,13 @@ export default function ExportDialog({
           <Button
             type="button"
             onClick={handleRun}
-            disabled={busy || formats.size === 0 || comboIds.length === 0}
+            disabled={
+              busy ||
+              formats.size === 0 ||
+              comboIds.length === 0 ||
+              allFetchLoading ||
+              allFetchFailed
+            }
           >
             {busy
               ? t("export.dialog.running")

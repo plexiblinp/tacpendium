@@ -11,3 +11,11 @@ export const SAVE_BLOCKED_EMPTY_RECIPE_KEY = "comboEditor.saveBlockedEmptyRecipe
 
 /** 保存ボタンの aria-describedby が指す、理由テキストの id。 */
 export const SAVE_BLOCKED_REASON_ID = "combo-editor-save-blocked-reason";
+
+// ★★M56-01: タブとパネルの id の元(範囲の接頭辞を付ける前の形)。
+//   ★書き出す id は `useScopedDomId`(`@/lib/dom-id-scope`)を通す——専用画面では範囲が無く、
+//     この形がそのまま出る(今の id のまま＝指示書 §9.4-1 (a))。
+/** タブのパネルの id の元。 */
+export const comboEditorPanelIdBase = (tab: string) => `combo-editor-panel-${tab}`;
+/** タブの見出しの id の元。 */
+export const comboEditorTabIdBase = (tab: string) => `combo-editor-tab-${tab}`;

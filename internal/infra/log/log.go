@@ -146,6 +146,16 @@ func prepareLogFiles(file string) []error {
 	return errs
 }
 
+// ValidLevel は s がログの初期化(Init)の受けるレベルかを返す(M57-02・VAL-G01)。
+//
+// ★値域の正本は parseLevel である(大小 ・前後の空白を問わない。空は info)。設定の API
+// (internal/service/config)は本関数で書き込みの入口を守る——別に値の一覧を書くと、
+// parseLevel だけが変わったときに静かにずれる。
+func ValidLevel(s string) bool {
+	_, err := parseLevel(s)
+	return err == nil
+}
+
 func parseLevel(s string) (slog.Level, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "debug":

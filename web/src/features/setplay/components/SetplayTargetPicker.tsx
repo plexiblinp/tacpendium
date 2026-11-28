@@ -13,14 +13,17 @@ interface Props {
   characterId: number;
   value: number | null; // 選択中の moveId
   onChange: (moveId: number | null) => void;
+  // M54-02: 技名(行 ・採用のパネルと同じ表記の解決＝既定のプリセット)。
+  moveName: (move: Move) => string;
 }
 
-// SetplayTargetPicker は「特定の技から探す」ための target 技ピッカー。
+// SetplayTargetPicker は「1 つの技を指定」のときの target 技ピッカー(M54-02 で名前を改めた)。
+// ★M54-02: 「解除」のボタンは撤去した(技を外すのは「種類で選ぶ」へ戻す操作＝SP の形)。
 // コンボ/セットプレイ登録の「区分フィルタ＋全技 select」流儀を踏襲する。
 // category=system(ドライブパリィ等の非技)は除外する("systemの非技以外"・#4)。
 const EXCLUDED_CATEGORY = "system";
 
-export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
+export function SetplayTargetPicker({ characterId, value, onChange, moveName }: Props) {
   const { t } = useTranslation();
   const movesQ = useMovesByCharacter(characterId);
   // ★M48-02(CHANGE-247 h・P-55): 技の並び順の辞書。
@@ -65,15 +68,6 @@ export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
             ))}
           </select>
         </label>
-        {value != null && (
-          <button
-            type="button"
-            className="rounded px-2 py-0.5 text-xs text-destructive hover:bg-destructive-subtle"
-            onClick={() => onChange(null)}
-          >
-            {t("setplay.picker.clear")}
-          </button>
-        )}
       </div>
 
       <select
@@ -88,8 +82,8 @@ export function SetplayTargetPicker({ characterId, value, onChange }: Props) {
           .map((c) => (
             <optgroup key={c} label={moveCategoryLabel(c, t)}>
               {(grouped.get(c) ?? []).map((m) => (
-                <option key={m.id} value={String(m.id)}>
-                  {m.nameJa ?? m.code}
+                <option key={m.id} value={String(m.id)} data-i18n-data="move-name">
+                  {moveName(m)}
                 </option>
               ))}
             </optgroup>

@@ -2,20 +2,15 @@
 
 > **本ファイルの位置づけ**
 >
-> **★★★本ファイルがプロジェクト規約の正本である**（2026-09-21・束 C で `CLAUDE.md` から反転。followup `claude-md-to-agents-md-unification` 段 1・2）。**`AGENTS.md` は AI エージェント共通の規格であり、Claude Code も Codex も本ファイルを読む。**
+> 本ファイルがプロジェクト規約の正本であり、AI エージェント共通の規格として Claude Code も Codex も読む。Claude Code は `CLAUDE.md` の `@AGENTS.md` インポート経由で読み、Codex は最初に直接読む(`docs/human-notes/codex/README.md` §2)。`CLAUDE.md` はまだ消さない(3 段の手順と削除を保留している理由は `CLAUDE.md` 側にある)。
 >
-> - **Claude Code**: `CLAUDE.md` に `@AGENTS.md` と書いてインポートしている（公式推奨パターン。`CLAUDE.md` が在ると `AGENTS.md` は直接読まれないため）。
-> - **Codex**: 本ファイルを最初に読む（`docs/human-notes/codex/README.md` §2）。
+> 本書は **製造担当が最初に読む** プロジェクト指針です。レビュー担当もレビュー時の前提として参照します。設計卓(設計・指示書作成担当。Claude Code 上で動く)は概要把握のため参照してよいですが、設計担当向けの運用ルール(指示書テンプレート・禁則表現・モデル配分等)は `docs/handover/design-instruction-playbook.md` 側にあります。
 >
-> **★`CLAUDE.md` はまだ消さない。** 開発者の指定は 3 段で、(1) 正本化 と (2) `@AGENTS.md` インポート化 は済んでいる。**(3) 削除は保留**（ISSUE が残る。解決が確かめられ次第、一本化する）。
+> 機械的に強制したいルール(危険コマンドの拒否、Git 操作の制限など)は Claude 側が `.claude/settings.json` と `.claude/hooks/`、Codex 側が `.codex/rules/default.rules` に記載されています。本ファイルは「お願いベース」のルール、参照ドキュメント、コーディング規約を扱います。
 >
-> 本書は **製造担当が最初に読む** プロジェクト指針です。レビュー担当もレビュー時の前提として参照します。設計卓(設計・指示書作成担当。2026-08-11 から Claude Code 上で動く)は概要把握のため参照してよいですが、設計担当向けの運用ルール(指示書テンプレート・禁則表現・モデル配分等)は `docs/handover/design-instruction-playbook.md` 側にあります。
+> **節番号 §1〜§12 は凍結されている**(リポジトリ中の多くの歴史記録が `CLAUDE.md §N` の形で参照し、書き換えられない)。節の番号を付け替えない。節を消さない。足すときは末尾か小節へ(§13 以降はこの規則で末尾に足した節)。
 >
-> 機械的に強制したいルール(危険コマンドの拒否、Git操作禁止など)は Claude 側が `.claude/settings.json`、Codex 側が `.codex/rules/default.rules` に記載されています。本ファイルは「お願いベース」のルール、参照ドキュメント、コーディング規約を扱います。
->
-> **★★節番号 §1〜§12 は凍結されている。** リポジトリ中の **数百箇所** が `CLAUDE.md §N` の形で参照しており、その多くは書き換えられない歴史記録(完了報告・レビュー報告・裁定の記録)です(★数は書かない＝書いた数は後の変更で失効する)。**⇒ 節の番号を付け替えない。節を消さない。足すときは末尾か小節へ。**(**§13 以降は、この規則に従って末尾に足した節である**)
->
-> **<!-- TEMPLATE NOTE -->** で始まるコメントは、本ファイルを別プロジェクトに流用する際に書き換えるべき箇所を示します。各節冒頭の TEMPLATE NOTE が、その節が他プロジェクトへ流用可能か(§4 Go/TypeScript 規約・§5 テスト方針・§6 依存ポリシー・§7 コミット規約・§9 協同方針・§10 危険コマンド等)、本プロジェクト固有で全面書き換えが必要か(§1 概要・§2 技術スタック具体値・§3 ディレクトリ・§8 設計書構成・§11 コマンド・§12 設計書一覧)を示します。**★流用時にプロジェクト名を一括置換するとき**(`sed -i 's/<旧名>/<新名>/g'` 等)**は、`scripts/check-*.sh` の禁止語リストを置換の対象から外すこと**——禁止語まで書き換わると自リポジトリ名が禁止語になる(別プロジェクトで実際に起き、自己検査の陽性対照が検出した。followup `bulk-rename-must-exclude-check-scripts`)。
+> `<!-- TEMPLATE NOTE -->` で始まるコメントは、本ファイルを別プロジェクトに流用する際に書き換えるべき箇所を示します(各節冒頭に、その節が流用可能か・全面書き換えが必要かを書いてある)。流用時にプロジェクト名を一括置換するとき(`sed -i 's/<旧名>/<新名>/g'` 等)は、`scripts/check-*.sh` の禁止語リストを置換の対象から外すこと(禁止語まで書き換わると自リポジトリ名が禁止語になる。followup `bulk-rename-must-exclude-check-scripts`)。
 ---
 
 <!-- TEMPLATE NOTE: §1 はプロジェクト概要。流用時は本プロジェクト固有の記述を全面的に書き換える -->
@@ -28,10 +23,9 @@
 
 ### 開発フェーズ
 
-- **現在のフェーズ名は本ファイルに書かない**(書くと失効する。「フェーズ1完了」「フェーズ3」のまま放置された前例が 2 回ある)。
+- 現在のフェーズ名と現在地(どのマイルストーンまで完了か)は本ファイルに書かない(書くと失効する)。現在地は `docs/progress/progress-summary.md` を参照すること
 - 現行フェーズのマイルストーン構成の正本: `docs/instructions/phase5-overview.md`(フェーズが替わったら、このポインタだけを付け替える)
 - 各フェーズの定義は REQ-001 §7 を参照
-- **現在地(どのマイルストーンまで完了か)は本ファイルに書かない**。`docs/progress/progress-summary.md` を参照すること(本ファイルへのハードコードは陳腐化する。2026-07-02 改善レーンで「フェーズ1完了」のまま放置されていた前例あり)
 - 過去マイルストーンの詳細: フェーズ1 は `docs/design/supp-001-detailed-design.md` §4.1、フェーズ2 は `docs/instructions/phase2/` 参照
 
 ---
@@ -42,7 +36,7 @@
 
 ### バックエンド
 
-- Go 1.26.4 以上(devContainer / CI は 1.26.10。`M45-05` で 1.26.8 → 1.26.9 ＝標準ライブラリの脆弱性 10 件 ／ 2026-10-21 に 1.26.10 ＝eMudhra の中間 CA の鍵の漏えい・`D-1193`)
+- Go 1.26.4 以上(devContainer / CI は 1.26.11。版の台帳と上げた理由は `docs/process/dependency-pin-ops.md` #2)
 - Echo(Web フレームワーク)
 - modernc.org/sqlite(SQLite ドライバ、CGO 不要の純 Go 実装)
 - log/slog(ロギング)
@@ -128,23 +122,23 @@ tacpendium/                            ← リポジトリルート
 
 - [Effective Go](https://go.dev/doc/effective_go) 準拠
 - エラーは必ず wrap する: `fmt.Errorf("...: %w", err)`
-- サービス層のメソッドは第一引数に `context.Context` を取る。**例外**: 呼び先(依存)が `ctx` を取らないため渡す先が無いメソッドは、取らない形に合わせてよい。そのときは godoc に逸脱と理由を書く(取れない `ctx` を型に載せると「キャンセルが効く」と誤読させるため。`D-401`。実例＝`internal/service/auth` の `Service` ・`SecurityStore`)
+- サービス層のメソッドは第一引数に `context.Context` を取る。例外: 呼び先(依存)が `ctx` を取らないため渡す先が無いメソッドは、取らない形に合わせてよい。そのときは godoc に逸脱と理由を書く(取れない `ctx` を型に載せると「キャンセルが効く」と誤読させるため。`D-401`。実例＝`internal/service/auth` の `Service` ・`SecurityStore`)
 - 命名: パッケージ名は短く小文字、型名は PascalCase、関数は CamelCase
 - 公開 API(大文字始まり)には godoc コメントを必ず付ける
 - パニックは原則使わない(回復不能な初期化エラーのみ可)
-- **JSON タグは camelCase で統一**: `json:"userId"` / `json:"comboId"` / `json:"recipeCache"` のようにキャメルケースで記述する。DB カラム名(snake_case、`db:"user_id"` 等)とは命名規則を分離する。例: `UserID int64 \`json:"userId" db:"user_id"\``。M1-02 / M1-03 でフロント側の TypeScript 型と整合させるため camelCase に統一されており、本規約はそれを明文化したもの
-- **列挙的文字列定数はパッケージ定数として定義**: 例 `model.TagCategoryMyComboStatus = "mycombo_status"`。リテラル文字列を複数箇所に散在させない。フロントエンド側でも対応する定数を作成して同期する(下記 TypeScript セクション参照)
+- **JSON タグは camelCase** で統一: `json:"userId"` / `json:"comboId"` / `json:"recipeCache"` のようにキャメルケースで記述する。DB カラム名(snake_case、`db:"user_id"` 等)とは命名規則を分離する。例: `UserID int64 \`json:"userId" db:"user_id"\``。フロント側の TypeScript 型と整合させるため
+- **列挙的文字列定数はパッケージ定数**として定義: 例 `model.TagCategoryMyComboStatus = "mycombo_status"`。リテラル文字列を複数箇所に散在させない。フロントエンド側でも対応する定数を作成して同期する(下記 TypeScript セクション参照)
 
 ### TypeScript
 
 - `strict` 有効、`any` は原則禁止
 - 関数コンポーネント + Hooks のみ。class コンポーネント禁止
 - 命名: コンポーネントは PascalCase、フックは `useXxx`、定数は SCREAMING_SNAKE_CASE
-- import 順: React → サードパーティ → エイリアスパス(`@/`) → 相対パス。**検査**: `bash scripts/check-import-order.sh`(ベースライン固定型)。**★型検査は import 順を見ない**——`M24-08` が `queryKeys` の import を「最後の import 行の直後」へ一括挿入して 27 ファイルを規約外にしたとき、`tsc` もテストも E2E も何も言わなかった
-- **API DTO 型は camelCase で統一**: バックエンド JSON タグと対応させ、`interface Tag { id: number; userId: number; recipeCache?: string; }` のようにキャメルケースで定義する。DB カラム名のスネークケースをフロントに持ち込まない
+- import 順: React → サードパーティ → エイリアスパス(`@/`) → 相対パス。**検査**: `bash scripts/check-import-order.sh`(ベースライン固定型)。型検査・テスト・E2E は import 順を見ない(経緯は `docs/process/rules-machine-checks.md` の同検査の行)
+- **API DTO 型は camelCase** で統一: バックエンド JSON タグと対応させ、`interface Tag { id: number; userId: number; recipeCache?: string; }` のようにキャメルケースで定義する。DB カラム名のスネークケースをフロントに持ち込まない
 - **バックエンド列挙定数との同期**: バックエンド `internal/model/` で列挙的文字列定数(`HitTypeNormal = "normal"` 等)を定義したら、フロント側にも対応する定数を `web/src/constants/` 配下へ作成して参照する。リテラル文字列を画面側へ散在させない。新規列挙値の追加時は両側を同期する。**検査**: `bash scripts/check-enum-sync.sh`(既定は warning。指示書執筆時の運用ルールは playbook §4.8)
-- **コンボ型の 3 分岐**(`ComboSummary` / `ComboDetail` / `Combo`)は別 interface だが、バックエンド `ComboResponse` は同一型。**フィールド追加時は該当する全 interface へ追加が必要**。詳細は `web/CLAUDE.md` §2
-- **ブラウザストレージ API は機密情報・DB 永続化対象データに使用しない**。許容範囲は §10.X、許容キーの台帳は `web/CLAUDE.md` §1
+- **コンボ型の 3 分岐**(`ComboSummary` / `ComboDetail` / `Combo`)は別 interface だが、バックエンド `ComboResponse` は同一型。フィールド追加時は該当する全 interface へ追加が必要。詳細は `web/CLAUDE.md` §2
+- **ブラウザストレージ API** は機密情報・DB 永続化対象データに使用しない。許容範囲は §10.X、許容キーの台帳は `web/CLAUDE.md` §1
 
 ### 共通
 
@@ -168,12 +162,12 @@ tacpendium/                            ← リポジトリルート
 | フロント純粋関数 | **必須** |
 | フロントコンポーネント | 主要ロジック持ちのみ。Vitest + React Testing Library |
 | フロントページ | 原則テストしない(主要フローは E2E でカバー) |
-| E2E(Playwright) | **導入済み**(`web/e2e/`・全数は `make e2e` ／ **絞り込みは `make e2e-only P=<パターン>`**。★絞り込みで `playwright` を直接叩かないこと＝§11)。使い捨て DB + 専用ポート(バックエンド 47390 / Vite 5273)の独立スタックで実行され、dev DB・dev サーバに影響しない。新規 spec は `/add_e2e_spec` 参照 |
+| E2E(Playwright) | 導入済み(`web/e2e/`・全数は `make e2e` ／ 絞り込みは `make e2e-only P=<パターン>`。絞り込みで `playwright` を直接叩かないこと＝§11)。使い捨て DB + 専用ポート(バックエンド 47390 / Vite 5273)の独立スタックで実行され、dev DB・dev サーバに影響しない。新規 spec は `/add_e2e_spec` 参照 |
 
 - テストファイル命名: Go は `*_test.go`、TypeScript は `*.test.ts` / `*.test.tsx`
 - カバレッジ目標は設定しない(重要ロジック網羅優先)
 
-**★作業の種類ごとの「読むルール」と「回すテスト」(段 (i) 作業中 ／ (ii) サブ完了 ／ (iii) 文書だけ)は `docs/process/rules-work-map.md` にある。⇒ 計画を立てる前・完了報告を書く前に読むこと。**
+作業の種類ごとの「読むルール」と「回すテスト」(段 (i) 作業中 ／ (ii) サブ完了 ／ (iii) 文書だけ)は `docs/process/rules-work-map.md` にある。計画を立てる前・完了報告を書く前に読むこと。
 
 ---
 
@@ -181,8 +175,8 @@ tacpendium/                            ← リポジトリルート
 
 <!-- TEMPLATE NOTE: §6 のライセンス条件は MIT プロジェクト前提。他プロジェクトでは調整 -->
 
-- **新規依存の追加・★版の固定**（`web/package.json` の `pnpm.overrides` / `go.mod` の `replace` / `toolchain` 行）**・★`go.mod` の indirect → direct 昇格は、必ず開発者に提案してから進める**（`D-764`。**「新しい依存は増えていない」「`go.sum` は不変」は理由にならない**）。
-- 許可ライセンス（MIT / Apache-2.0 / BSD / ISC / CC0 等）・禁止ライセンス（GPL / LGPL / AGPL / CC BY-SA 等。**★inbound の規定であり、本体を AGPL で配ることとは別**）・条件付き（MPL-2.0）・重複機能／更新停止ライブラリの扱い・選定理由の記録先は **`docs/process/rules-dependency-policy.md`**。**⇒ 依存を足す・固定する前に読むこと。**
+- ★**新規依存の追加・版の固定**(`web/package.json` の `pnpm.overrides` / `go.mod` の `replace` / `toolchain` 行)**・`go.mod` の indirect → direct 昇格は、必ず開発者に提案してから進める**(`D-764`)。「新しい依存は増えていない」「`go.sum` は不変」は理由にならない。
+- 許可ライセンス(MIT / Apache-2.0 / BSD / ISC / CC0 等)・禁止ライセンス(GPL / LGPL / AGPL / CC BY-SA 等。inbound の規定であり、本体を AGPL で配ることとは別)・条件付き(MPL-2.0)・重複機能／更新停止ライブラリの扱い・選定理由の記録先は `docs/process/rules-dependency-policy.md`。依存を足す・固定する前に読むこと。
 
 ---
 
@@ -196,11 +190,15 @@ tacpendium/                            ← リポジトリルート
 - 日本語メッセージ可(個人 OSS のため)
 - メッセージ末尾の Co-Authored-By 等の付与有無は開発者方針に従う。
 
-**許可される Git 操作はコミット系 ＋ 取り込み系**(2026-09-21 改訂・`D-929`): Claude Code が直接実行できるのは `git status` / `git diff` / `git log` / `git add` / `git commit`(および参照系の `git show` / `git branch` / `git remote`)と、**取り込み系の `git fetch` / `git pull` / `git merge`**(2026-09-21 に deny から allow へ移した。理由＝開発者がコンフリクト解消コミットを `claude/` ブランチへ push しても、当該ブランチのクラウドセッションが取り込めず動けなくなる実害が出たため)に限る。**★軸は「取り込みは可・正史への反映は不可」である。** push / rebase / reset / checkout / restore / clean / tag / rm 等の履歴改変・破壊的操作は **すべて開発者が行う**(`.claude/settings.json` の `deny` で機械的にも禁止)。コミットしても push は原則禁止のためリモートへは反映されない。
-例外(2026-07-20): `claude/` 名前空間ブランチへの push のみ機械許可(クラウド実行の作業領域。正史 main への反映は引き続き人間のマージのみ)。詳細は `docs/process/remote-ops.md` §6。
-例外(2026-11-06・`D-1272`): **`git switch -c claude/<名前>` の単一形だけ**を許可する(`.claude/hooks/git-switch-guard.sh` が強制。`main` ・`master` ・detached HEAD の上で、未解決のマージ ・rebase の途中が無く、その名前のブランチがまだ無いときだけ。他の `switch` の形は止まる)。目的＝セッションが claude/ ブランチの無い `main` ／ detached で始まったとき、HEAD ごと新しい claude/ ブランチへ移る(旧の `git branch` ＋ 毎回の `git branch -f` は不要になった)。**`git checkout` は deny のまま**。手順は `docs/process/remote-ops.md` §6.1.1。
-**★設計卓の武装中**(`tmp/.design-desk-armed` が在るとき)**は `fetch` / `pull` / `merge` を使わない**——`.claude/hooks/design-desk-guard.sh` は許可リスト方式(12 verb)であり、この 3 つは許可リストに無いため settings 側が allow でも自動的にブロックされる(`docs/process/remote-ops.md` §6.3)。
-**★★取り込みの規律**(2026-09-22 開発者承認。機械側は `.claude/hooks/git-integrate-guard.sh` が「単一形のみ通す」型で強制する＝`pre-push-guard.sh` と対): (1) **取り込みは「開発者が指示したとき」か「自ブランチへの開発者のコミットを取り込むとき」だけ打つ。自発的に `git merge origin/main` を打たない**(とくに PR 提出後・レビュー中は打たない)。(2) **コンフリクトが出たら解決しない。`git merge --abort` して報告する。** (3) **取り込み元は `origin/main` と `origin/<自ブランチ>` の 2 つだけ**(他レーン・廃棄済み・実験ブランチは取り込まない)。(4) **取り込んだら `git log --oneline -3` と `git status --short` を報告に書く。** 標準の流れ(レビュー → 承認 → merge → コンフリクトは開発者が解消 → ff-only で取り込み)は `docs/process/remote-ops.md` §6.3。
+**Git 操作の規則は本節が正本である**(§10 の「Git 操作」は禁止の一覧だけを持つ)。軸は「取り込みは可・正史(main)への反映は不可」。緩和の経緯(`D-929` ほか)と多層防御(3 層)の説明は `docs/process/remote-ops.md` §6・§6.1.1・§6.3。
+
+- **許可**: コミット系の `git status` / `git diff` / `git log` / `git add` / `git commit`、参照系の `git show` / `git branch` / `git remote`、取り込み系の `git fetch` / `git pull` / `git merge`(取り込み系は下の 5 つの形だけ)。それ以外の履歴改変・破壊的操作(§10 の禁止の一覧)はすべて開発者が行う。
+- **push**: `claude/` 名前空間ブランチへの `git push origin claude/<ブランチ名>` の単一形だけ(クラウド実行の作業領域。`.claude/hooks/pre-push-guard.sh` が単一形以外を止める)。それ以外への push は都度確認であり、原則実行しない。正史 main への反映とリモートの履歴整理は人間(開発者)だけが行う。
+- **MCP**: PR の見張り(`subscribe_pr_activity` ・`unsubscribe_pr_activity`)と PR ・CI を読む 4 つだけ使える(§10)。自分の `claude/` ブランチの PR の CI が赤のときは、読んで直し、`git push origin claude/<ブランチ名>` で直す。PR の作成は開発者が行う。
+- **ブランチ**: 作成・切替は開発者が行う。例外は 2 つ——(1) 開発者から明示的に指示された場合、(2) `main` ・`master` ・detached HEAD で始まったセッションが **`git switch -c claude/<名前>` の単一形**で新しい claude/ ブランチを作る場合(`.claude/hooks/git-switch-guard.sh` が形と条件を強制＝未解決のマージ・rebase の途中が無く、その名前のブランチがまだ無いときだけ。他の `switch` の形は止まる。`D-1272`)。製造 CLI は問わずに打って報告し、その名前が既に在るときだけ開発者に問う。`git checkout` は deny のまま。手順は `docs/process/remote-ops.md` §6.1.1。
+- **取り込みの形は 5 つだけ**(`.claude/hooks/git-integrate-guard.sh`): `git fetch origin` ／ `git pull --ff-only origin <自ブランチ>` ／ `git merge --ff-only origin/<自ブランチ>` ／ `git merge origin/main`(`--no-edit` 可) ／ `git merge --abort`。main 上・detached HEAD・未解決マージ中は打てない。refspec 付きの fetch(`git fetch origin +main:main` 等。ローカルの main 参照を書き換えうる)は打たない。
+- ★**取り込みの規律**(機械はコマンドの形しか見ない): (1) 取り込みは「開発者が指示したとき」か「自ブランチへの開発者のコミットを取り込むとき」だけ打つ。**自発的に `git merge origin/main` を打たない**(とくに PR 提出後・レビュー中は打たない)。(2) **コンフリクトが出たら解決しない。`git merge --abort` して報告する。** (3) 取り込み元は `origin/main` と `origin/<自ブランチ>` の 2 つだけ(他レーン・廃棄済み・実験ブランチは取り込まない)。(4) 取り込んだら `git log --oneline -3` と `git status --short` を報告に書く。標準の流れ(レビュー → 承認 → merge → コンフリクトは開発者が解消 → ff-only で取り込み)は `docs/process/remote-ops.md` §6.3。
+- **設計卓の武装中**(`tmp/.design-desk-armed` が在るとき)は `fetch` / `pull` / `merge` / `switch` を使わない。`.claude/hooks/design-desk-guard.sh` は許可リスト方式(12 verb)であり、これらは許可リストに無いため settings 側が allow でもブロックされる(`docs/process/remote-ops.md` §6.3)。
 
 ---
 
@@ -216,25 +214,25 @@ tacpendium/                            ← リポジトリルート
 
 ### 設計書間の矛盾を発見した場合
 
-実装を止めて開発者に確認すること。設計書間で矛盾があると思われる場合、Claude Code が独自判断で解釈を選んではいけない。
+★**実装を止めて開発者に確認すること。** 設計書間で矛盾があると思われる場合、Claude Code が独自判断で解釈を選んではいけない。
 
 ### 製造工程で設計書の変更が必要な場合
 
-`docs/change-notes/CHANGE-XXX-<内容>.md` を作成して開発者に通知する。設計書本体は Claude Code が直接編集しない(設計担当 Claude が別チャットで対応)。
+★**設計書本体は Claude Code が直接編集しない**(設計担当が対応する)。`docs/change-notes/CHANGE-XXX-<内容>.md` を作成して開発者に通知する。
 
 ### 製造工程で発見された課題・TODO
 
 `docs/progress/progress-log.md` に記録する。設計書を直接汚さない(完成版の「あるべき姿」を保つため)。
 
-**同書は横断インデックスである**(2026-08-11 開発者裁定④)。1 サブにつき **日付・作業 ID・結果・報告書リンク ＋ 完了報告に書けない横断課題**だけを置き、E2E 手順・curl 出力・実装の細部は**完了報告が正本**。**サブ完了時の追記は必須**で、手順は製造 CLI 側にある(`implement_plan` §完了時 ／ `implement_plan_full` Phase D ／ `incorporate_plan`)。**指示書が明示的に求めていなくても追記する**——指示書テンプレート側にしか要求が無かった期間に M19-04b / 04c / 04d で実際に落ちたため CLI 側へ二重化してある。
+同書は**横断インデックス**である。1 サブにつき 日付・作業 ID・結果・報告書リンク ＋ 完了報告に書けない横断課題だけを置き、E2E 手順・curl 出力・実装の細部は完了報告が正本。**サブ完了時の追記は必須**で、手順は製造 CLI 側にある(`implement_plan` §完了時 ／ `implement_plan_full` Phase D ／ `incorporate_plan`)。指示書が明示的に求めていなくても追記する(CLI 側へ二重化した経緯は `scripts/check-progress-log-index.sh` の冒頭)。
 
 **検査**: `bash scripts/check-progress-log-index.sh`(完了報告に対応する追記の欠落と、CLI 側の手順の消失を検出)
 
 ### 常設の機械検査(まとめ)
 
-規約の多くは機械検査を持つ。**迷ったら回す。★1 本目は `scripts/check-artifact-integrity.sh`**（他の検査が緑でも、その緑が信用できるとは限らない）。
+規約の多くは機械検査を持つ。迷ったら回す。1 本目は `scripts/check-artifact-integrity.sh`(他の検査が緑でも、その緑が信用できるとは限らない)。
 
-**★検査表と情報提供型検査の読み方は `docs/process/rules-machine-checks.md` にある。⇒ 検査を回す前・新しい検査を足す前に読むこと。**
+検査表と情報提供型検査の読み方は `docs/process/rules-machine-checks.md` にある。検査を回す前・新しい検査を足す前に読むこと。
 
 ---
 
@@ -250,24 +248,22 @@ tacpendium/                            ← リポジトリルート
 
 ### 不明点が発生した場合の扱い
 
-**原則は「止めて聞く」ではなく「進めて報告する」**(roles-and-routing 共通原則1。2026-08-10 開発者裁定)。
+原則は「止めて聞く」ではなく「**進めて報告する**」(roles-and-routing 共通原則1)。
 
-1. `roles-and-routing.md` の **ハード列**(ユーザー体験に影響 / 拡張性に関わる / 正解がなく好みが決め手 / 開発者のドメイン知識が要る / スキーマ・データの破壊的変更・公開・課金 / 設計担当宛)に該当するものだけを **開発者へ回す**
-2. ハード列に該当しない実装詳細は **自己判断で進めてよい**。ただし検討した複数案と選定理由を報告に含める(共通原則3)
+1. `roles-and-routing.md` の **ハード列**(ユーザー体験に影響 / 拡張性に関わる / 正解がなく好みが決め手 / 開発者のドメイン知識が要る / スキーマ・データの破壊的変更・公開・課金 / 設計担当宛)に該当するものだけを開発者へ回す
+2. ハード列に該当しない実装詳細は自己判断で進めてよい。ただし検討した複数案と選定理由を報告に含める(共通原則3)
 3. 推測で進める場合は **「推測:〜と仮定した」** とコード内コメントまたは出力メッセージで明示する
-4. 設計書の「実装時協同で決定」と書かれた事項は **必ず開発者確認**(ハード列扱い)
+4. 設計書の「実装時協同で決定」と書かれた事項は必ず開発者確認(ハード列扱い)
 
-> **本節より優先されるもの**: §8「設計書間の矛盾を発見した場合は実装を止めて開発者に確認」と §10 の禁止事項は、上記の「進めて報告する」原則に **優先する**。矛盾・禁止事項に触れる場合は止めること。
+> **本節より優先されるもの**: §8「設計書間の矛盾を発見した場合は実装を止めて開発者に確認」と §10 の禁止事項は、上記の「進めて報告する」原則に優先する。矛盾・禁止事項に触れる場合は止めること。
 
 ### Plan Mode の活用
 
-本プロジェクトでは、以下のケースで Plan Mode を必須とする。
+本プロジェクトでは、以下のケースで Plan Mode を必須とする(マイルストーン番号ではなく変更の性質で判定する)。
 
 - 複雑ロジックを含む指示書(指示書ヘッダで「Plan Mode: 必須」と明示されたもの)
 - 全体に影響するリファクタリング
 - スキーマ・API 契約・データ移行を伴う変更
-
-> 旧版は「M0(プロトタイプ段階)の全指示書」「M1(コア基盤)の全指示書」を挙げていたが、**両マイルストーンは 2026-06-07 のフェーズ1 完了で終了済み**であり、現行フェーズの判断条件として機能していなかった(2026-08-10 是正)。マイルストーン番号ではなく**変更の性質**で判定する。
 
 Plan Mode で計画を提示後、開発者の承認を待ってから実装に入ること。
 
@@ -279,26 +275,21 @@ Plan Mode で計画を提示後、開発者の承認を待ってから実装に�
 
 <!-- STOP-DISCIPLINE -->
 
-上限(**再レビュー往復上限 2 回** / タイムボックス / 開発者の終了指示)に達したら、未解消項目を**必須 5 フィールド**(ID／発生元／未解消の理由／再開に必要な条件／記録日・状態)付きで記録し、**直ちに停止する**。
+★上限(**再レビュー往復上限 2 回** / タイムボックス / 開発者の終了指示)に達したら、未解消項目を**必須 5 フィールド**(ID／発生元／未解消の理由／再開に必要な条件／記録日・状態)付きで記録し、**直ちに停止する**。
 
-**★★★記録先は担当で分かれる**(**2026-09-12 変更＝`D-838`**)。
+記録先は担当で分かれる(`D-838`)。
 
 | 担当 | 記録先 |
 |---|---|
-| **製造・レビュー・取り込み** | **設計伝達レポート §4 へ「§J 行の原稿」として書く**。**⇒ `followup-backlog.md` は 1 文字も編集しない** |
-| **設計卓** | `docs/handover/followup-backlog.md` **§J 停止時記録**へ直接書く。**⇒ 製造の原稿を受理の手番で転記するのも設計卓である** |
+| **製造・レビュー・取り込み** | 設計伝達レポート §4 へ「§J 行の原稿」として書く。**`followup-backlog.md` は 1 文字も編集しない** |
+| **設計卓** | `docs/handover/followup-backlog.md` §J 停止時記録へ直接書く。製造の原稿を受理の手番で転記するのも設計卓である |
 
-**★★原稿を残せば停止規律を満たす。⇒ 記録はレポートに在り、製造ブランチにコミットされている。★場所が違うだけであり、durable であることは変わらない。**
+原稿を残せば停止規律を満たす(記録はレポートに在り、製造ブランチにコミットされている。場所が違うだけで durable であることは変わらない)。一本化の理由＝`followup-backlog.md` は設計卓と製造が書く唯一の共有ファイルであり、両方が書くとマージのたびに衝突した(経緯は `docs/process/archive/parallel-board-rulings-phase5-20261110.md` の `D-838` ・`D-828`)。
 
-> **★★★なぜ一本化したか**(`D-838`)——**旧運用は製造にも §J への直接追記を許していたが、`followup-backlog.md` は設計卓と製造が書く唯一の共有ファイルであり、マージのたびに衝突した。**
->
-> **★`D-828` は「設計卓が未マージの変更を持つときだけ製造は書かない」という条件付きの回避を試みたが、成立しなかった**——**当時(2026-09-12)の製造は取り込み系の git 操作も `mcp__*` もすべて `deny` であり、その条件を評価する手段が無かった**(取り込み系は 2026-09-21 に allow へ移った＝§7・`D-929`。`mcp__*` は今も deny)**。⇒ 評価できない条件を持つ規則は規則ではない。**
->
-> **★★しかも設計卓は受理のたびに §Cx 節を書くため、実際にはほぼ常に未マージの変更を持っている。⇒ 例外がほぼ常時発動し、`D-382` の §J カーブアウトは実質無効であった。**
 **記録して停止することは失敗ではなく正規の完了形式である**。記録せずに完成度の追求を続けることが規律違反にあたる。「これが最後」の指示を受けたターンでは、新たな完成度向上を開始せず残項目の記録に切り替える。
 検査: `bash scripts/check-stop-discipline.sh`。
 
-**プロセスの見直し**（陳腐化したルール ・フック ・検査 ・教訓の棚卸し）は**フェーズ境界の境界セッションで 1 回**回す。見る先と出力の形は `docs/process/20261004-process-review-cadence.md`。**消す判断は開発者**。
+**プロセスの見直し**(陳腐化したルール ・フック ・検査 ・教訓の棚卸し)はフェーズ境界の境界セッションで 1 回回す。見る先と出力の形は `docs/process/20261004-process-review-cadence.md`。消す判断は開発者。
 
 ---
 
@@ -310,25 +301,21 @@ Plan Mode で計画を提示後、開発者の承認を待ってから実装に�
 
 - 設計書に記載のない機能を勝手に追加しない
 - ライブラリの大量追加(§6 参照)
-- セキュリティ関連の自己判断(パスワードハッシュアルゴリズム変更等)
-- データ破壊の可能性があるマイグレーション(カラム削除等)を事前確認なしで実行
+- ★次の 2 つは開発者の事前確認なしに行わない: **セキュリティ関連の自己判断**(パスワードハッシュアルゴリズム変更等) ／ **データ破壊の可能性があるマイグレーション**(カラム削除等)の実行
 - ブラウザストレージ API(`localStorage` / `sessionStorage` / `IndexedDB`)を、機密情報・DB 永続化対象データの保管に使用すること(§4 TypeScript 規約および §10.X の運用ルールを参照)
 - `console.log` / `fmt.Println` を本番コードに残す(テストコード・開発時デバッグは除く)
 - 不要な `eslint-disable` / `nolint` の濫用
-- **既存運用の型に無い恒久ファイルを、開発者の承認なしに `docs/` へ新設すること**(§10.Y。作業用に作ったつもりのファイルが永続化する)
+- 既存運用の型に無い恒久ファイルを、開発者の承認なしに `docs/` へ新設すること(§10.Y。作業用に作ったつもりのファイルが永続化する)
 
 ### Git 操作(機械強制あり: `.claude/settings.json` で `allow` / `deny`)
 
-- **許可**: `git status` / `git diff` / `git log` / `git add` / `git commit`(コミット系)、参照系の `git show` / `git branch` / `git remote`、および **取り込み系の `git fetch` / `git pull` / `git merge`**。チェックポイントコミット運用(§7)のため commit のみ緩和済み(2026-06-11)。**取り込み系は 2026-09-21 に緩和**(`D-929`。実害＝クラウドセッションが開発者のコンフリクト解消コミットを取り込めなかった)。
-- **許可(フックで単一形に限定)**: `git switch -c claude/<名前>`(2026-11-06・`D-1272`。`git-switch-guard.sh`。permission の層は `allow` の `Bash(git switch -c claude/*)`(先頭一致＝確認の 1 回を省くだけ)、**形と条件はフックが強制する**。`main` ・`master` ・detached HEAD から新しい claude/ ブランチを作るときだけ。`-C` ・`--force` ・`--discard-changes` ・`--orphan` ・`--detach` ・起点の指定 ・既存ブランチへの切り替え ・大域オプション付き ・複合コマンドは止まる)。
-- **禁止(deny で機械強制)**: rebase、reset(`--hard` 含む全モード)、checkout、restore、clean、tag、revert、cherry-pick、stash、rm、clone、submodule、config 等。これらは **すべて開発者が行う**。
-- **★取り込み(`fetch` / `pull` / `merge`)は許可するが、正史 main への反映は引き続き人間のみである。** ⇒ `checkout` が deny のままで、`switch` は新しい claude/ ブランチの作成しか通らない(`git-switch-guard.sh`)ので main をチェックアウトできず、push は `claude/` 名前空間に限定されているため(3 層の詳細は `docs/process/remote-ops.md` §6.3)。**★残余リスク**: `Bash(git fetch:*)` はプレフィックス一致のため `git fetch origin +main:main` のような refspec 形で**ローカルの** main 参照を書き換えられる(リモート main には届かない)。**refspec 付きの fetch は打たないこと**(`git-integrate-guard.sh` が機械的にも止める)**。**
-- **★★許可される取り込みの形は 5 つだけ**(`.claude/hooks/git-integrate-guard.sh`・2026-09-22): `git fetch origin` ／ `git pull --ff-only origin <自ブランチ>` ／ `git merge --ff-only origin/<自ブランチ>` ／ `git merge origin/main` ／ `git merge --abort`。**main 上・detached HEAD・未解決マージ中は打てない。** 取り込みは開発者の指示があるときだけ・コンフリクトは解決せず `--abort` して報告・取り込んだ内容は報告に書く(§7 の規律 4 点)。
-- push は `claude/` 名前空間ブランチのみ機械許可(2026-07-20 例外)、それ以外への push は都度確認で原則実行しない。MCP ツール(`mcp__*`)・`gh pr merge`・`gh api` は deny(Bash と別経路で main へ書けるのを防ぐ)。詳細は `docs/process/remote-ops.md` §6。
-- Claude Code は上記の許可系以外の Git 操作については変更提案に留め、コマンドを直接実行しない。
-- ブランチ作成・切替も開発者が行う(例外: 開発者から明示的に指示された場合 ／ **`main` ・`master` ・detached HEAD で始まったセッションが `git switch -c claude/<名前>` で新しい claude/ ブランチを作る場合**＝2026-11-06・`D-1272`。製造 CLI は問わずに打って報告し、その名前が既に在るときだけ開発者に問う)。**★設計卓の武装中は `switch` も止まる**(`design-desk-guard.sh` の許可リストに無い)。
-- コミットは許可されるが、push は `claude/` 名前空間以外は禁止のため**正史(main)へは反映されない**。リモート反映・履歴整理は開発者が行う。
-- **★設計卓の武装中は `fetch` / `pull` / `merge` も使わない**——`design-desk-guard.sh` の許可リスト(12 verb)に無いため、settings 側が allow でも自動的にブロックされる(`docs/process/remote-ops.md` §6.3)。
+**許可される操作とその形**(コミット系・参照系・取り込みの 5 形・push の単一形・`switch -c` の単一形・武装中の扱い)**の正本は §7**。本節は禁止の一覧だけを置く。
+
+- **禁止(deny で機械強制)**: rebase、reset(`--hard` 含む全モード)、checkout、restore、clean、tag、revert、cherry-pick、stash、rm、clone、submodule、config 等。これらはすべて開発者が行う。
+- **禁止(deny)**: `gh pr merge`・`gh api`(Bash と別経路で main へ書けるのを防ぐ)。MCP ツール(`mcp__*`)は許可リストの 6 つだけ通す(PR の見張りの購読 ・解除と、PR ・CI を読む 4 つ。`.claude/hooks/mcp-allowlist-guard.sh` が名前の完全一致で判定し、ほかはすべて止める。設計卓の武装中は 6 つも止める。Claude Code の設定であり、Codex は対象外)。main へ届く 7 つ(ファイルの作成 ・更新 ・削除 ・merge ・自動 merge ・base の取り込み ・ブランチの作成)は名指しでも deny。PR へのコメント ・PR の作成 ・merge ・ファイルの書き込みは MCP では行わない。許す道具を足すのは開発者。
+- `claude/` 名前空間以外への push は、都度確認であり原則実行しない。履歴改変・リモート反映は開発者が行う。
+- Claude Code は §7 の許可系以外の Git 操作については変更提案に留め、コマンドを直接実行しない。
+- 詳細(多層防御・残余リスク)は `docs/process/remote-ops.md` §6。
 
 ### 危険なシェル操作(機械強制あり: `.claude/settings.json` で `deny`)
 
@@ -359,8 +346,8 @@ Plan Mode で計画を提示後、開発者の承認を待ってから実装に�
 §4 TypeScript 規約および §10 実装関連の禁止事項で言及した「ブラウザストレージ API」の規則。
 
 - **禁止用途**: ユーザー識別情報・認証情報・パスワードハッシュ等の機密情報 ／ 本来 DB に永続化すべきユーザー入力データ(コンボ本体・タグ・プリセットエイリアス・セットプレイ等)
-- **許容用途**: 設計書本体で明記された UI 状態保持のみ。許容キーは **`web/CLAUDE.md` §1 の台帳**が正本(用途・設計書根拠・localStorage/sessionStorage の別・実装状態)
-- **台帳に未記載の UI 状態**を保持する必要が生じたら、CHANGE 通知書(または CHANGE addendum)経由で台帳へ追記してから使う。実装を先行させた場合も必ず addendum で通知して台帳へ反映する(未記載のまま運用しない)
+- **許容用途**: 設計書本体で明記された UI 状態保持のみ。許容キーは `web/CLAUDE.md` §1 の台帳が正本(用途・設計書根拠・localStorage/sessionStorage の別・実装状態)
+- 台帳に未記載の UI 状態を保持する必要が生じたら、CHANGE 通知書(または CHANGE addendum)経由で台帳へ追記してから使う。実装を先行させた場合も必ず addendum で通知して台帳へ反映する(未記載のまま運用しない)
 - 実装ガイドライン(専用ヘルパ `web/src/lib/browser-storage.ts` 経由・try-catch 必須・キーバージョニング・JSON シリアライズ)も `web/CLAUDE.md` §1
 
 **検査**: `bash scripts/check-browser-storage-keys.sh`(台帳未記載キーの使用と、台帳の実装状態のズレを検出)
@@ -371,20 +358,20 @@ Plan Mode で計画を提示後、開発者の承認を待ってから実装に�
 
 | 足す先 | 何を置くか |
 |---|---|
-| `docs/handover/followup-backlog.md` §J | 未解決事項・停止時記録・「あとで判断する」。**★★★書けるのは設計卓だけである**(**2026-09-12 変更＝`D-838`**。**旧運用では製造も §J へ直接追記できたが、共有ファイルの衝突が繰り返されたため一本化した**)。**⇒ 製造は停止時記録も設計伝達レポート §4 へ原稿として書く**(`AGENTS.md` §9)。**本表への登録は設計伝達レポート §4 へ候補を書き、設計卓が畳む**(理由＝同ファイルは設計卓と製造が書く唯一の共有ファイルであり、両方が既存行を編集するとマージが競合する) |
+| `docs/handover/followup-backlog.md` §J | 未解決事項・停止時記録・「あとで判断する」。書けるのは設計卓だけである(§9)。製造は停止時記録も本表への登録候補も設計伝達レポート §4 へ原稿として書き、設計卓が畳む(同ファイルは設計卓と製造が書く唯一の共有ファイルであり、両方が既存行を編集するとマージが競合する) |
 | `docs/progress/progress-log.md` | 製造工程で発見した課題・判断・実測(§8) |
 | `docs/process/parallel-board.md` | 裁定・保留・レーン状況(設計卓) |
 
 行として足せない場合のみ、新しいファイルを作る。そのとき:
 
-- **既存運用の型に合っているなら、そのまま作ってよい**(型の一覧は `bash scripts/check-doc-inventory.sh --list-allow`)
-- **★置き場は種類で決める。`docs/progress/` は進捗の記録だけの場所である**(progress-log・progress-summary・完了報告・レビュー・RESEARCH 結果・サブの報告)。**運用の裁定・調査・実験は `docs/process/`、監査・計測は `docs/audits/`、引き継ぎ書は `docs/handover/` へ置く**(2026-09-23 開発者要求。progress に置いた裁定や調査をフック・コマンドが「正本」として指す状態が生まれ、フェーズ移行の仕分けを妨げた)。**検査**: `check-doc-inventory.sh` の progress の型は `-completion-report` / `-review` / `-report` の語尾だけを通す
+- 既存運用の型に合っているなら、そのまま作ってよい(型の一覧は `bash scripts/check-doc-inventory.sh --list-allow`)
+- **置き場は種類で決める。`docs/progress/` は進捗の記録だけの場所である**(progress-log・progress-summary・完了報告・レビュー・RESEARCH 結果・サブの報告)。運用の裁定・調査・実験は `docs/process/`、監査・計測は `docs/audits/`、引き継ぎ書は `docs/handover/` へ置く(progress に置いた裁定や調査をフック・コマンドが「正本」として指すと、フェーズ移行の仕分けを妨げる)。**検査**: `check-doc-inventory.sh` の progress の型は `-completion-report` / `-review` / `-report` の語尾だけを通す
 - **型に無い恒久ファイルは、開発者の承認を得てから作る。** 承認なしに `docs/` 直下へ新種を置かない
-- **その場の作業用に作ったファイルは、置き場と寿命を決めてから作る。** 決めずに作ったものは、**役目を終えても誰も消さないまま残る**——`m19-desk-status.md` は §0 で寿命を宣言し、ボード P-24 が「削除の前提は満たされた」と記録してなお残っていた(2026-08-13 実測)
+- その場の作業用に作ったファイルは、置き場と寿命を決めてから作る。決めずに作ったものは、役目を終えても誰も消さないまま残る(実例はボード P-24 の `m19-desk-status.md`)
 
-**★「消す」変更は開発者の手番**(D-196 境界条件 3)。Claude ができるのは**候補と根拠を出すこと**と、**仕分け済みの置き場へ移すこと**(`docs/handover/phase{N}/` ／ `docs/*/archive/`)までである。
+**「消す」変更は開発者の手番**(D-196 境界条件 3)。Claude ができるのは候補と根拠を出すことと、仕分け済みの置き場へ移すこと(`docs/handover/phase{N}/` ／ `docs/*/archive/`)までである。
 
-**検査**: `bash scripts/check-doc-inventory.sh`(型に無いファイルを検出。**常に exit 0 の情報提供型**。読み方は §8 の注記)
+**検査**: `bash scripts/check-doc-inventory.sh`(型に無いファイルを検出。常に exit 0 の情報提供型。読み方は §8 の注記)
 
 ---
 
@@ -395,11 +382,11 @@ Plan Mode で計画を提示後、開発者の承認を待ってから実装に�
 ```bash
 go run ./cmd/tacpendium        # バックエンド開発サーバー
 cd web && pnpm run dev         # フロントエンド開発サーバー
-go test -count=1 ./... && (cd web && pnpm test)   # テスト(★-count=1 を外さない＝キャッシュの緑で空振りする。M45-02)
-make e2e                       # E2E 全数。★絞り込みは make e2e-only P=<パターン>（playwright を直接叩かない＝D-599）
+go test -count=1 ./... && (cd web && pnpm test)   # テスト(-count=1 を外さない＝キャッシュの緑で空振りする。M45-02)
+make e2e                       # E2E 全数。絞り込みは make e2e-only P=<パターン>（playwright を直接叩かない＝D-599）
 ```
 
-**★本文は `docs/process/rules-commands-and-env.md` にある**（ビルド・デバッグビルド・**pnpm 10.34.8** / `pnpm dlx`・マイグレーションの自動適用・参照系コマンドの事前許可）。**⇒ サーバやテストを起動する前・パッケージを操作する前に読むこと。**
+本文は `docs/process/rules-commands-and-env.md` にある(ビルド・デバッグビルド・**pnpm 10.34.8** / `pnpm dlx`・マイグレーションの自動適用・参照系コマンドの事前許可)。サーバやテストを起動する前・パッケージを操作する前に読むこと。
 
 ---
 
@@ -431,17 +418,17 @@ make e2e                       # E2E 全数。★絞り込みは make e2e-only P
 
 **本節以外のすべての節は Claude Code と Codex の両方に等しく適用される。** エージェントの挙動を述べる箇所の「Claude Code」は、Codex から読むときは「Codex」と読み替えること。運用の正本は `docs/human-notes/codex/README.md`。
 
-- Codex は主に **実装・テスト・ビルド確認・コードレビュー** に使う。設計、指示書作成、マイルストーン／フェーズキット、設計ドキュメント保守は、明示的な依頼がない限り Claude 側で行う。
-- **`CLAUDE.md` / `.claude/settings.json` / `.claude/commands` / `.claude/hooks` を削除・弱体化しない。** Claude Code で現役である。
-- **§10 の Git 制限と危険コマンド制限は、Codex のサンドボックスや `.codex/rules` が技術的に許していても必ず守ること。**
-- `.claude/settings.json` は Codex のポリシーファイルではない。Codex 側の既定・フック・エスカレーション防御は `.codex/` 配下にある(`.codex/config.toml` / `.codex/hooks.json` / `.codex/rules/default.rules`)。**文章のルールは常にそちらに優先する。**
-- `.claude/commands` にある製造ワークフローを Codex から実行するときは、リポジトリ Skill `tacpendium-manufacturing-workflow` を使う。**Claude のスラッシュコマンドが Codex のネイティブなスラッシュコマンドとして使えるとは想定しない。**
-- `.claude/hooks` のスクリプトは両者で共有する資産である。Codex は安全な品質／テストのサブセットを `.codex/hooks.json` 経由で呼ぶ。**Codex のためだけに Claude 側の挙動を変えない。**
+- Codex は主に実装・テスト・ビルド確認・コードレビューに使う。設計、指示書作成、マイルストーン／フェーズキット、設計ドキュメント保守は、明示的な依頼がない限り Claude 側で行う。
+- `CLAUDE.md` / `.claude/settings.json` / `.claude/commands` / `.claude/hooks` を削除・弱体化しない。Claude Code で現役である。
+- **§7・§10 の Git 制限と §10 の危険コマンド制限は、Codex のサンドボックスや `.codex/rules` が技術的に許していても必ず守ること。**
+- `.claude/settings.json` は Codex のポリシーファイルではない。Codex 側の既定・フック・エスカレーション防御は `.codex/` 配下にある(`.codex/config.toml` / `.codex/hooks.json` / `.codex/rules/default.rules`)。文章のルールは常にそちらに優先する。
+- `.claude/commands` にある製造ワークフローを Codex から実行するときは、リポジトリ Skill `tacpendium-manufacturing-workflow` を使う。Claude のスラッシュコマンドが Codex のネイティブなスラッシュコマンドとして使えるとは想定しない。
+- `.claude/hooks` のスクリプトは両者で共有する資産である。Codex は安全な品質／テストのサブセットを `.codex/hooks.json` 経由で呼ぶ。Codex のためだけに Claude 側の挙動を変えない。
 - 認証と個人設定は `CODEX_HOME`(通常 `/home/node/.codex`)に置く。**`auth.json` ・トークン・セッション・`CODEX_HOME` の内容をリポジトリへコピーしない。表示もしない。**
-- `wt-*` worktree の中では、兄弟 worktree やメイン作業ツリーを読み書きしない。**現在の Git worktree 内のパスだけを使う。**
+- `wt-*` worktree の中では、兄弟 worktree やメイン作業ツリーを読み書きしない。現在の Git worktree 内のパスだけを使う。
 - タスク固有の指示が §7 のチェックポイントコミット運用と衝突する場合は、明示的なタスク指示に従う。とくに「レビュー可能な未コミット状態で止めてほしい」と言われたらコミットしない。
 
-> **★Codex から見えないもの**: Codex は `web/CLAUDE.md` と `.claude/rules/*.md` を読まない。そこへ規則を移すと Codex から見えなくなる。**⇒ 移す規則には機械検査(lint)を必ず付ける。**(followup `web-claude-md-codex-invisibility` は解決済み＝`docs/handover/archive/followup-backlog-M20.md` の同名の行)
+> **Codex から見えないもの**: Codex は `web/CLAUDE.md` と `.claude/rules/*.md` を読まない。そこへ規則を移すと Codex から見えなくなる。移す規則には機械検査(lint)を必ず付ける。
 
 ---
 

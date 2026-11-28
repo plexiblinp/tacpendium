@@ -379,3 +379,31 @@ func TestGetSuggestions_InvalidQuery_Returns400(t *testing.T) {
 		}
 	}
 }
+
+// M54-03: 探索の節数の上限で打ち切ったときは truncatedReason を載せる ／ 理由が無ければキーごと省く。
+func TestHandler_TruncatedReason(t *testing.T) {
+	res := &setplaysvc.SuggestResult{
+		Proposals:       []setplaysvc.Proposal{},
+		Truncated:       true,
+		TruncatedReason: setplaysvc.TruncatedReasonSearchLimit,
+	}
+	rec := doReq(t, NewHandler(&fakeService{res: res}), "/api/combos/5/setplay-suggestions")
+	var out SuggestionsResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if !out.Truncated || out.TruncatedReason != "search_limit" {
+		t.Errorf("truncated=%v truncatedReason=%q, want true ・search_limit", out.Truncated, out.TruncatedReason)
+	}
+
+	// 他の上限だけ(理由なし)のときはキーを出さない(後方互換)。
+	res2 := &setplaysvc.SuggestResult{Proposals: []setplaysvc.Proposal{}, Truncated: true}
+	rec2 := doReq(t, NewHandler(&fakeService{res: res2}), "/api/combos/5/setplay-suggestions")
+	var raw map[string]any
+	if err := json.Unmarshal(rec2.Body.Bytes(), &raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := raw["truncatedReason"]; ok {
+		t.Errorf("理由が無いのに truncatedReason が出た: %s", rec2.Body.String())
+	}
+}

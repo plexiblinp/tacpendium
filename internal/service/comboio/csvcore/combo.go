@@ -62,7 +62,8 @@ type Combo struct {
 
 	// Memo は自由入力欄(combos.memo)。
 	Memo string `json:"memo,omitempty"`
-	// メディア 3 フィールド(M17-01)。verbatim 往復(解決・正規化・書換なし)・緩検証。空=NULL。
+	// メディア 3 フィールド(M17-01)。verbatim 往復(解決・正規化・書換なし)・緩検証(形式は見ない)。空=NULL。
+	// ★M57-02 から字数の上限(VAL-C24・2000 字)だけは掛かる。Memo も同じく VAL-C22。
 	Link      string `json:"link,omitempty"`       // 外部リンク URL
 	VideoPath string `json:"video_path,omitempty"` // 動画の相対パス(本体は解決・再生しない)
 	ImagePath string `json:"image_path,omitempty"` // 画像の相対パス(本体は解決・表示読込しない)

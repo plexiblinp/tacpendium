@@ -2,6 +2,7 @@ package seedgen
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -10,7 +11,8 @@ import (
 )
 
 // ReadFile は 1 キャラの CSV を読み、行を返す。startRowIndex は RowIndex の開始通し番号。
-// ヘッダは csvColumns と厳密一致を要求する(列契約のズレを早期に検出)。
+// ヘッダは csvColumns(25 列)と厳密一致、または csvColumns ＋ 末尾の csvColumnFeatureJA
+// (26 列)を要求する(列契約のズレを早期に検出)。26 列目の値は MoveRow.FeatureJA に持つ(M55-02)。
 func ReadFile(path string, startRowIndex int) ([]MoveRow, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -27,15 +29,22 @@ func ReadFile(path string, startRowIndex int) ([]MoveRow, error) {
 // Read は CSV を r から読み取り MoveRow 列へ変換する。
 func Read(r io.Reader, startRowIndex int) ([]MoveRow, error) {
 	cr := csv.NewReader(r)
-	cr.FieldsPerRecord = len(csvColumns) // 列数の厳密一致を強制
+	cr.FieldsPerRecord = len(csvColumns) // ヘッダは 25 列を既定として読む
 
+	// ★26 列(末尾に feature_ja)のヘッダだけを、列数の誤りから救う(M55-02a)。
+	//   encoding/csv は列数が違うとき、レコードと ErrFieldCount を一緒に返す。
+	// ★★FieldsPerRecord を 0 / -1 にしない —— 25 / 26 列以外のヘッダの誤りの文言
+	//   (read header: record on line 1: wrong number of fields)が変わり、
+	//   cmd/seedgen の常設の golden(broken.csv のケース)が凍結した出力とずれる。
 	header, err := cr.Read()
-	if err != nil {
+	if err != nil && !(errors.Is(err, csv.ErrFieldCount) && len(header) == len(csvColumns)+1) {
 		return nil, fmt.Errorf("read header: %w", err)
 	}
 	if err := checkHeader(header); err != nil {
 		return nil, err
 	}
+	// データの行はヘッダと同じ列数に強制する(25 列のヘッダなら従来どおり 25 列)。
+	cr.FieldsPerRecord = len(header)
 
 	var out []MoveRow
 	line := 1 // ヘッダ = 1 行目
@@ -57,13 +66,20 @@ func Read(r io.Reader, startRowIndex int) ([]MoveRow, error) {
 	return out, nil
 }
 
+// checkHeader はヘッダが 25 列(csvColumns)か、26 列(csvColumns ＋ 末尾の
+// csvColumnFeatureJA)であることを確かめる。それ以外の列数 ・名前は誤りで止める。
 func checkHeader(header []string) error {
-	if len(header) != len(csvColumns) {
-		return fmt.Errorf("header has %d columns, want %d", len(header), len(csvColumns))
+	if len(header) != len(csvColumns) && len(header) != len(csvColumns)+1 {
+		return fmt.Errorf("header has %d columns, want %d or %d", len(header), len(csvColumns), len(csvColumns)+1)
 	}
 	for i, want := range csvColumns {
 		if strings.TrimSpace(header[i]) != want {
 			return fmt.Errorf("header column %d = %q, want %q", i+1, header[i], want)
+		}
+	}
+	if len(header) == len(csvColumns)+1 {
+		if i := len(csvColumns); strings.TrimSpace(header[i]) != csvColumnFeatureJA {
+			return fmt.Errorf("header column %d = %q, want %q", i+1, header[i], csvColumnFeatureJA)
 		}
 	}
 	return nil
@@ -156,8 +172,18 @@ func parseRow(rec []string, rowIndex int) (MoveRow, error) {
 		LastChangedGameVersion: g(23),
 		// M37-04(B06): 初段の発生。保全のみ・SQL 非投入(上の旧 000049 の 3 列と同じ流儀)。
 		FirstHitStartup: firstHitStartup,
-		RowIndex:        rowIndex,
+		// M55-02: 任意の 26 列目(feature_ja)。25 列の CSV には無い。
+		FeatureJA: featureJA(rec),
+		RowIndex:  rowIndex,
 	}, nil
+}
+
+// featureJA は 26 列目(feature_ja)の値を前後の空白を落として返す。25 列の行なら空。
+func featureJA(rec []string) string {
+	if len(rec) <= len(csvColumns) {
+		return ""
+	}
+	return strings.TrimSpace(rec[len(csvColumns)])
 }
 
 func parseNullableInt(s string) (*int, error) {

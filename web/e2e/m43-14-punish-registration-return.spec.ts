@@ -131,7 +131,7 @@ test.describe("M43-14 確定反撃サーチから新規登録した後、登録�
     const { opponent, starter } = pick(await scan(request, ryu, ken));
     const follow = (await moves(request, ryu)).find((m) => m.code === "standing_light_punch")!;
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     await startRegistration(page, label(opponent), label(starter));
 
     await page.getByTestId("combo-editor-draft-checkbox").click();
@@ -148,7 +148,7 @@ test.describe("M43-14 確定反撃サーチから新規登録した後、登録�
 
     // ★戻った URL は検索の条件だけ(目印は読んだ後に消える＝再読込で札が再び出ない)。
     await expect(page).toHaveURL(
-      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=just_parry$`),
+      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=just_parry&moves=all$`),
     );
 
     // ★開き直さずに、保存した行が見え、フォーカスと札がある。
@@ -184,12 +184,12 @@ test.describe("M43-14 確定反撃サーチから新規登録した後、登録�
     const ken = await charId(request, "ken");
     const { opponent, starter } = pick(await scan(request, ryu, ken));
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     await startRegistration(page, label(opponent), label(starter));
     await page.getByRole("button", { name: "キャンセル" }).click();
 
     await expect(page).toHaveURL(
-      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=just_parry$`),
+      new RegExp(`/punish/search\\?self=${ryu}&opp=${ken}&guard=just_parry&moves=all$`),
     );
     const button = starterRow(page, label(opponent), label(starter), LANE).getByRole("button", {
       name: "このコンボを新規登録する",

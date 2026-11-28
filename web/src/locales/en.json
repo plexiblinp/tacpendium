@@ -1,6 +1,9 @@
 {
   "app": {
-    "title": "Tacpendium"
+    "title": "Tacpendium",
+    "entry": {
+      "reload": "Reload"
+    }
   },
   "health": {
     "ok": "Server OK: version {{version}}",
@@ -192,7 +195,40 @@
       "label": "Target character",
       "note": "Filters this list and sets the character for new combos"
     },
-    "registeredCount": "Registered: {{count}}",
+    "pagination": {
+      "summary": "Showing {{from}}–{{to}} of {{total}}",
+      "pageSizeLabel": "Per page",
+      "pageSizeOption": "{{count}}",
+      "prev": "Previous",
+      "next": "Next",
+      "nav": "Pagination",
+      "pageNumber": "Page {{page}}",
+      "selectedOffPage": "(includes {{count}} not on this page)"
+    },
+    "inlineEdit": {
+      "open": "Edit here",
+      "close": "Close",
+      "openAria": "Edit here (combo {{id}})",
+      "closeAria": "Close the editor for combo {{id}}",
+      "regionLabel": "Editing combo {{id}}",
+      "saved": "Saved",
+      "savedOffPage": "Saved (the combo moved off this page because the order changed)",
+      "dismissSaved": "Dismiss the \"Saved\" mark",
+      "discardTitle": "You have unsaved changes",
+      "discardDescription": "The open row has unsaved input. If you discard and continue, what you entered will be lost.",
+      "discardStay": "Stay",
+      "discardProceed": "Discard and continue",
+      "openShort": "Edit here",
+      "closeShort": "Close",
+      "statusLocked": "This row is being edited here. Close the editor before changing its status."
+    },
+    "quickCreate": {
+      "open": "+ Quick add",
+      "openAria": "Quick add a combo",
+      "regionLabel": "Quick-adding a combo",
+      "continue": "Add another",
+      "savedOffPage": "Saved (#{{id}} is on another page in the current order)"
+    },
     "filter": {
       "draft": "Status",
       "draftAll": "All",
@@ -275,7 +311,11 @@
         "desc": "Starter ID desc"
       }
     },
-    "selectComboAria": "Select combo #{{id}}"
+    "selectComboAria": "Select combo #{{id}}",
+    "setupTree": {
+      "toggle": "Setplay",
+      "toggleAria": "Setplay for combo {{id}}"
+    }
   },
   "comboDetail": {
     "title": "Combo detail",
@@ -338,7 +378,27 @@
     },
     "notFound": "Combo not found",
     "deleteConfirm": "Delete this combo? (logical deletion)",
-    "deleteCombo": "Delete combo"
+    "deleteCombo": "Delete combo",
+    "band": {
+      "starter": "Starter",
+      "damage": "Damage",
+      "knockdownAdvantage": "Adv.",
+      "driveAtStart": "Start Drive",
+      "saAtStart": "Start SA"
+    },
+    "group": {
+      "basic": "Basic info",
+      "tagsMemo": "Tags & memo",
+      "links": "Links & media",
+      "record": "Record",
+      "edit": "Edit",
+      "editAria": "Edit {{name}}",
+      "expand": "Expand {{name}}",
+      "collapse": "Collapse {{name}}"
+    },
+    "suggestion": {
+      "close": "Close suggestions"
+    }
   },
   "conflict": {
     "versionConflict": {
@@ -488,7 +548,10 @@
       "title": "Saved — there are warnings",
       "body": "Review the warnings, then go to {{target}}?",
       "stay": "Stay on this page",
-      "proceed": "Continue (go to {{target}})"
+      "proceed": "Continue (go to {{target}})",
+      "inlineBody": "The combo has been saved. Close the form after reviewing the warnings?",
+      "inlineStay": "Stay in the form",
+      "inlineProceed": "Close the form"
     },
     "fieldLabel": {
       "damage": "Damage",
@@ -579,6 +642,12 @@
     "massPercent": {
       "ofMax": "/ {{max}} squares"
     },
+    "userSwitched": {
+      "title": "The user has changed",
+      "description": "The user was switched to \"{{name}}\" in another tab. What you are entering was opened as the previous user. Reloading discards your input.",
+      "reload": "Reload",
+      "keep": "Keep editing"
+    },
     "characterChange": {
       "title": "Confirm: changing the character discards your input",
       "description": "The recipe, starter, and bundled setplays are made of the selected character’s moves, so your current input cannot be carried over if you change the character. Change it?",
@@ -630,13 +699,34 @@
       "modifiersHeading": "Notes:",
       "notesPlaceholder": "Step memo (optional)",
       "notesOver": "{{n}} characters — over 50",
-      "add": "Add"
+      "add": "Add",
+      "stepLimitReached": "Up to {{max}} steps. No more steps can be added"
     },
     "formError": {
       "min": "Enter a value of {{min}} or more",
       "max": "Enter a value of {{max}} or less",
       "stepsRequired": "Enter at least one recipe step",
+      "stepsTooMany": "The recipe can have at most {{max}} steps",
       "requiredPublished": "Required for a published combo"
+    },
+    "refetchError": "Couldn't load the latest version. Your input is kept. When you save, we check whether it was changed elsewhere.",
+    "inline": {
+      "scopeNote": "You can edit only the combo itself here. Edit tags, status, oki, media and the rest with [Edit all fields].",
+      "openFullEditor": "Edit all fields",
+      "notEditableHere": "(can't be fixed here)",
+      "hiddenFieldErrorNote": "A field that isn't shown here has an error. Fix it with [Edit all fields].",
+      "editingHeading": "Editing combo #{{id}}",
+      "creatingHeading": "Quick add ({{name}})",
+      "createScopeNote": "You can enter only the combo itself here. Add tags, status, oki, media and the rest after saving, or use [Detailed add].",
+      "openFullCreate": "Detailed add",
+      "createHiddenFieldErrorNote": "A field not shown here has an error. Fix it with [Detailed add] (what you entered is carried over).",
+      "creatingHeadingPlain": "Quick add"
+    },
+    "boardDialog": {
+      "open": "Add a move",
+      "addTitle": "Add a move",
+      "replaceTitle": "Replacing the move in step {{n}}",
+      "appendHere": "(added here)"
     }
   },
   "myCombo": {
@@ -870,6 +960,9 @@
       "title": "Export",
       "targetSelected": "Exporting {{count}} selected combos",
       "targetAll": "Exporting all {{count}} combos in the current filter",
+      "targetCounting": "Counting the combos to export…",
+      "targetFetchFailed": "Could not fetch the combos to export: {{reason}}",
+      "retryFetch": "Try again",
       "fileNameLabel": "File name",
       "fileNameHint": "Filled in automatically; consecutive exports never collide. Edit it if you want a different name (the extension is added per format).",
       "formatLabel": "Format",
@@ -1130,7 +1223,14 @@
       "VAL-C15": "{{col}} is required for published combos (row {{row}})",
       "VAL-C19": "Damage is out of range (row {{row}})",
       "VAL-T02": "Tag name is empty (row {{row}}; this tag is not imported)",
-      "VAL-S06": "Setup name is empty (row {{row}})"
+      "VAL-S06": "Setup name is empty (row {{row}})",
+      "VAL-I11": "Another row has the same local_id (row {{row}}). Setplays will be attached to the combo of the last of these rows that is imported",
+      "VAL-C22": "Memo is too long (row {{row}})",
+      "VAL-C23": "Recipe has too many steps (row {{row}})",
+      "VAL-C24": "{{col}} is too long (row {{row}})",
+      "VAL-C25": "A step note is too long (row {{row}})",
+      "VAL-S10": "Setup recipe has too many steps (row {{row}})",
+      "VAL-S11": "{{col}} exceeds the maximum length (name, description, or a step note; row {{row}})"
     },
     "col": {
       "character_code": "character",
@@ -1150,7 +1250,13 @@
       "damage": "damage",
       "drive_gauge_consumed": "drive gauge consumed",
       "sa_gauge_consumed": "SA gauge consumed",
-      "name": "name"
+      "name": "name",
+      "local_id": "Local ID",
+      "memo": "memo",
+      "link": "link",
+      "video_path": "video path",
+      "image_path": "image path",
+      "description": "description"
     }
   },
   "setplay": {
@@ -1167,9 +1273,7 @@
     "nRangeLabel": "Active frame on wake-up",
     "rangeSeparator": "to",
     "nRangeUnit": "(active frame)",
-    "nRangeHelp": "Which active frame of the move overlaps the opponent's wake-up. 1 = the first active frame; larger numbers overlap later active frames. Leave the right box empty for no limit.",
     "nMaxPlaceholder": "No limit",
-    "projectileNote": "Projectiles and similar moves stay active a long time and may have already passed by wake-up. To cut invalid candidates, adjust the right box (max).",
     "nMinLabel": "Active frame on wake-up min",
     "nMaxLabel": "Active frame on wake-up max",
     "nMaxBelowMinHint": "Max is below min, so suggestions cannot be generated. Set max to at least min",
@@ -1185,12 +1289,25 @@
     "sortByTarget": "By meaty move",
     "hitOnActive": "Hits on active frame {{n}}",
     "truncated": "Too many candidates; only a subset was computed. Please narrow the conditions",
+    "truncatedSearchLimit": "The search reached its computation limit, so only part of the results is shown. Please narrow the conditions",
     "notSearched": "Set conditions and press \"Generate suggestions\"",
     "generate": "Generate suggestions",
-    "targetTypeLegend": "Meaty move type",
+    "targetTypeLegend": "Meaty move",
+    "targetModeLabel": "Choose by",
+    "targetModeTypes": "Move type",
+    "targetModeMove": "One specific move",
+    "targetMoveRequired": "Select a move",
+    "targetTypesRequired": "Select at least one meaty move type",
+    "reset": "Reset conditions",
+    "formErrorsLabel": "Some fields need fixing (click to go to the field)",
+    "blocked": {
+      "running": "Unavailable while calculating",
+      "fieldErrors": "Fix the field errors to enable this"
+    },
+    "meatyAdvantage": "Block {{block}} / Hit {{hit}}",
+    "meatyAdvantageBlock": "Block {{block}}",
+    "meatyAdvantageHit": "Hit {{hit}}",
     "includeZeroDamage": "Include zero-damage moves",
-    "pickTargetToggle": "Search from a specific move",
-    "clearSelectedMove": "Clear selected move",
     "modeLabel": "Mode",
     "modeMeaty": "Meaty",
     "modeGap": "Deliberate gap",
@@ -1218,8 +1335,7 @@
     "picker": {
       "category": "Category",
       "allCategories": "All",
-      "placeholder": "Select a move",
-      "clear": "Clear"
+      "placeholder": "Select a move"
     },
     "adopt": "Adopt",
     "adopted": "Adopted",
@@ -1231,6 +1347,7 @@
     "adoptDuplicate": "This recipe is already registered for this combo",
     "adoptError": "Failed to save",
     "modeFiller": "Adjust advantage",
+    "modeSafeJump": "Safe jump",
     "fillerRemainLabel": "Advantage after adjusting",
     "fillerRemainUnit": "F",
     "fillerRemainAria": "Advantage frames after adjusting",
@@ -1239,6 +1356,8 @@
     "fillerRemainNotBelowKnockdown": "The advantage after adjusting is not below the combo's knockdown advantage, so no filler fits",
     "remainAfterFiller": "{{remain}}F left",
     "safeJumpLegend": "Safe jump",
+    "safeJumpHelp": "Suggests recipes with no move to hit, using only whiffed fillers to bring the advantage down to this character's safe-jump value. Adopting saves it as \"fillers > forward jump > chosen move\".",
+    "safeJumpSelectedValue": "{{kind}}: leaves +{{value}}F after the fillers (character value)",
     "safeJumpButton": "{{kind}} (+{{value}})",
     "safeJumpUnavailable": "No safe-jump values are registered for this character, so safe jumps cannot be suggested",
     "safeJumpRowLabel": "{{kind}} ({{remain}}F left)",
@@ -1268,7 +1387,7 @@
       "negativeKnockdown": "Combos with negative knockdown advantage cannot produce suggestions.",
       "gapDependsOpponent": "\"Deliberate gap\" suggestions assume the opponent acts, so whether they work depends on the opponent.",
       "topOnly": "When there are many candidates, only the top ones are shown (use \"Show more\" to load additional).",
-      "safeJumpScope": "Safe jumps cover only the normal forward jump (5F, 6F and true safe jumps). Safe jumps using character-specific jumps (e.g. buffed or high jumps) are out of scope.",
+      "safeJumpScope": "The safe jump mode covers only the normal forward jump (5F, 6F and true safe jumps). Safe jumps using character-specific jumps (e.g. buffed or high jumps) are out of scope.",
       "close": "Close"
     },
     "confirmedConditionsLegend": "Verified conditions (optional)",
@@ -1620,7 +1739,8 @@
       "categoryAll": "All",
       "movesLoading": "Loading moves...",
       "addStep": "Add step",
-      "moveFallback": "Move #{{id}}"
+      "moveFallback": "Move #{{id}}",
+      "stepLimitReached": "Up to {{max}} steps. No more steps can be added"
     }
   },
   "comboCommon": {
@@ -1661,7 +1781,17 @@
       "VAL-RANGE": "{{field}} is out of range",
       "VAL-S01": "The character does not exist or was not specified",
       "VAL-S03": "A step's move does not exist for this character",
-      "VAL-S07": "The same setplay is also in this combo's trash (registration succeeded)"
+      "VAL-S07": "The same setplay is also in this combo's trash (registration succeeded)",
+      "VAL-C20": "A move in the recipe or the starter does not exist",
+      "VAL-S08": "A move in the setplay recipe does not exist",
+      "VAL-S09": "The setplay's character is different from the parent combo's character",
+      "VAL-C21": "The specified character, move, or combo does not exist",
+      "VAL-C22": "The memo exceeds the maximum length",
+      "VAL-C23": "The recipe has too many steps",
+      "VAL-C24": "A link or file path exceeds the maximum length",
+      "VAL-C25": "A step note exceeds the maximum length",
+      "VAL-S10": "The setplay recipe has too many steps",
+      "VAL-S11": "The setplay name, description, or a step note exceeds the maximum length"
     },
     "api": {
       "alias_move_not_found": "You cannot edit aliases for moves that are not in this preset",
@@ -1686,7 +1816,7 @@
       "invalid_setup_carry_mode": "The setplay carry-over mode is invalid",
       "invalid_setup_id": "The setplay ID is invalid",
       "invalid_setup_result": "The tech type or result value is invalid",
-      "invalid_tag_id": "tagIds contains a tag ID that does not exist",
+      "invalid_tag_id": "tagIds contains a tag that cannot be used (it does not exist or belongs to another user)",
       "knockdown_advantage_required": "Cannot make suggestions because the frame advantage is not entered",
       "missing_setup_carry_options": "Setplay carry-over options are required when knockdown_advantage changes",
       "no_update_to_collapse": "There is no new version to announce",
@@ -1706,6 +1836,7 @@
       "update_check_disabled": "Update checks are turned off",
       "user_name_duplicate": "A user with the same name already exists",
       "user_name_empty": "Enter a user name",
+      "user_name_invalid": "The user name contains characters that cannot be used (control characters)",
       "user_not_found": "The user was not found",
       "internal_error": "A server error occurred",
       "not_found": "The requested item was not found",
@@ -1771,7 +1902,9 @@
       "knockdownAdvantage": "Frame advantage",
       "startPositionMass": "Start position",
       "carryDistanceMass": "Carry distance"
-    }
+    },
+    "unreachable": "Cannot connect to the server. The app may have stopped.",
+    "unreachableWithStatus": "Cannot connect to the server. The app may have stopped. (HTTP {{status}})"
   },
   "modifier": {
     "flag": {
@@ -2257,7 +2390,15 @@
       "hideFailed": "Failed to hide: {{reason}}",
       "unadopted": "Removed from punishes",
       "removeFailed": "Failed to remove: {{reason}}",
-      "restored": "Shown again"
+      "restored": "Shown again",
+      "pruneFailed": "Could not hide",
+      "pruneFailedWithReason": "Could not hide: {{reason}}",
+      "verdictFailed": "Could not record the verdict",
+      "verdictFailedWithReason": "Could not record the verdict: {{reason}}",
+      "verdictClearFailed": "Could not clear the verdict",
+      "verdictClearFailedWithReason": "Could not clear the verdict: {{reason}}",
+      "unadoptFailed": "Could not remove from punishes",
+      "unadoptFailedWithReason": "Could not remove from punishes: {{reason}}"
     },
     "row": {
       "comboNumber": "Combo #{{id}}",
@@ -2334,6 +2475,33 @@
       "selectOpponent": "Select an opponent character to scan for punish candidates.",
       "scanning": "Scanning...",
       "scanFailed": "Scan failed: {{reason}}"
+    },
+    "filter": {
+      "heading": "Choose opponent moves",
+      "lead": "Choose the opponent moves you want to see; only punish candidates for those moves are shown.",
+      "searchLabel": "Search by move name",
+      "showAll": "Show all moves",
+      "narrow": "Narrow down moves",
+      "showingAll": "Showing all opponent moves.",
+      "selected": "Selected moves:",
+      "clear": "Clear selection",
+      "edit": "Change selection",
+      "close": "Close the move list",
+      "loading": "Loading moves...",
+      "noMatch": "No matching moves.",
+      "otherCategory": "Other",
+      "hint": "Choose opponent moves to see punish candidates.",
+      "status": {
+        "pruned": "Hidden",
+        "manual": "Cannot be judged automatically"
+      },
+      "modeLabel": "Choose by",
+      "modeTypes": "Move type",
+      "modeMove": "Specific moves",
+      "typesLead": "Choose the types of opponent moves you want to see; only punish candidates for moves of those types are shown.",
+      "selectedTypes": "Selected types:",
+      "droppedOnTab": "Removed from the selection because they have no punish on this tab:",
+      "typesEmpty": "None of the selected types have a punishable move on this tab."
     },
     "listPage": {
       "title": "Punish List",

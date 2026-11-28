@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { seedRyuCharacterId } from "./support/combo-api";
 import {
   fillRequiredComboFields,
   gotoNewComboRecipeFor,
@@ -38,22 +39,13 @@ const TRASH_CHARACTER_ID = 1; // ゴミ箱画面の既定キャラ(useResolvedCh
 
 const createdComboIDs: number[] = [];
 
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
-
 /**
  * createPublishedComboViaUI は /combos/new から本登録のコンボを 1 件作る。
  *
  * ★仮登録ではなく本登録で作る。VAL-C14 / VAL-R03 は仮登録を判定しない
  * (「仮登録と本登録の間では重複判定は行わない」＝DES-006 §2.3)。
- * ⇒ m23-04 spec の createCombo(isDraft: true)をそのまま流用すると、判定が
- *   1 度も走らないまま緑になる。
+ * ⇒ `support/combo-api.ts` の createMidScreenDraftCombo(isDraft: true。旧 m23-04 の createCombo)をそのまま
+ *   流用すると、判定が 1 度も走らないまま緑になる。
  *
  * ★レシピを 1 ステップ入れる。本登録は空レシピを許さない(VAL-C09)。
  * 入力方式は m15-03 spec と同じ「通常技タブ + 弱パンチ」である。
@@ -125,7 +117,7 @@ test.describe("M23-05 削除済み行と再登録の衝突: 落とさずに知�
   test("削除 → 同じものを新規登録 → VAL-C14 → 削除したほうを復元 → VAL-R03", async ({
     page,
   }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
 
     // ── 本登録のコンボ A を作り、ゴミ箱へ入れる ─────────────────────────

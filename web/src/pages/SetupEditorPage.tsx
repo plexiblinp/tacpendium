@@ -101,7 +101,9 @@ export function SetupEditorPage() {
         : t("setup.editor.createTitle");
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 space-y-4" data-page-width="fixed">
+    // ★M58-02(Plan の決定 Q1＝「1024 以上で広げる」): レシピの 2 段のため、幅 1024 以上だけ枠を
+    //   コンボの登録 ・編集画面と同じ max-w-6xl(1152px)へ広げる。1024 未満は今の 768px のまま。
+    <main className="mx-auto max-w-3xl px-4 py-6 space-y-4 lg:max-w-6xl" data-page-width="fixed">
       <SetupEditorHeader
         mode={mode}
         comboId={comboId}

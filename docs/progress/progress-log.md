@@ -2422,3 +2422,288 @@
 
 - **結果**: `justParryExcludedCodes` は `drive_reversal` の 1 つだけ。seed（全 up を当てた DB）の 32 キャラ 32 行はすべて damage＝500 で NULL は 0 件 ⇒ **今の seed では起きない**。CSV に `drive_reversal` の行は無く（手書きの分。M43-08 は `generate_m4308.go:71` に 500 を固定）、CSV で damage が空欄の行は 3 行（いずれも `special`）。「手動確認レーンにも出さない」の文は `scan.go:209` の注記にあり、`constants.go` の注記は b 分岐に触れていない。直すかどうかは設計卓
 - **報告**: `docs/progress/20261108-punish-jp-exclusion-seed-check-report.md`
+
+### 20261108-release-support-v0-4-0: v0.4.0（ダークモードと中国語 ・韓国語の版）のリリース支援（2026-11-09・完了）
+
+- **結果**：版 `0.4.0` ・確定 SHA `12e179bf`（PR #455）。リリースノートの原稿 `docs/release-notes/v0.4.0.md` ・README の「最近の更新」と多言語の行 ・誤りの連絡先を Issue からフォームへ（README ・マニュアル）・`SECURITY.md` §3 の表を入れた。確定 SHA で全数緑（Go 72 ok ／ debug 73 ok ／ Vitest 4500 ／ E2E 595。`tmp/` の下の無関係な Go を除いて）。同期 `Release 0.4.0`（削除 2 ・追加 495 ・上書き 554）→ rc `v0.4.0-rc.1` → 本番 `v0.4.0`（Release の run 2 回とも緑 ・D-3 の SHA-256 と attestation 合格 ・Windows の起動と更新のお知らせ OK）。公開リポの Dependabot alerts は 21 → 3
+- **報告**：完了報告 `docs/progress/20261108-release-support-v0-4-0-completion-report.md`
+- **★横断課題**：`SECURITY.md` §3 の表が 1 行ずれたまま出た（rj75 が新しく出て vfj7 が閉じた。次のリリースで直す）／ `vuln-exclusions.tsv` の vfj7（取り下げ済み）の行 ／ runbook へ足す案（`go test ./...` が `tmp/` を拾う ・rename 検出で行数が減る ・同期の後の一覧での突き合わせ）。原稿は完了報告 §4
+
+### 20261109-code-facts-regen: code-facts の生成器の §4 を `cmd/tacpendium/routes.go` へ合わせて再生成（2026-11-09・完了）
+
+- **結果**：M52-09 の分割で `/api/health` の登録が `main.go` から `routes.go` へ移り、生成器（§4 の抽出と `need_count` の分母）が `main.go` を読んだままだったため、作り直すと `GET /api/health` が消え、検査も赤にならなかった（直す前に再生成して 0 行になることを確かめた）。読む先 2 か所と表記 4 か所を `routes.go` へ直して再生成した（`d557bc0f`）。§4 は 93 行で `routes.go` の登録 93 行と一致。code-facts の差分は +66 / −17（M52-16〜21 の TS の分割と、M50 の `useTheme`）。鮮度は ✅ 最新
+- **報告**：`docs/progress/20261109-code-facts-regen-report.md`
+- **★横断課題**：ナビリンクの節の label 列が空になる（M51 の `labelKey` を awk が拾わない）／ §4 が静的配信の `GET /*` を拾わない ／ `need_count` が分母を抽出と同じファイルから数えるので、読む先が古いと見えない ／ `main.go:11` のコメントが古い。原稿は報告 §6
+
+### M55-01: 確定反撃サーチで相手の技を絞るのを既定にする ＋ ツリーの操作の失敗をトーストで出す（2026-11-10）
+
+- **結果**：相手キャラがそろった直後は相手の技の選び場（分類ごとの複数選択 ・検索 ・印 3 種）を出し、選んだ技だけを成立ツリー ・手動確認に出す。選択は URL の query `moves`（`all` ／ id の列）だけ。戻り先 URL が `moves` を運び、戻り先の技を選択に足す。pruning ・採否の記録/解除 ・採用の解除の失敗を理由つきのトーストに（PunishTree golden の差 1 効果 ＋ シナリオ名）。撤退条件 1 に当たり、開発者が既存 API（`/api/moves` ・`/api/punish-list`）を選んだ。Go ・応答の形 ・スキーマ不変 ・マイグレ消費なし。段 (ii) 取り込み後に緑（Go debug 73 ok ／ Vitest 4531 ／ E2E 598）。レビュー 10 件すべて採用・「高」の不採用 0
+- **報告**：完了報告 `docs/progress/M55-01-completion-report.md` ／ レビュー `docs/progress/m55-01-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261110-m55-01-design-exceptions.md`
+- **★横断課題**：`ComboEditor.golden.test.tsx` の「punish-dash-lead-drive-impact」が全数の負荷の下で 1 回赤（単独 3 回は緑）＝followup 候補 ／ `SUPP-001` に `#### 5.5.9` が 2 つ ／ 開発者の手動確認は 5 点すべて済み ／ 選び場の使い勝手の要望（種別単位 ・確定反撃がない技を出さない。`tacpendium-setplay` の改善版のフィルターを参考に）を followup 原稿 `punish-move-filter-by-category-and-hide-no-punish` に。原稿は設計伝達レポート §4
+### 20261110-improvement-lane-bundle-7: 改善レーン 束 7 — `scripts/` ・runbook の小物（観測 ・vuln の除外 ・ガード ・検査の穴 ・code-facts の生成器）（2026-11-10）
+
+- 結果: followup 11 行を直した。観測のスクリプト（祖先でない基準の差の群を tree の差で ・`code_net_nojson` ・shallow root を分類から分ける ・`check-release-version.sh` は `--self-test`。既存のキーは不変）・ランブック 4 か所 ／ `vuln-exclusions.tsv` の vfj7 を外した（判定は前と同じ）／ `pre-push-guard.sh` に `--self-test`（12 ／ 43）・大域オプション ・引用符 ・複数行の穴を塞いだ（許す形の正規表現は不変）／ `git-integrate-guard.sh` の環境変数を本体で `unset` ／ manifest の DENY ・ALLOW の `VAL-C17〜C19` を外した ／ 新検査 `check-actions-sha-pin.sh`（35 ／ 0 ／ ローカル 1・`pr-checks.yml` に結線）／ `check-ui-japanese-literals.sh` が `.txt` を許可の表と照らす（床 0 ／ 印 43 不変）／ プリセットの名前の見張りを型の検査器で（テスト 1 本）／ code-facts のナビの `labelKey` ・§4 の分母（93 対 93）。Go ok 72 ・debug ok 73 ・Vitest 4488。新規依存 0 ・`internal/` ・`cmd/` ・`migrations/` ・`web/src` の prod の変更 0。
+- 報告: [20261110-improvement-lane-bundle-7-completion-report.md](20261110-improvement-lane-bundle-7-completion-report.md) ／ レビュー [20261110-improvement-lane-bundle-7-review.md](20261110-improvement-lane-bundle-7-review.md)（高 0 ・中 1 ・低 5。すべて採用＝中-1 は push ・switch ・取り込みのフックの `grep -q` の SIGPIPE で長い入力を通していた旧来の穴。ヒアストリングへ）。ブランチ `claude/loving-shannon-813itk`（起点 `94ad3ab`）。
+- 横断課題: 新しい push のフックも、語の `git` と `push` を含むコマンド（コミットメッセージ等）を止める（開発者が Plan で許容。コミットは `-F`）。`design-desk-guard.sh` にも同じ `grep -q` の形が残る。followup の原稿 5 件は報告 §9。
+### M56-RESEARCH-01: 一覧のインライン編集 ・簡易登録の前の棚卸し（2026-11-10・完了）
+
+- **結果**：基準 `94ad3ab`。コンボの行を出す一覧は 4 画面で、うち 3 つ（一覧 ・マイコンボ ・影響コンボ）が `ComboTable` を共有している。既存の行の展開はセットプレイのツリー用で、複数の行を同時に開ける。`ComboEditor`（26 ファイル ・2,930 行）は `useParams` を読まない。画面の遷移につながる箇所が 7 つ、固定の DOM id が 5 種類ある。離脱ガードは `useId` ごとの登録で複数のフォームに耐えるが、止めるのは画面を離れる操作だけ。サーバの必須は、仮登録＝キャラ ＋ ステップ 1 本以上、本登録＝それに `damage` ・`knockdownAdvantage` ・重複なし。スキーマ変更は不要。PUT は id を振り直す。一覧の応答にはステップが無い
+- **報告**：[M56-RESEARCH-01-report.md](M56-RESEARCH-01-report.md)。コード ・テスト ・`docs/design/` ・`docs/human-notes/` ・`followup-backlog.md` の変更なし
+- **★横断課題**：`SUPP-001` に `§5.5.9` が 2 つある（golden の節が §5.5.8 の前）／ 一覧の登録件数の表示が `total` でなく `count`（上限 100）のまま ／ クローンが shallow（最古 2026-11-02）で E-2 の 30 日分は数え切れていない。詳細は報告 §7
+### M54-RESEARCH-01: 本体と `tacpendium-setplay` の比較（画面 ・提案の計算 ・事前計算の作り ・共通にできる境目）（2026-11-10）
+
+- 結果：基準 commit 本体 `94ad3ab` ／ `tacpendium-setplay` `f633685`。`tacpendium-setplay` は提案を事前に計算しておらず、本体の計算（Go）を WASM にしてブラウザで毎回計算する（S5 の「計算方式 C」）。計算は本体の写しで、`setplay.go` ・`refine.go` ・`cancel.go` はバイト同一。本体の今の `internal/` ・`migrations/` ・`character_data/` は写しの元の公開版 `71c8d7a` と同一で、5376 条件の出力は全件一致。画面は別に作り直したもので、`setplay.*` の共通キーは 70 本（ja の値が違うのは 3 本）。パリィの空振りは今の提案に出る。ジャンプ攻撃は繋ぎとしては出ていて、当てる技の自動列挙では `fastest_unreachable` で外れる。
+- 報告：[M54-RESEARCH-01-report.md](M54-RESEARCH-01-report.md)。コード ・テスト ・ロケール ・スクリプト ・`docs/design/` ・`followup-backlog.md` の変更なし。`tacpendium-setplay` は変更なし。
+- 横断課題：`M54-overview` §2 #3 ・`D-1309` の「サーバで事前に計算」は実物と合わない（報告 §8-1）。提案の画面の節は `05-screen-design.md` §5.6 の項目 12 で、見出しの grep では当たらない。本体の clone が shallow（最古 2026-11-02）で、`71c8d7a` に当たる本体の commit は確認不能。`markdown-it-py` がこの環境に無く、`check-md-emphasis.sh` は scratchpad に入れて回した。
+
+### M55-02a: seed の生成器が `character_data/*.csv` の 26 列目（`feature_ja`）を受け取れるようにする（2026-11-11）
+
+- **結果**：`internal/seedgen` の `Read` が、25 列と 26 列（末尾が `feature_ja`）の両方を読む。26 列目は読んで捨てる。26 列目の名前が違う ・列の数が 25 でも 26 でもない ・データの行の列の数がヘッダと違うときは止める。止めるときの文言は従来と同じで、常設の golden は差 0。全 32 キャラ ・2827 行で、26 列の写しから同じ生成物が出る。`make test-go-debug` ・`make test-go` ・`make test-web` ・`go vet` はいずれも EXIT=0（E2E は段の定めで不要＝diff は空）。マイグレの消費なし ・CHANGE の自採番なし。`precheck_seed_data.md` の「23 列」の失効も直した。
+- **報告**：完了報告 `docs/progress/M55-02a-completion-report.md` ／ レビュー `docs/progress/m55-02a-review.md`（高 1 ・中 4 ・低 4、全件採用）／ 設計伝達レポート `docs/handover/design-reports/20261111-m55-02a-design-exceptions.md`
+- **★横断課題**：`DES-003` の列契約 25 → 26 列の CHANGE は設計卓が起票（原稿はレポート §6）／ `moveOrderDictionary.test.ts` が CSV を `split("\n")` で読み、`feature_ja` の改行で割れる＝followup 候補 `move-order-dictionary-test-csv-newline-split`（レポート §4-1。`M55-02` の候補）
+- **手動確認**（2026-11-11 開発者）: ツールの実物の 26 列の CSV（A.K.I. ・豪鬼）で、生成物は今の 25 列と**差 0**。BOM は無い。カンマ ・引用符入りの特徴も正しく読めた。**ツールは改行を扱わない**ため、上の followup 候補は「急がない」へ下げた（手で編集したときだけ起きる。完了報告 §11 ・レポート §4-1）。
+### M54-01: セットプレイ自動提案の安全飛びを、有利調整から分けて 4 つ目のモードにする（2026-11-11）
+
+- **結果**：モードを 重ねる ／ 汚連携 ／ 有利調整 ／ 安全飛び の 4 つにした（§9.4-1 (a)）。有利調整は調整後の有利の欄だけ。安全飛びは 5F ／ 6F ／ 真を選んで「提案を出す」（§9.4-2 (b)）。画面だけのモード `safe_jump` を持ち、計算へ渡すときだけ `mode=filler&remain=<値>` に写す（要求 ・行の印 ・採用の形は不変）。安全飛びの判定を行の mode から画面のモードへ置き換えた（3 か所）。golden 41 本中 38 本を更新。段 (ii) 緑（Go 72 ／ debug 73 ／ Vitest 4526 ／ E2E 601）。Go ・マイグレ ・スキーマの変更なし
+- **報告**：完了報告 `docs/progress/M54-01-completion-report.md` ／ レビュー `docs/progress/m54-01-review.md`（高 4 ・中 1 ・低 4。採用 8 ・不採用 1〔低 L-4〕。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261111-m54-01-design-exceptions.md`
+- **★横断課題**：開発者の手動確認（§7.1-4）が未実施（完了報告 §10）／ 設計伝達レポート §2-1＝安全飛びで調整後の有利の欄へ値を書き込まなくなった（`DES-005` §5.6 項目 12 の括弧書きと違う。設計卓の裁定）／ `make e2e-only P="a|b"` の `|` は Makefile の中でパイプになる（複数 spec は空白で区切る）
+### M54-01 追記: 開発者の手動確認と §2-1 の決定（2026-11-11）
+
+- **結果**：開発者の手動確認（§7.1-4）は 1〜4 が OK、5（安全飛びの値が無いキャラ）は該当なし（全キャラに値がある）。設計伝達レポート §2-1（安全飛びで調整後の有利の欄へ値を書き込まない）は開発者が承認し、`DES-005` は設計伝達レポートで設計卓へ連絡する
+- **報告**：完了報告 `docs/progress/M54-01-completion-report.md` §10 ／ 設計伝達レポート `docs/handover/design-reports/20261111-m54-01-design-exceptions.md` §2-1 ・§6
+- **★横断課題**：`DES-005` §5.6 項目 12 の「押すと欄に値が入る」の括弧書きを、設計卓が CHANGE で消す
+### M56-01: コンボの編集フォームを専用画面から切り離す（振る舞いは変えない）（2026-11-11）
+
+- **結果**：着手基点 `2c82524`。`ComboEditor` に出口 `exit` を足した（省略＝今の動き ／ `inline`＝画面を移らず `onSaved` ・`onCancel`）。DOM の id は範囲（`lib/dom-id-scope.tsx`）の中だけ接頭辞を付け、専用画面は今の id のまま。編集 ・コピーの詳細の取得を `ComboEditorLoader` へ出した。常設の golden 2 本は差 0。Vitest 313 ／ 4537 ・Go ok 73 ・E2E は報告 §7（取り込みの後に回し直した値）。スキーマ ・API ・マイグレの変更なし（消費マイグレ番号なし）
+- **報告**：完了報告 [M56-01-completion-report.md](M56-01-completion-report.md) ／ レビュー [m56-01-review.md](m56-01-review.md)（高 3 ・中 3 ・低 4。採用 9 ・不採用 1＝低-2。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261111-m56-01-design-exceptions.md`。開発者の手動確認は報告 §9（開発者の手番）
+- **★横断課題**：遷移につながる箇所は 9（RESEARCH は 7）、固定の id は RESEARCH の 5 種類 ＋ `PreSaveDuplicateDialog` の 2 つ。`M56-02` で決めること（inline のキャンセルの確認 ・保存の後の番人の `history.go(-1)` ・競合の［読み込み直す］・警告の［留まる］と文言 ・タブの移動の `scrollTo`）は設計伝達レポート §4-1。**開発者の手動確認で、今までからある穴を 1 つ見つけた**＝同じブラウザの別タブでは、タブへ戻ったときの取り直しで版が新しくなり、競合のダイアログが出ずに他のタブの変更を上書きしうる（別ブラウザでは出る。M56-01 の前から。followup の原稿 `combo-editor-refetch-on-focus-bypasses-version-conflict` は設計伝達レポート §4-3）
+### M56-04: コンボ一覧のページ送り（1 ページの件数 ・全件数の表示）（2026-11-11）
+
+- **結果**：一覧 ・マイコンボにページ送りを付けた。
+  - query は `page` ・`per_page`。件数は 50/100/200/500、既定 100。URL だけに持ち、新しいストレージのキーは無い。
+  - 一覧は「全 N 件中 a〜b 件」（`total`）を出す。マイコンボは全件数を出さない。
+  - 絞り込み ・並べ替え ・キャラ ・件数の変更と、範囲外のページは 1 ページ目へ。
+  - 選択はページの間で保つ。選択ゼロの書き出しは絞り込み全体（上限 1000）。
+  - API ・Go ・スキーマは不変。撤退条件は当たらなかった（`offset` は既存、並びは `id` が第 2 キー）。消費マイグレ 0。
+  - テスト：Go debug EXIT=0 ／ Vitest 4551 件 EXIT=0（取り込み前）／ E2E 全数 599 passed（取り込み前）。取り込み後の段 (ii) は報告 §6。
+- **報告**：完了報告 `docs/progress/M56-04-completion-report.md` ／ レビュー `docs/progress/m56-04-review.md`（高 3 ・中 4 ・低 5。採用 9 ・不採用 3＝低-2 ・低-3 ・低-4。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261111-m56-04-design-exceptions.md`
+- **★横断課題**：
+  - `DES-002:255` の「ページングは実装していない」と、`DES-005` §5.13a の「選択ゼロ＝取得済みの行の id」（WYSIWYG）が失効した（CHANGE 原稿は設計伝達レポート §6）。
+  - 比較の追加モーダルは今も 100 件で黙って切れる（followup 原稿 `compare-add-modal-100-limit-silent`）。
+  - 既存の E2E `m24-02:88` は画面全体の `select` を数えていた（§2.3 で直した）。
+  - 開発者の手動確認（§7.1-4）は未実施＝**【同日追記】2026-11-11 に実施し、全 9 項目とも問題なし**（完了報告 §8）。
+### TRIAL-shellcheck-stryker: shellcheck と StrykerJS の試用（CI に組まずに単独で回した）（2026-11-11・`D-1329`）
+
+- 結果：基準 `2c82524`。shellcheck 0.11.0（GPL-3.0）を `scripts/` ・`.claude/hooks/` の 60 本（16,416 行）に回し、既定 230 件 ／ `-S warning` 42 件 ／ `-S error` 0 件、約 8 秒。`pipefail` の下の `printf … | grep -q`（束 7 の型）は既定でも `-o all` でも拾わない。StrykerJS 10.1.1（Apache-2.0）を 3 本に回し、変異スコアは suggestionInput 100% ・moveFilter 91.95% ・text-filter 85.00%、生き残り 20 件（テストの穴と見えるもの 9 件）。時間は関連テストの全部で 1 本 49 秒〜4 分 45 秒、専用のテストだけで 9〜39 秒（Vitest は約 1.1 秒）。
+- 報告：[20261111-trial-shellcheck-stryker.md](../audits/20261111-trial-shellcheck-stryker.md)。道具 ・依存 ・設定はリポジトリに足していない（scratchpad に置いた）。コード ・テスト ・`scripts/` ・`.github/` ・`followup-backlog.md` の変更なし。
+- 横断課題：`web/` のテストのうち 8 ファイルが `web/` の外（`Makefile` ・`character_data/` ・`migrations/` ・`go.mod`）を読むため、`web/` だけを写す木（Stryker のサンドボックスと同じ形）では落ちる（報告 §5-1）。
+### M55-02: 技の特徴のデータの受け口（別の表 ・差分 CSV の合わせ込み ・強度への継承 ・各言語の訳）（2026-11-12）
+
+- **結果**：着手基点は `45f7d3d`。
+  - 新しい表 `move_features(move_id, language, feature)`（マイグレ `000016`・層 A・固定済み）。消費したマイグレは 1 本で、次は `000017`。
+  - 生成器が 26 列目 `feature_ja` を持ち、強度の継承を当てる。§F の 2 表と value ・source ・from まで一致する。同じ強度の 2 行で止まる。
+  - 訳のファイル `character_data/features/<言語>/<キャラ>.csv` を読む。言語は `en` ・`zh-Hans` ・`zh-Hant` ・`ko` の 4 つ。
+  - `cmd/seedgen` にモードを 3 つ足した：`features` ・`feature-merge`（1〜25 列目のバイトを保つ。全 32 キャラで確かめた）・`feature-todo`。
+  - 既存の生成物の差は 0。投入マイグレの実物は作っていない。
+  - テスト：Go debug EXIT=0 ／ Vitest 4585 件 EXIT=0 ／ E2E 全数 602 passed EXIT=0（取り込みの前。取り込みは E2E の面に触れていない）。
+- **報告**：完了報告 `docs/progress/M55-02-completion-report.md` ／ レビュー `docs/progress/m55-02-review.md`（高 4 ・中 4 ・低 5。採用 11 ・不採用 2＝低-2 ・低-4。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261112-m55-02-design-exceptions.md`
+- **★横断課題**：
+  - 開発者の手動確認（指示書 §7.1-5）は未記入（完了報告 §5.2）。
+  - 開発者への確認：強度の語を持たない必殺技と、その `_od` 版（実データで 105 組）は継がない。それでよいか（完了報告 §9.3）。
+  - `DES-003` へ表 ・継承 ・訳のファイル ・モードを反映する（CHANGE の原稿は設計伝達レポート §6）。
+  - 今後 `moves` を消す ・id を振り直すマイグレは、`move_features` も明示して消すこと。
+  - `docs/handover/code-facts.md` の再生成は設計卓。
+### M55-02 追記: 開発者の手動確認と OD 版の継承の決定（2026-11-12）
+
+- **結果**：
+  - 開発者の手動確認（§7.1-5）は OK。ローカル側の担当がキャミィの CSV で行った（CSV はコミットしない）。
+    - (a) 値を指定した 11 行だけで 26 列目が変わった。1〜25 列目はバイト単位で同一。
+    - (b) 14 行が DB に入り、継承と `-` の扱いも確かめた。down の後は 0 行。
+  - 強度の語を持たない必殺技と、その OD 版（105 組＝末尾が `_od` の 98 組 ＋ `od` が途中にある 7 組）は、開発者が**今のまま（継がない）**と決めた。
+- **報告**：完了報告 `docs/progress/M55-02-completion-report.md` §5.2 ・§9.3 ／ 設計伝達レポート `docs/handover/design-reports/20261112-m55-02-design-exceptions.md` §4-2
+- **★横断課題**：なし（OD 版に特徴が要るときは、差分 CSV で別に書く）
+### M54-02: `tacpendium-setplay` の画面の改善を本体のセットプレイ自動提案へ取り込む（2026-11-12）
+
+- **結果**：着手基点 `45f7d3d`。条件パネルを SP の形へ（選び方〔種類で選ぶ ／ 1 つの技を指定〕・区画の並び ・誤りのまとめ〔欄の直下も残す〕・押せない理由 5 つ ・条件のリセット〔モードは保つ〕・計算中は押せない ・見出し「重ねる技」・N の説明と弾の注記を撤去）。重ねるモードの行に重ねたときの有利（on_block ／ on_hit ＋ N − 1、投げは出さない）。技名は既定のプリセットの表記（採用の既定名は公式名）。API ・Go ・スキーマは不変、消費マイグレ 0、撤退条件は当たらなかった。数値欄の全選択は既に在った（取り込むもの無し）。
+  - テスト（取り込み後）：Go EXIT=0 ／ debug EXIT=0 ／ Vitest 4613 件 EXIT=0 ／ E2E 全数 605 passed（基準 602 ＋ 新規 3）。Stryker（`advantage.ts`）98.00%、生き残り 1＝等価な変異。
+- **報告**：完了報告 `docs/progress/M54-02-completion-report.md` ／ レビュー `docs/progress/m54-02-review.md`（高 6 ・中 4 ・低 6。採用 13 ・不採用 3＝低-2 ・低-3 ・低-4。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261112-m54-02-design-exceptions.md`
+- **★横断課題**：
+  - `DES-005` §5.6 項目 12 の「N の説明の 1 行」「弾の説明」「計算中に押し直すと前の要求を取り消す（`CHANGE-253`）」が実装と合わなくなった（設計伝達レポート §2 ・§6。どれも開発者が Plan で選んだ改善の帰結）。
+  - 利用者マニュアルの画面写真 `ch07-combo-detail-3.png` が古い条件パネルを写している（followup 原稿 `usermanual-setplay-panel-screenshot`）。
+  - 開発者の手動確認（§7.1-4。SP と横に並べて）は未実施。
+### M54-02 追記: 開発者の手動確認と決めることの回答（2026-11-12）
+
+- **結果**：開発者の手動確認（§7.1-4）は 1〜6 が OK。7（§3.3-2 で選んだ改善）は場所を説明し、結果は確認待ち。決めること（設計伝達レポート §2 の 3 件 ・汚連携の見出し「重ねる技」・マニュアルの写真の followup 原稿 ・markdown-it-py の導入）はすべて問題なし。
+- **報告**：完了報告 `docs/progress/M54-02-completion-report.md` §10.1 ・§10.2 ／ 設計伝達レポート `docs/handover/design-reports/20261112-m54-02-design-exceptions.md` のヘッダ表 ・§2 ・§4-4
+- **★横断課題**：`DES-005` §5.6 項目 12 の CHANGE（設計伝達レポート §6）は、§2 の 3 件が承認されたので設計卓が起票できる
+### M54-02 追記②: 手動確認の 7 も OK（2026-11-12）
+
+- **結果**：開発者の手動確認（§7.1-4）の 7（§3.3-2 で選んだ改善＝見出し「重ねる技」・N の説明 ・弾の注記の撤去 ・計算中は押せない）も問題なし。⇒ 手動確認は 1〜7 すべて OK。
+- **報告**：完了報告 `docs/progress/M54-02-completion-report.md` §10.1 ／ 設計伝達レポート `docs/handover/design-reports/20261112-m54-02-design-exceptions.md` のヘッダ表
+- **★横断課題**：なし
+### M54-03: セットプレイ提案の探索に上限側の枝刈りと節数の上限を足す（2026-11-12）
+
+- **結果**：`searchDepth` に上限側の枝刈り（監査 F-02 の 1 行。結果は不変＝全 32 キャラ × 3 モードでエンジン 11,058 回すべて同一）＋ 節数の上限 `engineNodeCap` 2,000 万節（エンジン 1 回あたり・開発者決定）。上限に当たったら `truncated` ＋ `truncatedReason: "search_limit"`（API 追加 ・後方互換）と画面の新しい文言（5 言語）。リュウ KA 300 は 60 秒超 → 2.2 秒、ジュリ ・アキ KA 300 は 2.8 ・4.7 秒（`search_limit`）。マイグレ消費 0 ／ VAL-C10 ・スキーマ ・SP は不変。
+  - テスト：Go debug EXIT=0 ／ Vitest 4586 件 EXIT=0 ／ E2E 全数 602 passed（取り込み前）。取り込み後の段 (ii) は報告 §8.2。
+- **報告**：完了報告 `docs/progress/M54-03-completion-report.md` ／ レビュー `docs/progress/m54-03-review.md`（高 2 ・中 2 ・低 5。全 9 件採用。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261112-m54-03-design-exceptions.md`
+- **★横断課題**：
+  - `DES-002` §4.2 ・`DES-005` §5.6 項目 12 (3) の「安全上限 3 つ」が失効した（CHANGE 原稿は設計伝達レポート §6）。
+  - SP へ移すとき、エンジン `setplay.go` のバイト同一が崩れる。conformance の条件が節数の上限に当たらないかの確認が要る（設計伝達レポート §4-1）。
+  - 枝刈りだけでは終わらないキャラがある（ジュリ KA 300 は 1 技 26 億節）＝節数の上限が本当の歯止め。1 要求の時間は当てる技の数に比例する（followup 原稿 `setplay-request-time-scales-with-target-count`）。
+  - `ComboEditor.golden.test.tsx` の 1 本が全数の負荷でだけ赤になった（followup 原稿 `combo-editor-golden-flaky-under-load`）。
+  - 開発者の手動確認（§7.1-4）は未実施＝**【同日追記】2026-11-12 に実施し、問題なし**（完了報告 §10）。
+### M57-01: 書き込みの正しさの是正（CSV の数値の `local_id` ・タグの持ち主 ・無い技 id ・改名 ・別タブの版）（2026-11-12）
+
+- **結果**: 段 (ii) 全数緑（取り込みの後＝Go debug EXIT=0 ・ok 73 ／ Vitest 317 files ・4598 tests ／ E2E 604 passed）。マイグレ 0 本 ・スキーマ ・既存のデータは変えていない。§9.4 は 3 点とも (a)。F-01 ・仮説 5 ・9 ・F-03 ・F-05 ・F-08 ・別タブを直し、E2E 2 本（同じブラウザの 2 タブの競合 ・数値の `local_id` の取込）を足した。新しい検証コード 5 つ ・API コード `user_name_invalid` は仮の名前（採番は設計卓）。
+- **報告**: 完了報告 `docs/progress/M57-01-completion-report.md` ／ レビュー `docs/progress/m57-01-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261112-m57-01-design-exceptions.md`
+- **★横断課題**: 確定反撃の 400 の形を承認後の計画（`invalid_*_id`）から `validation_failed`（`VAL-PUNISH-REF-MISSING`）へ変えた＝設計伝達レポート §2-1 で裁定を求める。セットプレイの編集画面にも同じ別タブの穴がある見込み（followup 原稿）。`ComboEditor.golden` の `punish-dash-lead-drive-impact` が全数の 1 回で 1 度だけ赤（単独 3 回 ・全数の再実行は緑。本サブは触れていない場面）。開発者の手動確認（§7.1-4）は未実施＝**【同日追記】2026-11-12 に実施し、4 項目とも想定どおり**（完了報告 §9）。「高」の不採用は 0 件。
+### M57-02: 入力の上限 ・設定の API のログの項目 ・仮の検証コードの番号への差し替え（2026-11-13）
+
+- **結果**: 段 (ii)（取り込みの後）＝Go debug EXIT=0 ・ok 73 ／ Vitest 319 files ・4647 tests（全数の 1 回目は既知の `ComboEditor.golden` の 1 本が赤＝着手前の基準値でも同じ。再実行で緑）／ E2E 607 passed。マイグレ 0 本 ・スキーマ ・既存の行は変えていない。§9.4-2＝保存を止めて誤り ／ §9.4-3＝201 手目の追加を無効＋短い表示 ／ `VAL-G` は `VAL-P08` と同じ `{field, message}`。新しい検証 10 個（`VAL-C22`〜`C25` ・`S10` ・`S11` ・`G01`〜`G04`）を指示書の番号で入れ、仮の名前 5 つを `VAL-C20` ・`C21` ・`S08` ・`S09` ・`I11` へ差し替えた（`docs/` の外の残り 0）。
+- **報告**: 完了報告 `docs/progress/M57-02-completion-report.md` ／ レビュー `docs/progress/m57-02-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261113-m57-02-design-exceptions.md`
+- **★横断課題**: 入口の穴を 2 つ塞いだ（materialize ・レシピを送らない `PATCH /api/setups/:id`）。同じ PATCH で `VAL-S06`（名前を空に）が効かない穴は残した（followup 原稿 `setup-patch-name-only-skips-val-s06`）。`check-code-doc-refs.sh` は新しい番号が `DES-006` に載るまで赤（受理の CHANGE で緑の見込み）。`modifiers.flags` ・`type` ・確定反撃の `note` 等はサーバの上限が無い（原稿）。開発者の手動確認（§7.1-5）は未実施＝**【同日追記】2026-11-13 に実施し、(a) ・(b) とも問題なし**（完了報告 §9）。「高」の不採用は 0 件。
+
+### M55-04: 確定反撃サーチの相手の技の選び場を種類で選べるようにし、確定反撃の無い技を出さない（2026-11-13）
+
+- **結果**: 段 (ii) 全数緑（取り込みの後＝Go debug EXIT=0 ・ok 73 ・FAIL 0 ／ Vitest 318 files ・4659 tests ／ E2E 609 passed）。フロントだけ（`internal/` ・マイグレ ・API ・スキーマは不変）。決定 A〜D のとおり：選び方の切り替え（種類で選ぶ＝既定 ／ 技を指定）・今のタブで候補なしの技を選び場から外す ・タブを替えたら技を指定の選択から候補なしの技を外して 1 行で知らせる ・query `moves=types:<分類>`（値域＝`MOVE_CATEGORY_ORDER` ＋ `other`）。§9.4 は 1 ・2 ・4 が推し、3 は「数を出さない」（推しと違う）。切り替えのボタン列は共有の部品 `ChoiceModeButtons`（セットプレイ自動提案の golden 差 0）。E2E 1 本（2 テスト）を足した。
+- **報告**: 完了報告 `docs/progress/M55-04-completion-report.md` ／ レビュー `docs/progress/m55-04-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261113-m55-04-design-exceptions.md`
+- **★横断課題**: 自キャラを替えたとき ・初めに開いた URL で、候補なしの技を知らせずに表示から捨てる（`DES-005` の「黙って消さない」の範囲）＝設計伝達レポート §2-1 で裁定を求める（followup 原稿 `punish-move-filter-silent-drop-on-self-change`）。`DES-005` の CHANGE（query 表 ・選び場の表）は設計卓の手番。開発者の手動確認（§7.1-4）は未実施＝**【同日追記】2026-11-13 に実施し、(a)〜(d) すべて OK**（完了報告 §10）。「高」の不採用は 0 件。
+
+### M56-02: コンボ一覧の行を開いて、その場で直す（2026-11-14）
+
+- **結果**: 段 (ii)（取り込みの後）＝Go debug EXIT=0 ・ok 73 ・FAIL 0 ／ Vitest 321 files ・4715 tests（全数の 1 回目は既知の `ComboEditor.golden` 2 本と、足した確かめのテスト 1 本の時間切れが赤＝golden は単独 2 回 ・全数の再実行で緑、時間切れは上限を延ばした）／ E2E 612 passed。フロントだけ（`internal/` ・マイグレ ・API ・スキーマは不変）。決定 A〜D のとおり：共有の表の切り替え（既定は切 ・コンボ一覧だけ）・1 行だけ ・直しかけなら「とどまる ／ 破棄して移る」・保存の後は行を閉じて取り直し、行へフォーカスと札（外れたら一覧の上に札）・最後のページの最後の 1 件の削除で 1 つ前のページへ ・前のページを出したまま取る。§9.4 は 4 点とも推し、［留まる］は「行を開いたまま張り替える」、スマホ幅もカードで直せる。口はアイコンだけ（文言のボタンでは幅 1280 で表が 63px はみ出した）。E2E 1 本（3 テスト）を足した。
+- **報告**: 完了報告 `docs/progress/M56-02-completion-report.md` ／ レビュー `docs/progress/m56-02-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261114-m56-02-design-exceptions.md`
+- **★横断課題**: 開いている行のステータスを行の欄から変えると自分自身と 409（レビュー 中-1・開発者の判断が要る＝followup 原稿 `combo-list-inline-edit-status-column-conflict`）。`ComboEditorLoader` の裏の取り直しの失敗でフォームが消える（M56-01 から・専用画面と共有＝原稿 `combo-editor-loader-refetch-error-unmounts-form`）。`DES-005` §5.4 ・§5.7 の CHANGE は設計卓の手番。閉じてよい followup 4 件は設計伝達レポート §4-3。開発者の手動確認（§7.1-4）は未実施＝**【追記 2026-11-15】実施し、(a)〜(d) すべて問題なし**（完了報告 §9）。中-1 は**いったん受け入れ**。その場の編集のデザイン ・口の分かりやすさの見直し（テコ入れ）を設計伝達レポート §4-5 に原稿として置いた（`combo-list-inline-edit-compact-design` ・`combo-list-inline-edit-button-affordance`）。「高」の不採用は 0 件。
+
+### M56-05: コンボ一覧のその場の編集を、最小の項目の形に見直す（2026-11-15）
+
+- **結果**: 段 (ii)（取り込みの後）＝Go debug EXIT=0 ・ok 73 ・FAIL 0 ／ Vitest 321 files ・4731 tests（1 回目は既知の `ComboEditor.golden` の `punish-dash-lead-drive-impact` 1 本が赤＝単独 2 回 ・全数の再実行で緑）／ E2E 615 passed。フロントだけ（`internal/` ・マイグレ ・API ・スキーマは不変）。その場の編集（inline の編集）は決定 A の 9 項目だけを A2 の 2 段組で出し（キャラの帯 ・タブ ・仮登録 ・昇格なし）、出さない欄は開いたときの値で PATCH ・PUT へ送る（NULL の消費ゲージを 0 にしない）。口は案 b（先頭の列、文言つきの「セットプレイ」の口の下に「直す」）。開いている行のステータスの欄は無効。`ComboEditorLoader` は裏の取り直しの失敗でもフォームを前のデータで描く（専用画面も）。専用画面の golden の差 0
+- **報告**: 完了報告 `docs/progress/M56-05-completion-report.md` ／ レビュー `docs/progress/m56-05-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261115-m56-05-design-exceptions.md`
+- **★横断課題**: 最小の形を inline の「編集」だけに掛けた（inline の新規 ・コピーは今の形）＝設計伝達レポート §2-1 で裁定を求める（`M56-03` に関わる）。セットプレイの展開の口が文言つきになり、マイコンボ ・影響コンボの表にも及ぶ。幅 1280 の余裕は 0px（原稿 `combo-list-width-1280-zero-margin`）。`ComboEditor.golden` の既知の揺れ（原稿 `combo-editor-golden-realtime-duplicate-flake`）。`DES-005` §5.4 ・§5.7 の CHANGE は設計卓の手番。閉じてよい followup 4 件（設計伝達レポート §4-3）。開発者の手動確認（§7.1-4）は未実施＝**【同日追記】2026-11-15 に実施し (a)〜(e) すべて問題なし**（一覧の取得失敗の文面が空＝原稿 `combo-list-fetch-error-empty-message`）
+
+### 20261110-cleanup-phase5-closed-ms: クローズした MS（M42 ・M44〜M53 ・M57）の文書を `phase5/` へ移す（2026-11-15・完了）
+
+- **結果**：431 エントリ（追跡ファイル 582 本・rename はすべて 100%）を `docs/instructions/phase5/` ・`phase5/reviews/` ・`docs/progress/phase5/` ・`docs/handover/design-reports/phase5/` へ移した。参照 30 か所（規約の面 2 ・phase5-overview 8 ・M43/M56 の指示書 17 ・コードのコメント 3＝開発者承認）を直し、docs-map を再生成。`check-*.sh` 27 本は前後で同じ（赤なし）・段 (ii) 緑（Go 全 ok ／ Vitest 321 files ・4731 tests）
+- **報告**：`docs/progress/20261110-cleanup-phase5-closed-ms-completion-report.md`
+- **★横断課題**：`parallel-board.md`（80）・`followup-backlog.md`（27）・`docs/design/`（7）に元のパスが残る＝報告 §6 の一覧を設計卓が直す（§8 の原稿）
+### 調査: コンボ詳細 ・その場の編集の見せ方（2026-11-15）
+
+- **日付**: 2026-11-15 ／ **作業 ID**: `combo-detail-research`（指示書なしの調査。コードは不変）
+- **結果**: E2E の独立スタックで今の画面を 32 枚撮り（詳細 ・専用の編集画面 ・一覧のその場の編集。幅 1280 ／ 390）、類似のサイト 14 例と UI の指針 14 本を調べ、コンボ詳細の案 4 つ ・その場の編集の案 3 つを並べた。テストは回していない（文書と撮影だけ。`check-artifact-integrity.sh` ・`check-md-emphasis.sh <報告>` は緑）。
+- **報告**: `docs/audits/20261115-combo-detail-research.md` ／ 撮影 `docs/audits/20261115-combo-detail-research/`
+- **★横断課題**: (1) 幅 1280 のその場の編集の縦の長さ（1126px）はレシピの段が決めており、区分の選択をプルダウンにするだけでは縮まない（報告 §1.5 ・§4）。(2) 幅 390 のその場の編集で、ステップの技名が 1 文字ずつ縦に折れる（撮影 `05-list-inline-open-390.png`。原因は未調査）。(3) 詳細の並びが `DES-005` §5.6 の表示項目の順 ・「PC は 2 カラム」と違う（報告 §1.3 の 1 ・4。どちらを正とするかは未決）。開発者に決めてもらうことは報告 §5 の 4 つ。
+### M58-01: コンボ詳細を PC は 2 段・編集画面と同じ順とまとまりに組み替える（2026-11-16）
+
+- **結果**: 見出しの数値の帯（始動技 ・ダメージ ・有利 ・開始D ・開始SA）・PC（`lg`）は 2 段（左＝基本情報〔編集画面のタブ 1 の順・帯の 4 欄を除く〕→ キャラ固有状態 → 起き攻め → タグ ・メモ → リンク ・メディア → 記録 ／ 右＝レシピ → セットプレイ〔常に展開〕→ 候補 → 自動提案〔畳む〕）・スマホは 1 列で基本情報だけ開く ・まとまりの「直す」で編集画面のそのタブ（`?tab=`）・レシピの列 ・日時を画面の言語の形に。段 (ii) 緑（Go ok 73 ・FAIL 0 ／ Vitest 4783 ／ E2E 620）。API ・スキーマ ・ストレージのキーは不変。マイグレの消費なし
+- **報告**: 完了報告 `docs/progress/M58-01-completion-report.md` ／ レビュー `docs/progress/m58-01-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261116-m58-01-design-exceptions.md`
+- **★横断課題**: (1) 自動提案を畳んだため、提案を使う E2E は詳細を開いた後に `openSetplaySuggestion`（`web/e2e/support/setplay-fold.ts`）が要る。(2) 設計伝達レポート §2 の 2 件（始動技＝`starter_move_id` の手 ・運び量の置き場と `D-731`）は設計卓の裁定待ち。(3) 開発者の手動確認 (a)〜(e) は未実施
+### M58-01 追補: 手動確認の後の開発者の要望 4 点（2026-11-17）
+
+- **結果**: 手動確認 (a)〜(e) すべて問題なし。要望で 自動提案を開いて始まる（`ec9e1e0`）・帯の数値をキャラ名の行へ（`fd55940`）・PC は左 3/5（中を 2 列）・右 2/5（`ba514dc`）・ラベル固定幅 ＋ 値を左寄せ（`58a51f9`）。1 変更 1 コミットで revert で戻せる。段 (ii) の結果は完了報告 §12.2
+- **報告**: 完了報告 `docs/progress/M58-01-completion-report.md` §12 ／ 設計伝達レポート `docs/handover/design-reports/20261116-m58-01-design-exceptions.md`（冒頭の追補の注記）
+- **★横断課題**: 開発者が実物を見て戻す可能性がある（開発者の明言）。⇒ 設計書への反映（設計伝達レポート §6）は形が確定してから
+### M58-01 追補の確定: 実物の確認と追補 5（2026-11-17）
+
+- **結果**: 開発者が実物を見て「内容これで問題ありません」。直後の要望で追補 5＝帯の始動技を印とダメージの間へ ・数値と同じ大きさ（`f718dea`）。追補 1〜5 の形で確定
+- **報告**: 完了報告 `docs/progress/M58-01-completion-report.md` §12 ／ 設計伝達レポート `docs/handover/design-reports/20261116-m58-01-design-exceptions.md`（冒頭の注記 ・§3-1 ・§4-4）
+- **★横断課題**: 設計書への反映（設計伝達レポート §6）は確定した形で行ってよい
+
+### M56-06: その場の編集を縦に短くする——区分をプルダウンに ・技を足す盤をダイアログに（2026-11-16）
+
+- **結果**: 段 (ii)（取り込みの後 ・`63dba94`）＝Go debug EXIT=0 ・FAIL 0 ／ Vitest 322 files ・4749 tests ／ E2E 619 passed。フロントだけ（`internal/` ・マイグレ ・API ・スキーマ ・依存 ・ストレージのキーは不変）。その場の編集の始動位置 ・ヒット種別をネイティブの `select` に（入力方式の切り替えなし。マス ・％は代表値と違うときだけ読むだけで出す。選び直しは専用画面と同じ規則）。盤は［＋ 技を足す］・［技変更］で中央のダイアログに出し、1 つ選ぶと閉じる（PC は見出しで動かせる ・位置は覚えない）。物理入力は説明の行を出さないだけ（暗黙）。ステップの行はスマホ幅で技名 1 行目 ・操作 2 行目（専用画面 ・セットプレイの編集にも効く）。縦の長さ＝1280 で 1126 → 648px ・390 で 2967 → 1444px。専用画面の golden の差 0
+- **報告**: 完了報告 `docs/progress/M56-06-completion-report.md` ／ レビュー `docs/progress/m56-06-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261116-m56-06-design-exceptions.md`
+- **★横断課題**: 設計伝達レポート §2 が 2 件（ステップの行の直しがセットプレイの編集にも効く ／ ダイアログでは置き換えの帯と［やめる］を出さず閉じると取り消す）＝裁定を求める。`DES-005` §5.4 ・§5.7 の CHANGE は設計卓の手番。閉じてよい followup 2 件（`combo-list-inline-edit-design-iteration` ・`recipe-step-name-vertical-wrap-390`）。キャラ固有状態のボタンの数字の手掛かりを残した（レビュー 低-5＝開発者の判断待ち）。開発者の手動確認（§7.1-4）は未実施＝**【追記 2026-11-17】実施し (a)〜(e) すべて問題なし**（完了報告 §9）。判断待ちの 3 点（§2-1 ・§2-2 ・低-5）は**【追記 2026-11-17】開発者が今の形で受け入れた**
+### 20261115-improvement-lane-bundle-8b: 改善レーン 束 8b — 仕組みと運用の小さな直し（Stop の検査 ・レビューのエージェント ・フックの発火の記録 ・`/ipf` ・退避の候補）（2026-11-16）
+
+- 結果: 投入プロンプトの 12 項目を入れた。Stop フック `stop-checks.sh`（検査を回して `tmp/stop-checks-result.md` に書く ・赤なら差し戻す ・**settings への登録は開発者が当てる**）／ 読み取りだけのレビューのエージェント `tacpendium-reviewer` と `/ipf` Phase B の指紋の比較 ／ 止めたフックが `tmp/hook-fires.log` に 1 行（許す形 ・止める形は不変）／ 指示書の候補が 1 件なら問わない ・「Plan Mode：不要」／ 退避の候補を知らせる規則（cadence §2.1）／ archive-resolved の太字の自己検査 ／ `make e2e-only` の `|` ／ 欠番 `CHANGE-008` のコメント ／ 揺れる golden（期待は不変）。退避の候補＝検査 0 本 ・コマンドは `old/` 2 本（動かしていない）。
+- 報告: [20261115-improvement-lane-bundle-8b-completion-report.md](20261115-improvement-lane-bundle-8b-completion-report.md) ／ レビュー [20261115-improvement-lane-bundle-8b-review.md](20261115-improvement-lane-bundle-8b-review.md)（高 1 ・中 8 ・低 10。すべて採用＝高-1 は Stop フックの打ち切りがターンをまたいで足し上がっていた）。ブランチ `claude/inspiring-johnson-lmy3yw`（起点 `3decd02`）。
+- 横断課題: `vitest run --maxWorkers=8`（4 コアに 8 並列）で `ComboListPage.inline-edit` ・`ComboListPage.pagination` のテストが 5 秒で時間切れ（既定の並列では緑。範囲外）。followup の原稿 6 件は報告 §H。
+### 20261115-improvement-lane-bundle-8a: 改善レーン 束 8a — 検査と CI（shellcheck ・zizmor ・actionlint ・knip ／ 設計卓のガードの SIGPIPE）（2026-11-16）
+
+- **結果**: shellcheck の警告 42 → 0 件（出力は前後で同じ）・`pr-checks.yml` に job `lint`（shellcheck `-S warning` ・actionlint 1.7.12 ・zizmor 1.32.0。版と sha256 を固定）・zizmor の初回 23 件のうち 22 件を直し 1 件を理由つきで除外（全 checkout の `persist-credentials: false` ・release のキャッシュを切る ・式を env へ）・knip 6.44.0 を情報提供で 1 回（直していない）・`design-desk-guard.sh` の `grep -q` をヒアストリングへ（自己検査 12 ／ 19）。段 (ii) 緑（Vitest 4731）。
+- 報告: [20261115-improvement-lane-bundle-8a-completion-report.md](20261115-improvement-lane-bundle-8a-completion-report.md) ／ レビュー [20261115-improvement-lane-bundle-8a-review.md](20261115-improvement-lane-bundle-8a-review.md)（高 0 ・中 2 ・低 4。中 2 ・低 3 を取り込み、低 1 は申し送り）。ブランチ `claude/eager-franklin-th5kqu`（起点 `3decd02`）。
+- **★横断課題**: (1) job `lint` の実物の run は PR が無いため未確認（手元の再現は緑）。(2) `stop-test.sh` に同じ SIGPIPE の型が残る。(3) knip の誤検出は約 52%＝続けるなら設定ファイルが先（判断は開発者）。
+
+### 20261116-sec-node-go-update: セキュリティの版の更新 — Node.js 22.23.5 ・Go 1.26.11（devContainer ・CI ・`go.mod` の `toolchain` 行）（2026-11-16）
+
+- **結果**: `toolchain go1.26.11`（`go 1.26.4` は不変）・Node 22.23.5（`setup-node` 5 か所 ・devContainer の ARG と SHA-256）・CI の Go キャッシュの鍵に `go.mod` を足した。CVE-2026-97054 は `internal/api/auth/bodylimit.go` の `MaxBytesReader`（HTTP/1 ・LAN から届く）に当たり、上げれば直る（コード不変 ・既存の 413 のテストを `-race` で緑）。段 (ii) ・E2E 615 ・配布のビルドの通し 3 本（go1.26.11 ・`CGO_ENABLED=0`）が緑。
+- 報告: [20261116-sec-node-go-update-completion-report.md](20261116-sec-node-go-update-completion-report.md) ／ レビュー [20261116-sec-node-go-update-review.md](20261116-sec-node-go-update-review.md)。ブランチ `claude/zealous-wozniak-eiiw70`（起点 `93952fe`）。
+- **★横断課題**: (1) PR の CI の実物は未確認（PR が無い）。(2) Go の tarball の SHA-256 はクラウドから取れない（go.dev が拒否）。(3) 台帳 #2（`dependency-pin-ops.md`）が 1.26.10 のとき直されていなかった＝版の写しの検査が無い。
+
+### 20261116-sec-wfx-loot-trace-check: wfx-loot の痕跡の確かめ（2026-11-17）
+
+- **結果**: 6 項目（ブランチ名 ・コミット件名 ・`build-audit-*.yml` ・`.ci-*.sh` ・`postinstall` ・ワークフローの外への送信）すべて 0 件。作者は開発者と Claude だけ。何も変えていない。
+- 報告: [20261116-sec-wfx-loot-trace-check.md](../audits/20261116-sec-wfx-loot-trace-check.md)。ブランチ `claude/sec-wfx-loot-trace-check-3oqqj3`（起点 `0ca2834`）。
+- **★横断課題**: (1) クローンが浅く、2026-11-05 より前の履歴は見ていない（依頼の「直近 60 日」に届かない）。(2) PR の一覧 ・Actions の実行番号の欠番 ・Deploy keys ・Webhooks ・秘密情報は開発者が画面で見る。
+
+### M58-02: 登録 ・編集画面とセットプレイの編集画面で、ステップの一覧を仮想コントローラの右へ（幅 1024 以上で 2 段）（2026-11-17）
+
+- **結果**: コンボの新規 ・編集 ・コピーのレシピタブとセットプレイの登録 ・編集を、幅 1024 以上で 左＝盤 ／ 右＝ステップの一覧（3:2・右は sticky ＋ 段の中でスクロール）。共有部品 `RecipeSplitLayout`。一覧のその場の編集 ・束ねたセットプレイの行 ・1024 未満は不変。盤は幅だけ縮み 1024 で 82.5 × 46 ／ 81.2 × 46。ついで 3 点（セットプレイ 390 の計測 ・タブ 1 の `data-field` ・詳細の操作の行）。段 (ii)＝Go 73 ok ・Vitest 4815 ・E2E 635 すべて EXIT=0。マイグレ 0 ・CHANGE 自採番 0。レビュー 7 件すべて採用（「高」の不採用 0）。
+- **報告**: 完了報告 `docs/progress/M58-02-completion-report.md` ／ レビュー `docs/progress/m58-02-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261117-m58-02-design-exceptions.md`。ブランチ `claude/ipf-m58-02-lzgt3i`（起点 `a0b694a`）。
+- **★横断課題**: (1) 開発者の手動確認 (a)〜(f) が未実施（とくに (a) 盤の縮め方の確定。M58 のクローズの前に要る）。(2) 設計伝達レポート §2-1（末尾へ送る規則の 0 手からの例外）の裁定待ち。(3) `make e2e` の全数を常設の検査と並べると webServer の起動待ち（300 秒）が時間切れし、テスト 0 本で EXIT=2 になる。
+
+### M58-02 追補: 開発者の手動確認（2026-11-17）
+
+- **結果**: 開発者の回答＝「全て問題なし」（逐語）。撮影を (a)〜(f) ごとに画面へ出して確認した（(e) は撮影なし＝テストと golden の差 0 を根拠として示した）。**(a) 盤の縮め方は今の形（境 1024 ・比 3:2）で確定。** コードは変えていない。
+- **報告**: 完了報告 `docs/progress/M58-02-completion-report.md` §9 の追記 ／ 設計伝達レポート `docs/handover/design-reports/20261117-m58-02-design-exceptions.md` §4-1 の追記。
+- **★横断課題**: 本節で M58-02 の横断課題 (1)（手動確認が未実施）が閉じた。(2) 設計伝達レポート §2-1 の裁定待ち ・(3) `make e2e` の全数を検査と並べると webServer の起動待ちが時間切れする、は残る。
+
+### M56-03: コンボ一覧から、その場の編集と同じ形でコンボを簡易登録する（2026-11-17）
+
+- **結果**: 一覧の上に［＋ 簡易登録］。表の先頭（2 ページ目 ・0 件でも）に、その場の編集の最小の形の登録の面（キャラは一覧の対象キャラに固定 ・仮登録のトグル既定オン ・頭の行に［詳細登録］）。inline の新規だけ最小の形（コピー ・専用画面は不変）。出さない欄は専用画面の新規と同じ値（POST 本文の一致で固定）。保存の後は札 ・フォーカス ・約 3 秒の強調 ・［続けて登録］、ページの外なら番号つきの札。面は 1 つで直しかけは確かめを通る。取り込みの後の段 (ii)＝Go 0 FAIL ・Vitest 4852 ・E2E 639 すべて EXIT=0。マイグレ 0 ・CHANGE 自採番 0 ・API ・スキーマ ・検証の規則の変更 0。レビュー 9 件すべて採用（「高」の不採用 0）。開発者の手動確認 (a)〜(f) すべて問題なし。
+- **報告**: 完了報告 `docs/progress/M56-03-completion-report.md` ／ レビュー `docs/progress/m56-03-review.md` ／ 設計伝達レポート `docs/handover/design-reports/20261117-m56-03-design-exceptions.md`。ブランチ `claude/great-cray-5kjkjb`（起点 `5d11a26`）。
+- **★横断課題**: (1) 設計伝達レポート §2-1（一覧に「全キャラ」の状態が無く、指示書 §4.2 の全キャラの分岐は作っていない。Plan で開発者承認済み）の受理。(2) 開発者の要望＝簡易登録の入力を［詳細登録］（専用の新規登録画面）へ引き継ぎたい（設計伝達レポート §4-1・新規 followup の候補 `quick-register-carry-input-to-full-create`）。(3) followup `combo-editor-inline-new-copy-shape` は新規の分が解決（同 §4-2）。
+### 20261117-agents-md-slimming: AGENTS.md を軽くする — Git の重複 ・経緯の段落 ・強調の密度（監査 C3 ・C4 ・C5）（2026-11-17）
+
+- **結果**: `AGENTS.md` 23,445 → 19,896 字 ・★ 47 → 6（開発者が選んだ 6 件）・太字 156 → 70。Git の規則の正本を §7 に一本化し、§10「Git 操作」を禁止の一覧へ。経緯は既存の分冊（`remote-ops.md` §6 ・`dependency-pin-ops.md` ・`rules-machine-checks.md` ・`check-progress-log-index.sh` ・ボードの archive）を指す 1 行へ。分冊 5 本 ・コマンド 38 本の★を外し（フェンスの中は残す）、描画後の 1 文まるごとの太字 1,007 → 15。規則の文 125 件はすべて対応あり ・節番号と見出しは不変 ・`check-*.sh` の終了コードは前後で同じ。
+- 報告: [20261117-agents-md-slimming-completion-report.md](20261117-agents-md-slimming-completion-report.md) ／ レビュー [20261117-agents-md-slimming-review.md](20261117-agents-md-slimming-review.md)（高 3 ・中 3 ・低 5。「高」の不採用 0）。ブランチ `claude/gifted-hawking-kw59v4`（起点 `5d11a26`）。
+- **★横断課題**: (1) 束 9 と `rules-machine-checks.md` ・`rules-dependency-policy.md` ・コマンドで重なる＝後にマージする側が `deemph.py`（報告 §6-6）を回し直す。(2) PR を見張る権限のセッションの §7 ・§10 の原稿は、縮めた後の §10 に当てて数え直す。followup の原稿 3 件は報告 §10。追補（同日）＝開発者の指示で `AGENTS.md` §2 の `D-1193` の注記を取り消し、`remote-ops.md` §6.1 の古い 2 行（merge は deny ・backlog は親と製造が書く）を直した（報告 §11）。
+### 20261117-improvement-lane-bundle-9: 改善レーン 束 9 — knip の決着 ・CI の 1 段 ・フックと小物（2026-11-18）
+
+- **結果**: knip＝`web/knip.json` ＋ 当たり 12 件を直した（`accordion.tsx` と依存 `@radix-ui/react-accordion` の除去〔`D-1370` 承認〕・export 6 ・型 4）→ 残り 12 件 ・誤検出 1 件（8%）・2 秒弱 ⇒ **CI（`web-test`）に情報提供で入れた**（`D-1359`）。`pr-checks.yml` の `go-vet-build` に「呼ばれない検査 8 本」の段（赤で止める ・EXIT=2 も赤 ・docs だけの PR でも走る）。`stop-test.sh` の SIGPIPE の型を直し `--self-test` を新設。依存の調査プロンプトの latest の注記 ・`check-md-emphasis.sh` の減少時の出力 ・除外の一覧の期限の列（過ぎたら WAIT）・小さな部品 5 件の監視の小表。
+- **報告**: [20261117-improvement-lane-bundle-9-completion-report.md](20261117-improvement-lane-bundle-9-completion-report.md) ／ レビュー [20261117-improvement-lane-bundle-9-review.md](20261117-improvement-lane-bundle-9-review.md)。ブランチ `claude/hopeful-goldberg-f4xnhn`（起点 `53171a0`）。
+- **★横断課題**: (1) 並列のレーンはマージの前に新しい段の 8 本を手元で回す（`E-965`）。(2) knip を赤にするかは半年ほど見て決める。(3) 「…へ更新してよい」の同じ型が `check-enum-sync.sh` ・`check-instruction-format.sh` に残る。followup の原稿は報告 §9。
+### 20261117-manufacturing-pr-watch: 製造卓に PR を見張る権限 — `mcp__*` の一括 deny をフックの許可リストへ（followup `manufacturing-pr-watch-permission` ・D-1368）（2026-11-18）
+
+- **結果**: `.claude/hooks/mcp-allowlist-guard.sh` を新設（PreToolUse `mcp__.*`。名前の完全一致で 6 つだけ通す＝`claude-code-remote` の `subscribe_pr_activity` ・`unsubscribe_pr_activity`、`github` の `pull_request_read` ・`get_check_run` ・`get_job_logs` ・`list_pull_requests`。武装中は全部止める ・読めない入力も止める）。自己検査 55 件（通す 10 ・止める 45）・破壊確認 4 種すべて赤。main へ届く 7 つは名指しで deny にも残す（第 2 層・レビュー 中-2 を開発者が採用）。MCP の道具の全数＝95（github 48 ・claude-code-remote 39 ・Claude_Docs 8）を実物で取った（開発者の許可の下で deny の 1 行を一時的に外して取り、戻した）。settings は開発者の指示で適用（`60d2947`）。#505 で CI を赤にして、見張りの知らせとログの読み取りを確かめた（報告 §6.3）。`check-artifact-integrity.sh` の走査対象に足した。
+- 報告: [20261117-manufacturing-pr-watch-completion-report.md](20261117-manufacturing-pr-watch-completion-report.md) ／ レビュー [20261117-manufacturing-pr-watch-review.md](20261117-manufacturing-pr-watch-review.md)（高 1 ・中 3 ・低 4。全件採用・「高」の不採用 0）。ブランチ `claude/zen-hypatia-rhp7na`（起点 `53171a0`）。
+- **★横断課題**: (1) 撤退条件 2 に当たった＝見張りの道具は GitHub MCP ではなくクラウドの仕組みのサーバにあった（開発者の回答＝購読と解除だけ）。(2) settings の変更は実行中のセッションにすぐ効く（報告 §1.1）。(3) 当てた後に PR を赤にして見張りを確かめる（開発者の指定・報告 §6.2）。(4) 「`mcp__*` は deny」と書いた文書 ・コマンドの直しの原稿は報告 §7。
+### 20261118-improvement-lane-bundle-10: 改善レーン 束 10 — 表の幅の検査を段 (i) へ ・セットプレイの E2E のヘルパの共通化（2026-11-18）
+
+- **結果**: `scripts/e2e-specs-for-files.sh`（触った部品 → 幅の spec と `make e2e-only` 行）と検査 `scripts/check-e2e-watch.sh`（[R][F][U][S][M][C]・自己検査 陽性 8 ・陰性 11）。対応は spec の目印 `// @e2e-watch: combo-table-width`（m24-03 ・m44-02 ・m56-03 ・m56-05 の 4 本＝床）と、`ComboTable.tsx` から import で届く `.tsx` ＋ 名指しの `.ts` 3 本（計 14 本）。`make test-web-related` の最後でも出る。セットプレイの E2E 9 本から定義 24 個を `web/e2e/support/setplay-api.ts`（`ryuCharacterId` ・`createCombo` は `setup-link.ts` を再 export）へ。数えた 24 ＝ 置き換えた 24。段 (ii)＝`make e2e` 639 passed（取り込みの前 ・後の 2 回とも EXIT=0）。
+- **報告**: [20261118-improvement-lane-bundle-10-completion-report.md](20261118-improvement-lane-bundle-10-completion-report.md) ／ レビュー [20261118-improvement-lane-bundle-10-review.md](20261118-improvement-lane-bundle-10-review.md)（高 0 ・中 4 ・低 5。全件採用）。ブランチ `claude/modest-goodall-yugt1f`（起点 `bb1ccd2`）。
+- **★横断課題**: (1) 投入プロンプトが名指しした `m48-07-small-screen-fixes` は表の幅を測らないので目印を付けていない（報告 §2.2）。(2) ロケールの文言だけの変更（`M56-02` の 63px の型）では幅の spec が出ない（限界。原稿 2）。(3) 新しい検査は CI ・Stop フックにまだつないでいない（原稿 1）。followup の原稿は報告 §8。
+- **追補 A**（同日・開発者の指示）: `check-e2e-watch.sh` を CI の「呼ばれない検査」の段（9 本）と Stop フックの `web/` の組につないだ ／ picomatch の GHSA-fc5q-39xc-vjpf（high）は直った版が無く、開発の道具だけ ・`web/dist` に 0 件 ⇒ 開発者の決定で期限 2026-12-18 の除外（`/app_build_check` WAIT → CAUTION〔govulncheck の網の制限だけ〕）／ `check-enum-sync.sh` ・`check-instruction-format.sh` の減少時の出力を 4 行へ。報告の「追補 A」・レビュー [20261118-improvement-lane-bundle-10-addendum-a-review.md](20261118-improvement-lane-bundle-10-addendum-a-review.md)。
+### M59-02: 一覧まわりの小さな直し ①比較のモーダルのページ送り ・②書き出しの取得の失敗（③は設計卓へ持ち帰り）（2026-11-18）
+
+- **結果**: ①比較の［コンボを追加］モーダルに一覧と同じ `ComboListPagination`（50/100/200/500・既定 100・全件数）をモーダルの中の状態で置いた（キャラの変更 ・開き直し ・件数の変更で 1 ページ目）。②書き出しダイアログ（選択ゼロ）で全件の取得の取得中は「対象の件数を数えています…」、失敗は対象の行に理由と［もう一度取得］（出力ボタンは押せない）。ロケール 3 キー ×5 言語。段 (ii)＝Go(debug) EXIT=0 ・Vitest 4863 passed ・E2E 641 passed（取り込み後に Vitest ・E2E を回し直した＝報告 §5.5）。マイグレ ・API ・スキーマ ・ストレージ不変。
+- **報告**: 完了報告 `docs/progress/M59-02-completion-report.md` ／ レビュー `docs/progress/m59-02-review.md`（高 1 ・中 3 ・低 4。採用 6 ・不採用 2〔低-3 ・低-4〕・「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261118-m59-02-design-exceptions.md`。ブランチ `claude/adoring-galileo-7auqwc`（起点 `ea97052`）。
+- **★横断課題**: (1) ③（`combo-list-fetch-error-empty-message`）は撤退条件 §9.3-2 に当たり、開発者の決定で設計卓へ持ち帰り＝§J 行の原稿は設計伝達レポート §4-1。共有の `apiErrorReason` の呼び手は約 15 画面（＋本サブの書き出しダイアログ）。追補で受ける。(2) それまで書き出しの失敗の理由は「HTTP 500:」の形で出る。(3) `ComboListPagination` ・`pagination.ts` の使い手は 3 面になった（モーダルは URL に載せない）。
+### M59-02 追補 A: ③サーバに届かない失敗の文面を共有の apiErrorReason で（D-1386）（2026-11-18）
+
+- **結果**: `web/src/lib/api-error-message.ts` の `apiErrorReason` が、本文の無い 5xx（`fetchJSON` の `HTTP 5xx: ` ・`ApiError` の `HTTP 5xx`）と fetch の失敗（既知の文面の `TypeError`）を「サーバに届きませんでした。サーバが起動しているかを確かめてください。」（状態の数があるときだけ「（HTTP 500）」）にした。キー `errors.unreachable` ・`errors.unreachableWithStatus`（5 言語・ja も文）。本文のある誤り ・`fetchJSON` の message の形 ・`common.error` の枠は不変。本文の無い 500 は Vite の proxy の実物で確かめた（0 バイト）。効くのは 16 ファイル ・23 か所。段 (ii)＝Go(debug) EXIT=0 ・Vitest 4869 passed ・E2E 645 passed（取り込み後の値は報告 §12.8）。
+- **報告**: 完了報告 `docs/progress/M59-02-completion-report.md` §12 ／ レビュー `docs/progress/m59-02-addendum-a-review.md`（高 3 ・中 4 ・低 6。全件採用・「高」の不採用 0。往復 2 回目＝上限）／ 設計伝達レポート `docs/handover/design-reports/20261118-m59-02-design-exceptions.md` §1-3 ・§6（`DES-006` §11.3 の原稿）。
+- **★横断課題**: (1) **上の `M59-02` の索引行の「③は設計卓へ持ち帰り」「追補で受ける」「書き出しの失敗の理由は HTTP 500: の形で出る」は失効した**（本行で上書きする）。followup `combo-list-fetch-error-empty-message` は解消。(2) `ApiError` の経路では JSON でない本文の 5xx も「届かない」になる（決め 1 の唯一の例外。報告 §12.6b）。(3) ヘルスチェックの枠の重なり ・「サーバ／サーバー」・保存の経路の「通信エラー」との不揃いは設計卓の判断（設計伝達レポート §4-2b）。
+### M59-01: 簡易登録で入れた内容を［詳細登録］で専用の新規登録画面へ引き継ぐ（2026-11-18）
+
+- **結果**: ［詳細登録］は直しかけなら確かめずに面を閉じ、番人が下りてから面の値（引き継ぐ 10 欄 ＋ レシピ ＋ キャラ）を遷移の state に入れて `/combos/new?character=` へ移る。新規登録画面は state を 1 回だけ読み（キャラが `?character=` と同じときだけ）、`replace` で消す。受け取ったときは開いた直後から未保存（離脱ガードの基準値を番兵に）。state なしの新規 ・コピー ・編集は不変（golden 差 0）。API ・スキーマ ・マイグレ ・ブラウザストレージは不変。失効していた 5 言語の文面 1 件（`createHiddenFieldErrorNote`）を直した。段 (ii)＝Go ・Vitest（4873）・E2E 全数（643）とも取り込み後に緑。
+- **報告**: 完了報告 `docs/progress/M59-01-completion-report.md` ／ レビュー `docs/progress/m59-01-review.md`（高 2 ・中 3 ・低 2。「高」の不採用 0）／ 設計伝達レポート `docs/handover/design-reports/20261118-m59-01-design-exceptions.md`。ブランチ `claude/awesome-goldberg-g438jl`（起点 `ea97052`）。
+- **★横断課題**: (1) 開発者の手動確認 (a)〜(f) はすべて問題なし（2026-11-18・開発者の報告。完了報告 §9）。(2) 設計伝達レポート §2-1（E2E の「ヘッダのリンク」を、新規登録画面にヘッダが無いためフッターのリンク ／ 戻るへ置き換えた）の受理。(3) followup `quick-register-carry-input-to-full-create` は閉じてよい（同 §4-2）。
+### 調査: 利用者を消す経路 ・ページ送りの移り方（2026-11-19）
+
+- **日付**: 2026-11-19 ／ **作業 ID**: `user-delete-and-pager-research`（`D-1391` の調べるセッション。指示書なし ・番号なし。コードは不変）
+- **結果**: (A) `users` を FK で参照するのは `presets` ・`tags` の 2 表だけ（どちらも CASCADE。子に `preset_aliases` ・`combo_tags`）。FK の外に `recipe_cache` のキー ・`config.toml` の既定のプリセット ・メモリのセッションがある。debug の `DeleteUser` は 1 文の DELETE だけで、キャッシュの孤児 ・既定のプリセット ・自分自身 ・最後の 1 人を見ない。案 4 つ。(B) `ComboListPagination` の使い手は 3 面。E2E の独立スタックで 32 通り測り、前へ ・次へと番号で違いは無く、違いは「前のページを残すか（一覧だけ残す）」と「移り先が短いページか」で決まる。スクロールはルータ ・コードではなく、文書が縮んだときのブラウザの詰まり（＋推測: scroll anchoring）。案 4 つ。撮影 6 枚。テストは回していない（`check-artifact-integrity.sh` ・`check-md-emphasis.sh <報告>` は緑）
+- **報告**: `docs/audits/20261118-user-delete-and-pager-research.md` ／ 撮影 `docs/audits/20261118-user-delete-and-pager-research/`
+- **★横断課題**: (1) ゴミ箱のコンボは `limit` を送らず BE の既定 100 件で黙って切れる（推測: 未実測。`combo-list-100-limit-silent` と同じ型）。(2) 開発者の観察「番号＝一番上」は、一覧では最後の短いページへ跳んだときだけ再現した。開発者に決めてもらうことは報告 §5 の 6 つ
+### M60-01: サーバーに届かないときの入口の表示と、文面 ・表記の統一（2026-11-19）
+
+- **結果**: 入口（`App`）は設定が一度も取れずに失敗したら、中の部品をマウントせずに文と［再読み込み］（ページの再読込＝§9.4-1 の開発者の決定）を出す。約 7 秒周期の「読み込み中」の繰り返し（実物で確かめた＝`M59-02` の見立てどおり）が止まる。`errors.unreachable*` を「サーバーに接続できません。アプリが停止している可能性があります。」へ（5 言語。ja の「サーバ」2 件もこれで消えた）。保存の失敗はコンボ ・セットプレイとも、届かないときだけ同じ文（§9.4-3）。ヘルスチェックは枠のまま（§9.4-2）。API ・スキーマ ・マイグレ ・ブラウザストレージ ・判定は不変。段 (ii)＝Go ・Vitest（4904）・E2E 全数（652）ともレビュー前の実装で緑。**レビュー（Phase B）は実施中であり、取り込みの結果はこの行の下に Phase C の後で書き足す。**
+- **報告**: 完了報告 `docs/progress/M60-01-completion-report.md`。ブランチ `claude/wizardly-hopper-xy2flj`（起点 `29f6d64`）。
+- **★横断課題**: (1) 開発者の手動確認 §7.1-4 (a)〜(e) は確認待ち（撮影は `docs/progress/M60-01-shots/`）。(2) 利用者の一覧が取れないまま中へ入る穴は本サブの外（開発者の決定。§J 行の原稿は完了報告 §10）。
+- **取り込み（Phase C の後に追記）**: レビュー `docs/progress/m60-01-review.md`（高 1 ・中 1 ・低 3。採用 5 ・不採用 0。「高」の不採用 0）。取り込みはコメント ・godoc ・テストの注記だけで、取り込み後の段 (ii)＝Go ・Vitest（4904）・E2E 全数（652）とも緑。設計伝達レポート `docs/handover/design-reports/20261119-m60-01-design-exceptions.md`（§2 に 1 件＝golden の差が決定 3 から出た。§4 に §J 行の原稿 1 件と観察 1 件）。
+- **手動確認（2026-11-19 追記）**: 開発者の手動確認 §7.1-4 (a)〜(e) はすべて OK（(d) はサーバーを止めると `/health` でも入口の表示が出る＝作りどおり。開発者の決定「このままでよい」）。上の横断課題 (1) の「確認待ち」は本行で上書きする。完了報告 §6.1。
+### 20261119-improvement-lane-bundle-11: 改善レーン 束 11 — 減少時の出力 ・`mcp__*` の文言の追随 ・settings の注記 ・knip の残り ・E2E のヘルパ（D-1394）（2026-11-19）
+
+- **結果**: (1) `check-code-doc-refs.sh` の減少時の出力を他の検査と同じ 4 行へ。(2) 「`mcp__*` は deny」の古い文言を製造コマンド 2 本 ・`docs/process` 4 本 ・`design-desk-arm.sh` で今の事実（許可リストのフック）へ（Codex 派生物は 0 行）。(3) settings の注記の差分を作った（当てるのは開発者）。(4) knip の残り 11 件を消し、knip は誤検出 1 件だけ。(5) `web/e2e/support/combo-api.ts` を新設し 16 / 25 の定義を寄せた（`make e2e` 649 → 649）。
+- **報告**: [20261119-improvement-lane-bundle-11-completion-report.md](20261119-improvement-lane-bundle-11-completion-report.md) ／ レビュー [20261119-improvement-lane-bundle-11-review.md](20261119-improvement-lane-bundle-11-review.md)。ブランチ `claude/charming-hawking-4nyc7i`。
+- **★横断課題**: (1) `.claude/hooks/mcp-allowlist-guard.sh` の冒頭コメントが当てる前の時点のまま（触れる範囲の外＝原稿 1）。(2) playbook の 2 か所は設計卓の次の改訂（原稿 3）。

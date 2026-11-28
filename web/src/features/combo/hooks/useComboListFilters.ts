@@ -14,9 +14,18 @@ import {
   SETUP_RESULT_UNVERIFIED,
   type SetupResultState,
 } from "@/constants/setup-result";
+import {
+  DEFAULT_PAGE_SIZE,
+  PAGE_QUERY_KEY,
+  PAGE_SIZE_QUERY_KEY,
+  parsePage,
+  parsePageSize,
+} from "../pagination";
 
 // C-01/N-30: 一覧以外(詳細/編集/登録)へ遷移して戻った際にフィルタ/ソートを保持する。
 // in-app セッション内のみの保持(タブを閉じると消える)。恒久ブラウザストレージ化はしない(フェーズ3)。
+// ★M56-04: 値は URL の query の文字列そのものであるため、ページ送りの page / per_page も
+//   一緒に保存 ・復元される(⇒ 詳細から戻ると同じページ ・件数)。新しいキーは足していない。
 const FILTERS_STORAGE_KEY = "combo-list-filters-v1";
 const filtersStorage = createSessionStorageHelper<string>(FILTERS_STORAGE_KEY);
 
@@ -166,7 +175,8 @@ function parseOkiTechTypeOrNull(v: string | null): OkiTechType | null {
  *   ★段の順序は変えない(段 3b を段 2 より先にすると SM-044〔一覧でキャラを選んで
  *   詳細へ行って戻ったら維持される〕が壊れる)。
  *
- * ★キャラ以外の軸(tag_ids / is_draft / sort / order / setup_*)は残す。
+ * ★キャラ以外の軸(tag_ids / is_draft / sort / order / setup_*)と、ページ送りの
+ *   page / per_page(M56-04)は残す。
  *   既定キャラを変えただけで作業中の絞り込みまで飛ぶのは行き過ぎである。
  * ★未保存・壊れた値のときは何もしない(読めない値を書き換えて悪化させない)。
  */
@@ -201,7 +211,7 @@ export function useComboListFilters() {
     }
   }, [searchParams, setSearchParams]);
 
-  // フィルタ/ソート(=URL クエリ)が変わるたびにセッションへ保存する。
+  // フィルタ/ソート/ページ送り(=URL クエリ)が変わるたびにセッションへ保存する。
   useEffect(() => {
     filtersStorage.save(searchParams.toString());
   }, [searchParams]);
@@ -224,6 +234,10 @@ export function useComboListFilters() {
       order: searchParams.get("order") === "asc" ? "asc" : "desc",
     };
   }, [searchParams]);
+
+  // M56-04: ページ送り。値域外は parsePage / parsePageSize が 1 ・既定へ落とす。
+  const page = parsePage(searchParams.get(PAGE_QUERY_KEY));
+  const pageSize = parsePageSize(searchParams.get(PAGE_SIZE_QUERY_KEY));
 
   const updateFilters = useCallback(
     (next: Partial<ComboListFiltersState>) => {
@@ -252,9 +266,13 @@ export function useComboListFilters() {
       if (merged.sort !== DEFAULT_SORT_FIELD) params.set("sort", merged.sort);
       if (merged.order !== DEFAULT_SORT_ORDER)
         params.set("order", merged.order);
+      // ★★M56-04: 1 ページの件数は引き継ぎ、ページは引き継がない。
+      //   ⇒ 絞り込み ・並べ替え ・キャラを変えたら 1 ページ目へ戻る(§4.2)。
+      //   ★page を引き継ぐと、絞り込みで件数が減ったとき範囲外のページに残る。
+      keepPageSize(params, pageSize);
       setSearchParams(params);
     },
-    [filters, setSearchParams],
+    [filters, pageSize, setSearchParams],
   );
 
   const hasActiveFilters = useMemo(
@@ -269,8 +287,53 @@ export function useComboListFilters() {
     if (filters.sort !== DEFAULT_SORT_FIELD) params.set("sort", filters.sort);
     if (filters.order !== DEFAULT_SORT_ORDER)
       params.set("order", filters.order);
+    keepPageSize(params, pageSize);
     setSearchParams(params);
-  }, [filters.characterId, filters.sort, filters.order, setSearchParams]);
+  }, [filters.characterId, filters.sort, filters.order, pageSize, setSearchParams]);
 
-  return { filters, updateFilters, hasActiveFilters, clearFilters };
+  /** ページを移る(M56-04)。1 ページ目は query から消す(既定の URL を汚さない)。 */
+  const setPage = useCallback(
+    (next: number, options?: { replace?: boolean }) => {
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          if (next <= 1) params.delete(PAGE_QUERY_KEY);
+          else params.set(PAGE_QUERY_KEY, String(next));
+          return params;
+        },
+        { replace: options?.replace ?? false },
+      );
+    },
+    [setSearchParams],
+  );
+
+  /** 1 ページの件数を変える(M56-04)。★変えたら 1 ページ目へ戻す(§4.2)。 */
+  const setPageSize = useCallback(
+    (next: number) => {
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete(PAGE_QUERY_KEY);
+        keepPageSize(params, next);
+        return params;
+      });
+    },
+    [setSearchParams],
+  );
+
+  return {
+    filters,
+    updateFilters,
+    hasActiveFilters,
+    clearFilters,
+    page,
+    pageSize,
+    setPage,
+    setPageSize,
+  };
+}
+
+/** 件数を query に書く。既定の件数は書かない(既定の URL を汚さない)。 */
+function keepPageSize(params: URLSearchParams, pageSize: number): void {
+  if (pageSize === DEFAULT_PAGE_SIZE) params.delete(PAGE_SIZE_QUERY_KEY);
+  else params.set(PAGE_SIZE_QUERY_KEY, String(pageSize));
 }

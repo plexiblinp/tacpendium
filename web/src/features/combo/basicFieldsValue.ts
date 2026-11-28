@@ -76,6 +76,16 @@ export const ALL_BASIC_FIELDS_SECTIONS: readonly BasicFieldsSection[] = [
   "links",
 ];
 
+/**
+ * ★M56-05(決定 A): コンボ一覧のその場の編集で描く節。基本情報(結果と開始残量 ・始動位置 ・ヒット種別だけ)・
+ *   キャラ固有状態 ・メモ(メモだけ)。中身の絞り込みは ComboEditorBasicFields の `variant="inline"`。
+ */
+export const INLINE_BASIC_FIELDS_SECTIONS: readonly BasicFieldsSection[] = [
+  "basic",
+  "customStates",
+  "memo",
+];
+
 /** 1 つの欄の値を差し替えた次の値を、親へ渡す関数の型。 */
 export type SetBasicField = <K extends keyof BasicFieldsValue>(
   key: K,

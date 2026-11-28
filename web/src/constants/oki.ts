@@ -127,7 +127,8 @@ export function okiTechAndGaugeLabel(o: OkiOptionLike, translate: Translate): st
 //   ノーゲージの語(当時の OKI_NO_GAUGE_LABEL)は定義だけあって参照 0 件だった(実査で裏取り済み)。
 //   ★付与は okiTechAndGaugeLabel の中で 1 回だけ行う。呼び元ごとに足さない(指示書 §4.5)。
 //   ★★ラベルを組み立てている箇所は 4 件である(M24-03 レビュー 高-2 で 3 → 4 へ是正)——
-//     詳細 ComboDetailMetadata / 比較 CompareTable / 出力 export-model が okiOptionLabel を、
+//     詳細 ComboDetailParts(OkiOptionList。【M58-01】旧 ComboDetailMetadata から切り出した。
+//     コンボ詳細の左の段とゴミ箱の詳細が共有する)/ 比較 CompareTable / 出力 export-model が okiOptionLabel を、
 //     エディタ OkiSection(ComboEditorBasicFields の起き攻めの節)が okiTechAndGaugeLabel を通る。
 //     ★「okiOptionLabel の呼び元」だけを数えるとエディタを取りこぼす。
 //   ★★出力(エクスポート)にも効く。ラベルの生成規則は DES-005 §5.6 項目6 に逐語で

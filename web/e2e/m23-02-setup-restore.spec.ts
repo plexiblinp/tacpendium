@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
 
 // M23-02: セットプレイの復元・完全削除と、案 P1 の撤回(D-483 / D-484 / D-491)。
 //
@@ -23,32 +23,6 @@ const TRASH_CHARACTER_ID = 1; // ゴミ箱画面の既定キャラ(useResolvedCh
 
 const createdComboIDs: number[] = [];
 const createdSetupIDs: number[] = [];
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
-
-async function createCombo(page: Page, characterId: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    // ★M24-13: 仮登録でもレシピのステップ 1 本以上が要る(VAL-C09)。
-    data: {
-      characterId,
-      isDraft: true,
-      position: "mid_screen",
-      memo,
-      steps: minimalDraftSteps(),
-    },
-  });
-  expect(res.ok(), `コンボ作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  const id = (await res.json()).id as number;
-  createdComboIDs.push(id);
-  return id;
-}
 
 async function firstMoveID(page: Page, characterId: number): Promise<number> {
   const res = await page.request.get(`/api/moves?character_id=${characterId}`);
@@ -113,14 +87,14 @@ test.afterEach(async ({ request }) => {
 test.describe("M23-02 セットプレイのゴミ箱: 共有された紐付けを壊さず復元する", () => {
   // ★本サブの価値をそのまま表す spec(指示書 §5-10)。
   test("2 コンボで共有 → 論理削除 → 復元 → 両方から見える", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
     // ── 共有の状態を作る ────────────────────────────────────────────────
-    const comboA = await createCombo(page, characterId, `e2e-m2302-a-${stamp}`);
-    const comboB = await createCombo(page, characterId, `e2e-m2302-b-${stamp}`);
+    const comboA = await createMidScreenDraftCombo(page, characterId, `e2e-m2302-a-${stamp}`, createdComboIDs);
+    const comboB = await createMidScreenDraftCombo(page, characterId, `e2e-m2302-b-${stamp}`, createdComboIDs);
     const setupID = await createSetup(page, comboA, characterId, moveID, `e2e-m2302-${stamp}`);
 
     const linkRes = await page.request.post(`/api/combos/${comboB}/setup-links`, {
@@ -176,11 +150,11 @@ test.describe("M23-02 セットプレイのゴミ箱: 共有された紐付け�
   // ★拒否と、通る側を対で見る(§5-4 / §5-5)。片方だけでは
   //   「常に拒否される」状態と区別できない。
   test("完全削除: 生きたコンボから参照中は拒否され、参照元をゴミ箱へ入れると通る", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
-    const comboA = await createCombo(page, characterId, `e2e-m2302-del-a-${stamp}`);
+    const comboA = await createMidScreenDraftCombo(page, characterId, `e2e-m2302-del-a-${stamp}`, createdComboIDs);
     const setupID = await createSetup(page, comboA, characterId, moveID, `e2e-m2302-del-${stamp}`);
     expect((await page.request.delete(`/api/setups/${setupID}`)).status()).toBe(204);
 
@@ -213,9 +187,9 @@ test.describe("M23-02 セットプレイのゴミ箱: 共有された紐付け�
   // ★M23-06 §4.1 でルート列を撤去したため 7 → 6。本テストの意図は「セットプレイを
   //   コンボ表へ混ぜていないこと」であり、列数が減る向きの更新はそれを損なわない。
   test("コンボ表は 6 列のまま(セットプレイを混ぜていない)", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const stamp = Date.now();
-    const comboID = await createCombo(page, characterId, `e2e-m2302-cols-${stamp}`);
+    const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2302-cols-${stamp}`, createdComboIDs);
     expect((await page.request.delete(`/api/combos/${comboID}`)).status()).toBe(204);
 
     await page.goto("/trash");

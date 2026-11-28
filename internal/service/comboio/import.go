@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
@@ -40,6 +41,11 @@ func (s *service) ParsePreview(ctx context.Context, comboCSV, setupCSV string) (
 
 	// 同一バッチで取り込み可能なコンボ local_id 集合(セットプレイ親解決の判定に使う)。
 	batchLocals := map[string]bool{}
+	// ★M57-01 F-01: 同じ CSV のコンボ行に現れる local_id の集合(エラー行を含む)。
+	//   ここに在る値は、数値でも既存コンボの id とはみなさない。
+	csvLocals := csvLocalIDs(comboRes.RowResults)
+	// ★M57-01 仮説 5: 同じ local_id を持つ行の行番号(2 行以上のものだけ警告する)。
+	dupRows := duplicateLocalIDRows(comboRes.RowResults)
 
 	for _, rr := range comboRes.RowResults {
 		row := ComboPreviewRow{
@@ -79,8 +85,15 @@ func (s *service) ParsePreview(ctx context.Context, comboCSV, setupCSV string) (
 				}
 			}
 		} else {
-			// Error 行でも local_id を表示できるよう row 番号ベースの ID を割り当てる。
-			row.LocalID = localIDOf("", rr.RowNumber)
+			// Error 行は CSV の local_id を出す(空なら row 番号ベースの ID)。
+			// ★M57-01 F-01: 着手前は常に row:N を出しており、画面がエラー行の local_id を知らず、
+			//   同じ番号のセットプレイの親を「数値＝既存コンボ」とみなして ○ を出していた。
+			row.LocalID = localIDOf(rr.LocalID, rr.RowNumber)
+		}
+		if rows := dupRows[rr.LocalID]; len(rows) > 1 {
+			row.Warnings = append(row.Warnings, fmt.Sprintf(
+				"[%s] %s: local_id %q が %d 行にあります(行 %s)。セットプレイの親は、取り込まれた行のうち最後の行のコンボになります",
+				CodeDuplicateLocalID, csvcore.ColLocalID, rr.LocalID, len(rows), joinInts(rows)))
 		}
 		out.Combos = append(out.Combos, row)
 	}
@@ -114,7 +127,9 @@ func (s *service) ParsePreview(ctx context.Context, comboCSV, setupCSV string) (
 				row.ParentComboLocalID = rr.Setup.ParentComboLocalID
 				row.Name = rr.Setup.Name
 				row.StepCount = len(rr.Setup.Steps)
-				row.ParentResolvable = batchLocals[rr.Setup.ParentComboLocalID] || isNumericID(rr.Setup.ParentComboLocalID)
+				// ★M57-01 F-01: 数値を既存コンボの id とみなすのは、同じ CSV のコンボ行に現れないときだけ。
+				row.ParentResolvable = batchLocals[rr.Setup.ParentComboLocalID] ||
+					(isNumericID(rr.Setup.ParentComboLocalID) && !csvLocals[rr.Setup.ParentComboLocalID])
 				if !row.ParentResolvable {
 					row.Warnings = append(row.Warnings,
 						fmt.Sprintf("親コンボ(%s)が取込対象に見つかりません", rr.Setup.ParentComboLocalID))
@@ -169,6 +184,8 @@ func (s *service) Commit(ctx context.Context, comboCSV, setupCSV string, selecte
 	out := &CommitResult{}
 	// local_id → 作成済みコンボ ID(セットプレイ親解決用)。
 	createdByLocal := map[string]int64{}
+	// ★M57-01 F-01: 同じ CSV のコンボ行に現れる local_id(エラー行 ・未選択行を含む)。
+	csvLocals := csvLocalIDs(comboRes.RowResults)
 
 	for _, rr := range comboRes.RowResults {
 		if rr.Combo == nil {
@@ -187,7 +204,7 @@ func (s *service) Commit(ctx context.Context, comboCSV, setupCSV string, selecte
 			if rr.Setup == nil {
 				continue
 			}
-			s.commitOneSetup(ctx, rr.Setup, rr.RowNumber, resolver, createdByLocal, out, userID)
+			s.commitOneSetup(ctx, rr.Setup, rr.RowNumber, resolver, createdByLocal, csvLocals, out, userID)
 		}
 	}
 
@@ -256,7 +273,7 @@ func (s *service) commitOneCombo(
 // commitOneSetup は 1 セットプレイ行を取り込む(親コンボ解決)。
 func (s *service) commitOneSetup(
 	ctx context.Context, dto *csvcore.Setup, rowNum int,
-	resolver *codeResolver, createdByLocal map[string]int64, out *CommitResult, userID int64,
+	resolver *codeResolver, createdByLocal map[string]int64, csvLocals map[string]bool, out *CommitResult, userID int64,
 ) {
 	report := func(status, reason string) {
 		out.Rows = append(out.Rows, CommitRowResult{
@@ -272,8 +289,14 @@ func (s *service) commitOneSetup(
 		}
 	}
 
-	parentID, ok := s.resolveSetupParent(dto.ParentComboLocalID, createdByLocal)
-	if !ok {
+	parentID, res := resolveSetupParent(dto.ParentComboLocalID, createdByLocal, csvLocals)
+	switch res {
+	case parentNotImported:
+		// ★M57-01 F-01(§9.4-1 (a)): 同じ CSV に親の行が在るのに作られていない
+		//   (選ばなかった ・重複でスキップ ・作成に失敗 ・エラー行)。数値でも既存コンボへは付けない。
+		report("skipped", fmt.Sprintf("親の行(local_id %s)が取り込まれなかったためスキップ", dto.ParentComboLocalID))
+		return
+	case parentUnresolved:
 		report("skipped", fmt.Sprintf("親コンボ(%s)が取込対象外/未作成のためスキップ", dto.ParentComboLocalID))
 		return
 	}
@@ -313,16 +336,75 @@ func (s *service) commitOneSetup(
 	report("created", "")
 }
 
+// parentResolution は resolveSetupParent の結果の種類(M57-01 F-01)。
+type parentResolution int
+
+const (
+	// parentResolved は親の実コンボ ID が決まった。
+	parentResolved parentResolution = iota
+	// parentNotImported は、同じ CSV のコンボ行に現れる local_id だが、その行のコンボが作られていない
+	// (選ばなかった ・重複でスキップ ・作成に失敗 ・エラー行)。
+	parentNotImported
+	// parentUnresolved は、同じ CSV に現れず、数値でもない。
+	parentUnresolved
+)
+
 // resolveSetupParent は parent_combo_local_id を実コンボ ID へ解決する。
-// 同一バッチで作成された local_id を優先し、無ければ数値を既存コンボ ID とみなす。
-func (s *service) resolveSetupParent(parentLocal string, createdByLocal map[string]int64) (int64, bool) {
+//
+// 順に (1) 同一バッチで作成された(または setups_only で既存へ解決された)local_id ／
+// (2) ★同じ CSV のコンボ行に現れる local_id なら、作られていないので解決しない(M57-01 F-01) ／
+// (3) 数値なら既存コンボ ID とみなす(DES-006 §6。同じ CSV に現れない値だけ)。
+//
+// ★(2) が無いと、数値の local_id の行を選ばなかった ・重複で飛ばした等のとき、そのセットプレイが
+// 同じ番号の無関係な既存コンボへ付き「created」と報告された(監査 2026-11-10 F-01)。
+func resolveSetupParent(parentLocal string, createdByLocal map[string]int64, csvLocals map[string]bool) (int64, parentResolution) {
 	if id, ok := createdByLocal[parentLocal]; ok {
-		return id, true
+		return id, parentResolved
+	}
+	if csvLocals[parentLocal] {
+		return 0, parentNotImported
 	}
 	if id, err := strconv.ParseInt(parentLocal, 10, 64); err == nil {
-		return id, true
+		return id, parentResolved
 	}
-	return 0, false
+	return 0, parentUnresolved
+}
+
+// CodeDuplicateLocalID は、同じ local_id のコンボ行が CSV に 2 行以上あることを表す
+// (M57-01 仮説 5・プレビューの WARNING。取込は今のまま後勝ち＝§9.4-1 (a))。
+// 番号は DES-006 1.65.0 の VAL-I11(CHANGE-302。M57-02 で仮の名前から差し替えた)。
+// 画面の訳文は comboImport.val.VAL-I11。
+const CodeDuplicateLocalID = "VAL-I11"
+
+// csvLocalIDs は、コンボ CSV の行に現れる local_id の集合を返す(エラー行を含む。空は含めない)。
+func csvLocalIDs(rows []csvcore.RowResult) map[string]bool {
+	out := make(map[string]bool, len(rows))
+	for _, rr := range rows {
+		if rr.LocalID != "" {
+			out[rr.LocalID] = true
+		}
+	}
+	return out
+}
+
+// duplicateLocalIDRows は local_id → その値を持つ行番号の列を返す(空の local_id は数えない)。
+func duplicateLocalIDRows(rows []csvcore.RowResult) map[string][]int {
+	out := map[string][]int{}
+	for _, rr := range rows {
+		if rr.LocalID != "" {
+			out[rr.LocalID] = append(out[rr.LocalID], rr.RowNumber)
+		}
+	}
+	return out
+}
+
+// joinInts は 3, 5 の形に並べる。
+func joinInts(xs []int) string {
+	parts := make([]string, len(xs))
+	for i, x := range xs {
+		parts[i] = strconv.Itoa(x)
+	}
+	return strings.Join(parts, ", ")
 }
 
 // isOnlySetupDuplicateError は検証エラーが VAL-S04(同一コンボ配下の同一レシピ重複)のみで

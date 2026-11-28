@@ -4,12 +4,24 @@ import { toast } from "sonner";
 import { checkComboTrashDuplicates } from "@/features/trash/preSaveDuplicateCheck";
 import { formatRestoreWarnings } from "@/features/trash/restoreWarnings";
 
+import { toComboEditorSaved } from "./comboEditorExit";
 import { buildCheckDuplicateInput } from "./comboEditorPayload";
 import type { SaveFlow, SaveFlowContext } from "./comboEditorSaveFlow";
 
 /** 確認してから作成へ進む手続きと、復元 ・新しく作る ・キャンセル。 */
 export function createTrashCheckHandlers(c: SaveFlowContext, flow: SaveFlow) {
-  const { basic, setTrashCandidates, setCheckingTrash, setRestoreFailed, restoreMut, navigate, t } = c;
+  const {
+    mode,
+    initial,
+    basic,
+    setTrashCandidates,
+    setCheckingTrash,
+    setRestoreFailed,
+    restoreMut,
+    navigate,
+    exit,
+    t,
+  } = c;
   // ★★runCreateWithTrashCheck は「保存ボタンを押したとき」に 1 回だけチェックを叩き、
   //   ゴミ箱に一致があればダイアログを出す(§4.2-1＝入力中には出さない)。
   //
@@ -61,7 +73,15 @@ export function createTrashCheckHandlers(c: SaveFlowContext, flow: SaveFlow) {
         }
         // ★復元して詳細画面へ行く。編集画面へは行かない(§4.3-3)——復元したものと
         //   いま入力した内容は違いうるため、まず「戻したものを見る」機会を与える。
-        navigate(`/combos/${restored.id ?? id}`);
+        //   ★M56-01: 一覧の中で使う形(inline)では画面を移らず、呼び手の onSaved を呼ぶ。
+        const restoredId = restored.id ?? id;
+        if (exit.kind === "inline") {
+          exit.onSaved(
+            toComboEditorSaved(initial, mode, restoredId, restored.id ? restored : null, "restore"),
+          );
+          return;
+        }
+        navigate(`/combos/${restoredId}`);
       },
       // ★★失敗してもダイアログを閉じない(§4.9)。閉じると「新しく作る」も
       //   「戻って編集を続ける」も消え、利用者の手元に導線が 1 つも残らない。

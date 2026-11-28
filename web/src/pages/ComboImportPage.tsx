@@ -80,7 +80,9 @@ export default function ComboImportPage() {
       setPreview(previewM.data);
       const init: Record<string, boolean> = {};
       // 既定で取込可能行を全チェック。★仮登録は外す(SM-071・M24-06 §4.1)。
-      for (const r of previewM.data.combos) init[r.localId] = isImportSelectable(r);
+      // ★M57-01 仮説 5: 同じ localId の行が複数あってもチェックは 1 つ(選択は localId で送る)。
+      //   ⇒ どれか 1 行でも選べるなら選んだ状態にする(後の行で上書きして外さない)。
+      for (const r of previewM.data.combos) init[r.localId] = !!init[r.localId] || isImportSelectable(r);
       setChecked(init);
     }
   }, [previewM.isSuccess, previewM.data]);
@@ -134,10 +136,19 @@ export default function ComboImportPage() {
 
   // セットプレイの親解決の表示(M48-03 #5)に使う。commit へ送る selectedLocalIds と同じ集合。
   const selectedLocalIdSet = useMemo(() => new Set(selectedLocalIds), [selectedLocalIds]);
-  const comboByLocalId = useMemo(
-    () => new Map((preview?.combos ?? []).map((r) => [r.localId, r])),
-    [preview],
-  );
+  // ★M57-01 仮説 5(レビュー 低-2): 同じ localId の行が複数あるとき、本番は「作られた行のうち最後」へ
+  //   付ける(後の行が重複で飛ばされても、前の行が作られていればそちらへ付く)。⇒ 作られうる行
+  //   (重複でない ・仮登録)を、作られない行(重複)より優先して持つ。どちらも同じ種類なら後の行。
+  const comboByLocalId = useMemo(() => {
+    const m = new Map<string, ComboPreviewRow>();
+    const creatable = (r: ComboPreviewRow) => r.importable && (!r.duplicate || r.isDraft);
+    for (const r of preview?.combos ?? []) {
+      const prev = m.get(r.localId);
+      if (prev && creatable(prev) && !creatable(r)) continue;
+      m.set(r.localId, r);
+    }
+    return m;
+  }, [preview]);
 
   // 仮登録のため除外した行数(画面へ出す。判定は import-draft.ts に閉じている)。
   const excludedDraftCount = useMemo(
@@ -191,7 +202,9 @@ export default function ComboImportPage() {
 
   const parentLabel = (parentLocalId: string): string => {
     const c = comboByLocal.get(parentLocalId);
-    if (!c) return parentLocalId; // 解決不可時のみ生の親参照(B-3 と一貫=手がかり)
+    // 解決不可時のみ生の親参照(B-3 と一貫=手がかり)。★M57-01(レビュー 低-3): エラー行も CSV の
+    //   localId を持つようになったが、キャラ ・始動技が空のことがあるため、生の参照を出す(着手前と同じ)。
+    if (!c || !c.importable) return parentLocalId;
     const chara = names.resolveCharacter(c.characterCode);
     const starter = c.starterMoveCode
       ? names.resolveMove(c.characterCode, c.starterMoveCode)
@@ -351,7 +364,8 @@ export default function ComboImportPage() {
                     const highlight = rowNeedsConfirmation(r) || r.duplicate;
                     return (
                       <TableRow
-                        key={r.localId}
+                        // ★M57-01 仮説 5: localId は CSV 内で重なりうる(警告を出す)。行番号は一意。
+                        key={r.rowNumber}
                         data-needs-confirmation={highlight}
                         className={highlight ? "bg-warning-subtle" : undefined}
                       >

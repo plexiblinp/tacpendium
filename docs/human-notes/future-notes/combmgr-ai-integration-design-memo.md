@@ -6,7 +6,7 @@
 | 作成日 | 2026-07-27 |
 | 一次資料 | 開発者＋GPT の「AI連携方式検討メモ」（本書はその評価・補完・確定版） |
 | **適用範囲（重要）** | **AI を使う全機能がここを参照する**：メモ機能（記事/チェックリスト生成・七色 AI 返信）／VOD 分析（複数動画の統括）／比較機能（整理）／取り込みヘルパー（既存・実運用中）／将来の AI 機能すべて |
-| 関連 | `combmgr-memo-spine-design.md` ／ `combmgr-vod-analysis-design-memo.md` §6 ／ `combmgr-player-comparison-design.md` ／ `combmgr-pending-decisions.md` 🔵「取り込みヘルパーの実プロンプト設計」 |
+| 関連 | `docs/human-notes/future-notes/recurfold/combmgr-memo-spine-design.md` ／ `docs/human-notes/future-notes/ftg_replay_autopin/combmgr-vod-analysis-design-memo.md` §6 ／ `combmgr-player-comparison-design.md` ／ `docs/human-notes/future-notes/archive/combmgr-pending-decisions.md` 🔵「取り込みヘルパーの実プロンプト設計」 |
 
 ---
 

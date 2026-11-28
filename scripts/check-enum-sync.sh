@@ -31,14 +31,15 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 MODEL_DIR="internal/model"
 CONST_DIR="web/src/constants"
 SRC_DIR="web/src"
 
 # 2026-08-10 実測のベースライン。誤検出を含む既知件数であり、目標値ではない。
-# 「新たに増えた分」を見えるようにするためだけに置く。減ったら本値を下げること。
+# 「新たに増えた分」を見えるようにするためだけに置く。減ったら本値を下げること。**ただし下げるのは並走レーンが無い手番に限る**(下の減少時の出力・
+#   D-335。改善レーン 束 10 追補 A で出力をこれに揃えた＝followup `baseline-update-message-same-type`)。
 #
 # 2026-09-02 に 24 → 28 へ更新(M27-01)。理由＝hit_type へ 4 値を足したため。
 #   drive_impact_wall_splat_hit / drive_impact_wall_splat_block /
@@ -293,7 +294,12 @@ if [ "$DELTA" -gt 0 ]; then
   printf '結果: ベースラインから %s 件増加。新規に追加した列挙値が %s を経由していない可能性がある。\n' "$DELTA" "$CONST_DIR"
   [ "$STRICT" -eq 1 ] && exit 1
 elif [ "$DELTA" -lt 0 ]; then
-  printf '結果: ベースラインから %s 件減少。本スクリプトの BASELINE_SCATTER を %s へ更新してよい。\n' "$((-DELTA))" "$SCATTER"
+  # ★「…へ更新してよい」と書かない(並走中に下げると黙って緩む＝D-335。束 4 ・束 9 と同じ 4 行。
+  #   改善レーン 束 10 追補 A・followup `baseline-update-message-same-type`)。
+  printf '結果: ベースラインから %s 件減少\n' "$((-DELTA))"
+  echo "    → ★レーン(worktree / ブランチ)の作業中は BASELINE_SCATTER を下げないこと。"
+  echo "      並走レーンが足したぶんが見えず、マージした瞬間にずれる(D-388 ・D-335)。"
+  echo "      下げるのは並走レーンが無い手番で、作業ツリー全体を $SCATTER と測ったときだけ。"
 else
   echo "結果: ベースラインどおり(増加なし)"
 fi

@@ -28,7 +28,8 @@ fi
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
-export PATH="$PATH:$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin"
+GOPATH_DIR="$(go env GOPATH 2>/dev/null || echo "$HOME/go")"
+export PATH="$PATH:$GOPATH_DIR/bin"
 
 PREV="${1:-}"
 OUT="${OBSERVE_OUT:-$(mktemp -d)}"
@@ -244,7 +245,10 @@ section "§2-7 常設検査(★§2-9 の後に回す＝release 系が dist を�
 # ---------------------------------------------------------------------------
 n=0; ng=0
 for s in scripts/check-*.sh; do
-  rc=0; bash "$s" > "$OUT/chk-$(basename "$s").txt" 2>&1 || rc=$?
+  # ★check-release-version.sh は期待する版を引数に取り、引数なしでは使い方を出して exit 2 を返す(runbook E-1)。
+  #   ⇒ 引数なしで呼ばず、自己検査で回す(2026-11-10 改善レーン 束 7・第9回 §9 推奨 4 ／ 第10回 推奨 3)
+  args=(); [ "$(basename "$s")" = check-release-version.sh ] && args=(--self-test)
+  rc=0; bash "$s" "${args[@]}" > "$OUT/chk-$(basename "$s").txt" 2>&1 || rc=$?
   printf '%-52s exit=%d\n' "$s" "$rc"; n=$((n+1)); [ "$rc" -ne 0 ] && ng=$((ng+1))
 done
 put checks_total "$n"; put checks_nonzero "$ng"
@@ -261,18 +265,39 @@ FROM=""
 if [ "${C[prev_ancestor]}" = 1 ]; then FROM="$PREV"; put pace_window full
 elif [ -n "${C[shallow_boundary]:-}" ]; then FROM="${C[shallow_boundary]}"; put pace_window partial
 else put pace_window none; fi
+# ★差の群(code_net ・docs_net ・完了報告 ・レビュー報告)の起点(2026-11-10 改善レーン 束 7・第10回 §9 推奨 1)。
+#   前回基準が「在るが祖先ではない」ときも、2 つの tree の差は取れる(git diff は祖先関係に依らない)。
+#   ⇒ そのときは差の群を前回基準からの tree の差で取る(pace_net_window=tree)。コミット数 ・著者 ・分類は部分窓のまま
+#     (shallow でなく部分窓も無いとき＝pace_window=none は、コミットの群を出さず差の群だけを出す＝束 7 レビュー 低-3)。
+#   ★系列のキーは変えない(値の窓が変わるだけ。どの窓かは pace_net_window で読む)。
+NETFROM="$FROM"; NETWIN="${C[pace_window]}"
+if [ "${C[prev_exists]}" = 1 ] && [ "${C[prev_ancestor]}" = 0 ]; then NETFROM="$PREV"; NETWIN=tree; fi
+net_group() { # 差の群(★出す順は旧と同じ＝code_net の前に commits ・merges が来る位置は呼び手が決める)
+  val code_net "git diff --numstat $NETFROM HEAD -- '*.go' 'web/src' 'web/e2e' 'migrations' 'scripts' | awk '{a+=\$1; d+=\$2} END {print a-d}'"
+  # ★JSON(golden ・ロケール)を除いた値(第10回 §9 推奨 2。code_net の 88% が JSON だった)。新しいキーで足すだけ。
+  #   numstat はタブ区切り(パスの空白を保つ)。rename の行 `dir/{a.json => b.json}` も JSON として除く(束 7 レビュー 低-4)
+  val code_net_nojson "git diff --numstat $NETFROM HEAD -- '*.go' 'web/src' 'web/e2e' 'migrations' 'scripts' | awk -F'\t' '\$3 !~ /\\.json\\}?\$/ {a+=\$1; d+=\$2} END {print a-d}'"
+  val code_net_migrations "git diff --numstat $NETFROM HEAD -- 'migrations' | awk '{a+=\$1; d+=\$2} END {print a-d}'"
+  val docs_net "git diff --numstat $NETFROM HEAD -- '*.md' | awk '{a+=\$1; d+=\$2} END {print a-d}'"
+  val completion_reports_new "git diff --name-only --diff-filter=A $NETFROM HEAD -- docs/progress | g -c 'completion-report'"
+  val review_reports_new "git diff --name-only --diff-filter=A $NETFROM HEAD -- docs/progress | g -ciE 'review'"
+}
 if [ -n "$FROM" ]; then
   put pace_from "$FROM"
+  put pace_net_window "$NETWIN"; put pace_net_from "$NETFROM"
   val commits "git log --oneline $FROM..HEAD | wc -l"
   val merges "git log --merges --oneline $FROM..HEAD | wc -l"
   echo "-- authors"; git log --format='%an' "$FROM"..HEAD | sort | uniq -c | sort -rn
-  val code_net "git diff --numstat $FROM..HEAD -- '*.go' 'web/src' 'web/e2e' 'migrations' 'scripts' | awk '{a+=\$1; d+=\$2} END {print a-d}'"
-  val code_net_migrations "git diff --numstat $FROM..HEAD -- 'migrations' | awk '{a+=\$1; d+=\$2} END {print a-d}'"
-  val docs_net "git diff --numstat $FROM..HEAD -- '*.md' | awk '{a+=\$1; d+=\$2} END {print a-d}'"
-  val completion_reports_new "git diff --name-only --diff-filter=A $FROM..HEAD -- docs/progress | g -c 'completion-report'"
-  val review_reports_new "git diff --name-only --diff-filter=A $FROM..HEAD -- docs/progress | g -ciE 'review'"
-  echo "-- コミット分類(docs-only / code / merge / other)"
-  git log --format='%H %P' "$FROM"..HEAD | while read -r h p1 p2; do
+  net_group
+  # ★shallow root(.git/shallow の commit)は git diff-tree が空を返し「その他」へ落ちる(runbook E-2)。⇒ 別の行に出し、分類から除く
+  SHALLOW_FILE="$(git rev-parse --git-path shallow)"
+  declare -A SHROOT=()
+  if [ -f "$SHALLOW_FILE" ]; then while read -r s; do [ -n "$s" ] && SHROOT[$s]=1; done < "$SHALLOW_FILE"; fi
+  nsr=0; for h in $(git rev-list "$FROM"..HEAD); do [ -n "${SHROOT[$h]+x}" ] && nsr=$((nsr + 1)); done
+  put pace_shallow_roots_in_range "$nsr"
+  echo "-- コミット分類(docs-only / code / merge / other。shallow root は「shallow-root(除外)」に別に出す)"
+  git log --format='%H %P' "$FROM"..HEAD | while read -r h _ p2; do
+    if [ -n "${SHROOT[$h]+x}" ]; then echo 'shallow-root(除外)'; continue; fi
     if [ -n "${p2:-}" ]; then echo merge; continue; fi
     fs="$(git diff-tree --no-commit-id --name-only -r "$h")"
     if [ -z "$fs" ]; then echo other
@@ -280,6 +305,10 @@ if [ -n "$FROM" ]; then
     elif grep -qE '\.go$|^web/src/|^web/e2e/|^migrations/' <<<"$fs"; then echo code
     else echo other; fi
   done | sort | uniq -c
+elif [ "$NETWIN" = tree ]; then
+  echo "-- 部分窓が無い(shallow でない)。差の群だけを前回基準からの tree の差で出す"
+  put pace_net_window "$NETWIN"; put pace_net_from "$NETFROM"
+  net_group
 fi
 
 # ---------------------------------------------------------------------------

@@ -68,6 +68,24 @@ func (s *service) Materialize(ctx context.Context, input MaterializeInput) (*Mat
 		}
 	}()
 
+	// 2-a. ★M57-01 F-05: 相手の技が存在しなければ 400(検証の ERROR)。着手前は同じ
+	//      トランザクションの最後の InsertPunish が FK 違反になり 500 だった。
+	//      ★基底の 404 ・対象外の 400 を先に返す。★読みは moves のマスタであり、本 tx は
+	//      moves を書かないため非 tx の読みで足りる(txScopedDeps の注記と同じ理由)。
+	if s.validDeps.MoveRepo != nil {
+		var exists bool
+		if exists, err = s.validDeps.MoveRepo.MoveExists(ctx, input.OpponentMoveID); err != nil {
+			err = fmt.Errorf("materialize check opponent move: %w", err)
+			return nil, vres, err
+		}
+		if !exists {
+			_ = tx.Rollback() // ★検証エラーは err に載らない ⇒ defer は発火しないため明示的に閉じる
+			vres.AddError(validation.CodeMoveMissing, "opponentMoveId",
+				fmt.Sprintf("相手の技 id=%d は存在しません", input.OpponentMoveID))
+			return nil, vres, nil
+		}
+	}
+
 	// 2-b. 生成する hit_type(M43-09 / M43-12)。基底の始動技がドライブインパクトかで決まるため、
 	//      基底を読んだ後に決める。対応の正典は model 側の 1 か所(マイリスト ・探す画面と同じ)。
 	//      ★tx の中で読む——失敗したら err 経由で defer の Rollback が走る(M52-04 と同じ扱い)。
@@ -180,6 +198,10 @@ func (s *service) Materialize(ctx context.Context, input MaterializeInput) (*Mat
 	// ★仮登録の生成物にも当てる(登録 ・更新の経路と同じ＝M43-16 §9.4-1 (a))。
 	// ★判定は登録 ・更新の経路と同じ 1 本(validation.ValidateDamageRange)を呼ぶ。
 	validation.ValidateDamageRange(&vres, &gen)
+	// ★M57-02(VAL-C22〜C25): 入力の上限もここで当てる。本経路は基底のメモ ・メディア ・ステップを
+	//   そのまま複製するため、上限を超えた既存の行(CSV 取込等で入ったもの)から上限を超えた
+	//   コンボが生成できる。止めて 400 を返す(値を切り詰めない＝M57-02 §9.4-2)。
+	validation.ValidateComboLengths(&vres, &gen, base.Steps)
 	if !gen.IsDraft {
 		validation.ValidateRequiredForPublished(&vres, &gen)
 	}

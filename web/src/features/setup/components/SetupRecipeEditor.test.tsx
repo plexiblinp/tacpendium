@@ -521,3 +521,75 @@ describe("SetupRecipeEditor — 技変更・補足のボタン(M43-11)", () => {
     expect(button.getAttribute("aria-label")).toBe("補足を編集");
   });
 });
+
+// ★M57-02(VAL-S10): 200 手に達したら 201 手目は足せず、上限に達したことを短く出す(§9.4-3)。
+describe("SetupRecipeEditor のステップ数の上限(M57-02)", () => {
+  const filled = (n: number): SetupStepInput[] => Array.from({ length: n }, () => ({ moveId: 1 }));
+
+  it("199 手では足せ、上限の表示は無い", () => {
+    const onChange = vi.fn();
+    render(<SetupRecipeEditor characterId={1} steps={filled(199)} onChange={onChange} />, {
+      wrapper: createWrapper(),
+    });
+    expect(screen.queryByTestId("recipe-step-limit")).toBeNull();
+    fireEvent.click(screen.getByText("VC追加"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0]).toHaveLength(200);
+  });
+
+  it("200 手では足せず、上限の表示が出て、全技一覧の［追加］も押せない", () => {
+    const onChange = vi.fn();
+    render(<SetupRecipeEditor characterId={1} steps={filled(200)} onChange={onChange} />, {
+      wrapper: createWrapper(),
+    });
+    expect(screen.getByTestId("recipe-step-limit").textContent).toBe(
+      "ステップは 200 手までです。これ以上は足せません",
+    );
+    fireEvent.click(screen.getByText("VC追加"));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("recipe-pulldown-toggle"));
+    expect((screen.getByTestId("recipe-add-step") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+// ★★M58-02(§4.1): `layout="split"` はコンボの登録 ・編集と同じ 2 段の口(RecipeSplitLayout)を通る。
+//   ★省略時(コンボの登録画面に束ねたセットプレイの行＝SetupInputRow)は今の縦のまま。
+describe("SetupRecipeEditor の 2 段(M58-02)", () => {
+  const steps: SetupStepInput[] = [{ moveId: 1 }, { moveId: 2 }];
+
+  it("split: 盤(仮想コントローラ ・全技一覧)が左、一覧と手数が右の段に入り、行は lg でも折り返す", () => {
+    render(<SetupRecipeEditor characterId={1} steps={steps} onChange={vi.fn()} layout="split" />, {
+      wrapper: createWrapper(),
+    });
+    const board = screen.getByTestId("recipe-split-board");
+    const right = screen.getByTestId("recipe-split-steps");
+    expect(board.textContent).toContain("VC追加");
+    expect(board.contains(screen.getByTestId("recipe-pulldown-toggle"))).toBe(true);
+    const rows = screen.getAllByTestId("step-list-row");
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(right.contains(row)).toBe(true);
+      expect(row.className).toContain("lg:flex-wrap");
+    }
+    expect(right.textContent).toContain(jaLabel("comboEditor.stepList.modifiersHelpHeading"));
+  });
+
+  it("split: 空のときの文も右の段に出る", () => {
+    render(<SetupRecipeEditor characterId={1} steps={[]} onChange={vi.fn()} layout="split" />, {
+      wrapper: createWrapper(),
+    });
+    expect(
+      screen.getByTestId("recipe-split-steps").contains(screen.getByTestId("setup-recipe-steps-empty")),
+    ).toBe(true);
+  });
+
+  it("★既定(stacked): 2 段の口を通らず、行も lg で折り返さない(束ねたセットプレイの行は今のまま)", () => {
+    render(<SetupRecipeEditor characterId={1} steps={steps} onChange={vi.fn()} />, {
+      wrapper: createWrapper(),
+    });
+    expect(screen.queryByTestId("recipe-split-layout")).toBeNull();
+    for (const row of screen.getAllByTestId("step-list-row")) {
+      expect(row.className).not.toContain("lg:flex-wrap");
+    }
+  });
+});

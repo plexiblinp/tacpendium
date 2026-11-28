@@ -5,11 +5,15 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 
-import { useCombo, useDeleteCombo } from "@/features/combo/api";
+import { useCombo, useComboRecipe, useDeleteCombo } from "@/features/combo/api";
 import type { ValidationResult } from "@/features/combo/types";
-import ComboDetailHeader from "@/features/combo/components/ComboDetailHeader";
-import ComboDetailMetadata from "@/features/combo/components/ComboDetailMetadata";
+import ComboDetailInfoColumn from "@/features/combo/components/ComboDetailInfoColumn";
 import ComboDetailRecipe from "@/features/combo/components/ComboDetailRecipe";
+import ComboDetailSummaryBand from "@/features/combo/components/ComboDetailSummaryBand";
+import SetplaySuggestionFold from "@/features/combo/components/SetplaySuggestionFold";
+import { useDetailRecipePreset } from "@/features/combo/hooks/useDetailRecipePreset";
+import { starterMoveLabel, toDetailStepColumns } from "@/features/combo/detailRecipeSteps";
+import { comboEditTabHref } from "@/features/combo/editorTabs";
 import { PromoteToFinalButton } from "@/features/combo/components/PromoteToFinalButton";
 import { ValidationDisplay } from "@/features/combo/components/ValidationDisplay";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
@@ -76,6 +80,19 @@ export default function ComboDetailPage() {
   // ★M48-03 #7: 影響コンボの専用画面から来たときは、編集のリンクへ戻り先を引き継ぐ
   //   (保存後に専用画面へ戻す)。それ以外から来たときは今のまま(state なし＝保存後はコンボ詳細)。
   const editReturnState = readGameUpdateReturnState(location.state);
+
+  // ★★M58-01 §4.1: 帯の始動技はレシピと同じ表記(同じプリセット)で出す。
+  //   ⇒ プリセットの選択をページが持ち、レシピの部品と帯の両方へ渡す(取得は同じ queryKey＝1 回)。
+  const { presetId, setPresetId } = useDetailRecipePreset();
+  const recipeQuery = useComboRecipe(comboQuery.data?.id, presetId);
+  // ★取得前は undefined(帯は始動技をまだ出さない)。取得後に引けなければ null(帯が詳細の名前へ落とす)。
+  const starterLabel = recipeQuery.data
+    ? starterMoveLabel(
+        toDetailStepColumns(recipeQuery.data.text, comboQuery.data?.steps),
+        comboQuery.data?.steps,
+        comboQuery.data?.starterMoveId,
+      )
+    : undefined;
 
   const handleBack = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (fromSave) return; // href（/combos）へ素通しする
@@ -147,7 +164,13 @@ export default function ComboDetailPage() {
             ← {t("common.back")}
           </Link>
           {comboQuery.data && (
-            <div className="flex items-center gap-2">
+            // ★M58-02(§4.5 ・§9.4-3＝推しどおり): ボタンの文字を折り返さない(whitespace-nowrap は子へ継承する
+            //   ⇒ 本登録に昇格の部品は触らない)＋ 入りきらなければ行ごと次の行へ折る(flex-wrap)。
+            //   ★旧は折れない flex で、幅 390 では「編集」「コピー」が 1 文字ずつ縦に折れた。幅 1024 以上は 1 行のまま。
+            <div
+              className="flex flex-wrap items-center justify-end gap-2 whitespace-nowrap"
+              data-testid="combo-detail-actions"
+            >
               <Link
                 to={`/combos/${comboQuery.data.id}/edit`}
                 state={editReturnState}
@@ -200,80 +223,124 @@ export default function ComboDetailPage() {
         )}
         {comboQuery.data && (
           <>
-            <ComboDetailHeader combo={comboQuery.data} />
-            {/* M24-03 §4.4(SM-089): メモの 1 行目をレシピの上に出すため memo を渡す。 */}
-            <ComboDetailRecipe
-              comboId={comboQuery.data.id}
-              memo={comboQuery.data.memo}
-            />
-            <ComboDetailMetadata combo={comboQuery.data} />
-
-            {/* セットプレイ展開セクション(DES-005 §5.6 item 8) */}
-            <section className="rounded-lg border border-border bg-card p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-semibold">
-                  {t("comboDetail.setups.heading")}
-                </h2>
-                <div className="flex gap-2">
-                  <Link
-                    to={`/combos/${comboQuery.data.id}/setups/new`}
-                    className="rounded bg-info px-3 py-1 text-sm text-info-foreground hover:bg-info/90"
-                  >
-                    {t("comboDetail.setups.add")}
-                  </Link>
-                </div>
+            {/* ★★M58-01(案 D-2): 見出しの数値の帯 → PC は 2 段(lg 以上)。
+                ★★2026-11-17(開発者の要望・追補 3): 幅の配分を 左 1/3 ・右 2/3 から 左 3/5 ・右 2/5 へ。
+                  左の段の中は 2 列(ComboDetailInfoColumn)。レシピは要約表示もあり横に長くならないので縮めた。
+                ★DOM の順は「帯 → レシピ → 左の段 → 右の残り」。⇒ スマホ(1 列)はこの順に読める。
+                  PC では左の段を 1〜3 列目の 1〜2 行へ、レシピと右の残りを 4〜5 列目へ置く(追補 3)。
+                ★左の段はスクロールに付いてくる(sticky)。中身が画面より高いときは段の中でスクロールする。
+                ★行の高さは右(1 行目＝レシピ ・2 行目＝残り)で決め、左の余りは 2 行目(1fr)が受ける
+                  (左が長いときにレシピの下へ隙間を作らないため)。 */}
+            <ComboDetailSummaryBand combo={comboQuery.data} starterLabel={starterLabel} />
+            <div
+              className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:grid-rows-[auto_1fr] lg:items-start"
+              data-testid="combo-detail-layout"
+            >
+              <div className="min-w-0 lg:col-span-2 lg:col-start-4 lg:row-start-1" data-testid="combo-detail-recipe-area">
+                {/* M24-03 §4.4(SM-089): メモの 1 行目をレシピの上に出すため memo を渡す。 */}
+                <ComboDetailRecipe
+                  comboId={comboQuery.data.id}
+                  memo={comboQuery.data.memo}
+                  steps={comboQuery.data.steps}
+                  presetId={presetId}
+                  onPresetChange={setPresetId}
+                  headingExtra={
+                    <Link
+                      to={comboEditTabHref(comboQuery.data.id, "recipe")}
+                      state={editReturnState}
+                      className="text-xs text-info hover:underline"
+                      data-testid="combo-detail-edit-recipe"
+                      aria-label={t("comboDetail.group.editAria", {
+                        name: t("comboDetail.recipe.heading"),
+                      })}
+                    >
+                      {t("comboDetail.group.edit")}
+                    </Link>
+                  }
+                />
               </div>
 
-              {comboQuery.data.setups && comboQuery.data.setups.length > 0 ? (
-                <div className="space-y-2">
-                  {comboQuery.data.setups.map((setup) => (
-                    <SetupAccordionItem
-                      key={setup.id}
-                      setup={setup}
-                      onUnlink={accordionActions.handleUnlink}
-                      isDeleting={accordionActions.isDeleting}
-                      // ★M23-07 §4.1: 論理削除(ゴミ箱へ入れる)。紐付け解除とは別物。
-                      onDelete={handleDeleteSetup}
-                      isSoftDeleting={deleteSetupMutation.isPending}
-                      // M19-03: 成立条件は「コンボ × セットプレイの組」に紐づく。
-                      // 項目10 は comboId と setupId が両方揃う唯一の面(§4.4.1)。
-                      comboId={comboQuery.data.id}
+              <aside
+                className="min-w-0 lg:sticky lg:top-4 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
+                data-testid="combo-detail-left"
+              >
+                <ComboDetailInfoColumn combo={comboQuery.data} editReturnState={editReturnState} />
+              </aside>
+
+              <div
+                className="min-w-0 space-y-4 lg:col-span-2 lg:col-start-4 lg:row-start-2"
+                data-testid="combo-detail-right"
+              >
+                {/* セットプレイ展開セクション(DES-005 §5.6 item 10。★常に展開のまま＝M58-01 §4.2) */}
+                <section className="rounded-lg border border-border bg-card p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-lg font-semibold">
+                      {t("comboDetail.setups.heading")}
+                    </h2>
+                    <div className="flex gap-2">
+                      <Link
+                        to={`/combos/${comboQuery.data.id}/setups/new`}
+                        className="rounded bg-info px-3 py-1 text-sm text-info-foreground hover:bg-info/90"
+                      >
+                        {t("comboDetail.setups.add")}
+                      </Link>
+                    </div>
+                  </div>
+
+                  {comboQuery.data.setups && comboQuery.data.setups.length > 0 ? (
+                    <div className="space-y-2">
+                      {comboQuery.data.setups.map((setup) => (
+                        <SetupAccordionItem
+                          key={setup.id}
+                          setup={setup}
+                          onUnlink={accordionActions.handleUnlink}
+                          isDeleting={accordionActions.isDeleting}
+                          // ★M23-07 §4.1: 論理削除(ゴミ箱へ入れる)。紐付け解除とは別物。
+                          onDelete={handleDeleteSetup}
+                          isSoftDeleting={deleteSetupMutation.isPending}
+                          // M19-03: 成立条件は「コンボ × セットプレイの組」に紐づく。
+                          // 項目10 は comboId と setupId が両方揃う唯一の面(§4.4.1)。
+                          comboId={comboQuery.data.id}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {t("comboDetail.setups.placeholder")}
+                    </p>
+                  )}
+
+                </section>
+
+                {/* ★★M24-05 §4.1(CO-002): 紐付けの入口を候補表示へ一本化した。
+                    「既存から紐付け」ボタンと LinkExistingSetupModal は撤去済みである——
+                    実査で両者が同一 API・同一 SQL・同一 queryKey を見ており、出る候補が
+                    完全に同一であることを確かめたうえで消した(指示書 §3.3-2 のゲート)。
+                    ★消した理由は重複だけではない。KA が一致しないセットプレイを紐付け
+                    られること自体がヒューマンエラーの元である(開発者裁定 D-588)。
+                    ★★0 件でも出す(length > 0 の条件を外した)。消したままだと紐付けの面が
+                    画面から丸ごと消え、「機能が無くなった」と読まれる。 */}
+                {candidatesQuery.data && (
+                  <section className="rounded-lg border border-border bg-card p-4">
+                    <SetupCandidateList
+                      parentComboId={comboQuery.data!.id}
+                      candidates={candidatesQuery.data}
                     />
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t("comboDetail.setups.placeholder")}
-                </p>
-              )}
+                  </section>
+                )}
 
-            </section>
-
-            {/* ★★M24-05 §4.1(CO-002): 紐付けの入口を候補表示へ一本化した。
-                「既存から紐付け」ボタンと LinkExistingSetupModal は撤去済みである——
-                実査で両者が同一 API・同一 SQL・同一 queryKey を見ており、出る候補が
-                完全に同一であることを確かめたうえで消した(指示書 §3.3-2 のゲート)。
-                ★消した理由は重複だけではない。KA が一致しないセットプレイを紐付け
-                られること自体がヒューマンエラーの元である(開発者裁定 D-588)。
-                ★★0 件でも出す(length > 0 の条件を外した)。消したままだと紐付けの面が
-                画面から丸ごと消え、「機能が無くなった」と読まれる。 */}
-            {candidatesQuery.data && (
-              <section className="rounded-lg border border-border bg-card p-4">
-                <SetupCandidateList
-                  parentComboId={comboQuery.data!.id}
-                  candidates={candidatesQuery.data}
-                />
-              </section>
-            )}
-
-            {/* M19-01: セットプレイ自動提案(単一コンボ候補面に相乗り)。既存 FR011 候補は不変。 */}
-            <SetplaySuggestionSection
-              comboId={comboQuery.data.id}
-              characterId={comboQuery.data.characterId}
-              knockdownAdvantage={comboQuery.data.knockdownAdvantage ?? null}
-              onAdopted={() => comboQuery.refetch()}
-            />
-
+                {/* M19-01: セットプレイ自動提案(単一コンボ候補面に相乗り)。既存 FR011 候補は不変。
+                    ★★M58-01 §4.3: 開閉の口で包む(2026-11-17 から開いて始まる＝開発者の要望。開閉の状態は覚えない)。中身は 1 行も変えていない。 */}
+                <SetplaySuggestionFold>
+                  <SetplaySuggestionSection
+                    comboId={comboQuery.data.id}
+                    characterId={comboQuery.data.characterId}
+                    knockdownAdvantage={comboQuery.data.knockdownAdvantage ?? null}
+                    onAdopted={() => comboQuery.refetch()}
+                  />
+                </SetplaySuggestionFold>
+              </div>
+            </div>
           </>
         )}
       </div>

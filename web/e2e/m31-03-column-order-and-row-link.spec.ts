@@ -1,5 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 
+import { postCombo } from "./support/combo-api";
 import { setComboBaselineVersion, setMoveGameVersion } from "./support/game-update";
 
 // M31-03: 一覧の列の並び(案C)＋ 詳細への行内リンクの位置(ルート列)。
@@ -67,15 +68,6 @@ async function normalMoves(
   return normals;
 }
 
-async function createCombo(
-  request: APIRequestContext,
-  data: Record<string, unknown>,
-): Promise<number> {
-  const res = await request.post("/api/combos", { data });
-  expect(res.ok(), `コンボ作成に失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return ((await res.json()) as { id: number }).id;
-}
-
 async function attachTag(
   request: APIRequestContext,
   comboId: number,
@@ -140,15 +132,15 @@ test.describe("M31-03 列の並び(案C)と行内リンクの位置", () => {
 
     // ★comboUpdate は moves[0] を含むこと —— 専用画面へ出すマーカーを
     //   moves[0] に立てるためである(下の setMoveGameVersion)。
-    comboList = await createCombo(
+    comboList = await postCombo(
       request,
       base(`${STAMP}-list`, [moves[0], moves[1]], "corner_opponent"),
     );
-    comboMy = await createCombo(
+    comboMy = await postCombo(
       request,
       base(`${STAMP}-my`, [moves[1], moves[0]], "mid_screen"),
     );
-    comboUpdate = await createCombo(
+    comboUpdate = await postCombo(
       request,
       base(`${STAMP}-upd`, [moves[0], moves[2]], "corner_self"),
     );

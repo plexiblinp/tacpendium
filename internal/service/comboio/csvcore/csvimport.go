@@ -60,8 +60,12 @@ type RowResult struct {
 	RowNumber int
 	Status    Status
 	// Combo は復元したコンボ DTO。Status==Error のときは nil。
-	Combo  *Combo
-	Issues []Issue
+	Combo *Combo
+	// LocalID は行の local_id 列の値(空なら空文字)。★Status==Error でも持つ(Combo が nil でも
+	// 読める)。M57-01 F-01: 「同じ CSV のコンボ行に現れる local_id」をエラー行も含めて数えるため。
+	// 行が CSV として壊れていて列を読めないときは空。
+	LocalID string
+	Issues  []Issue
 }
 
 // Summary は取り込み結果の件数サマリ(DES-006 VAL-I09)。

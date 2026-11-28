@@ -8,7 +8,7 @@ import { materializeErrorMessage } from "@/features/punish/materializeError";
 import i18n from "@/lib/i18n";
 import en from "@/locales/en.json";
 import ja from "@/locales/ja.json";
-import { apiErrorReason, translateApiErrorCode, translateValidationIssue } from "./api-error-message";
+import { apiErrorReason, translateApiErrorCode, translateValidationIssue, unreachableMessage } from "./api-error-message";
 
 // M51-01: エラーのコードから訳文を引く(訳文が無いコードはサーバの message)。
 
@@ -210,8 +210,81 @@ describe("apiErrorReason", () => {
   });
 
   it("JSON でない ・message が無いときは元の message を捨てない", () => {
+    // ★TypeError でない Error は fetch の失敗とみなさない(M59-02 追補 A。コードの不具合を「届かない」と言わない)。
     expect(apiErrorReason(new Error("Failed to fetch"))).toBe("Failed to fetch");
     expect(apiErrorReason(new Error('HTTP 502: {"x":1}'))).toBe('HTTP 502: {"x":1}');
+  });
+});
+
+// ★M59-02 追補 A(D-1386): サーバに届かない失敗(本文の無い 5xx ・fetch の失敗)。
+describe("apiErrorReason(サーバに届かない・M59-02 追補 A)", () => {
+  // ★M60-01: 入口の文と同じ文へ揃えた(開発者の決定 1 ・2)。
+  const JA = "サーバーに接続できません。アプリが停止している可能性があります。";
+
+  it("本文の無い 5xx(fetchJSON の形)は届かない旨と状態の数", () => {
+    expect(apiErrorReason(new Error("HTTP 500: "))).toBe(`${JA}（HTTP 500）`);
+    expect(apiErrorReason(new Error("HTTP 502:   "))).toBe(`${JA}（HTTP 502）`);
+    // ★空の「:」で終わる旧の表示が出ないこと(followup combo-list-fetch-error-empty-message)。
+    expect(apiErrorReason(new Error("HTTP 500: "))).not.toMatch(/:\s*$/);
+  });
+
+  it("本文の無い 5xx(ApiError の形＝本文に error が無い)も同じ", () => {
+    expect(apiErrorReason(new ApiError(503, null, "HTTP 503"))).toBe(`${JA}（HTTP 503）`);
+    expect(apiErrorReason(new ApiError(500, {} as never, "HTTP 500"))).toBe(`${JA}（HTTP 500）`);
+  });
+
+  it("fetch の失敗(TypeError)は状態の数を付けない", () => {
+    expect(apiErrorReason(new TypeError("Failed to fetch"))).toBe(JA);
+    expect(apiErrorReason(new TypeError("NetworkError when attempting to fetch resource."))).toBe(JA);
+    expect(apiErrorReason(new TypeError("Load failed"))).toBe(JA);
+    // ★Firefox の句点なしの形 ・Node(undici)の文面も(レビュー 低-4)。
+    expect(apiErrorReason(new TypeError("NetworkError when attempting to fetch resource"))).toBe(JA);
+    expect(apiErrorReason(new TypeError("fetch failed"))).toBe(JA);
+  });
+
+  it("コードの不具合の TypeError ・本文の無い 4xx は変えない", () => {
+    expect(apiErrorReason(new TypeError("x is undefined"))).toBe("x is undefined");
+    expect(apiErrorReason(new Error("HTTP 404: "))).toBe("HTTP 404: ");
+  });
+
+  it("本文のある誤りは今のまま(JSON ・JSON でない本文 ・構造で持つ本文)", () => {
+    const body = JSON.stringify({ error: { code: "internal_error", message: "内部エラーが発生しました" } });
+    expect(apiErrorReason(new Error(`HTTP 500: ${body}`))).toBe("内部エラーが発生しました");
+    expect(apiErrorReason(new Error("HTTP 500: upstream broke"))).toBe("HTTP 500: upstream broke");
+    expect(
+      apiErrorReason(new ApiError(500, { error: { code: "internal_error", message: "内部エラーです" } }, "内部エラーです")),
+    ).toBe("内部エラーです");
+  });
+
+  it("en ・zh-Hans ・zh-Hant ・ko は訳文、ja も空文字ではない", async () => {
+    expect(ja.errors.unreachable).toBe(JA);
+    for (const lng of ["en", "zh-Hans", "zh-Hant", "ko"]) {
+      await i18n.changeLanguage(lng);
+      const text = apiErrorReason(new Error("HTTP 500: "));
+      expect(text).toContain("HTTP 500");
+      expect(text).not.toBe("HTTP 500: ");
+      expect(text).not.toContain("サーバ");
+    }
+    await i18n.changeLanguage("en");
+    expect(apiErrorReason(new TypeError("Failed to fetch"))).toBe(en.errors.unreachable);
+  });
+});
+
+// ★M60-01: 保存の失敗の経路が使う unreachableMessage(判定は apiErrorReason と同じ)。
+describe("unreachableMessage(M60-01)", () => {
+  const JA = "サーバーに接続できません。アプリが停止している可能性があります。";
+
+  it("届かない失敗だけ文を返す(fetch の失敗 ・本文の無い 5xx)", () => {
+    expect(unreachableMessage(new TypeError("Failed to fetch"))).toBe(JA);
+    expect(unreachableMessage(new ApiError(500, null, "HTTP 500"))).toBe(`${JA}（HTTP 500）`);
+    expect(unreachableMessage(new Error("HTTP 502: "))).toBe(`${JA}（HTTP 502）`);
+  });
+
+  it("それ以外は null(本文のある誤り ・本文の無い 4xx ・コードの不具合 ・Error でないもの)", () => {
+    expect(unreachableMessage(new Error('HTTP 500: {"error":{"code":"internal_error","message":"x"}}'))).toBeNull();
+    expect(unreachableMessage(new Error("HTTP 404: "))).toBeNull();
+    expect(unreachableMessage(new TypeError("x is undefined"))).toBeNull();
+    expect(unreachableMessage("Failed to fetch")).toBeNull();
   });
 });
 

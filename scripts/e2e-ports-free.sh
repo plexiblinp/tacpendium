@@ -24,7 +24,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 BASE_DEV_PORT=47320
 dev_port=$BASE_DEV_PORT

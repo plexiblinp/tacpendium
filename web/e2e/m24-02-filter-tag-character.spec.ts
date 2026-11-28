@@ -85,7 +85,11 @@ test.describe("M24-02 フィルタ・タグ・キャラ選択", () => {
     await panelToggle.click();
     await expect(panelToggle).toHaveAttribute("aria-expanded", "false");
     // 中身(native select)は畳まれている
-    await expect(page.locator("select")).toHaveCount(0);
+    // ★M56-04: フィルタ欄の外(表の上のページ送り)に件数の select が増えた。
+    //   ⇒ 数えるのはフィルタ欄の中だけにする(指示書 M56-04 §2.3 の例外条項)。
+    await expect(
+      page.getByTestId("combo-list-filter-panel").locator("select"),
+    ).toHaveCount(0);
 
     // ★閉じていても「効いている」ことが分かる
     const summary = page.getByTestId(FILTER_SUMMARY);

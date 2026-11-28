@@ -14,8 +14,8 @@ export function useSetplaySuggestions(
     // queryKey が変わり再取得される(§4.3.4)。react-query が構造ハッシュで比較する。
     queryKey: queryKeys.setplaySuggestions.list(comboId, applied),
     // M47-03(A2): signal を通信へ渡す。取り消すと通信が切れ、サーバは計算を途中で止める。
-    // ★signal を使うことで、計算中に条件を変えて押し直したときや画面を離れたときも、
-    //   react-query が前の要求を自動で取り消す(計算が積み重ならない)。
+    // ★signal を使うことで、画面を離れたときも react-query が前の要求を自動で取り消す
+    //   (計算が積み重ならない)。★M54-02 から計算中は「提案を出す」を押せない(押し直しの経路は無い)。
     queryFn: ({ signal }) =>
       setplayApi.getSuggestions(comboId as number, applied as GetSuggestionsParams, signal),
     enabled: applied != null && typeof comboId === "number" && comboId > 0,

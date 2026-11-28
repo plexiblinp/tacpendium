@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
+	setupsvc "github.com/plexiblinp/tacpendium/internal/service/setup"
 	"github.com/plexiblinp/tacpendium/internal/service/validation"
 )
 
@@ -63,6 +64,17 @@ func (s *service) UpdateWithKeyChange(ctx context.Context, oldID int64, version 
 	if adoptedResult.HasError() {
 		_ = tx.Rollback()
 		return nil, adoptedResult, nil
+	}
+
+	// ★M57-01 仮説 9(レビュー 中-2): キャラを変える PUT が紐付いたセットプレイを新行へ引き継ぐと、
+	// 親と違うキャラのセットプレイが生まれる(画面の編集はキャラを固定しているため API の直叩きだけの経路)。
+	var charResult validation.ValidationResult
+	if charResult, err = s.checkKeyChangeCharacterCarry(ctx, oldID, combo.CharacterID, input); err != nil {
+		return nil, result, err
+	}
+	if charResult.HasError() {
+		_ = tx.Rollback()
+		return nil, charResult, nil
 	}
 
 	if err = s.checkKeyChangeKACarry(ctx, oldID, input); err != nil {
@@ -144,6 +156,31 @@ func stringPtrEqual(a, b *string) bool {
 		return a == nil && b == nil
 	}
 	return *a == *b
+}
+
+// checkKeyChangeCharacterCarry は、キャラを変える PUT が旧行の紐付いたセットプレイを引き継ぐとき
+// VAL-S09(ERROR)を返す(M57-01 仮説 9)。引き継がない指定(unlink_all ・individual で
+// 1 件も選ばない)なら通す。★読むのはコミット済みの旧行である(tx の外。checkKeyChangeKACarry と同じ)。
+// 旧行が無いときは何も言わない(後の論理削除が ErrNotFound を返す)。
+func (s *service) checkKeyChangeCharacterCarry(ctx context.Context, oldID, newCharacterID int64, input CreateInput) (validation.ValidationResult, error) {
+	var r validation.ValidationResult
+	oldCombo, findErr := s.repo.FindByID(ctx, oldID)
+	if findErr != nil || oldCombo.CharacterID == newCharacterID {
+		return r, nil
+	}
+	if o := input.SetupCarryOptions; o != nil &&
+		(o.Mode == "unlink_all" || (o.Mode == "individual" && len(o.CarrySetupIDs) == 0)) {
+		return r, nil
+	}
+	count, err := s.repo.CountComboSetupsByComboID(ctx, oldID)
+	if err != nil {
+		return r, fmt.Errorf("count combo setups: %w", err)
+	}
+	if count > 0 {
+		r.AddError(setupsvc.CodeSParentCharacter, "characterId",
+			"紐付いたセットプレイがあるため、キャラクターを変えられません(セットプレイのキャラクターが親コンボと違ってしまいます)")
+	}
+	return r, nil
 }
 
 // checkKeyChangeKACarry は、KA を変えるのに引き継ぎの指定が無く、旧行に紐付いたセットプレイが在る PUT を

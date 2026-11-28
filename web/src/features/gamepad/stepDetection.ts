@@ -86,8 +86,8 @@ export interface GamepadSample {
  *
  * ★**旧記述「M21-06（実モーション入力）が乗る見込みである」は失効した**（M21-06・2026-08-14）。
  *   **実際には本型へ乗らなかった**——コマンド技入力モードは判定窓を通らないため、
- *   `MotionCandidate`（`physical-input/physicalInputTypes.ts`。入口の `PhysicalInputProvider.tsx` から
- *   export している）という別の形を持ち、
+ *   `MotionCandidate`（`physical-input/physicalInputTypes.ts`。入口の `PhysicalInputProvider.tsx` からの
+ *   再 export は使われないため束 11 で外した）という別の形を持ち、
  *   配送チャネルだけを共有している。⇒ **本型の変更が M21-06 へ波及することは無い。**
  *
  * ★**キーボードも同じ型を通る**（M21-05）。供給元は 2 つになったが、判定の出口は 1 つのままで

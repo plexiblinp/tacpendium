@@ -99,7 +99,7 @@ Tacpendium は個人が開発する非公式のツールであり、いかなる
     Copyright (c) 2023 shadcn
     License: MIT
 
-  対象: `web/src/components/ui/` 配下の 21 ファイル と `web/src/lib/utils.ts`
+  対象: `web/src/components/ui/` 配下の 20 ファイル と `web/src/lib/utils.ts`
   上流: https://github.com/shadcn-ui/ui
         https://github.com/shadcn-ui/ui/blob/main/LICENSE.md （2026-09-20 参照）
 

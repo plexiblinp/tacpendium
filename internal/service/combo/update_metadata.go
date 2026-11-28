@@ -209,7 +209,8 @@ func (s *service) validateMetadataPatch(ctx context.Context, tx *sql.Tx, input U
 
 	// 軽量バリデーション(範囲チェックのみ。重複判定や recipe バリデーションは PUT で扱う)。
 	// 値ありのときのみ範囲チェック(present+null=NULL クリアは対象外)。範囲は Create 経路と
-	// 同一基準(VAL-C04/C05/C13/C19 = ERROR で保存中止、VAL-C10 = WARNING)。
+	// 同一基準(VAL-C04/C05/C13/C19 ・位置のマス数 VAL-RANGE ・M57-02 の字数 VAL-C22/C24 = ERROR で保存中止、
+	// VAL-C10 = WARNING)。PATCH はステップを運ばないため VAL-C23/C25 は無い。
 	// 昇格時は上のフルバリデーションが merged に対して同じチェックを実施済みのためスキップ。
 	// 注: drive_available_at_start は M16-01 で INTEGER→REAL 化済み(0.5 刻み・旧マイグレ 000019)。
 	if !promoting {

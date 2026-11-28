@@ -170,7 +170,7 @@ describe("ComboTable", () => {
           combos: [combo(1, [setupSummary(11)])],
           visibility: { ...DEFAULT_COLUMN_VISIBILITY, setupCount },
         });
-        await user.click(screen.getByRole("button", { name: "expand" }));
+        await user.click(screen.getByTestId("combo-setup-tree-toggle"));
         const cell = view.container.querySelector("td[colspan]");
         expect(cell, "展開行が描画されていない").toBeTruthy();
         const n = Number(cell!.getAttribute("colspan"));

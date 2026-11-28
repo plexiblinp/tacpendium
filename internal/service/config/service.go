@@ -8,11 +8,15 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 
 	"github.com/BurntSushi/toml"
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
+	dbinfra "github.com/plexiblinp/tacpendium/internal/infra/db"
+	logpkg "github.com/plexiblinp/tacpendium/internal/infra/log"
 	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
 )
 
@@ -261,8 +265,9 @@ func applyUpdateRequest(next *appconfig.Config, req UpdateRequest) {
 // collectUpdateIssues は更新後の値の検証の課題を、値域 → プリセットの実在 → 入場ゲートの順に集める。
 // 実在の確かめ自体が失敗したときは課題ではなく誤りを返す。s.mu を握った状態で呼ぶ。
 func (s *service) collectUpdateIssues(req UpdateRequest, next *appconfig.Config) ([]ValidationIssue, error) {
-	// バリデーション(既存 internal/config.validate() と同等ロジック)
-	issues := validateConfig(next)
+	// バリデーション(既存 internal/config.validate() と同等のロジック ＋ M57-02 の VAL-G01〜G04。
+	// ★G01〜G04 は書き込みの入口だけの検証であり、起動時の validate() には無い)
+	issues := validateConfig(next, s.configPath)
 
 	// M20-05 §4.3-1: 値域だけでなく DB 上の実在も見る。
 	// ★値域だけで通すと、実在しないプリセットを指した状態が config に入る。
@@ -424,8 +429,16 @@ func (s *service) resolveNetwork() NetworkInfo {
 }
 
 // validateConfig は Config の内容を検証し、ValidationIssue のスライスを返す。
-// 既存 internal/config/config.go の validate() と同等ロジックを実装する(非エクスポートのため再実装)。
-func validateConfig(cfg *appconfig.Config) []ValidationIssue {
+// 既存 internal/config/config.go の validate() と同等のロジックを実装する(非エクスポートのため再実装)。
+// ★ただし M57-02 の VAL-G01〜G04(validateLogging)は本関数にだけ在り、起動時の validate() には無い
+// (起動の側は変えない＝指示書 §1.3)。⇒ 「両者は同等」とは読まないこと。
+//
+// ★M57-02(監査 F-04): ログの項目の検証 VAL-G01〜G04 を足した。着手前は、次の起動を止める値
+// (level の誤り ・file が空 ・サイズ類が負)と、ログを DB ファイル ・config.toml へ書かせる値を
+// 受理していた。★応答の形は VAL-P08 と同じ {field, message}(code を持たない＝開発者の決定)。
+// ★起動の側(config.Load ・log.Init)は変えない。直すのは書き込みの入口だけである。
+// configPath は config.toml のパス(VAL-G03 の比較に使う。空なら比べない)。
+func validateConfig(cfg *appconfig.Config, configPath string) []ValidationIssue {
 	var issues []ValidationIssue
 
 	switch cfg.Server.Mode {
@@ -474,7 +487,118 @@ func validateConfig(cfg *appconfig.Config) []ValidationIssue {
 		})
 	}
 
+	issues = append(issues, validateLogging(cfg, configPath)...)
+
 	return issues
+}
+
+// validateLogging は VAL-G01〜G04(M57-02・ERROR)を見る。
+//
+//   - VAL-G01: logging.level がログの初期化の受ける値か(正本＝logpkg.ValidLevel)
+//   - VAL-G02: logging.file が空(空白だけを含む)でないか
+//   - VAL-G03: logging.file が DB ファイル(と SQLite の付随ファイル)・config.toml と同じパスでないか
+//     (正規化した絶対パスで比べる)
+//   - VAL-G04: サイズ類(max_size_mb ・max_backups ・max_age_days)が 0 以上か
+//
+// ★番号は M57-02 指示書 §4.1 が振った。DES-006 に節を立てるのは設計卓(受理の手番)。
+func validateLogging(cfg *appconfig.Config, configPath string) []ValidationIssue {
+	var issues []ValidationIssue
+
+	if !logpkg.ValidLevel(cfg.Logging.Level) {
+		issues = append(issues, ValidationIssue{
+			Field:   "logging.level",
+			Message: fmt.Sprintf("invalid logging.level %q (want \"debug\", \"info\", \"warn\" or \"error\")", cfg.Logging.Level),
+		})
+	}
+
+	if strings.TrimSpace(cfg.Logging.File) == "" {
+		issues = append(issues, ValidationIssue{
+			Field:   "logging.file",
+			Message: "logging.file must not be empty",
+		})
+	} else if target := logFileCollision(cfg, configPath); target != "" {
+		issues = append(issues, ValidationIssue{
+			Field:   "logging.file",
+			Message: fmt.Sprintf("logging.file must not point to the %s", target),
+		})
+	}
+
+	for _, f := range []struct {
+		field string
+		value int
+	}{
+		{"logging.maxSizeMb", cfg.Logging.MaxSizeMB},
+		{"logging.maxBackups", cfg.Logging.MaxBackups},
+		{"logging.maxAgeDays", cfg.Logging.MaxAgeDays},
+	} {
+		if f.value < 0 {
+			issues = append(issues, ValidationIssue{
+				Field:   f.field,
+				Message: fmt.Sprintf("invalid %s %d (want >= 0)", f.field, f.value),
+			})
+		}
+	}
+
+	return issues
+}
+
+// logFileCollision は logging.file が DB ファイル ・config.toml と同じパスなら、その対象の名前
+// ("database file" / "config file")を返す。重ならなければ空を返す(VAL-G03)。
+//
+// ★ログのパスは書き込み側と同じ規則(appconfig.ResolveAppPath。基準は実行ファイルの置き場)で解決する。
+// ★DB のパスは起動時と同じ規則(dbinfra.ResolveDBPath。空は OS 既定、相対はそのまま＝作業ディレクトリ
+// 基準)で解決する。環境変数 TACPENDIUM_DB_PATH があれば、次の起動で効くのはそちらなので両方と比べる。
+// ★SQLite の付随ファイル(-wal ・-shm ・-journal)へ書かせても DB を壊すため、同じ扱いにする。
+// ★解決に失敗したパスは比べない(その場合の誤りは他の検証 ・起動の側が出す)。
+func logFileCollision(cfg *appconfig.Config, configPath string) string {
+	logPath := normalizePath(appconfig.ResolveAppPath(cfg.Logging.File))
+	if logPath == "" {
+		return ""
+	}
+	dbRaws := []string{cfg.Database.Path}
+	if v, ok := os.LookupEnv(appconfig.EnvDBPath); ok && strings.TrimSpace(v) != "" {
+		dbRaws = append(dbRaws, v)
+	}
+	for _, raw := range dbRaws {
+		resolved, err := dbinfra.ResolveDBPath(raw)
+		if err != nil {
+			continue
+		}
+		db := normalizePath(resolved)
+		if db == "" {
+			continue
+		}
+		for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
+			if samePath(logPath, db+suffix) {
+				return "database file"
+			}
+		}
+	}
+	if cp := normalizePath(configPath); cp != "" && samePath(logPath, cp) {
+		return "config file"
+	}
+	return ""
+}
+
+// normalizePath は p を絶対パスへ正規化する(Clean 込み)。空 ・解決できないときは空を返す。
+func normalizePath(p string) string {
+	if strings.TrimSpace(p) == "" {
+		return ""
+	}
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return ""
+	}
+	return abs
+}
+
+// samePath は正規化済みの 2 つのパスが同じファイルを指すかを返す。
+// ★Windows ・macOS の既定のファイルシステムは大小を区別しないため、大小を無視して比べる。
+func samePath(a, b string) bool {
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
 }
 
 // fileExists は path が存在するファイルかを返す。

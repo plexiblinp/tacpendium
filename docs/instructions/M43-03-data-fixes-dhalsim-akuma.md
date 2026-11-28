@@ -9,7 +9,7 @@
 | 型 | 通常（データ）。**スキーマ変更なし。マイグレ 1 本**（連番は着手時に `migrations/` の最後を見て決める） |
 | CHANGE | **なし**（技データの値の訂正。設計の約束は変えない。**★設計書が値や件数を名指ししている箇所が見つかったら、自分で番号を振らず報告に書く**＝`D-293`） |
 | 機械レビュー | 必須。チェックリスト＝`docs/instructions/reviews/M43-03-review-checklist.md` |
-| 参照してよい先行資料 | `docs/instructions/phase5-overview.md` §4（`M43` レーンのマイグレの作法）／ `docs/progress/M48-01-report.md`（ダルシムの弾）／ `docs/progress/M47-04-completion-report.md`（豪鬼の前ジャンプ）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
+| 参照してよい先行資料 | `docs/instructions/phase5-overview.md` §4（`M43` レーンのマイグレの作法）／ `docs/progress/phase5/M48-01-report.md`（ダルシムの弾）／ `docs/progress/phase5/M47-04-completion-report.md`（豪鬼の前ジャンプ）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
 | 並列性 | **★`migrations/` を触るサブ（`M48-08` ・`M47-05`）と同時に走らせない**（連番の衝突）。**推し＝今すぐ投入**（走行中の `M47-03` ・`M48-07` はマイグレを触らない）。**★`ja.json` ・`en.json` は触らない見込み** |
 | 依存 | なし |
 | 想定所要時間 | 180〜300 分 |
@@ -79,7 +79,7 @@
 | `docs/instructions/phase5-overview.md` | §4（`M43` レーンの行） | **データのマイグレは忠実復元 down ＋ グラウンドトゥルース検証**（`D-926`） |
 | `docs/design/03-data-model.md`（`DES-003`） | §3.3（`moves` の `is_projectile` ・`total`） | 値の意味 |
 | `docs/design/05-screen-design.md`（`DES-005`） | §5.20（確定反撃サーチの手動確認） | 結果が変わる面 |
-| `docs/progress/M48-01-report.md` | ダルシムの弾の節 | 対象の 22 行 |
+| `docs/progress/phase5/M48-01-report.md` | ダルシムの弾の節 | 対象の 22 行 |
 | `SUPP-001` §5.5.4 | seed ・マイグレの作法 | 直し方の型 |
 | `docs/process/rules-work-map.md` | §1.1 の製造の行 ／ §2 | 回すテストの段 |
 
@@ -178,7 +178,7 @@
 | `docs/instructions/phase5-overview.md` | §4 | マイグレの作法 |
 | `docs/design/03-data-model.md`（`DES-003`） | §3.3 | 値の意味 |
 | `docs/design/05-screen-design.md`（`DES-005`） | §5.20 | 結果が変わる面 |
-| `docs/progress/M48-01-report.md` | ダルシムの弾 | 対象 |
+| `docs/progress/phase5/M48-01-report.md` | ダルシムの弾 | 対象 |
 
 ---
 

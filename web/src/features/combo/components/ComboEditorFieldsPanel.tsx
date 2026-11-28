@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
 
 import { PUNISH_SEARCH_LOCK_REASON_KEY } from "@/constants/punish";
+import { useScopedDomId } from "@/lib/dom-id-scope";
 
 import type { BasicFieldsSection, BasicFieldsValue } from "../basicFieldsValue";
+import { comboEditorPanelIdBase } from "../comboEditorConstants";
 import type { CustomStateDef } from "../customStates";
 import { COMBO_EDITOR_TAB_LABEL_KEYS, type ComboEditorTab } from "../editorTabs";
 import { ComboEditorBasicFields } from "./ComboEditorBasicFields";
@@ -38,10 +40,11 @@ export function ComboEditorFieldsPanel({
   focusTabNav,
 }: Props) {
   const { t } = useTranslation();
+  const panelId = useScopedDomId(comboEditorPanelIdBase(tab));
   return (
     <div
       role="tabpanel"
-      id={`combo-editor-panel-${tab}`}
+      id={panelId}
       // ★aria-labelledby ではなく aria-label である——タブ見出しは M24-04 当時
       //   lg 以上で隠れており、隠れた要素を参照するラベルは読み上げに乗らなかった。
       //   ★M24-12 で見出しは常に出るようになったが、aria-label のままにしてある

@@ -41,7 +41,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 SCAN_DIRS=(docs/handover docs/process docs/progress docs/instructions docs/audits docs/legal docs/release-notes)
 # ★docs/release-notes は 2026-09-30 に追加(M43-06・CHANGE-258。開発者承認＝Plan の承認)。

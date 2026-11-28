@@ -111,7 +111,7 @@ test.describe("M51-02b 英語の画面に日本語が残らない(確定反撃 �
   test("確定反撃サーチ(候補が出た状態 ・成立ツリーを全部開く)", async ({ page }) => {
     const { comboId } = await seedPunish(page.request);
     const data = await dataNames(page, [ryu, ken]);
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { name: enText("punish.search.title") })).toBeVisible();
     await expect(page.getByRole("button", { name: "expand", exact: true }).first()).toBeVisible();
@@ -129,12 +129,20 @@ test.describe("M51-02b 英語の画面に日本語が残らない(確定反撃 �
     }
     await expectNoJapanese(page, data, "/punish/search(just_parry)");
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);
     await expect(page.getByRole("heading", { name: enText("punish.search.title") })).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expandAll(page);
     await openAllDetails(page);
     await expectNoJapanese(page, data, "/punish/search(block)");
+
+    // ★M55-01(レビュー 低-5): 相手の技の選び場を開いた状態(分類の見出し ・案内 ・印)も英語で出る。
+    //   技名は data-i18n-data="move" の印で除く(文字列で除かない)。
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await expect(page.getByRole("heading", { name: enText("punish.filter.heading") })).toBeVisible();
+    await expect(page.getByText(enText("punish.filter.hint"), { exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expectNoJapanese(page, data, "/punish/search(move filter)");
   });
 
   test("確定反撃マイリスト(採用した反撃 ・隠したもの管理)", async ({ page }) => {

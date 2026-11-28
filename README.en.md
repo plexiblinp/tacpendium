@@ -32,6 +32,10 @@ No timeline has been set.
 
 ## Recent updates
 
+- **0.5.0** (2026-11-26) — Main improvements
+  - **Combo list**: open a row to edit it in place, add combos with [+ Quick add], and page through the list
+  - **Combo details**: a two-column layout on PCs, with direct links to each tab of the editor
+  - **Automatic set-up suggestions**: safe jumps as a fourth mode and a clearer way to set conditions. Also input length limits and a clear message when the server can't be reached
 - **0.4.0** (2026-11-09) — Main improvements
   - **Dark mode**: choose light / dark / follow the OS in Settings or with the button at the top right
   - **Languages**: the UI now also comes in English, Chinese (Simplified / Traditional) and Korean
@@ -40,13 +44,6 @@ No timeline has been set.
   - **Adds the new character Arjun**
   - **Punishes**: clearer rules for adopting punish-counter versions, new hit types for Drive Impact and Perfect Parry punishes, and registering from the punish search now keeps the chosen starter and returns you to where you were
   - **Move list**: change a move after entering it and reorder by dragging. Also notation fixes (target combos, airborne moves) and in-app update notices
-- **0.2.0** (2026-09-29) — Main improvements
-  - **Automatic set-up suggestions**: safe-jump suggestions, clearer conditions, filters, and cancelling long calculations
-  - **Punishes**: a tidier list, with preset notation next to move names
-  - **Screens**: the combo editor is organized into tabs, and buttons show preset notation
-  - **Data safety net**: automatic backup before updating, plus manual backup and restore from Settings
-  - **Character data fixes**: corrected errors such as Dhalsim's projectiles and Akuma's jumps
-  - **README and other documents**: the README on the GitHub top page was rewritten for users, and an English version was added
 
 For earlier updates and the details of each version, see the [Releases page](https://github.com/plexiblinp/tacpendium/releases).
 

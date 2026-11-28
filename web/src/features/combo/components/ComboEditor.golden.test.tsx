@@ -335,11 +335,41 @@ async function flush() {
   });
   await flushOnce();
 }
-// リアルタイムの重複検知(300ms のデバウンス)を走らせ切る。
-const DEBOUNCE_WAIT_MS = 350;
+// ---- 重複検知のデバウンスの時計(揺れの直し・改善レーン 束 8b)----
+// リアルタイムの重複検知は入力が落ち着いて 300ms 後に問い合わせる(useComboEditorRealtimeDuplicate の debounceMs)。
+// ★本物の時計のままだと、場面の間の時間で結果が変わる——速い機械では「保存を押す」まで 300ms が経たず
+//   問い合わせが出ない(golden はこの形で取ってある)が、負荷の下では途中の場面に 1 件まぎれる
+//   (punish-dash-lead-drive-impact が 6 サブで赤＝followup combo-editor-golden-realtime-duplicate-flake ほか 2 行)。
+// ⇒ 遅延が 300ms の timer だけを預かり、「重複検知のデバウンスを待つ」の場面(waitDebounce)でだけ走らせる。
+//   golden の問い合わせはすべてその場面(と保存の側の問い合わせ)に在ることを確かめてある＝期待値は変えない。
+//   ほかの遅延の timer は本物へ渡す。clearTimeout は預かった timer を列から外す(入力が変わったときの取り消し)。
+// ★遅延がちょうど 300ms の timer はすべて預かる。ComboEditor の中に 300ms の timer(ライブラリを含む)を足すと、
+//   その timer は「待つ」の場面まで走らなくなり golden が変わる。⇒ 300ms の timer を足すときはここを見ること(束 8b レビュー 低-6)。
+const REALTIME_DEBOUNCE_MS = 300;
+const heldDebounce = new Map<object, () => void>();
+function holdDebounceTimers() {
+  heldDebounce.clear();
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  vi.stubGlobal("setTimeout", ((fn: unknown, ms?: number, ...args: unknown[]) => {
+    if (ms === REALTIME_DEBOUNCE_MS && typeof fn === "function") {
+      const id = {};
+      heldDebounce.set(id, () => (fn as (...a: unknown[]) => void)(...args));
+      return id;
+    }
+    return (realSetTimeout as (...a: unknown[]) => unknown)(fn, ms, ...args);
+  }) as typeof setTimeout);
+  vi.stubGlobal("clearTimeout", ((id?: unknown) => {
+    if (id != null && typeof id === "object" && heldDebounce.delete(id)) return;
+    (realClearTimeout as (i?: unknown) => void)(id);
+  }) as typeof clearTimeout);
+}
+// リアルタイムの重複検知(300ms のデバウンス)を走らせ切る＝預かった timer を走らせる。
 async function waitDebounce() {
   await act(async () => {
-    await new Promise((r) => setTimeout(r, DEBOUNCE_WAIT_MS));
+    const due = [...heldDebounce.values()];
+    heldDebounce.clear();
+    for (const run of due) run();
   });
   await flush();
 }
@@ -1204,6 +1234,7 @@ beforeEach(() => {
     // 読めない環境では何もしない
   }
   vi.stubGlobal("fetch", fakeFetch);
+  holdDebounceTimers();
   vi.spyOn(window, "scrollTo").mockImplementation(((...a: unknown[]) => {
     effects.push({ ev: "window.scrollTo", args: a });
   }) as typeof window.scrollTo);

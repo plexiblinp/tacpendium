@@ -23,6 +23,80 @@ export interface ComboEditorPayloadSource {
   effectiveStarterMoveId: number | null;
   customStateDefs: CustomStateDef[];
   setupsToCreate: CreateSetupInput[];
+  /**
+   * ★★M56-05(決定 A): その場の編集(exit=inline)で、フォームに出していない欄の値の元。
+   *   フォームを開いたときの行(ComboDetail)を渡す。渡すと、保存の本文(POST ・PUT ・PATCH)の
+   *   出していない欄を、この行の値で上書きする(`keepInlineHiddenFields`)。専用画面は渡さない(今のまま)。
+   */
+  inlineHiddenSource?: ComboDetail;
+}
+
+/**
+ * ★★M56-05(決定 A): その場の編集に出さない欄。保存の本文のキーの名前で持つ。
+ *   ★出す 9 項目＝damage ・knockdownAdvantage ・driveAvailableAtStart ・saAvailableAtStart ・
+ *     position / startPositionMass(始動位置)・hitType ・memo ・situation(キャラ固有状態)・steps(レシピ)。
+ *   ★characterId は編集では変えられない(フォームの値＝開いたときの値)ため、表に入れない。
+ * ★M56-03: 簡易登録(その場の新規)では開いたときの行(source)が無く、この表は使われない(keepInlineHiddenFields は素通り)。
+ *   ★簡易登録は isDraft を出す欄として持つ(仮登録のトグル)。
+ */
+export const INLINE_HIDDEN_PAYLOAD_KEYS = [
+  "isDraft",
+  "opponentStance",
+  "opponentSize",
+  "starterMeaty",
+  "carryDistanceMass",
+  "driveDamage",
+  "saGaugeConsumed",
+  "driveGaugeConsumed",
+  "link",
+  "videoPath",
+  "imagePath",
+  "okiOptions",
+  "okiVerified",
+  "tagIds",
+] as const;
+
+type InlineHiddenKey = (typeof INLINE_HIDDEN_PAYLOAD_KEYS)[number];
+
+/** 出していない欄の、開いたときの値(保存の本文の形)。 */
+function inlineHiddenValues(
+  source: ComboDetail,
+): Pick<CreateComboRequest, InlineHiddenKey> {
+  return {
+    isDraft: source.isDraft,
+    opponentStance: source.opponentStance ?? null,
+    opponentSize: source.opponentSize ?? null,
+    starterMeaty: source.starterMeaty ?? false,
+    carryDistanceMass: source.carryDistanceMass ?? null,
+    driveDamage: source.driveDamage ?? null,
+    // ★★フォームは NULL の消費ゲージを "0" で読み込む(comboEditorForm.ts・M27-02b)。
+    //   ⇒ フォームの値を送ると、開いて保存しただけで 0 が書かれる。開いたときの値(NULL)を送る。
+    saGaugeConsumed: source.saGaugeConsumed ?? null,
+    driveGaugeConsumed: source.driveGaugeConsumed ?? null,
+    link: source.link ?? null,
+    videoPath: source.videoPath ?? null,
+    imagePath: source.imagePath ?? null,
+    okiOptions: source.okiOptions ?? [],
+    okiVerified: source.okiVerified ?? false,
+    tagIds: source.tags.map((tag) => tag.id),
+  };
+}
+
+/**
+ * ★★M56-05(決定 A): 保存の本文のうち、その場の編集に出していない欄を開いたときの値へ戻す。
+ *   `source` が無ければ(専用画面)本文をそのまま返す。★本文に無いキーは足さない(PATCH は識別キーを持たない)。
+ */
+export function keepInlineHiddenFields<T extends Partial<CreateComboRequest>>(
+  payload: T,
+  source: ComboDetail | undefined,
+): T {
+  if (!source) return payload;
+  const values = inlineHiddenValues(source);
+  const next: Record<string, unknown> = { ...payload };
+  for (const key of INLINE_HIDDEN_PAYLOAD_KEYS) {
+    if (key in next) next[key] = values[key];
+  }
+  return next as T;
 }
 
 /** 入力のたびに叩くリアルタイムの重複検知の入力。判定に要る欄がそろうまでは null(叩かない)。 */
@@ -87,6 +161,11 @@ export function buildCheckDuplicateInput(
 }
 
 export function buildCreatePayload(src: ComboEditorPayloadSource): CreateComboRequest {
+  return keepInlineHiddenFields(buildFormCreatePayload(src), src.inlineHiddenSource);
+}
+
+/** フォームの今の値だけから組む POST ・PUT の本文(出していない欄の扱いは呼び手 buildCreatePayload)。 */
+function buildFormCreatePayload(src: ComboEditorPayloadSource): CreateComboRequest {
   const { basic, effectiveStarterMoveId, steps, initial, customStateDefs, setupsToCreate } = src;
   return {
     characterId: basic.characterId,
@@ -131,6 +210,10 @@ export function buildCreatePayload(src: ComboEditorPayloadSource): CreateComboRe
 
 // 対象コンボを引数で受け取る。★既定値を置かない(M22-03 §4.4)。
 //
+// ★M57-01(別タブ): 送る版は baseVersion で受け取る(target.version を読まない)。
+// target は live の取得結果であり、タブへ戻ったときの取り直しで版だけが新しくなりうるため。
+// 呼び手(runPatch)は、フォームを最初に開いたときの版(保存の後は応答の版)を渡す。
+//
 // 旧実装は version: initial?.version ?? 0 だったが、combos.version は
 // NOT NULL DEFAULT 1 であり 0 の行は生成経路が無い。⇒ 0 を送れば必ず版不一致になる。
 // 既定値を 1 等へ差し替えるのは「必ず失敗する」を「静かに他人の編集を上書きしうる」
@@ -139,10 +222,23 @@ export function buildCreatePayload(src: ComboEditorPayloadSource): CreateComboRe
 export function buildPatchPayload(
   target: ComboDetail,
   src: ComboEditorPayloadSource,
+  baseVersion: number,
+): UpdateMetadataRequest {
+  return keepInlineHiddenFields(
+    buildFormPatchPayload(target, src, baseVersion),
+    src.inlineHiddenSource,
+  );
+}
+
+/** フォームの今の値だけから組む PATCH の本文(出していない欄の扱いは呼び手 buildPatchPayload)。 */
+function buildFormPatchPayload(
+  target: ComboDetail,
+  src: ComboEditorPayloadSource,
+  baseVersion: number,
 ): UpdateMetadataRequest {
   const { basic, customStateDefs } = src;
   return {
-    version: target.version,
+    version: baseVersion,
     // ★★M29-02 §2.4: 仮登録フラグを送る。
     //
     //   着手前はここに isDraft が無く、hasKeyChanges も isDraft を見ていなかった

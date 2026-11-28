@@ -95,6 +95,11 @@ func (h *Handler) CreateSetupLink(c *echo.Context) error {
 		if errors.Is(err, setupsvc.ErrNotFound) {
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボまたはセットプレイが見つかりません"))
 		}
+		// ★M57-01 仮説 9: キャラの違うコンボへは付けない(400 validation_failed)。
+		var vErr *setupsvc.ValidationFailedError
+		if errors.As(err, &vErr) {
+			return c.JSON(http.StatusBadRequest, model.NewValidationFailedError(vErr.Result))
+		}
 		slog.ErrorContext(c.Request().Context(), "create setup link", slog.String("err", err.Error()))
 		return c.JSON(http.StatusInternalServerError, model.NewAPIError("internal_error", "紐付け作成中にサーバーエラーが発生しました"))
 	}

@@ -210,7 +210,7 @@
     <div class="kicker">Future Roadmap · Post-MVP</div>
     <h1><span class="mono">Tacpendium</span> 将来導入したい機能</h1>
     <p class="lead">MVP 完成後に検討する拡張機能を、拡張ステージ・難易度・価値で整理したロードマップ。「コンボ管理ツール」から「練習・研究プラットフォーム」への進化を見据える。</p>
-    <p class="disclaimer"><strong>注意：本ページの「拡張①〜④」は REQ-001（設計書）のフェーズ番号とは別系統の“願望リスト”です。</strong>設計フェーズ（Phase1〜4）を作り切った後に乗せていく拡張で、ここの区分番号は設計の Phase 番号と一致しません。なお「確定反撃の記録」は設計上は正式に REQ-001 Phase4（NFR406）に含まれます。順序は暫定で、実際の優先順位は先行リリースの実ユーザーの声を聞いてから確定する。一歩ずつ。</p>
+    <p class="disclaimer"><strong>注意：本ページの「拡張①〜④」は REQ-001（設計書）のフェーズ番号とは別系統の“願望リスト”です。</strong>設計フェーズ（Phase1〜4）を作り切った後に乗せていく拡張で、ここの区分番号は設計の Phase 番号と一致しません。なお「確定反撃の記録」は★済み（<code>M18</code> 以降。CHANGE-077 でフェーズ3へ移した）。順序は暫定で、実際の優先順位は先行リリースの実ユーザーの声を聞いてから確定する。一歩ずつ。<strong>（2026-11-10 注記：<code>v0.1.0</code>〜<code>v0.4.0</code> は公開済み）</strong></p>
   </div>
 </header>
 
@@ -251,7 +251,7 @@
           <span class="metric"><span class="m-label">価値</span> <span class="m-star">高</span></span>
         </div>
       </div>
-      <div class="feat-desc">「相手の技 → 確反コンボ」という関連を持たせる。コンボ記録の自然な延長で、データモデルの追加は小さい。コンボ管理ツールとしての完成度を大きく上げる。<strong>（設計上は REQ-001 Phase4 / NFR406 の項目）</strong></div>
+      <div class="feat-desc">「相手の技 → 確反コンボ」という関連を持たせる。コンボ記録の自然な延長で、データモデルの追加は小さい。コンボ管理ツールとしての完成度を大きく上げる。<strong>★済み（<code>M18</code> 以降。CHANGE-077 でフェーズ3へ移した）</strong></div>
     </div>
 
     <div class="feat">
@@ -310,7 +310,7 @@
           <span class="metric"><span class="m-label">価値</span> <span class="m-mid">中</span></span>
         </div>
       </div>
-      <div class="feat-desc">攻略知見を書き留めるメモ機能。まずは<strong>AIなしの普通のメモ</strong>として実装し、土台を作る。後のAI連携（拡張③）の前提となる。これ単体でも価値がある。</div>
+      <div class="feat-desc">攻略知見を書き留めるメモ機能。まずは<strong>AIなしの普通のメモ</strong>として実装し、土台を作る。後のAI連携（拡張③）の前提となる。これ単体でも価値がある。<strong>★別プロジェクト Recurfold へ分けた（<code>recurfold/</code>）</strong></div>
     </div>
 
     <div class="feat">
@@ -322,7 +322,7 @@
           <span class="metric"><span class="m-label">価値</span> <span class="m-mid">中〜高</span></span>
         </div>
       </div>
-      <div class="feat-desc">蓄積したセットプレイから「この技を当てたい時の選択肢」を検索・一覧化。まずは検索ベースの簡易版から始め、拡張③で賢くする。</div>
+      <div class="feat-desc">蓄積したセットプレイから「この技を当てたい時の選択肢」を検索・一覧化。まずは検索ベースの簡易版から始め、拡張③で賢くする。<strong>★済み（<code>M19</code> ・<code>M47</code>。形は自動提案）</strong></div>
     </div>
 
     <div class="feat highlight">
@@ -384,7 +384,7 @@
           <span class="metric"><span class="m-label">価値</span> <span class="m-star">非常に高</span></span>
         </div>
       </div>
-      <div class="feat-desc">ユーザーのAPIキーで、<strong>AIを「知識源」ではなく「文章処理エンジン」</strong>として使う。文書化されていない暗黙知をユーザーが書き、AIが使える形に変形する。</div>
+      <div class="feat-desc">ユーザーのAPIキーで、<strong>AIを「知識源」ではなく「文章処理エンジン」</strong>として使う。文書化されていない暗黙知をユーザーが書き、AIが使える形に変形する。<strong>★別プロジェクト Recurfold へ分けた（<code>recurfold/</code>）</strong></div>
       <div class="feat-note"><span class="nlabel">4つの使い方</span>
         ① メモの整形（読みやすく）／② 状態分類（解決済み・未解決・仮説）／③ メモの結合で新記事生成／④ <strong>詳細度レベル指定の文書生成（長文〜チェックリスト）= 他ツールにない最大の差別化要素</strong>
       </div>
@@ -415,7 +415,7 @@
           <span class="metric"><span class="m-label">価値</span> <span class="m-mid">高</span></span>
         </div>
       </div>
-      <div class="feat-desc">拡張②の簡易提案を発展させ、状況・相手・狙いに応じた提案ロジックへ。「何を以て"提案"とするか」のロジック設計が肝。</div>
+      <div class="feat-desc">拡張②の簡易提案を発展させ、状況・相手・狙いに応じた提案ロジックへ。「何を以て"提案"とするか」のロジック設計が肝。<strong>★一部済み（<code>M47</code>。続きは <code>M54</code>）</strong></div>
     </div>
   </div>
 
@@ -481,7 +481,8 @@
 
   <footer>
     Tacpendium Future Roadmap（願望リスト・REQ-001のPhase番号とは別系統）— 区分・順序は暫定。実ユーザーの声で更新する<br>
-    到達点: ①コンボ管理の決定版 → ②練習プラットフォーム → ③総合研究環境
+    到達点: ①コンボ管理の決定版 → ②練習プラットフォーム → ③総合研究環境<br>
+    最終更新 2026-11-10（状態の注記を追加）
   </footer>
 
 </div>

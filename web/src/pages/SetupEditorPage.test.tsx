@@ -57,8 +57,13 @@ vi.mock("@/features/setup/components/SetupBasicInfoForm", () => ({
   ),
 }));
 
+// ★M58-02: 画面が渡した並べ方(layout)を記録する(描画は今どおり null)。
+const mockRecipeProps = vi.hoisted(() => ({ layout: undefined as string | undefined }));
 vi.mock("@/features/setup/components/SetupRecipeEditor", () => ({
-  SetupRecipeEditor: () => null,
+  SetupRecipeEditor: ({ layout }: { layout?: string }) => {
+    mockRecipeProps.layout = layout;
+    return null;
+  },
 }));
 
 // M19-07 追補: VerifiedConditionsField は i18n を使うため、キーをそのまま返す。
@@ -96,6 +101,23 @@ function renderAt(path: string, routePattern: string) {
 afterEach(() => vi.clearAllMocks());
 
 describe("SetupEditorPage", () => {
+  // ★★M58-02(§4.1 ・Plan の決定 Q1): セットプレイの登録 ・編集画面はレシピを 2 段の口へ渡し、
+  //   幅 1024 以上だけ枠を max-w-6xl へ広げる(1024 未満は max-w-3xl のまま)。幅の効き方は E2E(m58-02)が見る。
+  it("★M58-02: 両モードでレシピを layout=split で描き、枠は lg で max-w-6xl", () => {
+    for (const [path, pattern] of [
+      ["/combos/5/setups/new", "/combos/:comboId/setups/new"],
+      ["/setups/3", "/setups/:setupId"],
+    ] as const) {
+      mockRecipeProps.layout = undefined;
+      const { container, unmount } = renderAt(path, pattern);
+      expect(mockRecipeProps.layout, path).toBe("split");
+      const main = container.querySelector("main")!;
+      expect(main.className).toContain("max-w-3xl");
+      expect(main.className).toContain("lg:max-w-6xl");
+      unmount();
+    }
+  });
+
   it("新規作成モード: セットプレイ登録タイトルが表示される", () => {
     renderAt("/combos/5/setups/new", "/combos/:comboId/setups/new");
     expect(screen.getByText("setup.editor.createTitle")).toBeDefined();

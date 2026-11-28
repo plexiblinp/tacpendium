@@ -10,9 +10,17 @@ import { parsePunishLockedLead } from "../lockedLead";
  * 遷移の state で渡る文脈(確定反撃サーチ ・出発点の画面)を読む。
  * 新規登録でだけ効く値は、ほかのモードや未知の値では null(または undefined)に落とす。
  */
-export function useComboEditorPunishContext(mode: "new" | "edit" | "copy") {
+export function useComboEditorPunishContext(
+  mode: "new" | "edit" | "copy",
+  options: { ignoreLocationState?: boolean } = {},
+) {
   const location = useLocation();
-  const punishState = location.state as {
+  // ★★M56-01: 一覧の中で使う形(inline)では遷移の state を読まない(null として扱う)。
+  //   その画面の state はエディタ宛てではない(一覧へ戻ってきたときの state 等)。
+  //   ⇒ 確定反撃サーチの文脈は、専用画面へ遷移してきたときだけ効く(今のまま)。
+  //   ★推測: 指示書は inline のときの扱いを明示していないため、エディタ宛ての state は無いと仮定した。
+  const rawState = options.ignoreLocationState ? null : location.state;
+  const punishState = rawState as {
     punishReturn?: string;
     /**
      * 出発点の URL(M28-02c / CHANGE-162 §7)。

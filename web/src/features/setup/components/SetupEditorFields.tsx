@@ -59,6 +59,8 @@ export function SetupEditorFields({
           // ★画面の保存ボタンと同じ関数・同じ活性条件を渡す。
           onSave={onSave}
           canSave={!saveDisabled}
+          // ★M58-02: 幅 1024 以上で 左＝盤 ／ 右＝ステップの一覧 の 2 段(コンボの登録 ・編集と同じ部品)。
+          layout="split"
         />
       )}
 

@@ -1,5 +1,7 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 
+import { postCombo } from "./support/combo-api";
+
 // M27-03: 一覧・詳細の 5 項目。
 //
 //   1: P4M-020 一覧の始動状況欄から始動技の表示を除く
@@ -49,15 +51,6 @@ async function normalMoves(
   return normals;
 }
 
-async function createCombo(
-  request: APIRequestContext,
-  data: Record<string, unknown>,
-): Promise<number> {
-  const res = await request.post("/api/combos", { data });
-  expect(res.ok(), `コンボ作成に失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return ((await res.json()) as { id: number }).id;
-}
-
 test.describe("M27-03 一覧・詳細", () => {
   let characterId: number;
   let starterA: Move;
@@ -73,7 +66,7 @@ test.describe("M27-03 一覧・詳細", () => {
     starterA = normals[0];
     starterB = normals[1];
 
-    comboA = await createCombo(request, {
+    comboA = await postCombo(request, {
       characterId,
       isDraft: false,
       memo: `${STAMP}-A`,
@@ -95,7 +88,7 @@ test.describe("M27-03 一覧・詳細", () => {
       driveDamage: -2.5,
     });
 
-    comboB = await createCombo(request, {
+    comboB = await postCombo(request, {
       characterId,
       isDraft: false,
       memo: `${STAMP}-B`,

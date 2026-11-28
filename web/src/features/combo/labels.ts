@@ -188,9 +188,7 @@ export const OPPONENT_SIZE_OPTIONS: ReadonlyArray<LabelKeyOption> = optionsOf(
 export {
   MODIFIER_FLAGS,
   MODIFIER_FLAGS_COMMON,
-  MODIFIER_FLAGS_RETIRED,
   MODIFIER_OD_VARIANT_FLAGS,
-  type ModifierFlagOption,
 } from "@/constants/modifier-flag";
 
 // modifiers.type の選択肢(SUPP-001 §3.3.3、非技ステップ)

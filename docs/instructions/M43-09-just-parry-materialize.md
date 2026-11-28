@@ -9,7 +9,7 @@
 | 型 | 通常（Go ＋ フロント ＋ テスト）。**スキーマ変更なし ・マイグレなし**（`just_parry_punish_counter` は既存の `hit_type`＝`CHANGE-082`） |
 | CHANGE | **要る**（`CHANGE-089` §a「ジャストパリィ始動 → 手入力（自動生成しない）」を改める。**設計卓が受理の手番で起票＋同時反映する**＝番号はそのとき registry から採番。製造は §1 に as-built を書く） |
 | 機械レビュー | 必須。チェックリスト＝`docs/instructions/reviews/M43-09-review-checklist.md` |
-| 参照してよい先行資料 | `docs/change-notes/phase3/CHANGE-089-notification.md`（materialize の生成規則）／ `docs/change-notes/phase3/CHANGE-082-notification.md`（ジャストパリィの確反区分）／ `docs/handover/design-reports/20261013-m52-04-design-exceptions.md` §4-6（不具合の発見）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
+| 参照してよい先行資料 | `docs/change-notes/phase3/CHANGE-089-notification.md`（materialize の生成規則）／ `docs/change-notes/phase3/CHANGE-082-notification.md`（ジャストパリィの確反区分）／ `docs/handover/design-reports/phase5/20261013-m52-04-design-exceptions.md` §4-6（不具合の発見）（**★他サブの指示書・チェックリストは含めない**＝D-217） |
 | 並列性 | **`M49-03` ・`M52-05` と並列にできる**（本サブは `service/combo` の materialize ・`punish` の画面 ・`api/combo`、`M49-03` は更新通知、`M52-05` は `service/comboio`）。**`M43-08`（アルジュンのデータ）とも並列可**（マイグレを使わない） |
 | 依存 | **`M52-04` のマージ**（`materialize.go` を直している） |
 | 想定所要時間 | 180〜300 分 |

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_SPINNER } from "@/features/combo/numericInput";
 
 import { SetplaySuggestionSection } from "./SetplaySuggestionSection";
-import type { SetplaySuggestionsResponse } from "../types";
+import { TRUNCATED_REASON_SEARCH_LIMIT, type SetplaySuggestionsResponse } from "../types";
 
 const mockUseSuggestions = vi.fn();
 const mockCancel = vi.fn();
@@ -19,7 +19,8 @@ vi.mock("@/features/moves/api", () => ({
   useMovesByCharacter: () => ({
     data: [
       { id: 10, code: "standing_light_kick", category: "normal", nameJa: "立ち弱K" },
-      { id: 11, code: "collarbone_breaker", category: "unique", nameJa: "鎖骨割り" },
+      // M54-02: 重ねたときの有利の材料(on_block −2 ・on_hit +1)。
+      { id: 11, code: "collarbone_breaker", category: "unique", nameJa: "鎖骨割り", onBlock: -2, onHit: 1 },
       // M47-04: 安全飛びの採用で使う(前ジャンプ・ジャンプ攻撃・候補に入らない必殺技)。
       { id: 12, code: "jump_forward", category: "system", isAerial: false, nameJa: "前ジャンプ" },
       { id: 13, code: "jumping_heavy_kick", category: "normal", isAerial: true, nameJa: "J強K" },
@@ -41,8 +42,23 @@ vi.mock("@/features/character/hooks/useCharacters", () => ({
         customStates: JSON.stringify({ states: [], safe_jump: { true: 43, f5: 42, f6: 41 } }),
       },
       { id: 8, gameId: 1, code: "ken", nameJa: "ケン", nameEn: "Ken" },
+      // M54-01: 一部の種類だけ値があるキャラ(真だけ)。
+      {
+        id: 9,
+        gameId: 1,
+        code: "luke",
+        nameJa: "ルーク",
+        nameEn: "Luke",
+        customStates: JSON.stringify({ states: [], safe_jump: { true: 44 } }),
+      },
     ],
   }),
+}));
+
+// M54-02: 技名は既定のプリセットの表記で解決する。既定は公式名(表記なし＝null)。
+let mockAlias: ((moveId: number) => string | undefined) | null = null;
+vi.mock("@/features/combo/hooks/useMoveAliasLookup", () => ({
+  useMoveAliasLookup: () => mockAlias,
 }));
 
 const mockCreate = vi.fn();
@@ -60,8 +76,12 @@ vi.mock("react-i18next", () => ({
       if (opts && key === "setplay.remainAfterFiller") return `remain ${opts.remain}`;
       if (opts && key === "setplay.safeJumpRowLabel") return `sj ${opts.kind} ${opts.remain}`;
       if (opts && key === "setplay.safeJumpButton") return `${opts.kind} +${opts.value}`;
+      if (opts && key === "setplay.safeJumpSelectedValue") return `sjv ${opts.kind} ${opts.value}`;
       if (opts && key === "setplay.adoptNameFillerFormat") return `${opts.move} rem${opts.remain}`;
       if (opts && key === "setplay.adoptNameSafeJumpFormat") return `${opts.kind} ${opts.move}`;
+      if (opts && key === "setplay.meatyAdvantage") return `G ${opts.block} / H ${opts.hit}`;
+      if (opts && key === "setplay.meatyAdvantageBlock") return `G ${opts.block}`;
+      if (opts && key === "setplay.meatyAdvantageHit") return `H ${opts.hit}`;
       return key;
     },
   }),
@@ -102,6 +122,13 @@ function lastApplied(): Record<string, unknown> | null {
 
 function generate() {
   fireEvent.click(screen.getByTestId("setplay-generate"));
+}
+
+// M54-01: 安全飛びのモードを選び、種類を選んで「提案を出す」を押す(開発者の決定＝指示書 §9.4-2 (b))。
+function runSafeJump(kind: "f5" | "f6" | "true") {
+  fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+  fireEvent.click(screen.getByTestId(`setplay-safe-jump-${kind}`));
+  generate();
 }
 
 afterEach(() => vi.clearAllMocks());
@@ -197,22 +224,44 @@ describe("SetplaySuggestionSection", () => {
     expect(lastApplied()?.includeZeroDamage).toBe(true);
   });
 
-  it("特定技を選ぶと種別欄が無効化、クリアボタンで再活性化(#3)", () => {
+  // M54-02: 「特定の技から探す」＋「選択技をクリア」は「選び方」の切り替えへ置き換えた(SP の形)。
+  it("M54-02: 選び方は既定で「種類で選ぶ」。切り替えると選んだ側の欄だけを出す", () => {
     mockUseSuggestions.mockReturnValue({ data: oneItem, isLoading: false, isError: false });
     render(
       <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={40} />,
       { wrapper: wrapper() },
     );
-    // ピッカーを開いて技を選ぶ。
-    fireEvent.click(screen.getByText("setplay.pickTargetToggle"));
-    fireEvent.change(screen.getByTestId("setplay-picker-move"), { target: { value: "10" } });
-    // 種別欄(fieldset)が無効化され、クリアボタンが出る。
-    expect((screen.getByTestId("setplay-type-fieldset") as HTMLFieldSetElement).disabled).toBe(true);
-    const clearBtn = screen.getByTestId("setplay-clear-move");
-    // クリア → 再活性化・ボタン消滅。
-    fireEvent.click(clearBtn);
-    expect((screen.getByTestId("setplay-type-fieldset") as HTMLFieldSetElement).disabled).toBe(false);
+    expect(screen.getByTestId("setplay-target-mode-types").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("setplay-type-fieldset")).toBeTruthy();
+    expect(screen.queryByTestId("setplay-picker-move")).toBeNull();
+    fireEvent.click(screen.getByTestId("setplay-target-mode-move"));
+    expect(screen.getByTestId("setplay-target-mode-move").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("setplay-type-fieldset")).toBeNull();
+    expect(screen.queryByTestId("setplay-include-zero-damage")).toBeNull();
+    expect(screen.getByTestId("setplay-picker-move")).toBeTruthy();
+    // 撤去したもの(開閉のボタン ・選択技をクリア)は出ない。
+    expect(screen.queryByText("setplay.pickTargetToggle")).toBeNull();
     expect(screen.queryByTestId("setplay-clear-move")).toBeNull();
+  });
+
+  it("M54-02: 技を選んで提案を出すと targetMoveId が載り、「種類で選ぶ」へ戻すと技は外れ、種類のチェックは保つ", () => {
+    mockUseSuggestions.mockReturnValue({ data: oneItem, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={40} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.click(screen.getByTestId("setplay-type-throw"));
+    fireEvent.click(screen.getByTestId("setplay-target-mode-move"));
+    fireEvent.change(screen.getByTestId("setplay-picker-move"), { target: { value: "10" } });
+    generate();
+    expect(lastApplied()?.targetMoveId).toBe(10);
+    fireEvent.click(screen.getByTestId("setplay-target-mode-types"));
+    expect((screen.getByTestId("setplay-type-throw") as HTMLInputElement).checked).toBe(true);
+    generate();
+    expect(lastApplied()?.targetMoveId).toBeNull();
+    // もう一度「1 つの技を指定」へ移っても、前の技は残らない(未選択)。
+    fireEvent.click(screen.getByTestId("setplay-target-mode-move"));
+    expect((screen.getByTestId("setplay-picker-move") as HTMLSelectElement).value).toBe("");
   });
 
   it("alreadyAdopted 行は採択済み表示で採択ボタンを出さない", () => {
@@ -361,6 +410,32 @@ describe("SetplaySuggestionSection", () => {
     expect(screen.getByTestId("setplay-truncated")).toBeTruthy();
   });
 
+  it("探索の節の数の上限(truncatedReason=search_limit)のときだけ、その理由の文言を出す(M54-03)", () => {
+    // 理由なしの打ち切り(他の上限)は既存の文言のまま。
+    const capped: SetplaySuggestionsResponse = { ...oneItem, truncated: true };
+    mockUseSuggestions.mockReturnValue({ data: capped, isLoading: false, isError: false });
+    const { unmount } = render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={40} />,
+      { wrapper: wrapper() },
+    );
+    generate();
+    expect(screen.getByTestId("setplay-truncated").textContent).toBe("setplay.truncated");
+    unmount();
+    // 節の数の上限に当たったときは理由の文言。
+    const searchLimit: SetplaySuggestionsResponse = {
+      ...oneItem,
+      truncated: true,
+      truncatedReason: TRUNCATED_REASON_SEARCH_LIMIT,
+    };
+    mockUseSuggestions.mockReturnValue({ data: searchLimit, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={40} />,
+      { wrapper: wrapper() },
+    );
+    generate();
+    expect(screen.getByTestId("setplay-truncated").textContent).toBe("setplay.truncatedSearchLimit");
+  });
+
   it("モード切替で applied.mode=gap になり、gap では G 表示・N 非表示、n_min が消え G 範囲が出る(§4.4)", () => {
     const gapRes: SetplaySuggestionsResponse = {
       items: [
@@ -448,7 +523,8 @@ describe("SetplaySuggestionSection", () => {
     expect(range.textContent).toContain("setplay.nRangeLabel");
     expect(range.textContent).toContain("setplay.rangeSeparator");
     expect(range.textContent).toContain("setplay.nRangeUnit");
-    expect(screen.getByTestId("setplay-n-range-help").textContent).toBe("setplay.nRangeHelp");
+    // M54-02: 欄の説明(nRangeHelp)は撤去した(SP の S6 と同じ。開発者が §3.3-2 で選んだ)。
+    expect(screen.queryByTestId("setplay-n-range-help")).toBeNull();
     const nMax = screen.getByTestId("setplay-n-max") as HTMLInputElement;
     expect(nMax.value).toBe("");
     expect(nMax.placeholder).toBe("setplay.nMaxPlaceholder");
@@ -484,19 +560,10 @@ describe("SetplaySuggestionSection", () => {
     expect([lastApplied()?.gMin, lastApplied()?.gMax]).toEqual([1, 13]);
   });
 
-  it("M47-02: 弾の説明は「必殺技(弾)」が ON のときだけ出る(OFF で消え、ON に戻すと出る)", () => {
+  // M54-02: 弾の注記(projectileNote)は撤去した(SP の S6 と同じ。開発者が §3.3-2 で選んだ)。
+  it("M54-02: 弾の注記は「必殺技(弾)」が ON でも出ない", () => {
     renderPanel();
-    // 既定で必殺技(弾)は ON。
-    expect(screen.getByTestId("setplay-projectile-note").textContent).toBe("setplay.projectileNote");
-    fireEvent.click(screen.getByTestId("setplay-type-special_projectile"));
-    expect(screen.queryByTestId("setplay-projectile-note")).toBeNull();
-    fireEvent.click(screen.getByTestId("setplay-type-special_projectile"));
-    expect(screen.getByTestId("setplay-projectile-note")).toBeTruthy();
-  });
-
-  it("M47-02: 弾の説明は汚連携モードでは出ない(重ねるモードの欄の下の 1 行)", () => {
-    renderPanel();
-    fireEvent.click(screen.getByTestId("setplay-mode-gap"));
+    expect((screen.getByTestId("setplay-type-special_projectile") as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByTestId("setplay-projectile-note")).toBeNull();
   });
 
@@ -716,37 +783,171 @@ describe("採用時の「確認できた条件」(M19-03)", () => {
     expect((mockCreate.mock.calls[0][1] as { steps: unknown }).steps).toEqual([{ moveId: 10 }, { moveId: 11 }]);
   });
 
-  it("安全飛び: 3 つのボタンが値つきで出て、押すとその値で繋ぎだけを計算する", () => {
+  // ─── M54-01: 安全飛びを 4 つ目のモードにした ─────────────
+
+  it("M54-01: モードは 4 つで、並びは 重ねる ／ 汚連携 ／ 有利調整 ／ 安全飛び(§9.4-1 (a))", () => {
+    mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    const buttons = Array.from(screen.getByTestId("setplay-mode").querySelectorAll("button"));
+    expect(buttons.map((b) => b.getAttribute("data-testid"))).toEqual([
+      "setplay-mode-meaty",
+      "setplay-mode-gap",
+      "setplay-mode-filler",
+      "setplay-mode-safe-jump",
+    ]);
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      "setplay.modeMeaty",
+      "setplay.modeGap",
+      "setplay.modeFiller",
+      "setplay.modeSafeJump",
+    ]);
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    expect(screen.getByTestId("setplay-mode-safe-jump").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("setplay-mode-filler").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("M54-01: 有利調整の欄には安全飛びのボタンが無い(調整後の有利の欄だけ)", () => {
+    mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
+    expect(screen.getByTestId("setplay-filler-remain")).toBeTruthy();
+    expect(screen.queryByTestId("setplay-safe-jump")).toBeNull();
+    for (const kind of ["f5", "f6", "true"]) {
+      expect(screen.queryByTestId(`setplay-safe-jump-${kind}`)).toBeNull();
+    }
+  });
+
+  it("M54-01: 安全飛びのモードは当てる技の条件 ・並び順 ・調整後の有利の欄を出さない", () => {
+    mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    expect(screen.queryByTestId("setplay-type-fieldset")).toBeNull();
+    expect(screen.queryByTestId("setplay-target-fieldset")).toBeNull();
+    expect(screen.queryByTestId("setplay-n-range")).toBeNull();
+    expect(screen.queryByText("setplay.sortByN")).toBeNull();
+    expect(screen.queryByTestId("setplay-filler-remain")).toBeNull();
+    expect(screen.getByTestId("setplay-safe-jump-help").textContent).toBe("setplay.safeJumpHelp");
+  });
+
+  it("安全飛び: 3 つの種類が値つきで出て、選んで「提案を出す」を押すとその値で繋ぎだけを計算する", () => {
+    mockUseSuggestions.mockReturnValue({ data: fillerRes, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    expect(screen.getByTestId("setplay-safe-jump-f5").textContent).toBe("setplay.safeJumpKind.f5 +42");
+    expect(screen.getByTestId("setplay-safe-jump-f6").textContent).toBe("setplay.safeJumpKind.f6 +41");
+    expect(screen.getByTestId("setplay-safe-jump-true").textContent).toBe("setplay.safeJumpKind.true +43");
+    // 既定は値のある最初の種類(5F)が選ばれている(推測)。押すまでは計算しない(§9.4-2 (b))。
+    expect(screen.getByTestId("setplay-safe-jump-f5").getAttribute("aria-pressed")).toBe("true");
+    expect(lastApplied()).toBeNull();
+    generate();
+    expect(lastApplied()).toMatchObject({ mode: "filler", remain: 42 });
+    expect(screen.getByText("sj setplay.safeJumpKind.f5 42")).toBeTruthy();
+    // 種類を選んだだけでは計算しない。「提案を出す」で出す。
+    fireEvent.click(screen.getByTestId("setplay-safe-jump-true"));
+    expect(screen.getByTestId("setplay-safe-jump-true").getAttribute("aria-pressed")).toBe("true");
+    expect(lastApplied()).toMatchObject({ remain: 42 });
+    generate();
+    expect(lastApplied()).toMatchObject({ mode: "filler", remain: 43 });
+    fireEvent.click(screen.getByTestId("setplay-safe-jump-f6"));
+    generate();
+    expect(lastApplied()).toMatchObject({ mode: "filler", remain: 41 });
+  });
+
+  it("M54-01: 安全飛びのモードでは選んだ種類の値を出す", () => {
+    mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    // 既定は 5F(+42)。真を選ぶと +43 になる(レビュー L-1: 値そのものを確かめる)。
+    expect(screen.getByTestId("setplay-safe-jump-value").textContent).toBe("sjv setplay.safeJumpKind.f5 42");
+    fireEvent.click(screen.getByTestId("setplay-safe-jump-true"));
+    expect(screen.getByTestId("setplay-safe-jump-value").textContent).toBe("sjv setplay.safeJumpKind.true 43");
+    // 値の入力欄は出さない(値はキャラで決まる)。
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+  });
+
+  it("M54-01: 有利調整で安全飛びと同じ値(42)を入れても、行に安全飛びの印は付かない", () => {
     mockUseSuggestions.mockReturnValue({ data: fillerRes, isLoading: false, isError: false });
     render(
       <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
       { wrapper: wrapper() },
     );
     fireEvent.click(screen.getByTestId("setplay-mode-filler"));
-    expect(screen.getByTestId("setplay-safe-jump-f5").textContent).toBe("setplay.safeJumpKind.f5 +42");
-    expect(screen.getByTestId("setplay-safe-jump-f6").textContent).toBe("setplay.safeJumpKind.f6 +41");
-    expect(screen.getByTestId("setplay-safe-jump-true").textContent).toBe("setplay.safeJumpKind.true +43");
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-f5"));
+    fireEvent.change(screen.getByTestId("setplay-filler-remain"), { target: { value: "42" } });
+    generate();
+    // 要求は安全飛び(5F)と同じ形だが、行の印は「残り F」のまま。
     expect(lastApplied()).toMatchObject({ mode: "filler", remain: 42 });
-    expect((screen.getByTestId("setplay-filler-remain") as HTMLInputElement).value).toBe("42");
-    expect(screen.getByText("sj setplay.safeJumpKind.f5 42")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-true"));
-    expect(lastApplied()).toMatchObject({ mode: "filler", remain: 43 });
+    expect(screen.getByText("remain 42")).toBeTruthy();
+    expect(screen.queryByText("sj setplay.safeJumpKind.f5 42")).toBeNull();
+    fireEvent.click(screen.getByTestId("setplay-adopt"));
+    expect(screen.queryByTestId("setplay-safe-jump-attack")).toBeNull();
   });
 
-  it("安全飛び: 値が無いキャラはボタンを押せず、理由を出す", () => {
+  it("M54-01: 安全飛びのモードへ移っても、出ている有利調整の結果に安全飛びの印は付かない(押すまで)", () => {
+    mockUseSuggestions.mockReturnValue({ data: fillerRes, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
+    fireEvent.change(screen.getByTestId("setplay-filler-remain"), { target: { value: "42" } });
+    generate();
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    expect(screen.getByText("remain 42")).toBeTruthy();
+    generate();
+    expect(screen.getByText("sj setplay.safeJumpKind.f5 42")).toBeTruthy();
+  });
+
+  it("M54-01: 一部の種類だけ値があるキャラは、値の無い種類を選べず、値のある種類が既定になる", () => {
+    mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={9} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    expect((screen.getByTestId("setplay-safe-jump-f5") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId("setplay-safe-jump-f6") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("setplay-safe-jump-true").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("setplay-safe-jump-unavailable")).toBeNull();
+    fireEvent.click(screen.getByTestId("setplay-safe-jump-f5")); // 押せない
+    generate();
+    expect(lastApplied()).toMatchObject({ mode: "filler", remain: 44, approachOnly: false });
+  });
+
+  it("安全飛び: 値が無いキャラは種類を選べず「提案を出す」も押せず、理由を出す", () => {
     mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
     render(
       <SetplaySuggestionSection comboId={1} characterId={8} knockdownAdvantage={60} />,
       { wrapper: wrapper() },
     );
-    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
     for (const kind of ["f5", "f6", "true"]) {
-      expect((screen.getByTestId(`setplay-safe-jump-${kind}`) as HTMLButtonElement).disabled).toBe(true);
+      const b = screen.getByTestId(`setplay-safe-jump-${kind}`) as HTMLButtonElement;
+      expect(b.disabled).toBe(true);
+      expect(b.getAttribute("aria-pressed")).toBe("false");
     }
     expect(screen.getByTestId("setplay-safe-jump-unavailable")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-f5"));
+    expect(screen.queryByTestId("setplay-safe-jump-value")).toBeNull();
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(true);
+    generate();
     expect(lastApplied()).toBeNull();
+    // 他のモードへ戻れば押せる。
+    fireEvent.click(screen.getByTestId("setplay-mode-meaty"));
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("安全飛びの採用: 技の候補は通常技のジャンプ攻撃と特殊技。「繋ぎ ＞ 前ジャンプ ＞ 技」で保存する", async () => {
@@ -756,8 +957,7 @@ describe("採用時の「確認できた条件」(M19-03)", () => {
       <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
       { wrapper: wrapper() },
     );
-    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-f5"));
+    runSafeJump("f5");
     fireEvent.click(screen.getByTestId("setplay-adopt"));
     const select = screen.getByTestId("setplay-safe-jump-attack") as HTMLSelectElement;
     const options = Array.from(select.options).map((o) => o.textContent);
@@ -784,8 +984,7 @@ describe("採用時の「確認できた条件」(M19-03)", () => {
       <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
       { wrapper: wrapper() },
     );
-    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-f6"));
+    runSafeJump("f6");
     fireEvent.click(screen.getByTestId("setplay-adopt"));
     fireEvent.click(screen.getByTestId("setplay-adopt-save"));
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
@@ -811,7 +1010,7 @@ describe("採用時の「確認できた条件」(M19-03)", () => {
     generate();
     expect(screen.getByTestId("setplay-adopted")).toBeTruthy();
     // 安全飛びでは出ない(採用ボタンが出る)。
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-f5"));
+    runSafeJump("f5");
     expect(screen.queryByTestId("setplay-adopted")).toBeNull();
     expect(screen.getByTestId("setplay-adopt")).toBeTruthy();
   });
@@ -828,7 +1027,7 @@ describe("採用時の「確認できた条件」(M19-03)", () => {
   });
 
   // レビュー 低-3: 同じ残り F の「繋ぎだけ」と「安全飛び」は同じレシピを返すが、行の state を引き継がない。
-  it("繋ぎだけで開いた採用パネルは、安全飛びのボタンを押すと引き継がれない", () => {
+  it("繋ぎだけで開いた採用パネルは、安全飛びで出し直すと引き継がれない", () => {
     mockUseSuggestions.mockReturnValue({ data: fillerRes, isLoading: false, isError: false });
     render(
       <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
@@ -839,7 +1038,7 @@ describe("採用時の「確認できた条件」(M19-03)", () => {
     generate();
     fireEvent.click(screen.getByTestId("setplay-adopt"));
     expect((screen.getByLabelText("setplay.adoptNameLabel") as HTMLInputElement).value).toBe("鎖骨割り rem42");
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-f5"));
+    runSafeJump("f5");
     expect(screen.queryByLabelText("setplay.adoptNameLabel")).toBeNull();
     fireEvent.click(screen.getByTestId("setplay-adopt"));
     expect((screen.getByLabelText("setplay.adoptNameLabel") as HTMLInputElement).value).toBe(
@@ -919,18 +1118,20 @@ describe("採用時の「確認できた条件」(M19-03)", () => {
     expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("有利調整: 空欄でも安全飛びのボタンは押せ、欄にその値が入る", () => {
+  // M54-01: 旧「空欄でも安全飛びのボタンは押せ、欄にその値が入る」を置き換えた
+  // (安全飛びは別のモードになり、有利調整の欄へ値を書き込まない)。
+  it("M54-01: 有利調整の欄が空でも安全飛びのモードは押せ、有利調整の欄は書き換えない", () => {
     mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
     render(
       <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
       { wrapper: wrapper() },
     );
     fireEvent.click(screen.getByTestId("setplay-mode-filler"));
-    const input = screen.getByTestId("setplay-filler-remain") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "" } });
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-true"));
-    expect(input.value).toBe("43");
+    fireEvent.change(screen.getByTestId("setplay-filler-remain"), { target: { value: "" } });
+    runSafeJump("true");
     expect(lastApplied()).toMatchObject({ mode: "filler", remain: 43 });
+    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
+    expect((screen.getByTestId("setplay-filler-remain") as HTMLInputElement).value).toBe("");
   });
 
   // ─── M47-04 追補②: 重ねる持続の位置・空振りの位置の欄も空にできる ─────────────
@@ -1163,26 +1364,25 @@ describe("SetplaySuggestionSection の中断と警告(M47-03)", () => {
       expect(screen.getByTestId("setplay-row")).toBeTruthy();
     });
 
-    it("安全飛びのボタンから始まった計算も中断でき、止めた後にもう一度押せる", () => {
+    it("安全飛びのモードから始まった計算も中断でき、止めた後にもう一度押せる", () => {
       mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: true, isError: false });
       render(
         <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
         { wrapper: wrapper() },
       );
-      fireEvent.click(screen.getByTestId("setplay-mode-filler"));
-      fireEvent.click(screen.getByTestId("setplay-safe-jump-true"));
+      runSafeJump("true");
       expect(lastApplied()).toMatchObject({ mode: "filler", remain: 43 });
       fireEvent.click(screen.getByTestId("setplay-cancel"));
       expect(mockCancel).toHaveBeenCalledTimes(1);
       expect(lastApplied()).toBeNull();
       expect(screen.getByTestId("setplay-canceled")).toBeTruthy();
-      fireEvent.click(screen.getByTestId("setplay-safe-jump-true"));
+      generate();
       expect(lastApplied()).toMatchObject({ mode: "filler", remain: 43 });
       expect(screen.queryByTestId("setplay-canceled")).toBeNull();
     });
   });
 
-  // M47-03(A3 ・§9.4-2): 有利フレームが 80 以上なら、押す前に警告。押せなくはしない。3 モード共通。
+  // M47-03(A3 ・§9.4-2): 有利フレームが 80 以上なら、押す前に警告。押せなくはしない。4 モード共通(M54-01)。
   describe("押す前の警告(M47-03・A3)", () => {
     it("有利フレーム 79 では出さない", () => {
       mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
@@ -1193,7 +1393,7 @@ describe("SetplaySuggestionSection の中断と警告(M47-03)", () => {
       expect(screen.queryByTestId("setplay-slow-warning")).toBeNull();
     });
 
-    it("有利フレーム 80 では出し、押せる(3 モード共通)", () => {
+    it("有利フレーム 80 では出し、押せる(4 モード共通)", () => {
       mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
       render(
         <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={80} />,
@@ -1201,7 +1401,7 @@ describe("SetplaySuggestionSection の中断と警告(M47-03)", () => {
       );
       expect(screen.getByTestId("setplay-slow-warning").textContent).toBe("setplay.slowWarning");
       expect(screen.getByTestId("setplay-generate")).not.toHaveProperty("disabled", true);
-      for (const m of ["gap", "filler"]) {
+      for (const m of ["gap", "filler", "safe-jump"]) {
         fireEvent.click(screen.getByTestId(`setplay-mode-${m}`));
         expect(screen.getByTestId("setplay-slow-warning")).toBeTruthy();
       }
@@ -1235,12 +1435,16 @@ describe("SetplaySuggestionSection の絞り込み(M47-05)", () => {
     expect([lastApplied()?.approachOnly, lastApplied()?.blockSafeOnly, lastApplied()?.chainCancelOnly]).toEqual([true, true, true]);
   });
 
-  it("ガード時 0F 以上は重ねるモードだけに出る(汚連携・有利調整では出さず、送らない)", () => {
+  it("ガード時 0F 以上は重ねるモードだけに出る(汚連携・有利調整・安全飛びでは出さず、送らない)", () => {
     mockUseSuggestions.mockReturnValue({ data: oneItem, isLoading: false, isError: false });
     render(<SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={40} />, { wrapper: wrapper() });
     fireEvent.click(screen.getByTestId("setplay-filter-block-safe"));
-    for (const mode of ["gap", "filler"] as const) {
-      fireEvent.click(screen.getByTestId(`setplay-mode-${mode}`));
+    for (const [testId, mode] of [
+      ["gap", "gap"],
+      ["filler", "filler"],
+      ["safe-jump", "filler"], // M54-01: 安全飛びは計算へ渡すときだけ filler へ写す。
+    ] as const) {
+      fireEvent.click(screen.getByTestId(`setplay-mode-${testId}`));
       expect(screen.queryByTestId("setplay-filter-block-safe")).toBeNull();
       // 接近・連打キャンセルは全モードで出る。
       expect(screen.getByTestId("setplay-filter-approach")).toBeTruthy();
@@ -1254,22 +1458,22 @@ describe("SetplaySuggestionSection の絞り込み(M47-05)", () => {
     expect((screen.getByTestId("setplay-filter-block-safe") as HTMLInputElement).checked).toBe(true);
   });
 
-  it("安全飛びのボタンは接近の絞り込みを掛けない(✓ は残り、説明が出る)。連打キャンセルの絞り込みは載る", () => {
+  it("安全飛びのモードは接近の絞り込みを掛けない(✓ は残り、説明が出る)。連打キャンセルの絞り込みは載る", () => {
     mockUseSuggestions.mockReturnValue({ data: emptyRes, isLoading: false, isError: false });
     render(<SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />, { wrapper: wrapper() });
     expect(screen.queryByTestId("setplay-safe-jump-approach-note")).toBeNull();
     fireEvent.click(screen.getByTestId("setplay-filter-approach"));
     fireEvent.click(screen.getByTestId("setplay-filter-chain-cancel"));
     fireEvent.click(screen.getByTestId("setplay-filter-block-safe"));
-    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
-    fireEvent.click(screen.getByTestId("setplay-safe-jump-f5"));
+    runSafeJump("f5");
     expect(lastApplied()?.mode).toBe("filler");
     expect(lastApplied()?.approachOnly).toBe(false);
     expect(lastApplied()?.chainCancelOnly).toBe(true);
     expect(lastApplied()?.blockSafeOnly).toBe(false);
     expect((screen.getByTestId("setplay-filter-approach") as HTMLInputElement).checked).toBe(true);
     expect(screen.getByTestId("setplay-safe-jump-approach-note").textContent).toBe("setplay.safeJumpApproachNote");
-    // 「提案を出す」では従来どおり接近の絞り込みが効く。
+    // 他のモード(有利調整)の「提案を出す」では従来どおり接近の絞り込みが効く。
+    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
     generate();
     expect(lastApplied()?.approachOnly).toBe(true);
   });
@@ -1284,5 +1488,294 @@ describe("SetplaySuggestionSection の絞り込み(M47-05)", () => {
     fireEvent.click(screen.getByTestId("setplay-filter-chain-cancel"));
     generate();
     expect(screen.getByTestId("setplay-empty").textContent).toBe("setplay.filteredEmpty");
+  });
+});
+
+// ===== M54-02: tacpendium-setplay の画面の改善の取り込み =====
+describe("SetplaySuggestionSection の M54-02(区画の並び ・誤りのまとめ ・押せない理由 ・リセット ・有利 ・表記)", () => {
+  afterEach(() => {
+    mockAlias = null;
+  });
+  function renderSection(resp: unknown = oneItem, extra: Record<string, unknown> = {}) {
+    mockUseSuggestions.mockReturnValue({ data: resp, isLoading: false, isError: false, ...extra });
+    return render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={40} />,
+      { wrapper: wrapper() },
+    );
+  }
+
+  it("区画の並びは モード → 重ねる技 → 範囲 → 絞り込み → [提案を出す][条件をリセット]", () => {
+    renderSection();
+    const order = [
+      "setplay-mode",
+      "setplay-target-fieldset",
+      "setplay-n-range",
+      "setplay-filter-fieldset",
+      "setplay-generate",
+      "setplay-reset",
+    ].map((id) => screen.getByTestId(id));
+    for (let i = 1; i < order.length; i++) {
+      // 前の要素が後の要素より文書の前にある。
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("誤りのまとめ: 欄の誤りを「提案を出す」の上に一覧で出し、欄の直下の表示も残す。押すと欄へ移る", () => {
+    renderSection();
+    expect(screen.queryByTestId("setplay-form-errors")).toBeNull();
+    const nMin = screen.getByLabelText("setplay.nMinLabel");
+    fireEvent.change(nMin, { target: { value: "" } });
+    expect(screen.getByTestId("setplay-n-min-invalid")).toBeTruthy();
+    const item = screen.getByTestId("setplay-form-error-nMinInvalid");
+    expect(item.textContent).toBe("setplay.nMinInvalid");
+    expect(
+      screen.getByTestId("setplay-form-errors").compareDocumentPosition(screen.getByTestId("setplay-generate")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(item);
+    expect(document.activeElement).toBe(nMin);
+    // 最大 < 最小も載る。直すと一覧ごと消える。
+    fireEvent.change(nMin, { target: { value: "5" } });
+    fireEvent.change(screen.getByTestId("setplay-n-max"), { target: { value: "2" } });
+    expect(screen.getByTestId("setplay-form-error-nMaxBelowMin")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("setplay-n-max"), { target: { value: "" } });
+    expect(screen.queryByTestId("setplay-form-errors")).toBeNull();
+  });
+
+  it("誤りのまとめは、いまのモードの欄だけを見る(汚連携の欄の誤りは重ねるモードでは出ない)", () => {
+    renderSection();
+    fireEvent.click(screen.getByTestId("setplay-mode-gap"));
+    fireEvent.change(screen.getByLabelText("setplay.gapMinLabel"), { target: { value: "" } });
+    expect(screen.getByTestId("setplay-form-error-gapRangeInvalid")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("setplay-form-error-gapRangeInvalid"));
+    expect(document.activeElement).toBe(screen.getByLabelText("setplay.gapMinLabel"));
+    fireEvent.click(screen.getByTestId("setplay-mode-meaty"));
+    expect(screen.queryByTestId("setplay-form-errors")).toBeNull();
+    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
+    fireEvent.change(screen.getByTestId("setplay-filler-remain"), { target: { value: "" } });
+    expect(screen.getByTestId("setplay-form-error-fillerRemainRequired")).toBeTruthy();
+  });
+
+  it("押せない理由: 種類 0 個(まとめにも出す)", () => {
+    renderSection();
+    for (const type of ["normal", "unique", "special_projectile"]) {
+      fireEvent.click(screen.getByTestId(`setplay-type-${type}`));
+    }
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("setplay-blocked-reason-targetTypesRequired")).toBeTruthy();
+    expect(screen.getByTestId("setplay-form-error-targetTypesRequired")).toBeTruthy();
+    expect(screen.getByTestId("setplay-target-types-required")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("setplay-form-error-targetTypesRequired"));
+    expect(document.activeElement).toBe(screen.getByTestId("setplay-type-normal"));
+    // 1 つの技を指定へ移ると種類の誤りは消え、代わりに技が未選択。
+    fireEvent.click(screen.getByTestId("setplay-target-mode-move"));
+    expect(screen.queryByTestId("setplay-blocked-reason-targetTypesRequired")).toBeNull();
+    expect(screen.getByTestId("setplay-blocked-reason-targetMoveRequired")).toBeTruthy();
+  });
+
+  it("押せない理由: 技が未選択。選ぶと押せる", () => {
+    renderSection();
+    fireEvent.click(screen.getByTestId("setplay-target-mode-move"));
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("setplay-blocked-reason-targetMoveRequired").textContent).toBe(
+      "setplay.targetMoveRequired",
+    );
+    fireEvent.change(screen.getByTestId("setplay-picker-move"), { target: { value: "11" } });
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByTestId("setplay-blocked-reasons")).toBeNull();
+  });
+
+  it("押せない理由: 欄の誤り ／ 安全飛びの値が無い", () => {
+    mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={8} knockdownAdvantage={40} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.change(screen.getByLabelText("setplay.nMinLabel"), { target: { value: "" } });
+    expect(screen.getByTestId("setplay-blocked-reason-fieldErrors")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    expect(screen.queryByTestId("setplay-blocked-reason-fieldErrors")).toBeNull();
+    expect(screen.getByTestId("setplay-blocked-reason-safeJumpUnavailable")).toBeTruthy();
+  });
+
+  it("計算中は「提案を出す」と「条件をリセット」を押せず、理由に「計算中」を出す", () => {
+    renderSection(undefined, { isLoading: true });
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(false);
+    generate();
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId("setplay-reset") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("setplay-blocked-reason-running").textContent).toBe("setplay.blocked.running");
+    // 中断すると押せる。
+    fireEvent.click(screen.getByTestId("setplay-cancel"));
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("「さらに表示」の取得中(placeholder)も計算中として押せない", () => {
+    renderSection(oneItem, { isPlaceholderData: true });
+    generate();
+    expect((screen.getByTestId("setplay-generate") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("条件をリセット: モードは保ち、今のモードの欄 ・並び順 ・種類 ・絞り込み ・選び方を既定へ戻し、結果を消す", () => {
+    renderSection();
+    fireEvent.click(screen.getByTestId("setplay-mode-gap"));
+    fireEvent.change(screen.getByLabelText("setplay.gapMinLabel"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("setplay.gapMaxLabel"), { target: { value: "9" } });
+    fireEvent.click(screen.getByText("setplay.sortByTarget"));
+    fireEvent.click(screen.getByTestId("setplay-type-throw"));
+    fireEvent.click(screen.getByTestId("setplay-type-normal"));
+    fireEvent.click(screen.getByTestId("setplay-include-zero-damage"));
+    fireEvent.click(screen.getByTestId("setplay-filter-approach"));
+    fireEvent.click(screen.getByTestId("setplay-filter-chain-cancel"));
+    fireEvent.click(screen.getByTestId("setplay-target-mode-move"));
+    fireEvent.change(screen.getByTestId("setplay-picker-move"), { target: { value: "11" } });
+    generate();
+    expect(screen.getByTestId("setplay-row")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("setplay-reset"));
+    expect(screen.getByTestId("setplay-mode-gap").getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByLabelText("setplay.gapMinLabel") as HTMLInputElement).value).toBe("1");
+    expect((screen.getByLabelText("setplay.gapMaxLabel") as HTMLInputElement).value).toBe("13");
+    expect(screen.getByText("setplay.sortByN").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("setplay-target-mode-types").getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByTestId("setplay-type-throw") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("setplay-type-normal") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByTestId("setplay-include-zero-damage") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("setplay-filter-approach") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("setplay-filter-chain-cancel") as HTMLInputElement).checked).toBe(false);
+    // 結果は検索の前へ(行が消え、未検索の文言)。
+    expect(screen.queryByTestId("setplay-row")).toBeNull();
+    expect(lastApplied()).toBeNull();
+    expect(screen.getByText("setplay.notSearched")).toBeTruthy();
+    // リセット後に押すと既定の条件で計算する(モードは汚連携のまま)。
+    generate();
+    expect(lastApplied()).toMatchObject({
+      mode: "gap",
+      gMin: 1,
+      gMax: 13,
+      sort: "n",
+      targetMoveId: null,
+      includeZeroDamage: false,
+      approachOnly: false,
+      chainCancelOnly: false,
+    });
+  });
+
+  it("条件をリセット: 重ねるモードの欄 ・有利調整の欄 ・安全飛びの種類も既定へ戻す", () => {
+    renderSection();
+    fireEvent.change(screen.getByLabelText("setplay.nMinLabel"), { target: { value: "4" } });
+    fireEvent.change(screen.getByTestId("setplay-n-max"), { target: { value: "7" } });
+    fireEvent.click(screen.getByTestId("setplay-reset"));
+    expect((screen.getByLabelText("setplay.nMinLabel") as HTMLInputElement).value).toBe("1");
+    expect((screen.getByTestId("setplay-n-max") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByTestId("setplay-mode-filler"));
+    fireEvent.change(screen.getByTestId("setplay-filler-remain"), { target: { value: "30" } });
+    fireEvent.click(screen.getByTestId("setplay-reset"));
+    expect((screen.getByTestId("setplay-filler-remain") as HTMLInputElement).value).toBe("4");
+    fireEvent.click(screen.getByTestId("setplay-mode-safe-jump"));
+    fireEvent.click(screen.getByTestId("setplay-safe-jump-true"));
+    fireEvent.click(screen.getByTestId("setplay-reset"));
+    expect(screen.getByTestId("setplay-safe-jump-f5").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("setplay-mode-safe-jump").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("重ねたときの有利: 重ねるモードの行に on_block ／ on_hit ＋ N − 1 を出す", () => {
+    renderSection();
+    generate();
+    // 鎖骨割り on_block −2 ・on_hit +1、N=4 ⇒ ガード +1 ／ ヒット +4。
+    expect(screen.getByTestId("setplay-meaty-advantage").textContent).toBe("G +1 / H +4");
+  });
+
+  it("重ねたときの有利: 汚連携 ・有利調整の行には出さない", () => {
+    renderSection({ ...oneItem, items: [{ ...oneItem.items[0], mode: "gap", g: 2 }] });
+    generate();
+    expect(screen.queryByTestId("setplay-meaty-advantage")).toBeNull();
+  });
+
+  it("技の表記: 既定のプリセットの表記で行 ・ピッカーの技名を出す(同じ解決)", () => {
+    mockAlias = (id) => ({ 10: "2LK", 14: "236P" })[id];
+    renderSection();
+    generate();
+    expect(screen.getByTestId("setplay-row").textContent).toContain("2LK > 鎖骨割り");
+    fireEvent.click(screen.getByTestId("setplay-target-mode-move"));
+    const options = Array.from((screen.getByTestId("setplay-picker-move") as HTMLSelectElement).options).map(
+      (o) => o.textContent,
+    );
+    expect(options).toContain("2LK");
+    expect(options).toContain("鎖骨割り");
+    expect(options).not.toContain("立ち弱K");
+  });
+
+  // M54-02 レビュー M-3: 採用のパネルが技名を出すのは安全飛びのジャンプ攻撃の選択肢だけである。
+  it("技の表記: 採用のパネル(安全飛びのジャンプ攻撃の選択肢)も表記で出す", () => {
+    mockAlias = (id) => ({ 13: "j.HK" })[id];
+    mockUseSuggestions.mockReturnValue({
+      data: {
+        items: [
+          {
+            steps: [{ moveId: 10, code: "standing_light_kick", role: "filler", counted: true }],
+            s: 0,
+            n: 0,
+            landing: 61,
+            targetActive: 0,
+            alreadyAdopted: false,
+            mode: "filler",
+            g: 0,
+            remain: 42,
+          },
+        ],
+        truncated: false,
+        totalFound: 1,
+      },
+      isLoading: false,
+      isError: false,
+    });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={60} />,
+      { wrapper: wrapper() },
+    );
+    runSafeJump("f5");
+    fireEvent.click(screen.getByTestId("setplay-adopt"));
+    const options = Array.from(
+      (screen.getByTestId("setplay-safe-jump-attack") as HTMLSelectElement).options,
+    ).map((o) => o.textContent);
+    expect(options).toContain("j.HK");
+    expect(options).not.toContain("J強K");
+  });
+
+  // M54-02 レビュー L-5: 並びの後半(誤りのまとめ → ボタン → 押せない理由 → 時間の警告)。
+  it("区画の並びの後半は 誤りのまとめ → [提案を出す][条件をリセット] → 押せない理由 → 時間の警告", () => {
+    mockUseSuggestions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={80} />,
+      { wrapper: wrapper() },
+    );
+    fireEvent.change(screen.getByLabelText("setplay.nMinLabel"), { target: { value: "" } });
+    const order = [
+      "setplay-filter-fieldset",
+      "setplay-form-errors",
+      "setplay-generate",
+      "setplay-reset",
+      "setplay-blocked-reasons",
+      "setplay-slow-warning",
+    ].map((id) => screen.getByTestId(id));
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("技の表記: 既定が公式名(表記なし)なら今までどおり nameJa", () => {
+    renderSection();
+    generate();
+    expect(screen.getByTestId("setplay-row").textContent).toContain("立ち弱K > 鎖骨割り");
+  });
+
+  it("技の表記: 採用で付ける既定の名前は公式名のまま(保存される名前を表記の設定で変えない)", () => {
+    mockAlias = (id) => ({ 11: "6MP" })[id];
+    renderSection();
+    generate();
+    expect(screen.getByTestId("setplay-row").textContent).toContain("立ち弱K > 6MP");
+    fireEvent.click(screen.getByTestId("setplay-adopt"));
+    expect((screen.getByLabelText("setplay.adoptNameLabel") as HTMLInputElement).value).toBe("鎖骨割り 4");
   });
 });

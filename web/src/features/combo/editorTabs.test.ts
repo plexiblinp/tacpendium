@@ -7,7 +7,9 @@ import {
   adjacentTabs,
   COMBO_EDITOR_TABS,
   COMBO_EDITOR_TAB_LABEL_KEYS,
+  comboEditTabHref,
   countErrorsByTab,
+  parseComboEditorTab,
   tabOfIssueField,
 } from "./editorTabs";
 import type { ValidationIssue } from "./types";
@@ -231,5 +233,22 @@ describe("adjacentTabs", () => {
   });
   it("並びに無いタブなら両方 null", () => {
     expect(adjacentTabs(["basic", "recipe"], "oki")).toEqual({ prev: null, next: null });
+  });
+});
+
+// ★M58-01(§4.4): コンボ詳細の「直す」が使う口。
+describe("parseComboEditorTab ・comboEditTabHref", () => {
+  it("5 つのタブの値はそのまま読む", () => {
+    for (const tab of COMBO_EDITOR_TABS) expect(parseComboEditorTab(tab)).toBe(tab);
+  });
+  it("知らない値 ・空 ・null は null(タブを指さずに開く＝今の振る舞い)", () => {
+    expect(parseComboEditorTab("setups")).toBeNull();
+    expect(parseComboEditorTab("")).toBeNull();
+    expect(parseComboEditorTab(null)).toBeNull();
+    expect(parseComboEditorTab(undefined)).toBeNull();
+  });
+  it("URL は /combos/:id/edit?tab=<タブ>", () => {
+    expect(comboEditTabHref(7, "oki")).toBe("/combos/7/edit?tab=oki");
+    expect(parseComboEditorTab(new URL(comboEditTabHref(7, "links"), "http://x").searchParams.get("tab"))).toBe("links");
   });
 });

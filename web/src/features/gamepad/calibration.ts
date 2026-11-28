@@ -8,7 +8,6 @@ import type { Translate } from "@/lib/translate";
 import { isSameBinding } from "./normalize";
 import {
   CALIBRATION_ORDER,
-  isDirectionCardinal,
   isRequiredTarget,
 } from "./logicalButtons";
 import {
@@ -304,5 +303,3 @@ export function describeBinding(binding: PhysicalBinding, t: Translate): string 
         sign: binding.sign > 0 ? "+" : "-",
       });
 }
-
-export { isDirectionCardinal };

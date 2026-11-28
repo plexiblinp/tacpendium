@@ -32,16 +32,58 @@ export function CustomStatesSection({
   handlers,
   open,
   onOpenChange,
+  variant = "full",
 }: {
   supportedStateDefs: CustomStateDef[];
   value: BasicFieldsValue;
   handlers: CustomStateHandlers;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * ★★M56-06(決定 A ・§4.5): `inline` ＝コンボ一覧のその場の編集。節の枠 ・見出し ・「隠す」を外し、
+   *   状態の名前とボタン群を 1 行に並べる。省略時は `full`(今の形。専用画面)。
+   */
+  variant?: "full" | "inline";
 }) {
   const { t, i18n } = useTranslation();
   // ★M51-02a: キャラ固有状態の欄名(固定句)は画面の言語に従う(詳細 / 比較と同じ)。
   const customStateLocale = toCustomStateLocale(i18n.language);
+  const fields = supportedStateDefs.map((def) => {
+    if (isFlagState(def)) {
+      return (
+        <CustomStateFlagField
+          key={def.code}
+          def={def}
+          value={value}
+          handlers={handlers}
+          customStateLocale={customStateLocale}
+          inline={variant === "inline"}
+        />
+      );
+    }
+    return (
+      <CustomStateIntField
+        key={def.code}
+        def={def}
+        value={value}
+        handlers={handlers}
+        customStateLocale={customStateLocale}
+      />
+    );
+  });
+  if (variant === "inline") {
+    // ★M56-06: 順送りの節の目印(data-seq-section)は残す。開閉は持たない(枠が無い)。
+    //   ★キャラが状態を持つときだけ出るのは今のまま(呼び手の ComboEditorBasicFields が決める)。
+    return (
+      <div
+        data-seq-section="customStates"
+        data-testid="combo-editor-custom-states-section"
+        className="flex flex-wrap items-center gap-x-3"
+      >
+        {fields}
+      </div>
+    );
+  }
   return (
     <div data-seq-section="customStates">
     <CollapsibleFieldset
@@ -53,28 +95,7 @@ export function CustomStatesSection({
     >
       {/* M15-05: 固有状態が複数ある場合は横並び(auto-fit)。初期展開・折りたたみ可。 */}
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
-        {supportedStateDefs.map((def) => {
-          if (isFlagState(def)) {
-            return (
-              <CustomStateFlagField
-                key={def.code}
-                def={def}
-                value={value}
-                handlers={handlers}
-                customStateLocale={customStateLocale}
-              />
-            );
-          }
-          return (
-            <CustomStateIntField
-              key={def.code}
-              def={def}
-              value={value}
-              handlers={handlers}
-              customStateLocale={customStateLocale}
-            />
-          );
-        })}
+        {fields}
       </div>
     </CollapsibleFieldset>
     </div>
@@ -89,7 +110,16 @@ type FieldProps = {
 };
 
 /** type=flag の状態(はい ／ いいえ のボタン群)。 */
-function CustomStateFlagField({ def, value, handlers, customStateLocale }: FieldProps) {
+function CustomStateFlagField({
+  def,
+  value,
+  handlers,
+  customStateLocale,
+  inline = false,
+}: FieldProps & {
+  /** ★M56-06: 名前とボタン群を 1 行に並べる(その場の編集)。 */
+  inline?: boolean;
+}) {
   const { t } = useTranslation();
   const { setCustomState } = handlers;
   // ★★M24-12(§4.12・D-583): Switch からボタン群へ。
@@ -117,9 +147,13 @@ function CustomStateFlagField({ def, value, handlers, customStateLocale }: Field
     <div
       // ★M24-12: キャラ固有状態も順送りの停止点にする。
       data-seq-stop=""
-      className="rounded-md px-2 py-1.5 text-sm focus-within:bg-info-subtle"
+      className={
+        inline
+          ? "flex flex-wrap items-center gap-2 rounded-md px-2 py-1 text-sm focus-within:bg-info-subtle"
+          : "rounded-md px-2 py-1.5 text-sm focus-within:bg-info-subtle"
+      }
     >
-      <div className="mb-1 text-xs font-medium text-muted-foreground">
+      <div className={inline ? "text-xs font-medium text-muted-foreground" : "mb-1 text-xs font-medium text-muted-foreground"}>
         {customStateName(def, customStateLocale)}
       </div>
       <OptionButtonGroup

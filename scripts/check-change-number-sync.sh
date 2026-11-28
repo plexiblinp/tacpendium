@@ -190,7 +190,6 @@ EOF
   fi
 
   # 陽性対照: 1 か所ずつずらす
-  local label
   run_pos() { # $1=ラベル $2=registry $3=board
     if check_pair "$2" "$3" 1; then
       echo "NG  陽性対照($1)が緑になった(検出漏れ)"; st=1

@@ -8,6 +8,7 @@ import App from "./App";
 
 vi.mock("@/features/config/useConfig", () => ({
   useConfig: vi.fn(),
+  useEntryConfig: vi.fn(),
   CONFIG_KEY: ["config"],
 }));
 
@@ -27,9 +28,10 @@ vi.mock("@/components/ui/sonner", () => ({
   Toaster: () => null,
 }));
 
-import { useConfig } from "@/features/config/useConfig";
+import { useConfig, useEntryConfig } from "@/features/config/useConfig";
 import { useIsMobile } from "@/hooks/useIsMobile";
-const mockedUseConfig = vi.mocked(useConfig);
+// ★M60-01: App は入口用の useEntryConfig を読む(失敗の表示は App.entry.test.tsx が実物の query で見る)。
+const mockedUseConfig = vi.mocked(useEntryConfig);
 const mockedUseIsMobile = vi.mocked(useIsMobile);
 
 function LocationDisplay() {

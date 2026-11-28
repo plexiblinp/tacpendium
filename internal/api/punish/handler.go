@@ -6,6 +6,7 @@ package punish
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -13,8 +14,10 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
+	"github.com/plexiblinp/tacpendium/internal/repository/punish"
 	punishfinder "github.com/plexiblinp/tacpendium/internal/service/punishfinder"
 	punishlist "github.com/plexiblinp/tacpendium/internal/service/punishlist"
+	"github.com/plexiblinp/tacpendium/internal/service/validation"
 )
 
 // Handler は確定反撃サーチ(探す・M18-02)とマイリスト(使う・M18-03a)の API ハンドラ集合。
@@ -33,6 +36,28 @@ func NewHandler(service punishfinder.Service, list punishlist.Service) *Handler 
 
 func badRequest(c *echo.Context, code, msg string) error {
 	return c.JSON(http.StatusBadRequest, model.NewAPIError(code, msg))
+}
+
+// refMissingResponse は、存在しない id(M57-01 F-05)を 400 validation_failed で返す。
+// handled=false なら err は参照の欠けではない(呼び手は既存の分岐へ進む)。
+func refMissingResponse(c *echo.Context, err error) (bool, error) {
+	var rm *punish.RefMissingError
+	if !errors.As(err, &rm) {
+		return false, nil
+	}
+	var label string
+	switch rm.Ref.Kind {
+	case punish.RefCharacter:
+		label = "キャラクター"
+	case punish.RefMove:
+		label = "技"
+	default:
+		label = "コンボ"
+	}
+	var result validation.ValidationResult
+	result.AddError(validation.CodeReferenceMissing, rm.Ref.Field,
+		fmt.Sprintf("指定された%s(id=%d)は存在しません", label, rm.Ref.ID))
+	return true, c.JSON(http.StatusBadRequest, model.NewValidationFailedError(result))
 }
 
 func internalError(c *echo.Context, where string, err error) error {
@@ -85,6 +110,9 @@ func (h *Handler) CreateStarter(c *echo.Context) error {
 		if errors.Is(err, punishfinder.ErrInvalidVerdict) {
 			return badRequest(c, "invalid_verdict", err.Error())
 		}
+		if handled, rerr := refMissingResponse(c, err); handled {
+			return rerr
+		}
 		return internalError(c, "create starter", err)
 	}
 	return c.NoContent(http.StatusNoContent)
@@ -122,6 +150,9 @@ func (h *Handler) CreatePunish(c *echo.Context) error {
 		}
 		if errors.Is(err, punishfinder.ErrComboNotFound) {
 			return c.JSON(http.StatusNotFound, model.NewAPIError("not_found", "コンボが見つかりません"))
+		}
+		if handled, rerr := refMissingResponse(c, err); handled {
+			return rerr
 		}
 		return internalError(c, "create punish", err)
 	}
@@ -189,6 +220,9 @@ func (h *Handler) CreateCuration(c *echo.Context) error {
 		return badRequest(c, "invalid_id", "comboId / opponentMoveId は正の整数で指定してください")
 	}
 	if err := h.list.AddCuration(c.Request().Context(), req.ComboID, req.OpponentMoveID, req.Note); err != nil {
+		if handled, rerr := refMissingResponse(c, err); handled {
+			return rerr
+		}
 		return internalError(c, "create curation", err)
 	}
 	return c.NoContent(http.StatusNoContent)
@@ -220,6 +254,9 @@ func (h *Handler) CreatePruning(c *echo.Context) error {
 		return badRequest(c, "invalid_id", "selfCharacterId / opponentMoveId は正の整数で指定してください")
 	}
 	if err := h.service.AddPruning(c.Request().Context(), req.SelfCharacterID, req.OpponentMoveID, req.Note); err != nil {
+		if handled, rerr := refMissingResponse(c, err); handled {
+			return rerr
+		}
 		return internalError(c, "create pruning", err)
 	}
 	return c.NoContent(http.StatusNoContent)

@@ -61,6 +61,49 @@ export function adoptErrorMessage(err: unknown, t?: TFunction): string {
   );
 }
 
+// ★M55-01(followup `punish-tree-silent-mutation-errors`): 確定反撃サーチのツリーの残りの 4 操作
+//   (隠す ・採否の記録 ・採否の解除 ・採用の解除)も、採用 ・変換と同じ形(理由つきのトースト)で失敗を出す。
+//   ★以前は onError が無く、失敗しても画面に何も出なかった。
+
+/** pruning(「確定反撃のない技なので隠す」＝POST /api/combo-punish-prunings)の失敗を 1 行にする。 */
+export function pruneErrorMessage(err: unknown, t?: TFunction): string {
+  return punishMutationErrorMessage(
+    err,
+    { plain: "punish.toast.pruneFailed", withReason: "punish.toast.pruneFailedWithReason" },
+    t,
+  );
+}
+
+/** 始動技の採否の記録(POST /api/combo-punish-starters)の失敗を 1 行にする。 */
+export function verdictErrorMessage(err: unknown, t?: TFunction): string {
+  return punishMutationErrorMessage(
+    err,
+    { plain: "punish.toast.verdictFailed", withReason: "punish.toast.verdictFailedWithReason" },
+    t,
+  );
+}
+
+/** 始動技の採否の解除(DELETE /api/combo-punish-starters)の失敗を 1 行にする。 */
+export function verdictClearErrorMessage(err: unknown, t?: TFunction): string {
+  return punishMutationErrorMessage(
+    err,
+    {
+      plain: "punish.toast.verdictClearFailed",
+      withReason: "punish.toast.verdictClearFailedWithReason",
+    },
+    t,
+  );
+}
+
+/** 確定反撃の採用の解除(DELETE /api/combo-punishes)の失敗を 1 行にする。 */
+export function unadoptErrorMessage(err: unknown, t?: TFunction): string {
+  return punishMutationErrorMessage(
+    err,
+    { plain: "punish.toast.unadoptFailed", withReason: "punish.toast.unadoptFailedWithReason" },
+    t,
+  );
+}
+
 // 前置きの文の i18n キー(M51-02b)。理由が在れば withReason(`{{reason}}` を差し込む)、無ければ plain。
 interface PrefixKeys {
   plain: string;

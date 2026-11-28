@@ -41,8 +41,9 @@
 #   **⇒ 照合を「見出し行が作業 ID で始まる」ことに限定した。**
 #   **★是正して初めて 7 件の実在する欠落が見えた**(m14-03b / m14-03d / m14-03e /
 #   m17-03 / m18-02 / m19-04b / m19-phase2)。**いずれも 2026-08-11 の機構化より前の
-#   ものであり、ALLOW 表へ移した。★とくに m19-04b は `CLAUDE.md` §8 と
-#   `implement_plan.md` が「実際に落ちた」と名指ししている件であり、
+#   ものであり、ALLOW 表へ移した。★とくに m19-04b は `implement_plan.md` ／
+#   `implement_plan_full.md` が「実際に落ちた」と名指ししている件であり(旧 `CLAUDE.md` §8 も名指ししていた。
+#   2026-11-17 に AGENTS.md §8 は本スクリプトの冒頭を指す形へ変えた)、
 #   ALLOW 表に無かったこと自体が旧実装の偽陰性の証拠である。**
 set -uo pipefail
 
@@ -50,7 +51,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 PROGRESS_LOG="docs/progress/progress-log.md"
 # 2026-09-22: フェーズ1〜3 の記録を書き換えずに移設した先(/cleanup_docs・cleanup-report-20260922 Q1)。
@@ -92,7 +93,7 @@ ALLOW=(
   #     いずれも 2026-08-11 の機構化より前(M14 / M17 / M18 / M19 期)であり、
   #     既存 10 件とまったく同じ性格を持つ。**完了済みマイルストーンの記録は
   #     当時のまま残す**(D-535)ため、索引行を後から捏造しない。
-  "m19-04b :: D-191 / CLAUDE.md §8 / implement_plan.md が「実際に追記が落ちた」と名指ししている件。旧実装の偽陰性で ALLOW 表から漏れていた"
+  "m19-04b :: D-191 / implement_plan.md / implement_plan_full.md(旧 CLAUDE.md §8)が「実際に追記が落ちた」と名指ししている件。旧実装の偽陰性で ALLOW 表から漏れていた"
   "m14-03b :: M14 期の未転記。本文に言及はあるが索引見出しが無い(旧実装はこれを緑にしていた)"
   "m14-03d :: 同上"
   "m14-03e :: 同上"

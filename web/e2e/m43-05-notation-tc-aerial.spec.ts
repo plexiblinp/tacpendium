@@ -212,7 +212,7 @@ test.describe("M43-05 ターゲットコンボの ~/(TC) と空中の技の j.",
 
     test("サーチ: 相手の空中の必殺技の横に j. 付きの表記が出る", async ({ page }) => {
       await setDefaultPreset(page, numericId);
-      await page.goto(`/punish/search?self=${ryu}&opp=${cammy}&guard=just_parry`);
+      await page.goto(`/punish/search?self=${ryu}&opp=${cammy}&guard=just_parry&moves=all`);
       const oppRow = page.getByRole("button").filter({ hasText: "強キャノンストライク" }).filter({ hasText: "有利 +30F" });
       await expect(oppRow).toHaveCount(1);
       await expect(oppRow.getByTestId("punish-move-preset-alias")).toHaveText("j.214HK");

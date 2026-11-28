@@ -18,6 +18,8 @@ var (
 	ErrNameEmpty = errors.New("user: name is empty")
 	// ErrNameDuplicate は同名の利用者が既に居る場合。
 	ErrNameDuplicate = errors.New("user: name duplicate")
+	// ErrNameInvalidChar は利用者名に制御文字(U+0000〜U+001F ・U+007F)が含まれる場合(M57-01 F-08)。
+	ErrNameInvalidChar = errors.New("user: name contains control characters")
 	// ErrNotFound は対象の利用者が居ない場合。
 	ErrNotFound = userrepo.ErrNotFound
 )
@@ -55,15 +57,33 @@ func normalizeName(name string) string {
 	return strings.TrimSpace(name)
 }
 
-func (s *service) validateName(ctx context.Context, name string) (string, error) {
+// hasControlChar は U+0000〜U+001F ・U+007F を含むかを返す(M57-01 F-08)。
+// ★TrimSpace は前後の空白(タブ ・改行を含む)しか落とさず、NUL は落とさない。
+// ⇒ 着手前は NUL 文字だけの名前を作成できた(監査 2026-11-10)。
+func hasControlChar(s string) bool {
+	for _, r := range s {
+		if r <= 0x1f || r == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+// validateName は名前を正規化して検証する。selfID は改名する利用者の id(作成は 0)。
+// ★重複の判定から自分を除く(M57-01 F-08)。着手前は今と同じ名前への改名が
+// 自分の行に当たって 409 user_name_duplicate になっていた。
+func (s *service) validateName(ctx context.Context, name string, selfID int64) (string, error) {
 	trimmed := normalizeName(name)
 	if trimmed == "" {
 		return "", ErrNameEmpty
 	}
+	if hasControlChar(trimmed) {
+		return "", ErrNameInvalidChar
+	}
 	if len([]rune(trimmed)) > maxNameLength {
 		return "", fmt.Errorf("%w: over %d characters", ErrNameEmpty, maxNameLength)
 	}
-	exists, err := s.repo.ExistsByName(ctx, trimmed)
+	exists, err := s.repo.ExistsByNameExcludingID(ctx, trimmed, selfID)
 	if err != nil {
 		return "", err
 	}
@@ -82,7 +102,7 @@ func (s *service) validateName(ctx context.Context, name string) (string, error)
 // ⇒ 生成しないと 2 人目はマイコンボのステータスを 1 件も引けない。
 // ★user_id = 1 の既存 3 行には触れない。
 func (s *service) Create(ctx context.Context, name string) (*model.User, error) {
-	trimmed, err := s.validateName(ctx, name)
+	trimmed, err := s.validateName(ctx, name, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +137,7 @@ func (s *service) Create(ctx context.Context, name string) (*model.User, error) 
 }
 
 func (s *service) Rename(ctx context.Context, id int64, name string) (*model.User, error) {
-	trimmed, err := s.validateName(ctx, name)
+	trimmed, err := s.validateName(ctx, name, id)
 	if err != nil {
 		return nil, err
 	}

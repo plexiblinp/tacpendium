@@ -2,6 +2,7 @@
 import { toast } from "sonner";
 
 import { VAL_C02_DUPLICATE_COMBO } from "@/constants/api-error";
+import { unreachableMessage } from "@/lib/api-error-message";
 
 import { dropAnchoredStarterIssue } from "./comboEditorForm";
 import type { SaveFlow, SaveFlowContext } from "./comboEditorSaveFlow";
@@ -15,6 +16,7 @@ export function createSaveErrorHandlers(c: SaveFlowContext, flow: SaveFlow) {
     setDuplicateIssue,
     setConflictKind,
     navigate,
+    exit,
     t,
   } = c;
   // 「読み込み直す」の実処理(M22-04 §4.3-3)。★2 段目の確認を通ったときだけ呼ばれる。
@@ -45,8 +47,14 @@ export function createSaveErrorHandlers(c: SaveFlowContext, flow: SaveFlow) {
   };
 
   // ★【追補・M22-04 §4.7.2-2】最小の脱出路。「新しく登録する」を選ばない利用者に要る。
+  //   ★M56-01: 一覧の中で使う形(inline)では、既に一覧に居る。⇒ 画面を移らず onCancel(フォームを閉じる)。
+  //     ★［読み込み直す］(上)は inline でも画面ごと読み込み直す(DES-005 §5.7 規則 8。開発者の決定 2026-11-11)。
   const handleConflictGoToList = () => {
     setConflictKind(null);
+    if (exit.kind === "inline") {
+      exit.onCancel();
+      return;
+    }
     navigate("/combos");
   };
 
@@ -82,8 +90,13 @@ export function createSaveErrorHandlers(c: SaveFlowContext, flow: SaveFlow) {
     // ★サーバ由来のメッセージだけを出す。通信断など API 応答が無い経路
     //   (fetch が TypeError を投げる)では parsed.code が null になり、
     //   そのまま出すと "Failed to fetch" が利用者へ出る。
+    // ★M60-01(開発者の決定 §9.4-3): サーバーに届かない失敗(fetch の失敗 ・本文の無い 5xx)は、
+    //   入口 ・各画面と同じ「届かない」の文にする(判定は apiErrorReason と同じ unreachableMessage)。
+    //   それ以外のコードの無い失敗は今までどおり「通信エラーが発生しました。」。
     toast.error(
-      parsed.code !== null ? parsed.message! : t("comboEditor.toast.networkError"),
+      parsed.code !== null
+        ? parsed.message!
+        : (unreachableMessage(err, t) ?? t("comboEditor.toast.networkError")),
     );
   };
 

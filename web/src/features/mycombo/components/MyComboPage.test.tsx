@@ -323,3 +323,53 @@ describe("M48-02: マイコンボの並び・ステータスの保持", () => {
     expect(sessionStorage.getItem(LIST_KEY)).toBeNull();
   });
 });
+
+describe("M56-04: マイコンボのページ送り", () => {
+  const lastComboQuery = (urls: string[]) =>
+    new URLSearchParams(urls[urls.length - 1].split("?")[1] ?? "");
+  const PAGED = { items: [], count: 0, total: 120 };
+
+  it("URL の page / per_page を要求の offset / limit へ写す。全件数の表示は出さない", async () => {
+    const { comboListUrls } = mockFetchResponses(PAGED);
+    render(<MyComboPage />, { wrapper: createWrapper(["/mycombo?page=2&per_page=50"]) });
+    await waitFor(() => {
+      const q = lastComboQuery(comboListUrls());
+      expect(q.get("tag_ids")).toBe("10");
+      expect(q.get("limit")).toBe("50");
+      expect(q.get("offset")).toBe("50");
+    });
+    expect(await screen.findByTestId("combo-list-pagination")).toBeDefined();
+    // ★合計の行は M44-05 で削った(DES-005 §5.5)。⇒ ページ送りも全件数を出さない。
+    expect(screen.queryByTestId("combo-list-pagination-summary")).toBeNull();
+  });
+
+  it("ステータスを変えると 1 ページ目へ戻る(件数は保つ)", async () => {
+    const { comboListUrls } = mockFetchResponses(PAGED);
+    render(<MyComboPage />, { wrapper: createWrapper(["/mycombo?page=2&per_page=50"]) });
+    await screen.findByTestId("combo-list-pagination");
+    const tabs = screen.getAllByRole("tab");
+    tabs[1].focus();
+    tabs[1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    await waitFor(() => {
+      const q = lastComboQuery(comboListUrls());
+      expect(q.get("tag_ids")).toBe("11");
+      expect(q.get("offset")).toBe("0");
+      expect(q.get("limit")).toBe("50");
+    });
+  });
+
+  it("並べ替えを変えると 1 ページ目へ戻る", async () => {
+    const { comboListUrls } = mockFetchResponses(PAGED);
+    render(<MyComboPage />, { wrapper: createWrapper(["/mycombo?page=2&per_page=50"]) });
+    await screen.findByTestId("combo-list-pagination");
+    const sortSelect = screen.getByDisplayValue("comboList.sort.updated_at") as HTMLSelectElement;
+    sortSelect.value = "damage";
+    sortSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    await waitFor(() => {
+      const q = lastComboQuery(comboListUrls());
+      expect(q.get("sort")).toBe("damage");
+      expect(q.get("offset")).toBe("0");
+      expect(q.get("limit")).toBe("50");
+    });
+  });
+});

@@ -146,7 +146,7 @@ const SCREENS: readonly Screen[] = [
   { name: "moves-edit", open: goto(() => "/moves/edit") },
   { name: "import-combo", open: goto(() => "/import/combo") },
   { name: "import-combo-helper", open: goto(() => "/import/combo/helper") },
-  { name: "punish-search", open: goto((s) => `/punish/search?self=${s.ryu}&opp=${s.ken}&guard=block`) },
+  { name: "punish-search", open: goto((s) => `/punish/search?self=${s.ryu}&opp=${s.ken}&guard=block&moves=all`) },
   { name: "punish-list", open: goto((s) => `/punish/list?self=${s.ryu}&opp=${s.ken}`) },
   { name: "presets", open: goto(() => "/presets") },
   { name: "presets-edit", open: goto((s) => `/presets/${s.presetId}/edit`) },

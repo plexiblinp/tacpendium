@@ -28,9 +28,12 @@ type SuggestionDTO struct {
 // totalFound / reason は M19-02 の追加(後方互換)。
 type SuggestionsResponse struct {
 	Items      []SuggestionDTO `json:"items"`
-	Truncated  bool            `json:"truncated"`        // 安全上限到達(数え切れていない)ときのみ true(§4.3)。上限は engineSafetyCap ・maxChainUnits ・maxChainLen(後 2 つは M47-03)
+	Truncated  bool            `json:"truncated"`        // 安全上限到達(数え切れていない)ときのみ true(§4.3)。上限は engineSafetyCap ・maxChainUnits ・maxChainLen(M47-03)・engineNodeCap(M54-03)
 	TotalFound int             `json:"totalFound"`       // ランキング対象の総解数(limit で切る前・追加)
 	Reason     string          `json:"reason,omitempty"` // 提案 0 件の理由コード(負 KA 等・追加)
+	// TruncatedReason は打ち切りの理由(M54-03・追加)。探索の節数の上限(engineNodeCap)に到達したときだけ
+	// "search_limit"。他の上限だけのときは省く(truncated は true のまま)。
+	TruncatedReason string `json:"truncatedReason,omitempty"`
 }
 
 // toResponse はサービス結果を API レスポンス DTO へ変換する。
@@ -63,5 +66,7 @@ func toResponse(res *setplaysvc.SuggestResult) SuggestionsResponse {
 		Truncated:  res.Truncated,
 		TotalFound: res.TotalFound,
 		Reason:     res.Reason,
+
+		TruncatedReason: res.TruncatedReason,
 	}
 }

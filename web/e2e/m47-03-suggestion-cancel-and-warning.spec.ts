@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
-import { minimalDraftSteps } from "./support/draft-combo";
+import { openSetplaySuggestion } from "./support/setplay-fold";
+import { createCombo, ryuCharacterId } from "./support/setplay-api";
 
 // M47-03: セットプレイ自動提案の計算の中断(A2)と、押す前の警告(A3)の E2E。
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される。
@@ -10,23 +11,6 @@ import { minimalDraftSteps } from "./support/draft-combo";
 //   バックエンドのアクセスログで確かめる。
 //   ★追補(開発者の手動確認)で、Vite のプロキシが取り消しを上流へ伝えていなかったことが分かった
 //   (vite.config.ts の abortUpstreamOnClientClose)。画面だけを見ていた初版の spec は、それを検出できなかった。
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
-
-async function createCombo(page: Page, characterId: number, ka: number, memo: string): Promise<number> {
-  const res = await page.request.post("/api/combos", {
-    data: { characterId, isDraft: true, memo, steps: minimalDraftSteps(), knockdownAdvantage: ka },
-  });
-  expect(res.ok(), `combo 作成失敗: ${res.status()} ${await res.text()}`).toBeTruthy();
-  return (await res.json()).id as number;
-}
 
 // バックエンドが書いているアクセスログの絶対パス(M48-04 の logging.resolvedFile)。
 async function backendLogPath(page: Page): Promise<string> {
@@ -87,15 +71,17 @@ test.describe("M47-03 計算の中断と警告", () => {
     const characterId = await ryuCharacterId(page);
     const below = await createCombo(page, characterId, 79, `e2e-m47-03-ka79-${Date.now()}`);
     await page.goto(`/combos/${below}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await expect(page.getByTestId("setplay-generate")).toBeVisible();
     await expect(page.getByTestId("setplay-slow-warning")).toHaveCount(0);
 
     const at = await createCombo(page, characterId, 80, `e2e-m47-03-ka80-${Date.now()}`);
     await page.goto(`/combos/${at}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await expect(page.getByTestId("setplay-slow-warning")).toBeVisible();
     await expect(page.getByTestId("setplay-slow-warning")).toContainText("時間がかかることがあります");
     await expect(page.getByTestId("setplay-generate")).toBeEnabled();
-    // 3 モード共通(有利調整でも出る)。
+    // 4 モード共通(有利調整でも出る。M54-01 で安全飛びのモードが増えた)。
     await page.getByTestId("setplay-mode-filler").click();
     await expect(page.getByTestId("setplay-slow-warning")).toBeVisible();
   });
@@ -105,6 +91,7 @@ test.describe("M47-03 計算の中断と警告", () => {
     // M47-RESEARCH-01 B-3: リュウ KA 150・全種別は単独で約 4.6 秒かかる条件。
     const comboId = await createCombo(page, characterId, 150, `e2e-m47-03-cancel-${Date.now()}`);
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     for (const type of ["special", "throw", "normal_rush", "unique_rush"]) {
       await page.getByTestId(`setplay-type-${type}`).check();
     }

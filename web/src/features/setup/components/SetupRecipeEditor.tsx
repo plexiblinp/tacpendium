@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { InfoMark } from "@/components/InfoMark";
+import { MAX_SETUP_STEP_COUNT } from "@/constants/input-limits";
 import {
   MODIFIER_NON_MOVE_TYPES,
   MOVE_SELECT_PLACEHOLDER_KEY,
@@ -23,6 +24,7 @@ import {
   SortableStepList,
   stepSortableId,
 } from "@/features/combo/components/SortableStepList";
+import { RecipeSplitLayout } from "@/features/combo/components/RecipeSplitLayout";
 import { StepReplaceBanner } from "@/features/combo/components/StepReplaceBanner";
 import { StepRow, StepRowOverlay } from "@/features/combo/components/StepRow";
 import { VirtualController } from "@/features/combo/components/VirtualController/VirtualController";
@@ -52,6 +54,13 @@ interface Props {
   onSave?: () => void;
   /** いま保存できる状態か。★画面の保存ボタンの `disabled` と同じ式を渡すこと。 */
   canSave?: boolean;
+  /**
+   * ★★M58-02: 並べ方。`"split"`＝幅 1024(`lg`)以上で 左＝盤 ／ 右＝ステップの一覧 の 2 段
+   *   (コンボの登録 ・編集と同じ RecipeSplitLayout)。セットプレイの登録 ・編集画面(SetupEditorFields)だけが渡す。
+   * ★省略時(`"stacked"`)は今の縦のまま。**コンボの登録画面に束ねたセットプレイの行(SetupInputRow)は渡さない**
+   *   (2 段の下の全幅の節の中に在る＝指示書 §4.1)。
+   */
+  layout?: "stacked" | "split";
 }
 
 const NOTES_MAX_LENGTH = 50;
@@ -96,8 +105,10 @@ export function SetupRecipeEditor({
   onChange,
   onSave,
   canSave,
+  layout = "stacked",
 }: Props) {
   const { t } = useTranslation();
+  const split = layout === "split";
   const movesQ = useMovesByCharacter(characterId);
   // ★M48-02(CHANGE-247 h・P-55): 技の並び順の辞書(コンボのレシピと同じ並びにする)。
   const moves = useOrderedMoves(characterId, movesQ.data) ?? [];
@@ -109,7 +120,15 @@ export function SetupRecipeEditor({
   const [selectedValue, setSelectedValue] = useState<string>("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   // ★M43-11: 足す・技変更・並べ替え・削除はコンボと同じフックを通す(§9.4-3 = (a))。
-  const stepList = useStepListEditing<SetupStepInput>({ steps, onChange, reorder });
+  const stepList = useStepListEditing<SetupStepInput>({
+    steps,
+    onChange,
+    reorder,
+    // ★M57-02(VAL-S10): 201 手目は足せない(サーバの上限と同じ値)。
+    maxCount: MAX_SETUP_STEP_COUNT,
+  });
+  // ★技変更中は置き換えであり手数が増えないため、上限に達していても足す口を閉じない。
+  const addBlockedByLimit = stepList.atLimit && stepList.replacingIndex === null;
   // プルダウンの区分絞り込み(FB④)。"all"=全カテゴリ、NON_MOVE_FILTER=非技ステップのみ。
   const [filterCategory, setFilterCategory] = useState<string>("all");
 
@@ -208,15 +227,20 @@ export function SetupRecipeEditor({
     setEditingIndex(null);
   };
 
-  return (
-    <fieldset className="space-y-3 rounded-lg border border-input p-4">
-      <legend className="px-2 text-sm font-semibold">{t("setup.recipeEditor.legend")}</legend>
-
+  // ★M58-02: 盤(帯 ・上限 ・仮想コントローラ ・全技一覧)と、一覧(補足の説明 ・行 ・手数)。
+  //   `"split"` は RecipeSplitLayout の左右へ、`"stacked"` は今の順(盤 → 一覧 → 手数)のまま縦に描く。
+  const boardPart = (
+    <>
       {/* ★M43-11: 技変更中の目印は入力欄(仮想コントローラ)の真上に出す。 */}
       <StepReplaceBanner
         index={stepList.replacingIndex}
         onCancel={stepList.cancelReplace}
       />
+      {addBlockedByLimit && (
+        <p role="status" className="text-xs text-destructive" data-testid="recipe-step-limit">
+          {t("setup.recipeEditor.stepLimitReached", { max: MAX_SETUP_STEP_COUNT })}
+        </p>
+      )}
       <VirtualController
         characterId={characterId}
         moves={moves}
@@ -322,7 +346,7 @@ export function SetupRecipeEditor({
               type="button"
               className="rounded bg-info px-3 py-1 text-sm text-info-foreground hover:bg-info/90 disabled:opacity-40"
               onClick={handleAdd}
-              disabled={selectedValue === ""}
+              disabled={selectedValue === "" || addBlockedByLimit}
               data-testid="recipe-add-step"
             >
               {t("setup.recipeEditor.addStep")}
@@ -330,7 +354,10 @@ export function SetupRecipeEditor({
           </div>
         )}
       </div>
-
+    </>
+  );
+  const stepsPart = (
+    <>
       {steps.length > 0 && (
         <div className="flex items-center gap-1 px-1 text-xs text-muted-foreground">
           {/* ★M43-11: 「編集」ボタンを「補足」へ改めたため、見出しも揃えた。 */}
@@ -360,6 +387,7 @@ export function SetupRecipeEditor({
             movesById={movesById}
             aliasLookup={aliasLookup}
             label={renderStepLabel(steps[idx], movesById, t)}
+            stackAtLg={split}
           />
         )}
       >
@@ -378,6 +406,8 @@ export function SetupRecipeEditor({
               onMoveUp={() => handleMoveUp(idx)}
               onMoveDown={() => handleMoveDown(idx)}
               onReplace={() => stepList.toggleReplace(idx)}
+              // ★M58-02(§4.3): 2 段の右の段では幅 390 と同じ「技名 1 行目 ・操作 2 行目」。
+              stackAtLg={split}
               onDelete={() => handleDelete(idx)}
               onEdit={() => openModifiers(idx)}
             />
@@ -392,6 +422,28 @@ export function SetupRecipeEditor({
           )}
         </ul>
       </SortableStepList>
+      {steps.length > 0 && (
+        <div className="flex justify-end">
+          <span className="text-xs text-muted-foreground">
+            {t("setup.item.stepCount", { stepCount: steps.length })}
+          </span>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <fieldset className="space-y-3 rounded-lg border border-input p-4">
+      <legend className="px-2 text-sm font-semibold">{t("setup.recipeEditor.legend")}</legend>
+
+      {split ? (
+        <RecipeSplitLayout board={boardPart} steps={stepsPart} stepCount={steps.length} />
+      ) : (
+        <>
+          {boardPart}
+          {stepsPart}
+        </>
+      )}
 
       <ModifiersEditor
         open={editingIndex !== null}
@@ -401,14 +453,6 @@ export function SetupRecipeEditor({
         onSave={handleModifiersSave}
         onOpenChange={(open) => { if (!open) setEditingIndex(null); }}
       />
-
-      {steps.length > 0 && (
-        <div className="flex justify-end">
-          <span className="text-xs text-muted-foreground">
-            {t("setup.item.stepCount", { stepCount: steps.length })}
-          </span>
-        </div>
-      )}
     </fieldset>
   );
 }

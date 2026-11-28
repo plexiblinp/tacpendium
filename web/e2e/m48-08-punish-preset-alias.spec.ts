@@ -86,7 +86,7 @@ test.describe("M48-08 確定反撃の画面に既定のプリセットの表記�
 
   test("サーチ: 相手の必殺技と自分の始動技(必殺技)の横に numeric の表記が出る", async ({ page }, testInfo) => {
     await setDefaultPreset(page, numericId);
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     const oppRow = page.getByRole("button").filter({ hasText: "弱昇龍拳" }).filter({ hasText: "有利 +30F" });
     await expect(oppRow).toHaveCount(1);
     await expect(aliasOf(oppRow)).toHaveText("623LP");
@@ -115,7 +115,7 @@ test.describe("M48-08 確定反撃の画面に既定のプリセットの表記�
     page.on("request", (r) => {
       if (/\/api\/presets\/\d+\/aliases/.test(r.url())) aliasRequests.push(r.url());
     });
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);
     const oppRow = page.getByRole("button").filter({ hasText: "弱昇龍拳" }).filter({ hasText: "有利 +30F" });
     await expect(oppRow).toHaveCount(1);
     await expect(aliasOf(oppRow)).toHaveCount(0);

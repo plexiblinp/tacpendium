@@ -18,6 +18,7 @@ export function PunishTree({
   guardType,
   returnTarget = null,
   refreshing = false,
+  moveSelection = null,
 }: {
   tree: PunishTreeData;
   guardType: string;
@@ -29,6 +30,11 @@ export function PunishTree({
   returnTarget?: PunishReturnTarget | null;
   /** ★M43-14: ツリーを取り直している最中か。保存した行がまだ無いとき、取り直しを待つかの判定に使う。 */
   refreshing?: boolean;
+  /**
+   * ★M55-01: 相手の技の選択(query `moves` の値＝moveFilter.ts)。新規登録の戻り先 URL に載せ、戻ったときに選択を保つ。
+   *   ★絞り込みそのものは呼び手(PunishSearchPage)が行い、絞った tree を渡す。
+   */
+  moveSelection?: string | null;
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -72,7 +78,14 @@ export function PunishTree({
     setExpandedMaterialized,
   });
 
-  const actions = usePunishTreeActions({ tree, guardType, starterNotes, navigate, t });
+  const actions = usePunishTreeActions({
+    tree,
+    guardType,
+    starterNotes,
+    navigate,
+    t,
+    moveSelection,
+  });
 
   const self = tree.selfCharacterId;
   const opp = tree.opponentCharacterId;

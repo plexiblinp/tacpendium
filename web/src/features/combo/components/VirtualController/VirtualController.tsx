@@ -77,6 +77,13 @@ interface Props {
    *   コントローラ・コマンド技の入力が、最後に触った別の面の末尾へ足される。
    */
   replacing?: boolean;
+  /**
+   * ★★M56-06(決定 E ・§9.4-1 の決定＝説明を隠すだけ): 物理入力の説明の行(パッドの状態とキャリブレーション ・
+   *   キーボードの状態と登録 ・告知 ・告知を開くボタン ・読み取り表示)を描くか。既定 true(専用画面 ・セットプレイは今のまま)。
+   * ★false でも物理入力の口(usePhysicalRecipeInput)は切らない。その場の編集では本部品が盤のダイアログの中にしか
+   *   描かれず、開いている間は共有のダイアログの目印(ModalPresenceMarker)が物理入力の効果を止める(暗黙)。
+   */
+  showPhysicalInputUi?: boolean;
 }
 
 // 解決表の取得失敗・取得中は空 entries = 段階1 だけで動く(壊れない、DES-002 §4.2)。
@@ -120,6 +127,7 @@ export function VirtualController({
   onOpenLastStepModifiers,
   stepCount,
   replacing = false,
+  showPhysicalInputUi = true,
 }: Props) {
   const { t } = useTranslation();
   const { addResolvedMove, handleSystemButton } = useControllerInput({
@@ -262,6 +270,7 @@ export function VirtualController({
       {/* 見出し行。接続状態表示は右寄せで既存の空き幅へ収める(縦の行数を増やさない)。 */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <p className="text-xs font-medium text-muted-foreground">{t("controller.panel.heading")}</p>
+        {showPhysicalInputUi && (
         <div className="flex flex-wrap items-center gap-1.5">
           <GamepadStatusControl
             active={gamepad.active}
@@ -284,6 +293,7 @@ export function VirtualController({
           */}
           {gamepad.inputActive && <GamepadNoticeOpenButton />}
         </div>
+        )}
       </div>
 
       {/*
@@ -292,7 +302,7 @@ export function VirtualController({
         アプリ全体に provider が常設されるため本番では常に true であり、それで出し分けると
         物理コントローラを一度も接続していない利用者にも常設されてしまう(レビュー指摘 中-1)。
       */}
-      {gamepad.inputActive && (
+      {showPhysicalInputUi && gamepad.inputActive && (
         <div className="space-y-1.5">
           <GamepadInputNotice />
           <GamepadRecipeReadout

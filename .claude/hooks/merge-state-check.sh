@@ -5,7 +5,7 @@
 # 判定: MERGE_HEAD が無ければ何もしない(exit 0)。
 #   在れば 1 回だけ停止を止めて(exit 2)Claude に「git merge --abort で戻して報告せよ」と伝える。
 #   既に Stop フック起因で継続中(stop_hook_active=true)のときは無限ループを避けるため警告だけ出して exit 0。
-# 正本: docs/process/remote-ops.md §6.3 / AGENTS.md §10
+# 正本: docs/process/remote-ops.md §6.3 / AGENTS.md §7・§10
 #
 # 自己検査: bash .claude/hooks/merge-state-check.sh --self-test
 set -euo pipefail
@@ -18,7 +18,7 @@ decide() {
     echo "merge-state-check: 未解決のマージ(MERGE_HEAD)が残ったままです(Stop フック起因の継続中のため停止は止めません)。開発者へ報告してください。" >&2
     return 0
   fi
-  echo "merge-state-check: 未解決のマージ(MERGE_HEAD)が残っています。コンフリクトは解決せず、git merge --abort で作業ツリーを戻してから、衝突したファイルと相手ブランチを報告して止まってください(AGENTS.md §10、docs/process/remote-ops.md §6.3)。" >&2
+  echo "merge-state-check: 未解決のマージ(MERGE_HEAD)が残っています。コンフリクトは解決せず、git merge --abort で作業ツリーを戻してから、衝突したファイルと相手ブランチを報告して止まってください(AGENTS.md §7/§10、docs/process/remote-ops.md §6.3)。" >&2
   return 2
 }
 
@@ -41,6 +41,9 @@ self_test() {
   return "$fail"
 }
 
+# フックの発火の記録(改善レーン 束 8b・T3)。判定には関わらない。無ければ何もしない
+. "$(dirname "${BASH_SOURCE[0]}")/fire-log.sh" 2>/dev/null || true   # 失敗しても判定へ響かせない(束 8b レビュー 中-2)
+declare -F hook_fire_log >/dev/null || hook_fire_log() { :; }
 if [ "${1:-}" = "--self-test" ]; then
   self_test
   exit $?
@@ -54,5 +57,6 @@ fi
 gitdir="$(git rev-parse --git-dir 2>/dev/null || true)"
 merging=0
 [ -n "$gitdir" ] && [ -f "$gitdir/MERGE_HEAD" ] && merging=1
-decide "$merging" "$active"
-exit $?
+rc=0; decide "$merging" "$active" || rc=$?
+[ "$rc" = "2" ] && hook_fire_log merge-state-check "未解決のマージ(MERGE_HEAD)のまま停止" ""
+exit "$rc"

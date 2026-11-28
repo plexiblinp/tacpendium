@@ -157,6 +157,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # ★git の資格情報を .git/config に残さない(zizmor artipacked・束 8a)。後の step は git の認証を使わない(gh は GH_TOKEN)。
+          persist-credentials: false
           # ★★タグの**オブジェクト**が要る(署名は注釈タグに載る)。
           #   fetch-tags を落とすと「検証対象 0 件」で緑になる。
           fetch-depth: 0
@@ -242,9 +244,16 @@ jobs:
       # ---------------------------------------------------------------------
       # 段 3: 配布物を組む
       # ---------------------------------------------------------------------
+      # ★★リリースの job はキャッシュを使わない(zizmor cache-poisoning・改善レーン 束 8a)。
+      #   タグの run は既定ブランチ(main)のキャッシュを復元できる。main のキャッシュは pr-checks.yml ・
+      #   nightly 等の run が保存したもので、配布物を組む job とは信頼の度合いが違う。
+      #   ⇒ 配布物を、他の run が保存した GOMODCACHE ・pnpm の store から組まない(推測を含む：
+      #     PR の run のキャッシュはその PR の ref に閉じ、タグの run からは直接は見えない＝束 8a レビュー L-1)。
+      #   代償＝依存の取得が毎回走る(数十秒〜1 分)。リリースは頻度が低いので受け入れる。
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
+          cache: false
 
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
         with:
@@ -253,9 +262,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.23.4
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          node-version: 22.23.5
+          # ★cache: pnpm は付けず、packageManager からの自動キャッシュも切る(上の setup-go の注記と同じ理由)。
+          package-manager-cache: false
 
       # ★★版の正本はタグである(M49-01)。タグ vX.Y.Z から先頭の v を外した X.Y.Z を
       #   APP_VERSION として make へ渡し、-X で internal/api/health.Version へ埋め込む。
@@ -516,14 +525,20 @@ jobs:
 
       - name: Job summary
         if: always()
+        # ★式は env で渡し、run の中では "$VAR" で読む(zizmor template-injection・束 8a)。
+        #   ref_name はタグ名・ブランチ名であり、押す人が中身を決められる。シェルの字面へ展開しない。
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -uo pipefail
           {
             echo ""
             echo "| 項目 | 値 |"
             echo "|---|---|"
-            echo "| 契機 | ${{ github.event_name }} (ref_type=${{ github.ref_type }}) |"
-            echo "| ref | \`${{ github.ref_name }}\` |"
+            echo "| 契機 | ${EVENT_NAME} (ref_type=${REF_TYPE}) |"
+            echo "| ref | \`${REF_NAME}\` |"
             echo "| 公開 | ${{ github.ref_type == 'tag' && '行った' || '★していない(dry-run)' }} |"
             echo "| 所要 | $(( $(date +%s) - ${JOB_START:-$(date +%s)} )) 秒 |"
           } >> "$GITHUB_STEP_SUMMARY"

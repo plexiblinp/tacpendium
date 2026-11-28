@@ -80,7 +80,9 @@
 #
 # ベースライン固定型:
 #   既存の汚れが多いため、**件数そのものではなく「ベースラインから増えたか」を見る**。
-#   減ったら BASELINE_BROKEN を下げること。増える方向の更新はしない
+#   減ったら BASELINE_BROKEN を下げること。**ただし下げるのは並走レーンが無い手番に限る**(下の注記・
+#   D-335。改善レーン 束 9 で出力の文言もこれに揃えた＝followup `md-emphasis-decrease-message-contradicts-comment`)。
+#   増える方向の更新はしない
 #   (増えたぶんは、その回に書いた本人が直せる)。
 set -uo pipefail
 
@@ -149,7 +151,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
   exit 2
 }
-cd "$ROOT"
+cd "$ROOT" || exit 2
 
 PY_CHECK='
 import re, sys
@@ -432,7 +434,10 @@ if [ "$DELTA" -gt 0 ]; then
   exit 1
 fi
 if [ "$DELTA" -lt 0 ]; then
-  echo "OK  ベースラインから $((-DELTA)) 行減少。本スクリプトの BASELINE_BROKEN を $CUR へ更新してよい。"
+  echo "OK  ベースラインから $((-DELTA)) 行減少"
+  echo "    → ★レーン(worktree / ブランチ)の作業中は BASELINE_BROKEN を下げないこと。"
+  echo "      並走レーンが足したぶんが見えず、マージした瞬間にずれる(D-388 ・D-335)。"
+  echo "      下げるのは並走レーンが無い手番で、作業ツリー全体を $CUR と測ったときだけ。"
 else
   echo "OK  ベースラインどおり(増加なし)"
 fi

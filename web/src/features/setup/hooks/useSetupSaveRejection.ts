@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import type { ConflictKind } from "@/components/ConflictDialog";
 import type { ValidationResult } from "@/features/combo/types";
+import { unreachableMessage } from "@/lib/api-error-message";
 
 import { parseSetupApiError } from "../errors";
 
@@ -76,7 +77,9 @@ export function useSetupSaveRejection(comboId: number | null, setupId: number | 
     } else if (parsed.kind === "duplicateSetup") {
       toast.error(t("setup.editor.saveFailed"));
     } else {
-      toast.error(t("setup.editor.networkError"));
+      // ★M60-01(開発者の決定 §9.4-3): サーバーに届かない失敗は入口 ・各画面と同じ「届かない」の文。
+      //   それ以外は今までどおり。
+      toast.error(unreachableMessage(err, t) ?? t("setup.editor.networkError"));
     }
   };
 

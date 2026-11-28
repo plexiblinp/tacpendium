@@ -18,7 +18,7 @@ import (
 )
 
 // HTTP サーバのタイムアウト(M53-02 §4.3 / followup security-http-server-timeouts)。
-// ★値と根拠は docs/progress/M53-02-completion-report.md の「タイムアウト」の節(実測)。
+// ★値と根拠は docs/progress/phase5/M53-02-completion-report.md の「タイムアウト」の節(実測)。
 const (
 	// serverReadHeaderTimeout は要求ヘッダを読み切るまでの上限。Slowloris(ヘッダを少しずつ送って
 	// 接続を握り続ける)を切る。ブラウザ ・curl のヘッダは 1 往復で届くため短くてよい。

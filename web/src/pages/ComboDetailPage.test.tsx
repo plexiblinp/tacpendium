@@ -19,20 +19,28 @@ const mockUseSetupCandidates = vi.fn();
 vi.mock("@/features/combo/api", () => ({
   useCombo: (...args: unknown[]) => mockUseCombo(...args),
   useDeleteCombo: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  // ★M58-01: 帯の始動技のため、ページもレシピを取る(レシピの部品と同じ queryKey)。
+  useComboRecipe: vi.fn(() => ({ data: undefined })),
+}));
+vi.mock("@/features/combo/hooks/useDetailRecipePreset", () => ({
+  useDetailRecipePreset: () => ({ presetId: undefined, setPresetId: vi.fn() }),
 }));
 
 vi.mock("@/features/setup/hooks/useSetupCandidates", () => ({
   useSetupCandidates: (...args: unknown[]) => mockUseSetupCandidates(...args),
 }));
 
-vi.mock("@/features/combo/components/ComboDetailHeader", () => ({
-  default: () => React.createElement("div", null, "Header"),
+// ★M58-01: 詳細は帯 ＋ 左の段になった(旧 Header ・Metadata はゴミ箱の詳細だけが呼ぶ)。
+vi.mock("@/features/combo/components/ComboDetailSummaryBand", () => ({
+  default: () => React.createElement("div", null, "Band"),
 }));
-vi.mock("@/features/combo/components/ComboDetailMetadata", () => ({
-  default: () => React.createElement("div", null, "Metadata"),
+vi.mock("@/features/combo/components/ComboDetailInfoColumn", () => ({
+  default: () => React.createElement("div", null, "InfoColumn"),
 }));
 vi.mock("@/features/combo/components/ComboDetailRecipe", () => ({
-  default: () => React.createElement("div", null, "Recipe"),
+  // ★M58-01: ページが渡す見出しの「直す」(headingExtra)は描く。
+  default: ({ headingExtra }: { headingExtra?: React.ReactNode }) =>
+    React.createElement("div", null, "Recipe", headingExtra),
 }));
 vi.mock("@/features/combo/components/PromoteToFinalButton", () => ({
   PromoteToFinalButton: () => null,
@@ -43,6 +51,11 @@ vi.mock("@/features/setup/components/SetupAccordionItem", () => ({
 vi.mock("@/features/setup/components/SetupCandidateList", () => ({
   SetupCandidateList: ({ candidates }: { candidates: unknown[] }) =>
     React.createElement("div", { "data-testid": "candidate-list" }, `候補 ${candidates.length} 件`),
+}));
+// ★2026-11-17: 自動提案は開いて始まる。⇒ 本物の部品(取得を伴う)は描かず目印だけにする。
+vi.mock("@/features/setplay/components/SetplaySuggestionSection", () => ({
+  SetplaySuggestionSection: () =>
+    React.createElement("section", { "data-testid": "setplay-section" }, "setplay-section-mock"),
 }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -117,6 +130,23 @@ describe("ComboDetailPage — 削除のラベル(M48-02)", () => {
     renderPage();
     expect(screen.getByRole("button", { name: "comboDetail.deleteCombo" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "common.delete" })).toBeNull();
+  });
+});
+
+// ★★M58-02(§4.5 ・§9.4-3＝推しどおり): 上の操作の行は、ボタンの文字を折り返さず(white-space は子へ継承)、
+//   入りきらなければ行ごと次の行へ折る。幅 390 で「編集」「コピー」が 1 文字ずつ折れていた(followup
+//   combo-detail-action-row-wraps-on-mobile)。★実際の折れ方は E2E(m58-02)が幅 390 ・1280 で測る。
+describe("ComboDetailPage — 上の操作の行(M58-02)", () => {
+  it("操作の群は flex-wrap ＋ whitespace-nowrap で、編集 ・コピー ・削除がその中に在る", () => {
+    mockUseCombo.mockReturnValue({ data: mockComboData, isLoading: false, isError: false });
+    mockUseSetupCandidates.mockReturnValue({ data: [], isLoading: false });
+    renderPage();
+    const group = screen.getByTestId("combo-detail-actions");
+    expect(group.className).toContain("flex-wrap");
+    expect(group.className).toContain("whitespace-nowrap");
+    expect(group.textContent).toContain("common.edit");
+    expect(group.textContent).toContain("common.copy");
+    expect(group.contains(screen.getByRole("button", { name: "comboDetail.deleteCombo" }))).toBe(true);
   });
 });
 
@@ -265,5 +295,53 @@ describe("ComboDetailPage — 編集への戻り先の引き継ぎ(M48-03 #7)", 
     renderPage({ fromSave: true, returnTo: "/combos" });
     fireEvent.click(screen.getByText("common.edit"));
     expect(screen.getByTestId("edit-route-state").textContent).toBe("null");
+  });
+});
+
+// ★★M58-01(案 D-2): 2 段の組と右の段の順。自動提案は畳まれて始まる。
+describe("ComboDetailPage — M58-01 の組", () => {
+  function setup() {
+    mockUseCombo.mockReturnValue({
+      data: { ...mockComboData, setups: [{ id: 3, characterId: 1, stepCount: 1, version: 1, defaultRecipe: "" }] },
+      isLoading: false,
+      isError: false,
+    });
+    mockUseSetupCandidates.mockReturnValue({ data: [], isLoading: false });
+    renderPage();
+  }
+
+  it("★DOM の順は 帯 → レシピ → 左の段 → 右の残り(スマホの 1 列の順)", () => {
+    setup();
+    const layout = screen.getByTestId("combo-detail-layout");
+    expect([...layout.children].map((c) => (c as HTMLElement).dataset.testid)).toEqual([
+      "combo-detail-recipe-area",
+      "combo-detail-left",
+      "combo-detail-right",
+    ]);
+    // ★PC(lg 以上)は 5 列＝左 3/5 ・右 2/5(§9.4-3＝lg。2026-11-17 の追補 3 で 1/3 ・2/3 から変えた)。
+    expect(layout.className).toContain("lg:grid-cols-5");
+    expect(screen.getByTestId("combo-detail-left").className).toContain("lg:sticky");
+  });
+
+  it("★右の段＝紐づくセットプレイ → 転用の候補 → 自動提案(開いて始まる)", () => {
+    setup();
+    const right = screen.getByTestId("combo-detail-right");
+    const text = right.textContent ?? "";
+    const iSetups = text.indexOf("comboDetail.setups.heading");
+    const iCandidates = text.indexOf("候補 0 件");
+    const iSuggestion = text.indexOf("setplay-section-mock");
+    expect(iSetups).toBeGreaterThanOrEqual(0);
+    expect(iCandidates).toBeGreaterThan(iSetups);
+    expect(iSuggestion).toBeGreaterThan(iCandidates);
+    // ★2026-11-17(開発者の要望): 自動提案は開いて始まる(閉じることはできる)。
+    expect(screen.getByTestId("setplay-section-toggle").getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("setplay-section")).toBeTruthy();
+  });
+
+  it("★レシピの「直す」はレシピのタブ", () => {
+    setup();
+    expect(screen.getByTestId("combo-detail-edit-recipe").getAttribute("href")).toBe(
+      "/combos/1/edit?tab=recipe",
+    );
   });
 });

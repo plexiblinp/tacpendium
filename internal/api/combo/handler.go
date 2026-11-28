@@ -26,6 +26,10 @@ type Handler struct {
 	setupSvc    setupsvc.Service
 }
 
+// invalidTagIDMessage は 400 invalid_tag_id の文言(POST ・PATCH ・PUT で共通)。
+// ★M57-01 F-03: 他の利用者のタグも同じコードで返すようになったため「存在しない」だけの文言を改めた。
+const invalidTagIDMessage = "tagIds に使えないタグ ID(存在しない ・ほかの利用者のタグ)が含まれています"
+
 // NewHandler は Handler を構築する。notationSvc は GET /api/combos/:id/recipe で
 // プリセット解決後のレシピ文字列を返すために利用する(M1-04 §4.5.3、M1-05 で実装)。
 // 他のハンドラからは参照されないため、recipe エンドポイントを使わないテストでは nil 可。
@@ -55,7 +59,7 @@ func (h *Handler) Create(c *echo.Context) error {
 	combo, result, err := h.service.Create(c.Request().Context(), toServiceCreateInput(req, userID))
 	if err != nil {
 		if errors.Is(err, combosvc.ErrInvalidTagID) {
-			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_tag_id", "存在しないタグ ID が tagIds に含まれています"))
+			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_tag_id", invalidTagIDMessage))
 		}
 		// M19-07: setups[].verifiedConditions の値域外(§4-6)。
 		// コード・文言は api/setup の setupResultError と同一にする(第 3 の語彙を作らない)。
@@ -258,7 +262,7 @@ func (h *Handler) UpdateMetadata(c *echo.Context) error {
 		case errors.Is(err, combosvc.ErrConflict):
 			return c.JSON(http.StatusConflict, model.NewAPIError(model.ErrorCodeVersionConflict, "このコンボは他の処理で更新されました。再取得してください"))
 		case errors.Is(err, combosvc.ErrInvalidTagID):
-			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_tag_id", "存在しないタグ ID が tagIds に含まれています"))
+			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_tag_id", invalidTagIDMessage))
 		case errors.Is(err, combosvc.ErrInvalidSetupCarryMode):
 			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_setup_carry_mode", "不正なセットプレイ引き継ぎモードです"))
 		case errors.Is(err, combosvc.ErrMissingSetupCarryOptions):
@@ -305,7 +309,7 @@ func (h *Handler) UpdateWithKeyChange(c *echo.Context) error {
 		case errors.Is(err, combosvc.ErrConflict):
 			return c.JSON(http.StatusConflict, model.NewAPIError(model.ErrorCodeVersionConflict, "このコンボは他の処理で更新されました。再取得してください"))
 		case errors.Is(err, combosvc.ErrInvalidTagID):
-			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_tag_id", "存在しないタグ ID が tagIds に含まれています"))
+			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_tag_id", invalidTagIDMessage))
 		case errors.Is(err, combosvc.ErrInvalidSetupCarryMode):
 			return c.JSON(http.StatusBadRequest, model.NewAPIError("invalid_setup_carry_mode", "不正なセットプレイ引き継ぎモードです"))
 		case errors.Is(err, combosvc.ErrMissingSetupCarryOptions):

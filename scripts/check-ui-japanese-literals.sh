@@ -59,9 +59,11 @@
 #       (参照が多いため変えない)。
 #   - **`git ls-files` を基準にする。** まだ追跡していない新規ファイル(git add の前)は数えない。
 #     ⇒ コミットの前に回せば足りる(CI ・設計卓は追跡済みのファイルしか持たない)。
-#   - **`.ts` / `.tsx` だけを見る。** `?raw` で読む `.txt` 等へ日本語を移すと数えない(M51-02b レビュー 中-3)。
+#   - **行を数えるのは `.ts` / `.tsx` だけ。** `?raw` で読む `.txt` は字句解析をせず、**許可の表(TXT_ALLOW)に無い
+#     `.txt` に日本語が 1 字でもあれば赤**にする(2026-11-10 改善レーン 束 7。M51-02b レビュー 中-3 の盲点を塞いだ)。
 #     ★M51-02b で外部の AI へのプロンプト本文と「取り込める例」の見本を `web/src/features/intake/*.ja.txt` へ
-#       移した(開発者の決定＝日本語のまま)。**画面の文言を `.txt` へ移して床をすり抜けさせないこと。**
+#       移した(開発者の決定＝日本語のまま)。表に在るのはこの 3 本だけ。**画面の文言を `.txt` へ移して床をすり抜けさせないこと。**
+#     ★`.txt` 以外の拡張子(`.md` ・`.html` 等)を `?raw` で読む形は見ない(今の `web/src` に無い)。
 #   - **床であって証明ではない。** 数えないもの(サーバの `message` ・サーバが組むレシピの語 ・`ja.json` を直に引く箇所
 #     〔M51-02c で `jaLabel` ＝lib/ja-label.ts は消えた。残りは外部の AI へのプロンプトのカテゴリ名 ・キーボードの旧い保存値の照合〕)
 #     からも日本語は画面に出る(`M51-RESEARCH-01` §2.1 の注 ・§3.1)。
@@ -95,6 +97,33 @@ BASELINE=0  # 2026-11-03(M51-02c): 27 → 0
 #     文 5(`intake/prompt.ts`。行き先はクリップボードだけ＝§9.4-1 (b))・「取り込める例」の見本の技名 2
 #     (`intake/examples.ts`。データ。画面では data-i18n-data="intake-example" の要素に入る)。
 ALLOW_BASELINE=43  # 2026-11-02(M51-02b): ＋開発用 8 ・プロンプト 5 ・見本の技名 2
+
+# `web/src` の `.txt` で日本語を持ってよいもの(「パス :: 理由」)。★2026-11-10 改善レーン 束 7
+#   (followup ui-japanese-literals-txt-blindspot)。`?raw` で読む `.txt` は字句解析の対象外なので、
+#   **ここに無い `.txt` に日本語が 1 字でもあれば赤**にする(画面の文言を `.txt` へ移して床をすり抜ける経路を塞ぐ)。
+#   ★足すのは「画面の文言ではない」と決めたものだけ(足すこと自体が判断＝開発者の決定を理由に書く)。
+TXT_ALLOW=(
+  "web/src/features/intake/prompt-body.ja.txt :: 外部の AI へ渡すプロンプトの本文(行き先はクリップボードだけ)。日本語のまま＝開発者の決定(M51-02b §9.4-1 (b))"
+  "web/src/features/intake/example-combos.ja.txt :: 「取り込める例」の見本(データ)。日本語のまま＝同上"
+  "web/src/features/intake/example-ai-output.ja.txt :: 外部の AI の出力の見本(データ)。日本語のまま＝同上"
+)
+
+# txt_judge <パス…>: 各 `.txt` を TXT_ALLOW と照らし、"TXT_NG <path>"(表に無いのに日本語)/
+#   "TXT_ALLOWED <path>" / "TXT_OK <path>"(日本語なし)を出す。自己検査からも使う。
+txt_judge() {
+  [ "$#" -eq 0 ] && return 0
+  local line kind path allowed e
+  while IFS= read -r line; do
+    kind="${line%% *}"; path="${line#* }"
+    case "$kind" in
+      ERR) printf '%s\n' "$line"; return 2 ;;
+      TXT_NOJA) printf 'TXT_OK %s\n' "$path"; continue ;;
+    esac
+    allowed=0
+    for e in "${TXT_ALLOW[@]}"; do [ "${e%% :: *}" = "$path" ] && allowed=1; done
+    if [ "$allowed" -eq 1 ]; then printf 'TXT_ALLOWED %s\n' "$path"; else printf 'TXT_NG %s\n' "$path"; fi
+  done < <(python3 -c "$PY_SCAN" --txt "$@")
+}
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "ERROR: git リポジトリ内で実行してください" >&2
@@ -283,6 +312,18 @@ def scan(text):
         i += 1
     return hits, allow
 
+# ★--txt: `.txt` は字句解析をせず、ファイルのどこかに日本語(同じ JA の範囲)があるかだけを見る(束 7)
+if len(sys.argv) > 1 and sys.argv[1] == "--txt":
+    for path in sys.argv[2:]:
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        except (OSError, UnicodeDecodeError) as e:  # UTF-8 でない .txt は「未実行」(緑にしない＝束 7 レビュー 低-1)
+            print("ERR " + path + ": " + str(e))
+            sys.exit(2)
+        print(("TXT_JA " if JA.search(text) else "TXT_NOJA ") + path)
+    sys.exit(0)
+
 for path in sys.argv[1:]:
     try:
         with open(path, encoding="utf-8") as f:
@@ -383,6 +424,23 @@ EOF
   out="$(printf '%s\n' a.tsx a.test.tsx b.spec.ts lib/export-test-helpers.ts x.fixture.ts c.ts d.json | select_targets | tr '\n' ' ')"
   [ "$out" = "a.tsx c.ts " ] && ok "対象の選別(テスト ・開発用 ・.json を除く)" || ng "対象の選別が違う: '$out'"
 
+  # .txt(束 7): 表に無い .txt の日本語は赤 ・表に在れば許す ・日本語が無ければ問わない
+  printf 'ボタンの文言を移した\n' > "$tmp/moved.txt"
+  printf 'prompt body のつもり\n' > "$tmp/allowed.txt"
+  printf 'English only ✓\n' > "$tmp/en.txt"
+  local saved=("${TXT_ALLOW[@]}")
+  TXT_ALLOW=("$tmp/allowed.txt :: 自己検査")
+  out="$(txt_judge "$tmp/moved.txt" "$tmp/allowed.txt" "$tmp/en.txt" | sed "s#$tmp/##" | tr '\n' ' ')"
+  TXT_ALLOW=("${saved[@]}")
+  [ "$out" = "TXT_NG moved.txt TXT_ALLOWED allowed.txt TXT_OK en.txt " ] \
+    && ok "陽性対照(表に無い .txt の日本語) → 赤 ／ 陰性対照(表に在る ・日本語なし) → 問わない" \
+    || ng ".txt の判定が違う: '$out'"
+  # UTF-8 でない .txt(Shift_JIS 等)は読めない ⇒ 実行エラー(2)。緑にしない(束 7 レビュー 低-1)
+  printf '\x83\x7b\x83\x5e\x83\x93\n' > "$tmp/sjis.txt"
+  local rc=0
+  txt_judge "$tmp/sjis.txt" >/dev/null || rc=$?
+  [ "$rc" = 2 ] && ok "陽性対照(UTF-8 でない .txt) → 実行エラー(緑にしない)" || ng "UTF-8 でない .txt の扱いが違う(rc=$rc)"
+
   if [ "$st_fail" -eq 0 ]; then
     echo "自己検査: 合格(陽性は数え・陰性は数えない)"
     return 0
@@ -427,6 +485,28 @@ if [ "$MODE" = "list" ]; then
   printf '%s\n' "$RESULT" | sed -n 's/^HIT /  /p'
   echo "--- 印で除いた行 ---"
   printf '%s\n' "$RESULT" | sed -n 's/^ALLOW /  /p'
+fi
+
+# .txt(束 7): 字句解析はしない。表(TXT_ALLOW)に無い .txt に日本語があれば赤
+mapfile -t TXT_FILES < <(git ls-files -- 'web/src/**/*.txt' 'web/src/*.txt')
+TXT_RESULT="$(txt_judge "${TXT_FILES[@]}")" || {
+  echo "ERROR: .txt の走査に失敗しました。本検査は未実行です(緑ではありません)。" >&2
+  echo "$TXT_RESULT" >&2
+  exit 2
+}
+TXT_NG="$(printf '%s\n' "$TXT_RESULT" | grep -c '^TXT_NG ')"
+TXT_ALLOWED="$(printf '%s\n' "$TXT_RESULT" | grep -c '^TXT_ALLOWED ')"
+echo ".txt: ${#TXT_FILES[@]} 本(表で許した日本語 $TXT_ALLOWED 本 / 表に無いのに日本語 $TXT_NG 本)"
+for e in "${TXT_ALLOW[@]}"; do
+  p="${e%% :: *}"
+  [ -e "$p" ] || echo "  注: 表(TXT_ALLOW)に在るがファイルが無い: $p(表の行を見直す。赤にはしない)"
+done
+if [ "$TXT_NG" -gt 0 ]; then
+  printf '%s\n' "$TXT_RESULT" | sed -n 's/^TXT_NG /NG  表に無い .txt に日本語: /p'
+  echo "結果: 違反あり"
+  echo "    → 画面に出る文言はロケール(web/src/locales/*.json)へ置き、t() で引く。画面の文言ではないと決めた"
+  echo "      .txt だけ、理由を添えて本スクリプトの TXT_ALLOW に足す。"
+  exit 1
 fi
 
 if [ "$ALLOWED" -gt "$ALLOW_BASELINE" ]; then

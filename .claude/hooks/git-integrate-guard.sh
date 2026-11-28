@@ -44,13 +44,13 @@ decide() {
   local cmd="$1" br
 
   # 取り込み系を含まないコマンドは対象外
-  if ! printf '%s' "$cmd" | grep -qE '(^|[;&|[:space:]])git[[:space:]]+(fetch|pull|merge)([[:space:]]|$)'; then
+  if ! grep -qE '(^|[;&|[:space:]])git[[:space:]]+(fetch|pull|merge)([[:space:]]|$)' <<<"$cmd"; then
     return 0
   fi
 
   br="$(current_branch)"
   # 逃げ道: 進行中のマージの中止は常に許可(複合コマンドでない単一形のみ)
-  if printf '%s' "$cmd" | grep -qE '^[[:space:]]*git[[:space:]]+merge[[:space:]]+--abort[[:space:]]*$'; then
+  if grep -qE '^[[:space:]]*git[[:space:]]+merge[[:space:]]+--abort[[:space:]]*$' <<<"$cmd"; then
     return 0
   fi
   if [ "$br" = "main" ] || [ "$br" = "master" ]; then
@@ -69,10 +69,10 @@ decide() {
   # 許可される単一形(前後空白のみ許容・複合コマンド不可)
   local esc
   esc="$(printf '%s' "$br" | sed -e 's/[.[\*^$/]/\\&/g')"
-  if printf '%s' "$cmd" | grep -qE '^[[:space:]]*git[[:space:]]+fetch[[:space:]]+origin[[:space:]]*$'; then return 0; fi
-  if printf '%s' "$cmd" | grep -qE "^[[:space:]]*git[[:space:]]+pull[[:space:]]+--ff-only[[:space:]]+origin[[:space:]]+${esc}[[:space:]]*\$"; then return 0; fi
-  if printf '%s' "$cmd" | grep -qE "^[[:space:]]*git[[:space:]]+merge[[:space:]]+--ff-only[[:space:]]+origin/${esc}[[:space:]]*\$"; then return 0; fi
-  if printf '%s' "$cmd" | grep -qE '^[[:space:]]*git[[:space:]]+merge[[:space:]]+(--no-edit[[:space:]]+)?origin/main[[:space:]]*$'; then return 0; fi
+  if grep -qE '^[[:space:]]*git[[:space:]]+fetch[[:space:]]+origin[[:space:]]*$' <<<"$cmd"; then return 0; fi
+  if grep -qE "^[[:space:]]*git[[:space:]]+pull[[:space:]]+--ff-only[[:space:]]+origin[[:space:]]+${esc}[[:space:]]*\$" <<<"$cmd"; then return 0; fi
+  if grep -qE "^[[:space:]]*git[[:space:]]+merge[[:space:]]+--ff-only[[:space:]]+origin/${esc}[[:space:]]*\$" <<<"$cmd"; then return 0; fi
+  if grep -qE '^[[:space:]]*git[[:space:]]+merge[[:space:]]+(--no-edit[[:space:]]+)?origin/main[[:space:]]*$' <<<"$cmd"; then return 0; fi
 
   echo "許可される取り込みは次の単一形のみです: 「git fetch origin」／「git pull --ff-only origin ${br}」／「git merge --ff-only origin/${br}」／「git merge origin/main」／「git merge --abort」。refspec 形・他ブランチ・フラグ・複合コマンドは不可。他レーンや廃棄済みブランチの取り込みは開発者が行います。"
   return 1
@@ -88,9 +88,9 @@ self_test() {
     local want="$1" cmd="$4" got
     if ( GIG_BRANCH="$2" GIG_MERGE_HEAD="$3" decide "$cmd" ) >/dev/null 2>&1; then got=allow; else got=block; fi
     if [ "$got" = "$want" ]; then
-      printf 'OK  %-6s [%s%s] %s\n' "$want" "$2" "$([ "$3" = 1 ] && printf ' MERGE_HEAD')" "$cmd"
+      printf 'OK  %-6s [%s%s] %s\n' "$want" "$2" "$([ "$3" = 1 ] && printf ' MERGE_HEAD')" "${cmd:0:120}"
     else
-      printf 'NG  期待=%-6s 実際=%-6s [%s] %s\n' "$want" "$got" "$2" "$cmd"; fail=1
+      printf 'NG  期待=%-6s 実際=%-6s [%s] %s\n' "$want" "$got" "$2" "${cmd:0:120}"; fail=1
     fi
   }
 
@@ -122,6 +122,8 @@ self_test() {
   run_case block "$B" 0 'git pull --ff-only origin claude/other-lane'
   run_case block "$B" 0 'git fetch origin && git merge origin/main'
   run_case block "$B" 0 'git status; git merge origin/main'
+  # 長い入力(1 行目が危ない形 ＋ 約 300KB の行。2026-11-10 束 7 レビュー 中-1＝旧実装は grep -q の SIGPIPE で「対象外」と読み通した)
+  run_case block "$B" 0 "$(printf '%s\n# %s' "git merge origin/claude/other-lane" "$(head -c 300000 /dev/zero | tr '\0' x)")"
   run_case block 'main' 0 'git merge origin/main'
   run_case block 'main' 0 'git fetch origin'
   run_case block 'main' 0 "git pull --ff-only origin main"
@@ -133,13 +135,16 @@ self_test() {
 
   echo
   if [ "$fail" -eq 0 ]; then
-    echo "自己検査: 合格(通すべき 11 件・塞ぐべき 20 件の判定が期待どおり)"
+    echo "自己検査: 合格(通すべき 11 件・塞ぐべき 21 件の判定が期待どおり)"
   else
     echo "自己検査: **不合格**"
   fi
   return "$fail"
 }
 
+# フックの発火の記録(改善レーン 束 8b・T3)。判定には関わらない。無ければ何もしない
+. "$(dirname "${BASH_SOURCE[0]}")/fire-log.sh" 2>/dev/null || true   # 失敗しても判定へ響かせない(束 8b レビュー 中-2)
+declare -F hook_fire_log >/dev/null || hook_fire_log() { :; }
 if [ "${1:-}" = "--self-test" ]; then
   self_test
   exit $?
@@ -161,8 +166,13 @@ fi
 # 解析不能時は安全側: 生入力全体を判定対象にする
 if [ -z "$cmd" ]; then cmd="$input"; fi
 
+# ★状態の差し替えは自己検査だけのもの。本体では効かせない(2026-11-10 改善レーン 束 7・
+#   followup git-integrate-guard-env-override-in-hook-path。git-switch-guard.sh と同じ形)
+unset GIG_BRANCH GIG_MERGE_HEAD
+
 if reason="$(decide "$cmd")"; then
   exit 0
 fi
+hook_fire_log git-integrate-guard "$reason" "$cmd"
 echo "git-integrate-guard: ブロックしました。${reason} (AGENTS.md §7/§10、docs/process/remote-ops.md §6.3)" >&2
 exit 2

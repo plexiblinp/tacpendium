@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Lock } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { InfoMark } from "@/components/InfoMark";
+import { MAX_COMBO_STEP_COUNT } from "@/constants/input-limits";
 import type { Move } from "@/features/moves/types";
 import {
   MOVE_CATEGORY_ORDER,
@@ -21,7 +22,7 @@ import {
   NON_MOVE_GROUP_LABEL_KEY,
 } from "../labels";
 import type { Modifiers, Step } from "../types";
-import { formatRecipeLine } from "../utils";
+import { formatRecipeLine, formatRecipeWords } from "../utils";
 import {
   useClearHiddenSelection,
   useControllerInputOmission,
@@ -30,6 +31,8 @@ import { CollapsibleFieldset } from "./CollapsibleFieldset";
 import { ControllerInputOmissionToggle } from "./ControllerInputOmissionToggle";
 import { ModifierOdVariantFields } from "./ModifierOdVariantFields";
 import { ModifiersEditor } from "./ModifiersEditor";
+import { RecipeBoardDialog } from "./RecipeBoardDialog";
+import { RecipeSplitLayout } from "./RecipeSplitLayout";
 import { SortableStepList, stepSortableId } from "./SortableStepList";
 import { StepReplaceBanner } from "./StepReplaceBanner";
 import { StepRow, StepRowOverlay } from "./StepRow";
@@ -58,6 +61,14 @@ interface Props {
    * ★固定の手は消せない ・技変更できない ・動かせない。足す手は常にその後ろへ入る。補足は付け外しできる。
    */
   lockedCount?: number;
+  /**
+   * ★★M56-06(決定 C ・D ・§4.2): 技を足す盤(置き換えの帯 ・仮想コントローラ ・全技一覧)の出し方。
+   * - `"panel"`(既定): 今のまま、ステップの一覧の上に常に出す(専用画面の登録 ・編集 ・コピー)。
+   *   ★セットプレイの入力面(SetupRecipeEditor)は RecipeBuilder を通らない(盤 ・行の部品を直接使う)。
+   * - `"dialog"`: コンボ一覧のその場の編集。普段は盤を出さず、ステップの一覧の下の「＋ 技を足す」と
+   *   行の［技変更］で中央のダイアログに出す。技を 1 つ選ぶと閉じる。ステップの行は詰め、物理入力の説明の行は出さない。
+   */
+  boardPresentation?: "panel" | "dialog";
 }
 
 const NOTES_MAX_LENGTH = 50;
@@ -72,8 +83,12 @@ export function RecipeBuilder({
   onSave,
   canSave,
   lockedCount = 0,
+  boardPresentation = "panel",
 }: Props) {
   const { t } = useTranslation();
+  const inDialog = boardPresentation === "dialog";
+  // ★M56-06: 盤のダイアログが開いているか(`"dialog"` のときだけ使う)。
+  const [boardOpen, setBoardOpen] = useState(false);
   // 全技プルダウンは既定折りたたみ(指摘16)。
   const [pulldownOpen, setPulldownOpen] = useState(false);
   // 技/非技ステップを 1 セレクタへ統合(指摘17)。値は moveId(数値文字列)or "nonmove:<type>"、未選択は ""。
@@ -84,7 +99,16 @@ export function RecipeBuilder({
   const [draftNotes, setDraftNotes] = useState<string>("");
   const [editingStepIndex, setEditingStepIndex] = useState<number | null>(null);
   // ★M43-11: 足す・技変更・並べ替え・削除は 1 本のフックを通す(セットプレイと同じ規則)。
-  const stepList = useStepListEditing<Step>({ steps, onChange, reorder, lockedCount });
+  const stepList = useStepListEditing<Step>({
+    steps,
+    onChange,
+    reorder,
+    lockedCount,
+    // ★M57-02(VAL-C23): 201 手目は足せない(サーバの上限と同じ値)。
+    maxCount: MAX_COMBO_STEP_COUNT,
+  });
+  // ★技変更中は置き換えであり手数が増えないため、上限に達していても足す口を閉じない。
+  const addBlockedByLimit = stepList.atLimit && stepList.replacingIndex === null;
   const notesOver = draftNotes.length > NOTES_MAX_LENGTH;
 
   useEffect(() => {
@@ -147,6 +171,33 @@ export function RecipeBuilder({
     // 入力欄のうち重め(notes、flags)はクリア。技選択はそのまま残してリプライム。
     setDraftFlags([]);
     setDraftNotes("");
+    closeBoardAfterPick();
+  };
+
+  // ★★M56-06(決定 D): ダイアログの盤は、技を 1 つ選ぶ(足す ・置き換える)と閉じる。
+  //   ★閉じるのは「選んだ」ときだけ。最後の手を消す(DeleteRow)では閉じない。
+  //   ★1 回の入力で技が続けて来ても(コマンドの解決など)、足す規則は stepList.add のまま(1 つ目で置き換え、残りは末尾)。
+  //     閉じても同じ描画の中の残りの onStepAdd は届く。
+  //   ★置き換えの状態は stepList.add が解く。⇒ ここでは cancelReplace を呼ばない。
+  const closeBoardAfterPick = () => {
+    if (inDialog) setBoardOpen(false);
+  };
+
+  // ★M56-06: ［閉じる］・Esc ・後ろの暗い所で閉じたら、技変更の途中を取り消す(入力したフォームの値は消えない)。
+  const handleBoardOpenChange = (open: boolean) => {
+    setBoardOpen(open);
+    if (!open) stepList.cancelReplace();
+  };
+
+  // ★M56-06: 行の［技変更］。`"dialog"` のときは同じダイアログを置き換えの状態で開く。
+  //   ★開いている間は後ろが暗く行を押せないので、同じ行の［技変更］で取り消す経路は通らない(閉じると取り消す)。
+  const handleReplace = (idx: number) => {
+    if (!inDialog) {
+      stepList.toggleReplace(idx);
+      return;
+    }
+    if (stepList.replacingIndex !== idx) stepList.toggleReplace(idx);
+    setBoardOpen(true);
   };
 
   // ★M43-11: ↑↓ もドラッグと同じ moveItem を通す。
@@ -170,6 +221,7 @@ export function RecipeBuilder({
   const handleVCStepAdd = (partial: StepInput) => {
     const nextStep: Step = { ...partial, stepOrder: steps.length + 1 };
     stepList.add(nextStep);
+    closeBoardAfterPick();
   };
 
   // VirtualController の削除ボタン: 最後のステップを削除(§4.2.2)
@@ -211,71 +263,16 @@ export function RecipeBuilder({
   // ★B12: サマリを縦へ展開しているか。既定は 1 行(truncate)。
   const [recipeExpanded, setRecipeExpanded] = useState(false);
 
-  return (
-    <CollapsibleFieldset
-      legend={t("comboEditor.recipeBuilder.legend")}
-      contentClassName="space-y-3"
-      data-testid="combo-editor-recipe-section"
-      /*
-        ★★★M37-02(B12 / B09): このサマリ行が「レシピが見えたまま入力できる」の担保である。
-          `CollapsibleFieldset` は summary を**開閉に関わらず常時**描くため、仮想コントローラの
-          真上に必ず在る。⇒ `sticky top-0` にすると、コントローラを操作している間ずっと
-          レシピが視界に残る。★局所スクロール(B09)だけでは担保にならない。
-        ★`-mx-4 px-4` は親の `p-4` を打ち消して端まで塗るため。不透明な背景が無いと
-          下の技ボタンが透けて読めなくなる。
-      */
-      summaryClassName="sticky top-0 z-10 -mx-4 mt-1 bg-card px-4 py-1"
-      summary={
-        <div className="flex items-start gap-2">
-          <p
-            data-testid="combo-editor-recipe-summary"
-            className={
-              recipeExpanded
-                ? // ★上限を置く。20 ステップで 6 行の sticky バーになると
-                  //   B09 が取り戻した縦を食い返す(3 行 = 4.5rem で頭打ち)。
-                  "max-h-[4.5rem] flex-1 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground"
-                : "flex-1 truncate font-mono text-xs text-muted-foreground"
-            }
-            title={recipeLine || undefined}
-          >
-            {recipeLine || (
-              <span className="text-muted-foreground">{t(RECIPE_EMPTY_LABEL_KEY)}</span>
-            )}
-          </p>
-          {/*
-            ★★既定は 1 行のままで、明示操作で縦へ展開する(2026-09-13 開発者選択)。
-              常時全文にすると長いレシピほど縦を食い、B14 と正面衝突する。
-            ★開閉は素の useState である。**ストレージキーを増やさない**(指示書 §3-5)。
-            ★`recipe-full-view-v1` へ相乗りしない —— あれは閲覧 5 面の設定であり、
-              閲覧で「省略」を選んだ利用者が編集中にレシピを見失うことになる。
-          */}
-          {recipeLine !== "" && (
-            <button
-              type="button"
-              onClick={() => setRecipeExpanded((v) => !v)}
-              aria-expanded={recipeExpanded}
-              data-testid="combo-editor-recipe-summary-toggle"
-              className="shrink-0 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              {recipeExpanded
-                ? t("comboEditor.recipeBuilder.collapse")
-                : t("comboEditor.recipeBuilder.expand")}
-            </button>
-          )}
-        </div>
-      }
-    >
+  // ★M56-06: 盤の本体(仮想コントローラ ・全技一覧)。`"panel"` は今の位置に、`"dialog"` はダイアログの中に描く。
+  const boardCore = (
+    <>
       {/* 仮想コントローラ(レバーレス) */}
       {/*
         M21-03: 物理コントローラの接続状態表示・告知・読取表示は VirtualController が
         内部で持つ形へ移した(セットプレイ入力面へも同時に届かせるため。指示書 §4.9)。
         M21-01 で足していた headerSlot 経由の受け渡しは撤去した。
+        ★M56-06: `"dialog"` のときは説明の行を出さない(showPhysicalInputUi)。
       */}
-      {/* ★M43-11: 技変更中の目印は入力欄(仮想コントローラ)の真上に出す。 */}
-      <StepReplaceBanner
-        index={stepList.replacingIndex}
-        onCancel={stepList.cancelReplace}
-      />
       <VirtualController
         characterId={characterId}
         moves={moves}
@@ -287,6 +284,7 @@ export function RecipeBuilder({
         onOpenLastStepModifiers={handleVCOpenLastStepModifiers}
         stepCount={steps.length}
         replacing={stepList.replacingIndex !== null}
+        showPhysicalInputUi={!inDialog}
       />
 
       {/* 全技から選ぶプルダウン(既定折りたたみ・網羅フォールバック、指摘16/17) */}
@@ -451,7 +449,7 @@ export function RecipeBuilder({
               <button
                 type="button"
                 onClick={handleAdd}
-                disabled={selectedValue === ""}
+                disabled={selectedValue === "" || addBlockedByLimit}
                 className="rounded bg-info px-4 py-1.5 text-sm font-medium text-info-foreground hover:bg-info/90 disabled:opacity-50"
                 data-testid="recipe-add-step"
               >
@@ -461,7 +459,27 @@ export function RecipeBuilder({
           </div>
         )}
       </div>
+    </>
+  );
+  const board = (
+    <>
+      {/* ★M43-11: 技変更中の目印は入力欄(仮想コントローラ)の真上に出す。 */}
+      <StepReplaceBanner
+        index={stepList.replacingIndex}
+        onCancel={stepList.cancelReplace}
+      />
+      {addBlockedByLimit && (
+        <p role="status" className="text-xs text-destructive" data-testid="recipe-step-limit">
+          {t("comboEditor.recipeBuilder.stepLimitReached", { max: MAX_COMBO_STEP_COUNT })}
+        </p>
+      )}
+      {boardCore}
+    </>
+  );
 
+  // ★M58-02: ステップの一覧(補足ボタンの説明 ・固定の手の説明 ・一覧 ・空の文)。`"panel"` は 2 段の右へ、`"dialog"` は今の位置に描く。
+  const stepsSection = (
+    <>
       {steps.length === 0 ? (
         <p
           className="rounded border border-dashed border-input p-4 text-center text-sm text-muted-foreground"
@@ -507,6 +525,8 @@ export function RecipeBuilder({
                 total={steps.length}
                 movesById={movesById}
                 aliasLookup={aliasLookup}
+                dense={inDialog}
+                stackAtLg={!inDialog}
               />
             )}
           >
@@ -525,13 +545,114 @@ export function RecipeBuilder({
                   moveUpBlocked={lockedCount > 0 && idx === lockedCount}
                   onMoveUp={() => handleMoveUp(idx)}
                   onMoveDown={() => handleMoveDown(idx)}
-                  onReplace={() => stepList.toggleReplace(idx)}
+                  onReplace={() => handleReplace(idx)}
+                  dense={inDialog}
+                  // ★M58-02(§4.3): 2 段の右の段(幅 1024 で約 380px)では、幅 390 と同じ「技名 1 行目 ・操作 2 行目」。
+                  stackAtLg={!inDialog}
                   onDelete={() => handleDelete(idx)}
                   onEdit={() => openModifiers(idx)}
                 />
               ))}
             </ol>
           </SortableStepList>
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <CollapsibleFieldset
+      legend={t("comboEditor.recipeBuilder.legend")}
+      contentClassName="space-y-3"
+      data-testid="combo-editor-recipe-section"
+      /*
+        ★★★M37-02(B12 / B09): このサマリ行が「レシピが見えたまま入力できる」の担保である。
+          `CollapsibleFieldset` は summary を**開閉に関わらず常時**描くため、仮想コントローラの
+          真上に必ず在る。⇒ `sticky top-0` にすると、コントローラを操作している間ずっと
+          レシピが視界に残る。★局所スクロール(B09)だけでは担保にならない。
+        ★`-mx-4 px-4` は親の `p-4` を打ち消して端まで塗るため。不透明な背景が無いと
+          下の技ボタンが透けて読めなくなる。
+      */
+      summaryClassName="sticky top-0 z-10 -mx-4 mt-1 bg-card px-4 py-1"
+      summary={
+        <div className="flex items-start gap-2">
+          <p
+            data-testid="combo-editor-recipe-summary"
+            className={
+              recipeExpanded
+                ? // ★上限を置く。20 ステップで 6 行の sticky バーになると
+                  //   B09 が取り戻した縦を食い返す(3 行 = 4.5rem で頭打ち)。
+                  "max-h-[4.5rem] flex-1 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground"
+                : "flex-1 truncate font-mono text-xs text-muted-foreground"
+            }
+            title={recipeLine || undefined}
+          >
+            {recipeLine || (
+              <span className="text-muted-foreground">{t(RECIPE_EMPTY_LABEL_KEY)}</span>
+            )}
+          </p>
+          {/*
+            ★★既定は 1 行のままで、明示操作で縦へ展開する(2026-09-13 開発者選択)。
+              常時全文にすると長いレシピほど縦を食い、B14 と正面衝突する。
+            ★開閉は素の useState である。**ストレージキーを増やさない**(指示書 §3-5)。
+            ★`recipe-full-view-v1` へ相乗りしない —— あれは閲覧 5 面の設定であり、
+              閲覧で「省略」を選んだ利用者が編集中にレシピを見失うことになる。
+          */}
+          {recipeLine !== "" && (
+            <button
+              type="button"
+              onClick={() => setRecipeExpanded((v) => !v)}
+              aria-expanded={recipeExpanded}
+              data-testid="combo-editor-recipe-summary-toggle"
+              className="shrink-0 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              {recipeExpanded
+                ? t("comboEditor.recipeBuilder.collapse")
+                : t("comboEditor.recipeBuilder.expand")}
+            </button>
+          )}
+        </div>
+      }
+    >
+      {/* ★M56-06: `"dialog"` のときは盤をここに出さない(下の「＋ 技を足す」からダイアログに出す)。
+          ★★M58-02: `"panel"` は幅 1024 以上で 左＝盤 ／ 右＝ステップの一覧 の 2 段(RecipeSplitLayout)。
+            ★`"dialog"`(一覧のその場の編集)は本部品を通さず、今の DOM のまま(§1.3)。 */}
+      {inDialog ? (
+        stepsSection
+      ) : (
+        <RecipeSplitLayout board={board} steps={stepsSection} stepCount={steps.length} />
+      )}
+
+      {inDialog && (
+        <>
+          {/* ★M56-06(§4.2): 普段は盤を出さず、ここから中央のダイアログに出す。
+              ★200 手に達したら押せない(今の「末尾へ足す口を閉じる」と同じ条件。置き換えは行の［技変更］から通る)。 */}
+          {addBlockedByLimit && (
+            <p role="status" className="text-xs text-destructive" data-testid="recipe-step-limit">
+              {t("comboEditor.recipeBuilder.stepLimitReached", { max: MAX_COMBO_STEP_COUNT })}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              stepList.cancelReplace();
+              setBoardOpen(true);
+            }}
+            disabled={addBlockedByLimit}
+            data-testid="recipe-board-open"
+            className="flex w-full items-center justify-center gap-1 rounded border border-dashed border-input px-3 py-1.5 text-sm text-info hover:bg-info-subtle disabled:opacity-50"
+          >
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            {t("comboEditor.boardDialog.open")}
+          </button>
+          <RecipeBoardDialog
+            open={boardOpen}
+            onOpenChange={handleBoardOpenChange}
+            replacingIndex={stepList.replacingIndex}
+            recipeWords={formatRecipeWords(steps, moves, aliasLookup, t)}
+          >
+            {boardCore}
+          </RecipeBoardDialog>
         </>
       )}
 

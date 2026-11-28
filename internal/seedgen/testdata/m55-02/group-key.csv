@@ -1,0 +1,11 @@
+no,move_code,category,group_key,strength
+1,hadoken_light,special,hadoken,light
+2,hadoken_od,special,hadoken,od
+3,kachousen_holding_light,special,kachousen_holding,light
+4,flame_light_kachousen,special,flame_kachousen,light
+5,flame_heavy_kachousen_holding,special,flame_kachousen_holding,heavy
+6,hadoken_perfect_light,special,hadoken_perfect,light
+7,hadoken,special,hadoken,
+8,light,special,light,
+9,standing_light_punch,normal,standing_light_punch,
+10,collarbone_breaker,unique,collarbone_breaker,

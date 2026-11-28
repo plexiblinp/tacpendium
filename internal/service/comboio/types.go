@@ -121,7 +121,9 @@ type SetupPreviewRow struct {
 	ParentComboLocalID string
 	Name               string
 	StepCount          int
-	// ParentResolvable は親が同一バッチ local_id か既存コンボ ID として解決可能か(dupAction・選択は見ない)。
+	// ParentResolvable は親が同一バッチの取り込み可能なコンボ行の local_id か、既存コンボ ID として
+	// 解決可能か(dupAction・選択は見ない)。★M57-01 F-01: 数値を既存コンボ ID とみなすのは、同じ CSV の
+	// コンボ行(エラー行を含む)に現れない値だけである(現れる値はその行で作られたコンボにだけ付く)。
 	// ★M48-03 #5: 画面の親解決の記号はこれではなく、コンボ行の duplicate・選択・dupAction から
 	//   本番の規則を写して出す(web/src/features/combo-io/setup-parent-outcome.ts)。本項目は API 互換のため残す。
 	ParentResolvable bool

@@ -10,6 +10,7 @@ package validation
 import (
 	"context"
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
 )
@@ -30,7 +31,13 @@ const (
 	CodePositionMassRange = "VAL-RANGE"
 	CodeC05SARange        = "VAL-C05"
 	// VAL-C06 / VAL-C07(ゲージ消費量バリデーション)は CHANGE-019 で廃止。ID は欠番とし繰り上げない。
-	CodeC08MoveExists          = "VAL-C08"
+	CodeC08MoveExists = "VAL-C08"
+	// CodeMoveMissing は、レシピ中の move_id ・starter_move_id が moves に存在しないことを表す
+	// (M57-01 F-05・ERROR)。番号は DES-006 1.65.0 の VAL-C20(CHANGE-302。M57-02 で仮の名前から
+	// 差し替えた。Go の定数の名前は据え置き＝M57-02 §4.2)。
+	// ★VAL-C08(該当キャラに無い＝他キャラの技・WARNING)の意味は変えない。存在しない id は
+	//   INSERT の FK 違反で 500 になっていたため、検証の段で 400 にする。
+	CodeMoveMissing            = "VAL-C20"
 	CodeC09RecipeNotEmpty      = "VAL-C09"
 	CodeC10KnockdownRange      = "VAL-C10"
 	CodeC11OkiConsistency      = "VAL-C11"
@@ -53,6 +60,13 @@ const (
 	// VAL-C19: damage が 0〜99999 の整数か(M43-16。番号は設計卓が払い出した＝D-1240)。
 	// ★値域の正本は model.MinComboDamage / MaxComboDamage。
 	CodeC19DamageRange = "VAL-C19"
+	// VAL-C22〜C25: 入力の上限(M57-02・監査 F-06。番号は M57-02 指示書 §4.1 が振った)。
+	// ★値の正本は internal/model/input_limits.go。字数はコードポイント数で数える。
+	// ★仮登録にも当てる(VAL-C19 と同じ。F-06 は保存される量そのものの問題であり、本登録か否かに依らない)。
+	CodeC22MemoLength      = "VAL-C22"
+	CodeC23StepCount       = "VAL-C23"
+	CodeC24MediaLength     = "VAL-C24"
+	CodeC25StepNotesLength = "VAL-C25"
 )
 
 // MessageC17PunishAdoptRequiresPC は VAL-C17 の文言(採用の API ・画面の両方へそのまま出る)。
@@ -88,6 +102,8 @@ type MoveReader interface {
 	FindOriginalMoveID(ctx context.Context, moveID int64) (*int64, error)
 	// IsRushVariant は move_id が category=rush_variant か判定する(VAL-C12 補助)。
 	IsRushVariant(ctx context.Context, moveID int64) (bool, error)
+	// MoveExists は move_id が moves に存在するか(キャラを問わない)を返す(M57-01 F-05)。
+	MoveExists(ctx context.Context, moveID int64) (bool, error)
 }
 
 // ComboDuplicateChecker は VAL-C02 用の重複判定インタフェース。
@@ -184,8 +200,11 @@ func ValidateComboForCreate(
 	validateC13DriveDamageRange(&r, combo)
 	validateC19DamageRange(&r, combo)
 	validatePositionMassRange(&r, combo)
+	validateComboTextLengths(&r, combo)
+	validateComboStepLimits(&r, steps)
 	validateC15RequiredFields(&r, combo, isDraft)
-	validateC08MoveExists(ctx, &r, combo, steps, deps)
+	missing := validateMoveIDsExist(ctx, &r, combo, steps, deps)
+	validateC08MoveExists(ctx, &r, combo, steps, deps, missing)
 	validateC09RecipeNotEmpty(&r, steps)
 	validateC10KnockdownRange(&r, combo)
 	validateC11OkiConsistency(&r, combo)
@@ -274,6 +293,8 @@ func validateC03StarterMatchesStep1(r *ValidationResult, combo *model.Combo, ste
 // ValidateMetadataRanges は PATCH(メタデータ編集)で更新される値の範囲を検証する。
 // combo には検証したい値のみを設定する(nil のフィールドは各チェックがスキップする)。
 // 適用範囲は Create 経路と同一: VAL-C04/C05/C13/C19 = ERROR、VAL-C10 = WARNING。
+// ★M57-02: VAL-C22(メモ)・C24(メディア 3 列)の字数も当てる(送られた欄だけ)。
+// PATCH はステップを運ばないため VAL-C23 ・C25 は無い(昇格は ValidateComboForCreate が見る)。
 // NULL 許容判定は不要(呼出側が「値あり」のフィールドだけを渡す)ため isDraft=true 相当で呼ぶ。
 //
 // ★★M37-01: マス数 2 列の範囲検証を足した。着手前は Create 経路(ValidateComboForCreate)
@@ -295,6 +316,7 @@ func ValidateMetadataRanges(r *ValidationResult, combo *model.Combo) {
 	validateC19DamageRange(r, combo)
 	validateC10KnockdownRange(r, combo)
 	validatePositionMassRange(r, combo)
+	validateComboTextLengths(r, combo)
 }
 
 // VAL-C04: drive_available_at_start が 0〜6 の範囲内か(ERROR、仮登録は NULL 許容、小数許容)。
@@ -392,6 +414,66 @@ func ValidateDamageRange(r *ValidationResult, combo *model.Combo) {
 	validateC19DamageRange(r, combo)
 }
 
+// ValidateComboLengths は入力の上限(VAL-C22〜C25)だけを単独で実行する(M57-02)。
+//
+// 確定反撃のパニッシュカウンター版の生成(service/combo/materialize.go)が使う。同経路は
+// ValidateComboForCreate を通らず、基底のメモ ・メディア ・ステップを写して書くため、
+// ここで当てないと上限を超えた既存の行(CSV 取込等で入ったもの)から上限を超えたコンボが生成できる。
+// ★判定は登録・更新経路と同じ関数を呼ぶ(条件を写した 2 本目を書かない)。
+func ValidateComboLengths(r *ValidationResult, combo *model.Combo, steps []model.ComboStep) {
+	validateComboTextLengths(r, combo)
+	validateComboStepLimits(r, steps)
+}
+
+// validateComboTextLengths は VAL-C22(メモ)・VAL-C24(メディア 3 列)の字数の上限を見る
+// (ERROR、NULL 時スキップ、仮登録にも当てる。M57-02)。
+func validateComboTextLengths(r *ValidationResult, combo *model.Combo) {
+	if combo.Memo != nil {
+		if n := utf8.RuneCountInString(*combo.Memo); n > model.MaxComboMemoLength {
+			r.AddError(CodeC22MemoLength, "memo",
+				fmt.Sprintf("メモは %d 字以内である必要があります(現在: %d)", model.MaxComboMemoLength, n))
+		}
+	}
+	for _, f := range []struct {
+		field string
+		value *string
+		label string
+	}{
+		{"link", combo.Link, "リンク"},
+		{"videoPath", combo.VideoPath, "動画のパス"},
+		{"imagePath", combo.ImagePath, "画像のパス"},
+	} {
+		if f.value == nil {
+			continue
+		}
+		if n := utf8.RuneCountInString(*f.value); n > model.MaxComboMediaLength {
+			r.AddError(CodeC24MediaLength, f.field,
+				fmt.Sprintf("%sは %d 字以内である必要があります(現在: %d)", f.label, model.MaxComboMediaLength, n))
+		}
+	}
+}
+
+// validateComboStepLimits は VAL-C23(ステップ数)・VAL-C25(ステップの修飾の自由文)の上限を見る
+// (ERROR、仮登録にも当てる。M57-02)。
+//
+// ★VAL-C25 の field は steps[N].modifiers.notes(N は VAL-C20 と同じく stepOrder)。
+// ★modifiers の自由文は notes だけである(flags ・type は固定選択の値＝DES-004 §2.3)。
+func validateComboStepLimits(r *ValidationResult, steps []model.ComboStep) {
+	if n := len(steps); n > model.MaxComboStepCount {
+		r.AddError(CodeC23StepCount, "steps",
+			fmt.Sprintf("レシピのステップは %d 手以内である必要があります(現在: %d)", model.MaxComboStepCount, n))
+	}
+	for _, step := range steps {
+		if step.Modifiers == nil {
+			continue
+		}
+		if n := utf8.RuneCountInString(step.Modifiers.Notes); n > model.MaxStepNotesLength {
+			r.AddError(CodeC25StepNotesLength, fmt.Sprintf("steps[%d].modifiers.notes", step.StepOrder),
+				fmt.Sprintf("ステップの補足は %d 字以内である必要があります(現在: %d)", model.MaxStepNotesLength, n))
+		}
+	}
+}
+
 // VAL-C06 / VAL-C07(ゲージ消費量バリデーション)は CHANGE-019 で廃止(消費量キャッシュ列の削除に伴う)。
 
 // ValidateMoveExistence は VAL-C08(技存在確認)だけを単独で実行する。
@@ -410,17 +492,58 @@ func ValidateMoveExistence(
 	steps []model.ComboStep,
 	deps Dependencies,
 ) {
-	validateC08MoveExists(ctx, r, combo, steps, deps)
+	validateC08MoveExists(ctx, r, combo, steps, deps, nil)
+}
+
+// validateMoveIDsExist は、レシピ中の move_id と starter_move_id が moves に存在するかを見る
+// (M57-01 F-05・ERROR。本登録 ・仮登録の共通)。存在しなかった move_id の集合を返す。
+//
+// ★着手前は VAL-C08 の WARNING で通し、INSERT の FK 違反で 500 になっていた(監査 2026-11-10)。
+// ★復元の経路(ValidateMoveExistence)では呼ばない——既存の行は FK により実在する id しか
+//
+//	持てず、復元を止める理由を増やさない(M23-04 の VAL-C08 の扱いを変えない)。
+//
+// ★存在の確かめに失敗したときは ERROR にしない(VAL-C08 が「確認に失敗」の警告を出す)。
+func validateMoveIDsExist(ctx context.Context, r *ValidationResult, combo *model.Combo, steps []model.ComboStep, deps Dependencies) map[int64]bool {
+	missing := map[int64]bool{}
+	if deps.MoveRepo == nil {
+		return missing
+	}
+	exists := func(id int64) bool {
+		ok, err := deps.MoveRepo.MoveExists(ctx, id)
+		return err != nil || ok
+	}
+	for _, step := range steps {
+		if step.MoveID == nil {
+			continue
+		}
+		if missing[*step.MoveID] || !exists(*step.MoveID) {
+			missing[*step.MoveID] = true
+			r.AddError(CodeMoveMissing, fmt.Sprintf("steps[%d].moveId", step.StepOrder),
+				fmt.Sprintf("技 id=%d は存在しません", *step.MoveID))
+		}
+	}
+	if combo.StarterMoveID != nil && (missing[*combo.StarterMoveID] || !exists(*combo.StarterMoveID)) {
+		r.AddError(CodeMoveMissing, "starterMoveId",
+			fmt.Sprintf("始動技 id=%d は存在しません", *combo.StarterMoveID))
+	}
+	return missing
 }
 
 // VAL-C08: 各ステップの move_id がキャラに存在するか(WARNING、本登録/仮登録共通)
-func validateC08MoveExists(ctx context.Context, r *ValidationResult, combo *model.Combo, steps []model.ComboStep, deps Dependencies) {
+//
+// skip は「そもそも存在しない」と判定済みの move_id(M57-01 F-05 の ERROR)。同じステップへ
+// 他キャラの技の WARNING を重ねて出さないため除く。nil なら除かない(復元の経路)。
+func validateC08MoveExists(ctx context.Context, r *ValidationResult, combo *model.Combo, steps []model.ComboStep, deps Dependencies, skip map[int64]bool) {
 	if deps.MoveRepo == nil {
 		return
 	}
 	for _, step := range steps {
 		if step.MoveID == nil {
 			continue // 非技ステップ(modifiers.type 等)は move_id NULL 可
+		}
+		if skip[*step.MoveID] {
+			continue // 存在しない技は validateMoveIDsExist が ERROR にした
 		}
 		exists, err := deps.MoveRepo.ExistsForCharacter(ctx, combo.CharacterID, *step.MoveID)
 		if err != nil {

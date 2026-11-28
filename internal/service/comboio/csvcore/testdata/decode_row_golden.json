@@ -805,6 +805,7 @@
               }
             ]
           },
+          "LocalID": "full",
           "Issues": null
         },
         {
@@ -821,12 +822,14 @@
               }
             ]
           },
+          "LocalID": "draft",
           "Issues": null
         },
         {
           "RowNumber": 3,
           "Status": 2,
           "Combo": null,
+          "LocalID": "empty_char",
           "Issues": [
             {
               "Column": "character_code",
@@ -910,12 +913,14 @@
               }
             ]
           },
+          "LocalID": "unknown_char",
           "Issues": null
         },
         {
           "RowNumber": 5,
           "Status": 2,
           "Combo": null,
+          "LocalID": "bad_draft_flag",
           "Issues": [
             {
               "Column": "is_draft",
@@ -929,6 +934,7 @@
           "RowNumber": 6,
           "Status": 2,
           "Combo": null,
+          "LocalID": "bad_oki",
           "Issues": [
             {
               "Column": "oki_meaty_neutral_tech_throw",
@@ -1016,12 +1022,14 @@
               }
             ]
           },
+          "LocalID": "oki_empty",
           "Issues": null
         },
         {
           "RowNumber": 8,
           "Status": 2,
           "Combo": null,
+          "LocalID": "mass_range",
           "Issues": [
             {
               "Column": "start_position_mass",
@@ -1041,6 +1049,7 @@
           "RowNumber": 9,
           "Status": 2,
           "Combo": null,
+          "LocalID": "mass_type",
           "Issues": [
             {
               "Column": "start_position_mass",
@@ -1130,6 +1139,7 @@
               }
             ]
           },
+          "LocalID": "c11_published",
           "Issues": [
             {
               "Column": "oki_meaty_neutral_tech_throw_dr",
@@ -1195,6 +1205,7 @@
               }
             ]
           },
+          "LocalID": "c11_draft",
           "Issues": null
         },
         {
@@ -1265,6 +1276,7 @@
               }
             ]
           },
+          "LocalID": "c11_base_empty",
           "Issues": [
             {
               "Column": "oki_meaty_neutral_tech_throw_dr",
@@ -1308,6 +1320,7 @@
           "RowNumber": 13,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_type",
           "Issues": [
             {
               "Column": "damage",
@@ -1363,6 +1376,7 @@
           "RowNumber": 14,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range",
           "Issues": [
             {
               "Column": "drive_available_at_start",
@@ -1394,6 +1408,7 @@
           "RowNumber": 15,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range_low",
           "Issues": [
             {
               "Column": "drive_available_at_start",
@@ -1425,6 +1440,7 @@
           "RowNumber": 16,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range_draft",
           "Issues": [
             {
               "Column": "drive_available_at_start",
@@ -1520,6 +1536,7 @@
               }
             ]
           },
+          "LocalID": "enum_unknown",
           "Issues": [
             {
               "Column": "position",
@@ -1551,6 +1568,7 @@
           "RowNumber": 18,
           "Status": 2,
           "Combo": null,
+          "LocalID": "situation_bad",
           "Issues": [
             {
               "Column": "situation",
@@ -1630,12 +1648,14 @@
               }
             ]
           },
+          "LocalID": "situation_null",
           "Issues": null
         },
         {
           "RowNumber": 20,
           "Status": 2,
           "Combo": null,
+          "LocalID": "tags_bad",
           "Issues": [
             {
               "Column": "tags",
@@ -1721,6 +1741,7 @@
               }
             ]
           },
+          "LocalID": "tags_empty_names",
           "Issues": [
             {
               "Column": "tags",
@@ -1800,12 +1821,14 @@
               }
             ]
           },
+          "LocalID": "tags_empty_array",
           "Issues": null
         },
         {
           "RowNumber": 23,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_bad",
           "Issues": [
             {
               "Column": "recipe",
@@ -1819,6 +1842,7 @@
           "RowNumber": 24,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_empty_array",
           "Issues": [
             {
               "Column": "recipe",
@@ -1832,6 +1856,7 @@
           "RowNumber": 25,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_empty_cell",
           "Issues": [
             {
               "Column": "recipe",
@@ -1917,6 +1942,7 @@
               }
             ]
           },
+          "LocalID": "recipe_steps",
           "Issues": [
             {
               "Column": "recipe",
@@ -1936,6 +1962,7 @@
           "RowNumber": 27,
           "Status": 2,
           "Combo": null,
+          "LocalID": "c15_missing",
           "Issues": [
             {
               "Column": "damage",
@@ -1965,12 +1992,14 @@
               }
             ]
           },
+          "LocalID": "c15_draft",
           "Issues": null
         },
         {
           "RowNumber": 29,
           "Status": 2,
           "Combo": null,
+          "LocalID": "all_wrong",
           "Issues": [
             {
               "Column": "character_code",
@@ -2092,6 +2121,7 @@
           "RowNumber": 30,
           "Status": 2,
           "Combo": null,
+          "LocalID": "order_draft_flag",
           "Issues": [
             {
               "Column": "character_code",
@@ -2117,6 +2147,7 @@
           "RowNumber": 31,
           "Status": 2,
           "Combo": null,
+          "LocalID": "order_draft_flag_lookup",
           "Issues": [
             {
               "Column": "is_draft",
@@ -2136,6 +2167,7 @@
           "RowNumber": 32,
           "Status": 2,
           "Combo": null,
+          "LocalID": "all_wrong_2",
           "Issues": [
             {
               "Column": "carry_distance_mass",
@@ -2161,6 +2193,7 @@
           "RowNumber": 33,
           "Status": 2,
           "Combo": null,
+          "LocalID": "short_row",
           "Issues": [
             {
               "Column": "recipe",
@@ -2174,6 +2207,7 @@
           "RowNumber": 34,
           "Status": 2,
           "Combo": null,
+          "LocalID": "short_row_published",
           "Issues": [
             {
               "Column": "recipe",
@@ -2864,6 +2898,7 @@
               }
             ]
           },
+          "LocalID": "full",
           "Issues": null
         },
         {
@@ -2880,12 +2915,14 @@
               }
             ]
           },
+          "LocalID": "draft",
           "Issues": null
         },
         {
           "RowNumber": 3,
           "Status": 2,
           "Combo": null,
+          "LocalID": "empty_char",
           "Issues": [
             {
               "Column": "character_code",
@@ -2911,6 +2948,7 @@
           "RowNumber": 4,
           "Status": 2,
           "Combo": null,
+          "LocalID": "unknown_char",
           "Issues": [
             {
               "Column": "character_code",
@@ -2936,6 +2974,7 @@
           "RowNumber": 5,
           "Status": 2,
           "Combo": null,
+          "LocalID": "bad_draft_flag",
           "Issues": [
             {
               "Column": "is_draft",
@@ -2949,6 +2988,7 @@
           "RowNumber": 6,
           "Status": 2,
           "Combo": null,
+          "LocalID": "bad_oki",
           "Issues": [
             {
               "Column": "oki_meaty_neutral_tech_throw",
@@ -3036,12 +3076,14 @@
               }
             ]
           },
+          "LocalID": "oki_empty",
           "Issues": null
         },
         {
           "RowNumber": 8,
           "Status": 2,
           "Combo": null,
+          "LocalID": "mass_range",
           "Issues": [
             {
               "Column": "start_position_mass",
@@ -3061,6 +3103,7 @@
           "RowNumber": 9,
           "Status": 2,
           "Combo": null,
+          "LocalID": "mass_type",
           "Issues": [
             {
               "Column": "start_position_mass",
@@ -3150,6 +3193,7 @@
               }
             ]
           },
+          "LocalID": "c11_published",
           "Issues": [
             {
               "Column": "oki_meaty_neutral_tech_throw_dr",
@@ -3215,6 +3259,7 @@
               }
             ]
           },
+          "LocalID": "c11_draft",
           "Issues": null
         },
         {
@@ -3285,6 +3330,7 @@
               }
             ]
           },
+          "LocalID": "c11_base_empty",
           "Issues": [
             {
               "Column": "oki_meaty_neutral_tech_throw_dr",
@@ -3328,6 +3374,7 @@
           "RowNumber": 13,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_type",
           "Issues": [
             {
               "Column": "damage",
@@ -3383,6 +3430,7 @@
           "RowNumber": 14,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range",
           "Issues": [
             {
               "Column": "drive_available_at_start",
@@ -3414,6 +3462,7 @@
           "RowNumber": 15,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range_low",
           "Issues": [
             {
               "Column": "drive_available_at_start",
@@ -3445,6 +3494,7 @@
           "RowNumber": 16,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range_draft",
           "Issues": [
             {
               "Column": "drive_available_at_start",
@@ -3470,6 +3520,7 @@
           "RowNumber": 17,
           "Status": 2,
           "Combo": null,
+          "LocalID": "enum_unknown",
           "Issues": [
             {
               "Column": "position",
@@ -3501,6 +3552,7 @@
           "RowNumber": 18,
           "Status": 2,
           "Combo": null,
+          "LocalID": "situation_bad",
           "Issues": [
             {
               "Column": "situation",
@@ -3580,12 +3632,14 @@
               }
             ]
           },
+          "LocalID": "situation_null",
           "Issues": null
         },
         {
           "RowNumber": 20,
           "Status": 2,
           "Combo": null,
+          "LocalID": "tags_bad",
           "Issues": [
             {
               "Column": "tags",
@@ -3671,6 +3725,7 @@
               }
             ]
           },
+          "LocalID": "tags_empty_names",
           "Issues": [
             {
               "Column": "tags",
@@ -3750,12 +3805,14 @@
               }
             ]
           },
+          "LocalID": "tags_empty_array",
           "Issues": null
         },
         {
           "RowNumber": 23,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_bad",
           "Issues": [
             {
               "Column": "recipe",
@@ -3769,6 +3826,7 @@
           "RowNumber": 24,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_empty_array",
           "Issues": [
             {
               "Column": "recipe",
@@ -3782,6 +3840,7 @@
           "RowNumber": 25,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_empty_cell",
           "Issues": [
             {
               "Column": "recipe",
@@ -3867,6 +3926,7 @@
               }
             ]
           },
+          "LocalID": "recipe_steps",
           "Issues": [
             {
               "Column": "recipe",
@@ -3892,6 +3952,7 @@
           "RowNumber": 27,
           "Status": 2,
           "Combo": null,
+          "LocalID": "c15_missing",
           "Issues": [
             {
               "Column": "damage",
@@ -3921,12 +3982,14 @@
               }
             ]
           },
+          "LocalID": "c15_draft",
           "Issues": null
         },
         {
           "RowNumber": 29,
           "Status": 2,
           "Combo": null,
+          "LocalID": "all_wrong",
           "Issues": [
             {
               "Column": "character_code",
@@ -4048,6 +4111,7 @@
           "RowNumber": 30,
           "Status": 2,
           "Combo": null,
+          "LocalID": "order_draft_flag",
           "Issues": [
             {
               "Column": "character_code",
@@ -4085,6 +4149,7 @@
           "RowNumber": 31,
           "Status": 2,
           "Combo": null,
+          "LocalID": "order_draft_flag_lookup",
           "Issues": [
             {
               "Column": "character_code",
@@ -4122,6 +4187,7 @@
           "RowNumber": 32,
           "Status": 2,
           "Combo": null,
+          "LocalID": "all_wrong_2",
           "Issues": [
             {
               "Column": "character_code",
@@ -4153,6 +4219,7 @@
           "RowNumber": 33,
           "Status": 2,
           "Combo": null,
+          "LocalID": "short_row",
           "Issues": [
             {
               "Column": "recipe",
@@ -4166,6 +4233,7 @@
           "RowNumber": 34,
           "Status": 2,
           "Combo": null,
+          "LocalID": "short_row_published",
           "Issues": [
             {
               "Column": "recipe",
@@ -4248,6 +4316,7 @@
           "RowNumber": 1,
           "Status": 2,
           "Combo": null,
+          "LocalID": "full",
           "Issues": [
             {
               "Column": "memo",
@@ -4283,12 +4352,14 @@
               }
             ]
           },
+          "LocalID": "draft",
           "Issues": null
         },
         {
           "RowNumber": 3,
           "Status": 2,
           "Combo": null,
+          "LocalID": "empty_char",
           "Issues": [
             {
               "Column": "memo",
@@ -4320,6 +4391,7 @@
           "RowNumber": 4,
           "Status": 2,
           "Combo": null,
+          "LocalID": "unknown_char",
           "Issues": [
             {
               "Column": "memo",
@@ -4345,6 +4417,7 @@
           "RowNumber": 5,
           "Status": 2,
           "Combo": null,
+          "LocalID": "bad_draft_flag",
           "Issues": [
             {
               "Column": "memo",
@@ -4376,6 +4449,7 @@
           "RowNumber": 6,
           "Status": 2,
           "Combo": null,
+          "LocalID": "bad_oki",
           "Issues": [
             {
               "Column": "memo",
@@ -4425,6 +4499,7 @@
           "RowNumber": 7,
           "Status": 2,
           "Combo": null,
+          "LocalID": "oki_empty",
           "Issues": [
             {
               "Column": "memo",
@@ -4450,6 +4525,7 @@
           "RowNumber": 8,
           "Status": 2,
           "Combo": null,
+          "LocalID": "mass_range",
           "Issues": [
             {
               "Column": "memo",
@@ -4487,6 +4563,7 @@
           "RowNumber": 9,
           "Status": 2,
           "Combo": null,
+          "LocalID": "mass_type",
           "Issues": [
             {
               "Column": "memo",
@@ -4524,6 +4601,7 @@
           "RowNumber": 10,
           "Status": 2,
           "Combo": null,
+          "LocalID": "c11_published",
           "Issues": [
             {
               "Column": "memo",
@@ -4607,12 +4685,14 @@
               }
             ]
           },
+          "LocalID": "c11_draft",
           "Issues": null
         },
         {
           "RowNumber": 12,
           "Status": 2,
           "Combo": null,
+          "LocalID": "c11_base_empty",
           "Issues": [
             {
               "Column": "memo",
@@ -4674,6 +4754,7 @@
           "RowNumber": 13,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_type",
           "Issues": [
             {
               "Column": "memo",
@@ -4747,6 +4828,7 @@
           "RowNumber": 14,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range",
           "Issues": [
             {
               "Column": "memo",
@@ -4796,6 +4878,7 @@
           "RowNumber": 15,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range_low",
           "Issues": [
             {
               "Column": "memo",
@@ -4845,6 +4928,7 @@
           "RowNumber": 16,
           "Status": 2,
           "Combo": null,
+          "LocalID": "num_range_draft",
           "Issues": [
             {
               "Column": "drive_available_at_start",
@@ -4870,6 +4954,7 @@
           "RowNumber": 17,
           "Status": 2,
           "Combo": null,
+          "LocalID": "enum_unknown",
           "Issues": [
             {
               "Column": "memo",
@@ -4919,6 +5004,7 @@
           "RowNumber": 18,
           "Status": 2,
           "Combo": null,
+          "LocalID": "situation_bad",
           "Issues": [
             {
               "Column": "memo",
@@ -4950,6 +5036,7 @@
           "RowNumber": 19,
           "Status": 2,
           "Combo": null,
+          "LocalID": "situation_null",
           "Issues": [
             {
               "Column": "memo",
@@ -4975,6 +5062,7 @@
           "RowNumber": 20,
           "Status": 2,
           "Combo": null,
+          "LocalID": "tags_bad",
           "Issues": [
             {
               "Column": "memo",
@@ -5000,6 +5088,7 @@
           "RowNumber": 21,
           "Status": 2,
           "Combo": null,
+          "LocalID": "tags_empty_names",
           "Issues": [
             {
               "Column": "memo",
@@ -5031,6 +5120,7 @@
           "RowNumber": 22,
           "Status": 2,
           "Combo": null,
+          "LocalID": "tags_empty_array",
           "Issues": [
             {
               "Column": "memo",
@@ -5050,6 +5140,7 @@
           "RowNumber": 23,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_bad",
           "Issues": [
             {
               "Column": "memo",
@@ -5075,6 +5166,7 @@
           "RowNumber": 24,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_empty_array",
           "Issues": [
             {
               "Column": "memo",
@@ -5100,6 +5192,7 @@
           "RowNumber": 25,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_empty_cell",
           "Issues": [
             {
               "Column": "memo",
@@ -5125,6 +5218,7 @@
           "RowNumber": 26,
           "Status": 2,
           "Combo": null,
+          "LocalID": "recipe_steps",
           "Issues": [
             {
               "Column": "memo",
@@ -5162,6 +5256,7 @@
           "RowNumber": 27,
           "Status": 2,
           "Combo": null,
+          "LocalID": "c15_missing",
           "Issues": [
             {
               "Column": "memo",
@@ -5209,12 +5304,14 @@
               }
             ]
           },
+          "LocalID": "c15_draft",
           "Issues": null
         },
         {
           "RowNumber": 29,
           "Status": 2,
           "Combo": null,
+          "LocalID": "all_wrong",
           "Issues": [
             {
               "Column": "memo",
@@ -5342,6 +5439,7 @@
           "RowNumber": 30,
           "Status": 2,
           "Combo": null,
+          "LocalID": "order_draft_flag",
           "Issues": [
             {
               "Column": "memo",
@@ -5385,6 +5483,7 @@
           "RowNumber": 31,
           "Status": 2,
           "Combo": null,
+          "LocalID": "order_draft_flag_lookup",
           "Issues": [
             {
               "Column": "memo",
@@ -5422,6 +5521,7 @@
           "RowNumber": 32,
           "Status": 2,
           "Combo": null,
+          "LocalID": "all_wrong_2",
           "Issues": [
             {
               "Column": "memo",
@@ -5453,6 +5553,7 @@
           "RowNumber": 33,
           "Status": 2,
           "Combo": null,
+          "LocalID": "short_row",
           "Issues": [
             {
               "Column": "recipe",
@@ -5466,6 +5567,7 @@
           "RowNumber": 34,
           "Status": 2,
           "Combo": null,
+          "LocalID": "short_row_published",
           "Issues": [
             {
               "Column": "recipe",
@@ -5643,6 +5745,7 @@
               }
             ]
           },
+          "LocalID": "c1",
           "Issues": null
         },
         {
@@ -5662,6 +5765,7 @@
               }
             ]
           },
+          "LocalID": "c2",
           "Issues": null
         },
         {
@@ -5682,6 +5786,7 @@
               }
             ]
           },
+          "LocalID": "c3",
           "Issues": null
         }
       ],
@@ -5846,6 +5951,7 @@
               }
             ]
           },
+          "LocalID": "c1",
           "Issues": null
         },
         {
@@ -5865,6 +5971,7 @@
               }
             ]
           },
+          "LocalID": "c2",
           "Issues": null
         },
         {
@@ -5885,6 +5992,7 @@
               }
             ]
           },
+          "LocalID": "c3",
           "Issues": null
         }
       ],
@@ -5938,6 +6046,7 @@
           "RowNumber": 1,
           "Status": 2,
           "Combo": null,
+          "LocalID": "c1",
           "Issues": [
             {
               "Column": "tags",
@@ -5970,6 +6079,7 @@
               }
             ]
           },
+          "LocalID": "c2",
           "Issues": null
         },
         {
@@ -5990,6 +6100,7 @@
               }
             ]
           },
+          "LocalID": "c3",
           "Issues": null
         }
       ],

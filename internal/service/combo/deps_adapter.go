@@ -55,6 +55,15 @@ func (a *MoveAdapter) ExistsForCharacter(ctx context.Context, characterID, moveI
 	return n > 0, nil
 }
 
+// MoveExists は move_id が moves に存在するか(キャラを問わない)を返す(M57-01 F-05)。
+func (a *MoveAdapter) MoveExists(ctx context.Context, moveID int64) (bool, error) {
+	var n int
+	if err := a.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM moves WHERE id = ?`, moveID).Scan(&n); err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
 // FindOriginalMoveID は move_id がラッシュ版なら元技 move_id を、通常技なら nil を返す。
 // 存在しない move_id の場合も (nil, nil)。
 func (a *MoveAdapter) FindOriginalMoveID(ctx context.Context, moveID int64) (*int64, error) {

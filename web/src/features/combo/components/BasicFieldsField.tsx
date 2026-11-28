@@ -4,6 +4,8 @@ import { FieldRequirementBadge } from "@/components/FieldRequirementBadge";
 import { Label } from "@/components/ui/label";
 import type { FieldRequirement } from "@/constants/field-requirement";
 
+import type { BasicInfoFieldId } from "../basicInfoFields";
+
 // ★★M24-12: 1 カラム縦積みの 1 行。ラベルを左・入力を右に置いて「横長にして縦に積む」
 //   (開発者逐語＝「横を広げて縦に並べる」・D-577)。
 //
@@ -20,6 +22,8 @@ export function Field({
   openOnArrival,
   requirement,
   topic,
+  stacked,
+  fieldKey,
 }: {
   label: string;
   children: ReactNode;
@@ -43,6 +47,17 @@ export function Field({
    *   ⇒ 開いた後の操作がクリック時と完全に同一になる(同じ経路を通るため)。
    */
   openOnArrival?: boolean;
+  /**
+   * ★M56-05: ラベルを入力の上に置く(どの幅でも)。その場の編集で数値 4 欄を 1 行に並べるときに使う。
+   *   省略時は今の形(sm 以上でラベル左 ・入力右)。
+   */
+  stacked?: boolean;
+  /**
+   * ★M58-02(§4.4): 欄の目印(`data-field`)。基本情報の欄は `COMBO_BASIC_INFO_FIELD_ORDER` と同じ語を渡す
+   *   (型＝basicInfoFields.ts の BasicInfoFieldId。綴りの誤りは型検査で止まる)。順の突き合わせのテストがラベルの文字ではなく目印の並びで順を見るため。
+   *   ★見た目 ・振る舞いは変えない。省略時は属性を付けない。
+   */
+  fieldKey?: BasicInfoFieldId;
 }) {
   return (
     <div
@@ -51,13 +66,18 @@ export function Field({
       //     キャラ固有状態や仮登録トグルは条件付きで描かれるため、配列にすると
       //     必ず実物とずれる。
       data-seq-stop=""
+      data-field={fieldKey}
       data-seq-open-on-arrival={openOnArrival ? "" : undefined}
       // ★★ハイライト。入力中の項目の背景を横長に薄い水色で出す(D-577)。
       //   ★state ではなく focus-within で描く。⇒ 「ハイライトも一緒に移る」が
       //     フォーカスの移動そのもので満たされ、位置を二重に持たなくて済む。
       //     クリックで直接触ったときも同じように光る(編集モードで順送りを
       //     強制しない＝§4.4.1 とも噛み合う)。
-      className="flex flex-col gap-1 rounded-md px-2 py-1.5 focus-within:bg-info-subtle sm:grid sm:grid-cols-[minmax(9rem,14rem)_1fr] sm:items-center sm:gap-3"
+      className={
+        stacked
+          ? "flex flex-col gap-1 rounded-md px-2 py-1.5 focus-within:bg-info-subtle"
+          : "flex flex-col gap-1 rounded-md px-2 py-1.5 focus-within:bg-info-subtle sm:grid sm:grid-cols-[minmax(9rem,14rem)_1fr] sm:items-center sm:gap-3"
+      }
     >
       <Label className="text-xs text-muted-foreground">
         {label}

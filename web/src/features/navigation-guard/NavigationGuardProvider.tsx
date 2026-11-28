@@ -74,6 +74,20 @@ interface NavigationGuardContextValue {
 const SENTINEL_KEY = "__tacpendiumNavigationGuardSentinel";
 let sentinelSeq = 0;
 
+/**
+ * いま立っている履歴のエントリが、離脱ガードの番人か(読むだけ。番人には触れない)。
+ *
+ * ★M56-02: コンボ一覧のその場の編集で「破棄して移る」とき、一覧はまずフォームを閉じる。
+ *   閉じると dirty が落ち、ガードが番人を `history.go(-1)` で下ろす(非同期)。その前に一覧が
+ *   URL を積むと、番人が履歴の途中に取り残される(戻るが 1 回空振りする)うえ、遅れて届いた
+ *   go(-1) が積んだ URL を巻き戻しうる。⇒ 番人の上に居るときだけ、下ろし終わる(popstate)のを
+ *   待ってから移る。★判定に使うのは本関数だけで、一覧は番人を積まない ・下ろさない(§9.4-1)。
+ */
+export function isOnNavigationGuardSentinel(): boolean {
+  const state = window.history.state as Record<string, unknown> | null;
+  return !!state && typeof state[SENTINEL_KEY] === "number";
+}
+
 const NavigationGuardContext = createContext<NavigationGuardContextValue | null>(
   null,
 );

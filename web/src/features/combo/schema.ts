@@ -2,6 +2,11 @@ import i18next from "i18next";
 import { z } from "zod";
 
 import { MAX_COMBO_DAMAGE, MIN_COMBO_DAMAGE } from "@/constants/combo-damage";
+import {
+  MAX_COMBO_MEDIA_LENGTH,
+  MAX_COMBO_MEMO_LENGTH,
+  MAX_COMBO_STEP_COUNT,
+} from "@/constants/input-limits";
 import { MAX_POSITION_MASS } from "@/constants/position";
 
 // クライアント側の最低限のフォーマットチェック(指示書 §4.6)。
@@ -95,11 +100,11 @@ const comboFormBase = z.object({
   saGaugeConsumed: int().nullable().optional(),
   driveGaugeConsumed: z.number().nullable().optional(),
   knockdownAdvantage: optInt(-600, 600),
-  memo: z.string().max(2000).nullable().optional(),
+  memo: z.string().max(MAX_COMBO_MEMO_LENGTH).nullable().optional(),
   // メディア 3 フィールド(M17-01)。緩検証=URL/パスの形式強制はしない(最大長のみ memo と同基準)。
-  link: z.string().max(2000).nullable().optional(),
-  videoPath: z.string().max(2000).nullable().optional(),
-  imagePath: z.string().max(2000).nullable().optional(),
+  link: z.string().max(MAX_COMBO_MEDIA_LENGTH).nullable().optional(),
+  videoPath: z.string().max(MAX_COMBO_MEDIA_LENGTH).nullable().optional(),
+  imagePath: z.string().max(MAX_COMBO_MEDIA_LENGTH).nullable().optional(),
   // 起き攻めオプション(combo_oki_options・M16-03 正規化)。sparse: 含まれる=成立する。
   okiOptions: z
     .array(
@@ -118,7 +123,14 @@ const comboFormBase = z.object({
   //     ——条件を写すと静かにずれる(DES-006 §2.1 の規約)。
   //   ★数えるのはステップの本数だけ。move_id が未指定のステップも 1 本と数える
   //     (VAL-D02 の「うろ覚え」は変えていない)。
-  steps: z.array(stepSchema).min(1, { error: tr("comboEditor.formError.stepsRequired") }),
+  // ★M57-02(VAL-C23): 手数の上限。編集画面は 201 手目の追加口を閉じる(useStepListEditing の
+  //   maxCount)ため、ここは保存の前の防御である(値の正本は internal/model/input_limits.go)。
+  steps: z
+    .array(stepSchema)
+    .min(1, { error: tr("comboEditor.formError.stepsRequired") })
+    .max(MAX_COMBO_STEP_COUNT, {
+      error: tr("comboEditor.formError.stepsTooMany", { max: MAX_COMBO_STEP_COUNT }),
+    }),
 });
 
 // ★★M27-02b(`P4M-009`): 本登録で必須にする欄(開発者確定 2026-09-03)。
@@ -176,9 +188,6 @@ export const comboFormSchemaPublished = comboFormBase.extend({
 export const comboFormSchemaDraft = comboFormBase.extend({
   isDraft: z.literal(true),
 });
-
-export type ComboFormValuesPublished = z.infer<typeof comboFormSchemaPublished>;
-export type ComboFormValuesDraft = z.infer<typeof comboFormSchemaDraft>;
 
 // is_draft の値で適切なスキーマを選び safeParse する。
 export function parseComboForm(input: unknown) {

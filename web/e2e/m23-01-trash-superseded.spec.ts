@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { seedRyuCharacterId } from "./support/combo-api";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // M23-01: PUT(キー変更編集)が積む旧行をゴミ箱の既定から外す(D-460)。
@@ -23,15 +24,6 @@ import { minimalDraftSteps } from "./support/draft-combo";
 const TRASH_CHARACTER_ID = 1;
 
 type ComboLite = { id: number; version: number };
-
-async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン状態の前提崩れ)");
-  return ryu.id;
-}
 
 function payload(characterId: number, memo: string, position: string) {
   return {
@@ -90,7 +82,7 @@ test.afterEach(async ({ request }) => {
 
 test.describe("M23-01 ゴミ箱: 編集で積まれた旧行を隠し、手動削除は残す", () => {
   test("キー変更編集の旧行は出ない / 手動削除の行は出る(対で確認)", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     expect(
       characterId,
       "ゴミ箱画面の既定キャラは解決値であり、E2E 環境では ryu(=1) になる前提",
@@ -146,7 +138,7 @@ test.describe("M23-01 ゴミ箱: 編集で積まれた旧行を隠し、手動�
   });
 
   test("残日数の列・90 日の告知が画面から消えている(§4.4 の否定形)", async ({ page }) => {
-    const characterId = await ryuCharacterId(page);
+    const characterId = await seedRyuCharacterId(page);
     const stamp = Date.now();
     const combo = await createCombo(page, characterId, `e2e-m2301-cols-${stamp}`, "mid_screen");
     expect((await page.request.delete(`/api/combos/${combo.id}`)).status()).toBe(204);

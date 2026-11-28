@@ -146,7 +146,7 @@ type BundledSetupStepRequest struct {
 // キー不在=不変更 / JSON null=NULL クリア / 値あり=更新。Optional.UnmarshalJSON が
 // キーの存在を検出するため、c.Bind(json.Decoder)で3状態を判別できる。
 // IsDraft は非 nullable(NULL クリア対象外)のため *bool のまま。
-// CHANGE-008: driveAvailableAtStart / saAvailableAtStart / driveDamage を追加。
+// M1-03(PATCH のゲージ欄の欠落の直し): driveAvailableAtStart / saAvailableAtStart / driveDamage を追加。
 type UpdateMetadataRequest struct {
 	Version               int                         `json:"version"`
 	IsDraft               *bool                       `json:"isDraft,omitempty"`

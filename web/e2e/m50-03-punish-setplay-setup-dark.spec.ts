@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { characterIdOf } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
+import { openSetplaySuggestion } from "./support/setplay-fold";
 
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される
 //       (既定はバックエンド :47390 / Vite :5273)。dev DB・dev サーバには影響しない。
@@ -137,7 +138,7 @@ test.describe("M50-03 暗い配色の確定反撃 ・セットプレイ ・起�
       steps: [{ stepOrder: 1, moveId: starter.moveId }],
     });
 
-    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block`);
+    await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);
     await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
     const main = page.locator("main");
     await expectDarkReadable(main, "ページの地");
@@ -186,6 +187,7 @@ test.describe("M50-03 暗い配色の確定反撃 ・セットプレイ ・起�
       steps: minimalDraftSteps(),
     });
     await page.goto(`/combos/${comboId}`);
+    await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)
     await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
     const section = page.getByTestId("setplay-section");
     await expectDarkReadable(section, "セットプレイ自動提案の区画");

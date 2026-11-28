@@ -2,11 +2,13 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppRouter from "@/router";
 import { PhysicalInputProvider } from "@/features/physical-input/PhysicalInputProvider";
-import { useConfig } from "@/features/config/useConfig";
+import { useEntryConfig } from "@/features/config/useConfig";
+import ConfigUnreachableScreen from "@/features/config/ConfigUnreachableScreen";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import Footer from "@/components/Footer";
 import { Toaster } from "@/components/ui/sonner";
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
+import { apiErrorReason } from "@/lib/api-error-message";
 
 // M24-04(SM-060): ヘッダの帯(h-14 = 56px)を越える位置へトーストを出す。
 // ★ヘッダの高さを変えたらここも変える。数字を 2 か所に散らさないため定数にしてある。
@@ -14,7 +16,7 @@ const TOAST_TOP_OFFSET = "72px";
 
 export default function App() {
   const { t } = useTranslation();
-  const { data, isLoading } = useConfig();
+  const { data, isLoading, isError, error } = useEntryConfig();
   const location = useLocation();
   const isMobile = useIsMobile();
 
@@ -24,6 +26,17 @@ export default function App() {
         <p className="text-muted-foreground">{t("common.loading")}</p>
       </div>
     );
+  }
+
+  // ★M60-01: 設定が一度も取れずに失敗したら、アプリ全体の代わりに入口の失敗の表示を出す。
+  //   ★★中の部品(AppRouter 以下)をマウントしない。マウントすると中の部品の useConfig() が失敗した
+  //     query を取り直し(retryOnMount)、query が pending へ戻って上の「読み込み中」に戻る ⇒ 中の部品が
+  //     外れて失敗 ⇒ またマウント、を約 7 秒ごとに無限に繰り返した(M60-01 §3.3-1 の実査)。
+  //   ★文は apiErrorReason ＝各画面の「届かない」の文と同じキーを通る(文がずれない)。
+  //     本文の無い 5xx は末尾に「（HTTP <status>）」、本文のある誤りはサーバーの理由になる。
+  //   ★一度取れた後の取り直しの失敗(data がある)は、今までどおり中を描く。
+  if (data === undefined && isError) {
+    return <ConfigUnreachableScreen message={apiErrorReason(error, t)} />;
   }
 
   if (data && !data.isInitialized && location.pathname !== "/wizard") {
