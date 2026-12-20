@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/lib/i18n";
@@ -18,6 +18,7 @@ import { useSetupSave } from "./useSetupSave";
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 
 let calls: string[] = [];
+let bodies: unknown[] = [];
 let holdCreate = false;
 let releaseCreate: (() => void) | null = null;
 
@@ -27,11 +28,16 @@ function json(body: unknown): Response {
 
 beforeEach(() => {
   calls = [];
+  bodies = [];
   holdCreate = false;
   releaseCreate = null;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
     calls.push(`${(init?.method ?? "GET").toUpperCase()} ${url}`);
+    if (typeof init?.body === "string") bodies.push(JSON.parse(init.body));
+    if ((init?.method ?? "GET").toUpperCase() === "PATCH") {
+      return json({ id: 30, version: 9, steps: [], parentComboIds: [5] });
+    }
     if (url.endsWith("/check-duplicate")) return json({ duplicates: [], deletedDuplicates: [] });
     if (holdCreate) {
       return new Promise<Response>((resolve) => {
@@ -50,7 +56,7 @@ function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return (
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter useTransitions={false}>
         <NavigationGuardProvider>{children}</NavigationGuardProvider>
       </MemoryRouter>
     </QueryClientProvider>
@@ -74,6 +80,8 @@ function saveArgs(over: Partial<Parameters<typeof useSetupSave>[0]> = {}): Param
     setupId: null,
     characterId: 1,
     loaded: undefined,
+    baseVersion: undefined,
+    setBaseVersion: vi.fn(),
     name: "名前",
     description: null,
     steps: [{ moveId: 60 }],
@@ -127,6 +135,31 @@ describe("useSetupSave の保存の入口", () => {
     act(() => result.current.handleSave());
     await flush();
     expect(calls).toEqual(["PATCH /api/setups/30"]);
+  });
+
+  // ★M66-01 §4.1: 送る版は開いたときの版(baseVersion)。取り直しで進んだ loaded.version ではない。
+  it("編集は開いたときの版を送り、取り直しで進んだ loaded の版を送らない", async () => {
+    const args = saveArgs({
+      mode: "edit",
+      comboId: null,
+      setupId: 30,
+      loaded: { ...LOADED, version: 8 } as SetupResponse,
+      baseVersion: 7,
+    });
+    const { result } = renderHook(() => useSetupSave(args), { wrapper });
+    act(() => result.current.handleSave());
+    await flush();
+    expect(calls).toEqual(["PATCH /api/setups/30"]);
+    expect(bodies).toEqual([expect.objectContaining({ version: 7 })]);
+  });
+
+  it("編集の保存が済んだら、応答の版へ進める", async () => {
+    const args = saveArgs({ mode: "edit", comboId: null, setupId: 30, loaded: LOADED, baseVersion: 7 });
+    const { result } = renderHook(() => useSetupSave(args), { wrapper });
+    act(() => result.current.handleSave());
+    await flush();
+    expect(args.setBaseVersion).toHaveBeenCalledWith(9);
+    expect(args.markSaved).toHaveBeenCalledTimes(1);
   });
 });
 

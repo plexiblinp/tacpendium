@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 
+import { ryuCharacterId } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 import { deleteCombos } from "./support/recipe-view";
-import { ryuCharacterId } from "./support/setup-link";
 
 // M56-02: コンボ一覧の行を開いて、その場で直す(開発者の決定 A〜D ・D-1318)。
 //

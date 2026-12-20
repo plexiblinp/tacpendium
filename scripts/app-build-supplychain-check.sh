@@ -110,9 +110,14 @@ self_test() {
     pn "GHSA-aaaa-aaaa-aaaa:high" "GHSA-bbbb-bbbb-bbbb:high" > "${tmp}/pn_new_high.json"
 
     # $1 名前 $2 期待 exit $3 govuln $4 pnpm $5 出力に含むべき固定文字列(| 区切り) $6 CI か
+    # $7 今日の日付 $8 出力に含んではいけない固定文字列(| 区切り) $9 PATH の前へ置くディレクトリ
+    # ★$3 を空にすると govulncheck の合成 JSON を使わず、実物の経路(run_govuln)を通る。
+    #   そのときは $9 に偽の govulncheck ／ go を置く(束 14＝失敗の文の書き分け)。
     run_case() {
-        local name="$1" want_rc="$2" gv="$3" pnf="$4" musts="$5" ci="${6:-0}" today="${7:-}" m ok=1
-        out="$(APP_CHECK_EXCLUSIONS="${tmp}/excl.tsv" \
+        local name="$1" want_rc="$2" gv="$3" pnf="$4" musts="$5" ci="${6:-0}" today="${7:-}"
+        local nots="${8:-}" pathpre="${9:-}" m ok=1
+        out="$(PATH="${pathpre:+${pathpre}:}${PATH}" \
+               APP_CHECK_EXCLUSIONS="${tmp}/excl.tsv" \
                APP_CHECK_FIXTURE_GOVULN="${gv}" APP_CHECK_FIXTURE_PNPM="${pnf}" \
                APP_CHECK_TODAY="${today}" \
                APP_CHECK_CI="${ci}" bash "${SCRIPT_PATH}" 2>&1)"; rc=$?
@@ -125,6 +130,14 @@ self_test() {
                 ok=0; printf '  [FAIL] %s: 出力に「%s」が無い\n' "${name}" "${m}"
             fi
         done
+        if [[ -n "${nots}" ]]; then
+            IFS='|' read -r -a ms <<<"${nots}"
+            for m in "${ms[@]}"; do
+                if grep -qF -- "${m}" <<<"${out}"; then
+                    ok=0; printf '  [FAIL] %s: 出力に「%s」が在る(出てはいけない)\n' "${name}" "${m}"
+                fi
+            done
+        fi
         if (( ok )); then pass=$((pass + 1)); printf '  [PASS] %s (exit=%s)\n' "${name}" "${rc}"
         else fail=$((fail + 1)); printf '%s\n' "${out}" | sed 's/^/      | /'; fi
     }
@@ -190,6 +203,59 @@ self_test() {
     run_case "8e CI: 期限の形の誤り → ERROR" 1 "${tmp}/gv_excluded.json" "${tmp}/pn_excluded.json" \
         "一覧の書式の誤り: GHSA-zzzz-zzzz-zzzz|ERROR" 1
     cp "${tmp}/excl_ok.tsv" "${tmp}/excl.tsv"
+
+    # (9) govulncheck の失敗の文の書き分け(改善レーン 束 14)。合成 JSON を使わず run_govuln を通す。
+    #     偽の道具は PATH の前に置く。★判定(手元 CAUTION=exit 0 ／ CI ERROR=exit 1)は書き分けの前後で同じ。
+    #     版ずれの文は 2026-11-29 の実測(go1.25 でビルドした govulncheck v1.1.4 ・exit 1)の形を写した。
+    local fake
+    mk_fake() { # $1 ディレクトリ名 $2 道具の名前 $3 stderr の中身のファイル $4 exit $5 stdout の中身のファイル(任意)
+        fake="${tmp}/$1"; mkdir -p "${fake}"
+        printf '#!/usr/bin/env bash\n[[ -n "%s" ]] && cat "%s"\ncat "%s" >&2\nexit %s\n' \
+            "${5:-}" "${5:-}" "$3" "$4" > "${fake}/$2"
+        chmod +x "${fake}/$2"
+    }
+    {
+        printf 'govulncheck: loading packages: \nThere are errors with the provided package patterns:\n\n'
+        printf '%s/internal/model/combo.go:1:1: package requires newer Go version go1.26 (application built with go1.25)\n' "${ROOT}"
+        printf '%s/cmd/tacpendium/args.go:1:1: package requires newer Go version go1.26 (application built with go1.25)\n' "${ROOT}"
+        printf '\nFor details on package patterns, see https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns.\n\n'
+    } > "${tmp}/err_mismatch.txt"
+    printf 'govulncheck: fetching vulnerabilities: Get "https://vuln.go.dev/index/modules.json.gz": dial tcp: lookup vuln.go.dev: no such host\n' \
+        > "${tmp}/err_unreachable.txt"
+    : > "${tmp}/err_none.txt"
+
+    mk_fake gv_mismatch govulncheck "${tmp}/err_mismatch.txt" 1
+    run_case "9a 手元: 版ずれ → 版ずれの文 ・CAUTION" 0 "" "${tmp}/pn_excluded.json" \
+        "Go の版ずれ|requires newer Go version go1.26|入れ直す(docs/process/remote-ops.md §5.2.1)|CAUTION" 0 "" \
+        "ネットワーク/FW|setup-go" "${fake}"
+    mk_fake gv_unreachable govulncheck "${tmp}/err_unreachable.txt" 1
+    run_case "9b 手元: 届かない → ネットワークの文 ・CAUTION" 0 "" "${tmp}/pn_excluded.json" \
+        "ネットワーク/FW で vuln.go.dev に到達できない可能性|no such host|CAUTION" 0 "" \
+        "Go の版ずれ" "${fake}"
+    mk_fake gv_ok govulncheck "${tmp}/err_none.txt" 0 "${tmp}/gv_excluded.json"
+    run_case "9c 手元: 成功 → SAFE" 0 "" "${tmp}/pn_excluded.json" \
+        "除外した: GO-2099-0001|SAFE" 0 "" "実行エラー" "${fake}"
+    mk_fake go_mismatch go "${tmp}/err_mismatch.txt" 1   # CI は `go run …@固定の版` を通る
+    run_case "9d CI: 版ずれ → 版ずれの文(setup-go)・ERROR" 1 "" "${tmp}/pn_excluded.json" \
+        "Go の版ずれ|setup-go|ERROR" 1 "" "ネットワーク/FW|入れ直す" "${fake}"
+    # (9e) go コマンド自身が拒む形(束 14 レビュー 低-1)。2026-11-29 に go1.25.0 ・GOTOOLCHAIN=local で実測した文。
+    printf 'go: go.mod requires go >= 1.26.4 (running go 1.25.0; GOTOOLCHAIN=local)\n' > "${tmp}/err_gomod.txt"
+    mk_fake gv_gomod govulncheck "${tmp}/err_gomod.txt" 1
+    run_case "9e 手元: go.mod requires の形 → 版ずれの文 ・CAUTION" 0 "" "${tmp}/pn_excluded.json" \
+        "Go の版ずれ|go.mod requires go >= 1.26.4|CAUTION" 0 "" "ネットワーク/FW" "${fake}"
+    # (9f) 版ずれ以外の読み込みの失敗(2026-11-30 開発者機で実際に出た形＝go.mod の無い入れ子のリポジトリの
+    #      import が解決できない)。「ネットワーク/FW」とも「版ずれ」とも出ないこと。
+    {
+        printf 'govulncheck: loading packages: \nThere are errors with the provided package patterns:\n\n'
+        printf 'nested/main.go:3:8: no required module provides package example.com/missing/engine; to add it:\n'
+        printf '\tgo get example.com/missing/engine\n'
+        printf '%s/nested/main.go:3:10: could not import example.com/missing/engine (invalid package name: "")\n' "${ROOT}"
+        printf '\nFor details on package patterns, see https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns.\n\n'
+    } > "${tmp}/err_load.txt"
+    mk_fake gv_load govulncheck "${tmp}/err_load.txt" 1
+    run_case "9f 手元: 読み込みの失敗(解決できない import)→ 読み込みの文 ・CAUTION" 0 "" "${tmp}/pn_excluded.json" \
+        "読み込みの失敗|invalid package name|go.mod の無い入れ子|CAUTION" 0 "" \
+        "ネットワーク/FW|Go の版ずれ|For details on package patterns" "${fake}"
 
     printf 'self-test: %d passed / %d failed\n' "${pass}" "${fail}"
     (( fail == 0 ))
@@ -355,14 +421,51 @@ eval_govuln() {
     fi
 }
 
+# govulncheck が「Go の版ずれ」で落ちたときの印(どれも 2026-11-29 に実際の文から取った)。
+#   ・読み込みの失敗(古い Go でビルドした govulncheck):
+#     `package requires newer Go version go1.26 (application built with go1.25)`
+#   ・go コマンド自身の拒否(古い go で GOTOOLCHAIN=local 等):
+#     `go: go.mod requires go >= 1.26.4 (running go 1.25.0; GOTOOLCHAIN=local)`(束 14 レビュー 低-1)
+GOVULN_TOOLCHAIN_MISMATCH_RE='requires newer Go version|application built with go|go\.mod requires go >='
+# govulncheck が「検査するパッケージの読み込み」で落ちたときの見出し(版ずれ以外の読み込みの失敗)。
+#   2026-11-30 開発者機で実際に出た＝作業ツリーに置いた go.mod の無い入れ子のリポジトリが ./... に入り、
+#   その import が解決できなかった(`could not import … (invalid package name: "")`)。手元でも同じ形を再現した。
+#   ★本当に届かないときは、読み込みの後の取得の段(`govulncheck: fetching vulnerabilities: …`)で落ちる。
+GOVULN_LOAD_FAILURE_RE='^govulncheck: loading packages:'
+
 run_govuln() { # 引数: govulncheck を起動するコマンド
     local out err rc
     out="$(mktemp)"; err="$(mktemp)"
     "$@" -format json ./... >"${out}" 2>"${err}"; rc=$?
     # -format json では findings の有無で exit は変わらない(0)。3 は text の慣習なので許す。
     if (( rc != 0 && rc != 3 )); then
-        note "実行エラー(exit ${rc}。ネットワーク/FW で vuln.go.dev に到達できない可能性):"
-        tail -5 "${err}" | sed 's/^/    | /'
+        # ★原因を書き分けるのは文だけである(改善レーン 束 14 ・followup
+        #   `app-build-check-conflates-load-failure-with-network`)。判定はどちらも cannot_run。
+        # ★版ずれ＝govulncheck をビルドした Go が本体コードより古い。実際の文(2026-11-29 実測・
+        #   go1.25 でビルドした v1.1.4 を当てた)は各パッケージ 1 行ずつの
+        #   `package requires newer Go version go1.26 (application built with go1.25)` で、
+        #   最後の行は `For details on package patterns…` ⇒ tail では原因の行が見えないことがある。
+        if grep -qE "${GOVULN_TOOLCHAIN_MISMATCH_RE}" "${err}"; then
+            note "実行エラー(exit ${rc}。Go の版ずれ: 使っている Go が本体コードの要求より古く、読み込みで落ちた。ネットワークの問題ではない):"
+            grep -m3 -E "${GOVULN_TOOLCHAIN_MISMATCH_RE}" "${err}" | sed 's/^/    | /'
+            # ★対処は経路で違う(束 14 レビュー 低-2)。CI は固定の版をその場で go run する
+            #   ⇒ 入れ直す物が無い。runner の Go の版が go.mod に届いていない。
+            if [[ "${CI_MODE}" == "1" ]]; then
+                note "対処: runner の Go の版(setup-go)を go.mod の go ／ toolchain 行に合わせる"
+            else
+                note "対処: GOTOOLCHAIN=\"\$(go env GOVERSION)\" を付けて govulncheck を入れ直す(docs/process/remote-ops.md §5.2.1)"
+            fi
+        elif grep -qE "${GOVULN_LOAD_FAILURE_RE}" "${err}"; then
+            # ★版ずれ以外の読み込みの失敗(束 14 の後の開発者の確認で見つかった)。見出しと
+            #   `For details…` の行は飛ばし、原因の行だけを出す。
+            note "実行エラー(exit ${rc}。読み込みの失敗: 検査するパッケージを解決できなかった。ネットワークの問題ではない):"
+            grep -vE '^govulncheck: loading packages:|^There are errors with the provided package patterns:|^For details on package patterns|^[[:space:]]*$' "${err}" \
+                | head -3 | sed 's/^/    | /'
+            note "対処: ./... に入っているパッケージを確かめる(go.mod の無い入れ子のディレクトリ ・リポジトリは本体の一部として読まれる)"
+        else
+            note "実行エラー(exit ${rc}。ネットワーク/FW で vuln.go.dev に到達できない可能性):"
+            tail -5 "${err}" | sed 's/^/    | /'
+        fi
         cannot_run
     else
         eval_govuln "${out}"

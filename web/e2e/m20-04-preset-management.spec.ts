@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { characterOf } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // M20-04: プリセット管理 UI の 1 周(一覧 → コピー → 編集 → 保存 → 削除)。
@@ -68,12 +69,7 @@ async function selectEditorCharacter(page: Page, character: CharacterJSON) {
 
 test.describe("M20-04 プリセット管理", () => {
   test.beforeAll(async ({ request }) => {
-    const charsRes = await request.get("/api/games/1/characters");
-    expect(charsRes.ok(), `キャラ一覧取得失敗: ${charsRes.status()}`).toBeTruthy();
-    const chars = (await charsRes.json()).items as CharacterJSON[];
-    const found = chars.find((c) => c.code === "ryu");
-    if (!found) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-    ryu = found;
+    ryu = await characterOf(request, "ryu");
 
     const cfgRes = await request.get("/api/config");
     expect(cfgRes.ok(), `config 取得失敗: ${cfgRes.status()}`).toBeTruthy();

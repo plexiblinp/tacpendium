@@ -1,7 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 import { completeNewComboSave } from "./support/new-combo";
 import { toggleListColumns } from "./support/column-visibility";
+import { characterIdOf, characterOf } from "./support/character";
 import { pickCharacter } from "./support/characters";
 import { minimalDraftSteps } from "./support/draft-combo";
 import { addMinimalRecipeStep } from "./support/editor-input";
@@ -15,27 +16,12 @@ import { addMinimalRecipeStep } from "./support/editor-input";
 
 const STAMP = `m2401-${Date.now()}`;
 
-async function characterId(page: Page, code: string): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const items = (await res.json()).items as Array<{ id: number; code: string; nameJa: string }>;
-  const found = items.find((c) => c.code === code);
-  expect(found, `キャラ ${code} が seed されていない`).toBeTruthy();
-  return found!.id;
-}
-
-async function characterName(page: Page, code: string): Promise<string> {
-  const res = await page.request.get("/api/games/1/characters");
-  const items = (await res.json()).items as Array<{ code: string; nameJa: string }>;
-  return items.find((c) => c.code === code)!.nameJa;
-}
-
 test.describe("M24-01 既定キャラの追従と一覧の列", () => {
   test("A: 一覧でキャラを選ぶ → 新規登録 → 保存 → 一覧へ戻り、そのキャラが対象のまま", async ({
     page,
   }) => {
-    const dhalsimId = await characterId(page, "dhalsim");
-    const dhalsimName = await characterName(page, "dhalsim");
+    const dhalsimId = await characterIdOf(page.request, "dhalsim");
+    const dhalsimName = (await characterOf(page.request, "dhalsim")).nameJa;
     const memo = `${STAMP}-a`;
 
     await page.goto("/combos");
@@ -77,8 +63,8 @@ test.describe("M24-01 既定キャラの追従と一覧の列", () => {
   test("B: 一覧でキャラを選ぶ → マイコンボへ遷移 → そのキャラが維持されている", async ({
     page,
   }) => {
-    const kenId = await characterId(page, "ken");
-    const kenName = await characterName(page, "ken");
+    const kenId = await characterIdOf(page.request, "ken");
+    const kenName = (await characterOf(page.request, "ken")).nameJa;
 
     await page.goto("/combos");
     // ★M24-02 §4.3: キャラ選択は native select からコンボボックスへ変わった。
@@ -115,7 +101,7 @@ test.describe("M24-01 既定キャラの追従と一覧の列", () => {
   });
 
   test("C: 一覧にセットプレイ数の列が出る(0 件と 1 件以上の両方)", async ({ page }) => {
-    const ryuId = await characterId(page, "ryu");
+    const ryuId = await characterIdOf(page.request, "ryu");
     const memoZero = `${STAMP}-c0`;
     const memoOne = `${STAMP}-c1`;
 

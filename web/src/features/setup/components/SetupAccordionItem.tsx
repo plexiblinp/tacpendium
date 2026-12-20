@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
+import { SetupRecipeCopy } from "@/features/combo/components/RecipeCopyButtons";
 import RecipeText from "@/features/combo/components/RecipeText";
+import type { ComboSummary } from "@/features/combo/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +38,9 @@ interface Props {
   // 成立条件の更新後の通知(任意)。画面の再取得は combo クエリの無効化で行われるため、
   // 親がここで refetch を重ねる必要はない(重ねると同一キーの GET が競合する)。
   onResultsChanged?: () => void;
+  // ★M68-01: 親のコンボ(コンボ詳細のそのコンボ)。渡したときだけ、ボタンの行の上の 1 行にレシピを文字で
+  //   コピーする口を出す(キャラ ・状況 ・数値は親から引く＝§9.4-4 の決定)。未指定なら出さない。
+  parentCombo?: ComboSummary;
 }
 
 // 注: コンポーネント名は SetupAccordionItem のままだが、M12-02 / C-13 で
@@ -50,6 +55,7 @@ export function SetupAccordionItem({
   onEdit,
   comboId,
   onResultsChanged,
+  parentCombo,
 }: Props) {
   const { t } = useTranslation();
   const [showUnlinkConfirm, setShowUnlinkConfirm] = useState(false);
@@ -148,6 +154,13 @@ export function SetupAccordionItem({
             />
           )}
 
+          {/* ★M68-01: レシピを文字でコピーする口。ボタンの行の上に 1 行で置く——行の中に足すと、
+              カードの幅(詳細の右の列)では既存の 3 つのボタンの文字が折れた(撮影で確かめた)。 */}
+          {parentCombo && (
+            <div>
+              <SetupRecipeCopy setup={setup} displayName={displayName} parentCombo={parentCombo} variant="card" />
+            </div>
+          )}
           <div className="flex gap-2">
             <button
               type="button"

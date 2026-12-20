@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 
+import { purgeCombos } from "./support/combo-api";
 import {
   fillRequiredComboFields,
   gotoNewComboRecipeFor,
@@ -26,7 +27,16 @@ import {
 
 const CODE = "ryu";
 
-/** 保存を完了させ、作成された combo id を返す。 */
+// ★本登録した id を積み、afterEach で完全に削除する(改善レーン 束 15・
+//   followup `e2e-published-fixture-cleanup-outside-finally`。束 14 の m24-04 と同じ形)。
+//   各テストの末尾の deleteCombo は途中で落ちた回に走らず、本登録が retry の同じ保存を
+//   VAL-C02 で落としていた。テスト本体の後始末(deleteCombo)はそのまま残す。
+const createdComboIds: number[] = [];
+test.afterEach(async ({ request }) => {
+  await purgeCombos(request, createdComboIds);
+});
+
+/** 保存を完了させ、作成された combo id を返す(id は読んだ直後に後片付けへ積む)。 */
 async function saveAndGetId(page: import("@playwright/test").Page): Promise<number> {
   const [res] = await Promise.all([
     page.waitForResponse(
@@ -35,7 +45,9 @@ async function saveAndGetId(page: import("@playwright/test").Page): Promise<numb
     page.getByRole("button", { name: "保存" }).click(),
   ]);
   expect(res.status(), `保存に失敗: ${await res.text()}`).toBe(201);
-  return (await res.json()).id as number;
+  const id = (await res.json()).id as number;
+  createdComboIds.push(id);
+  return id;
 }
 
 /** 本 spec が作ったコンボの後始末。 */
@@ -93,6 +105,7 @@ test.describe("M27-02b 本登録の必須項目(P4M-009 / VAL-C15)", () => {
     ]);
     expect(res.status(), `保存に失敗: ${await res.text()}`).toBe(201);
     const id = (await res.json()).id as number;
+    createdComboIds.push(id);
 
     // ★消費ゲージ 2 欄の既定値 0 が実際に保存されていること(開発者指示)。
     //   ★★M38-01: 同 2 欄は必須から外れたが、**先入れの挙動は残している**

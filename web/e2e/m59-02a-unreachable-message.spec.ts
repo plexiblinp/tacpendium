@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-import { createCombo, ryuCharacterId } from "./support/setup-link";
+import { ryuCharacterId } from "./support/character";
+import { createCombo } from "./support/setup-link";
 
 // M59-02 追補 A(D-1386): サーバに届かない失敗の文面(followup combo-list-fetch-error-empty-message)。
 //

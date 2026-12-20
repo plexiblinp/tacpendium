@@ -20,6 +20,7 @@ import (
 	intakehandler "github.com/plexiblinp/tacpendium/internal/api/intake"
 	movehandler "github.com/plexiblinp/tacpendium/internal/api/move"
 	noticehandler "github.com/plexiblinp/tacpendium/internal/api/notice"
+	playercomparehandler "github.com/plexiblinp/tacpendium/internal/api/playercompare"
 	presethandler "github.com/plexiblinp/tacpendium/internal/api/preset"
 	punishhandler "github.com/plexiblinp/tacpendium/internal/api/punish"
 	setplayhandler "github.com/plexiblinp/tacpendium/internal/api/setplay"
@@ -52,7 +53,9 @@ func registerAPIRoutes(e *echo.Echo, svcs *appServices, authService *authsvc.Ser
 	movehandler.RegisterRoutes(apiGroup, svcs.moveHandler)
 	// M3-01: タグ CRUD ルート登録
 	taghandler.RegisterRoutes(apiGroup, svcs.tagHandler)
-	// M22-02: 利用者の一覧・作成・改名(削除は作らない)
+	// M67-01: 他プレイヤー比較の記録(利用者スコープ ・/api/player-compare/sessions)
+	playercomparehandler.RegisterRoutes(apiGroup, svcs.playerCompareHandler)
+	// M22-02: 利用者の一覧・作成・改名。M61-01: 削除と、消える件数の口
 	userhandler.RegisterRoutes(apiGroup, svcs.userHandler)
 	// M48-05: 誰として操作するかを選ぶ・読む(GET/PUT /api/session/user)
 	usersessionhandler.RegisterRoutes(apiGroup, usersessionhandler.NewHandler(svcs.userSessionService))
@@ -138,12 +141,14 @@ func openChangeWatcher(ctx context.Context, sqlDB *sql.DB) (func(context.Context
 	return changeToken, closeWatcher
 }
 
-// registerBackupAndDebugRoutes は手動バックアップ ・アプリ内リストアと、デバッグのルートを登録する。
-func registerBackupAndDebugRoutes(apiGroup *echo.Group, sqlDB *sql.DB, dbPath string, rs *restarter,
-	lastRestore *backupsvc.Outcome, changeToken func(context.Context) (int64, error)) {
-	// M42-03: 手動バックアップとアプリ内リストア(GET/POST /api/backups, POST /api/backups/restore)。
-	// ★/api グループ配下＝認証の保護対象(置き場の絶対パスを返すため)。
-	backuphandler.RegisterRoutes(apiGroup, backuphandler.NewHandler(backupsvc.NewService(backupsvc.Deps{
+// newBackupService は手動バックアップ ・アプリ内リストアのサービスを作る(M42-03)。
+//
+// ★M61-01 で registerBackupAndDebugRoutes の中から切り出した。利用者の削除が消す直前に同じ
+// サービスでスナップショットを取るため、wireServices より前に 1 つだけ作る
+// (同時に 2 つ取らない ・取っている間に再起動しない、の mutex を共有する)。中身は移設であり振る舞いは不変。
+func newBackupService(dbPath string, rs *restarter, lastRestore *backupsvc.Outcome,
+	changeToken func(context.Context) (int64, error)) backupsvc.Service {
+	return backupsvc.NewService(backupsvc.Deps{
 		DBPath:         dbPath,
 		Inspect:        inspectSchema,
 		TakeManual:     snapshot.TakeManual,
@@ -154,7 +159,14 @@ func registerBackupAndDebugRoutes(apiGroup *echo.Group, sqlDB *sql.DB, dbPath st
 		BootID:         newBootID(),
 		LastRestore:    lastRestore,
 		ChangeToken:    changeToken,
-	})))
+	})
+}
+
+// registerBackupAndDebugRoutes は手動バックアップ ・アプリ内リストアと、デバッグのルートを登録する。
+func registerBackupAndDebugRoutes(apiGroup *echo.Group, sqlDB *sql.DB, dbPath string, backupService backupsvc.Service) {
+	// M42-03: 手動バックアップとアプリ内リストア(GET/POST /api/backups, POST /api/backups/restore)。
+	// ★/api グループ配下＝認証の保護対象(置き場の絶対パスを返すため)。
+	backuphandler.RegisterRoutes(apiGroup, backuphandler.NewHandler(backupService))
 
 	// M1-07: デバッグ API ルート登録(ビルドタグ debug 時のみ有効、本番は no-op)
 	debugHandler := debughandler.NewHandler(sqlDB, filepath.Dir(dbPath))

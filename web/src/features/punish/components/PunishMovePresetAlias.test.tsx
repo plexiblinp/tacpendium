@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Move } from "@/features/moves/types";
@@ -73,7 +73,7 @@ function seededClient(presetId: number): QueryClient {
 function wrap(qc: QueryClient, node: React.ReactNode) {
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>{node}</MemoryRouter>
+      <MemoryRouter useTransitions={false}>{node}</MemoryRouter>
     </QueryClientProvider>,
   );
 }

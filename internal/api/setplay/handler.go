@@ -30,13 +30,13 @@ func NewHandler(service setplaysvc.Service) *Handler {
 //	?n_min=1              // 省略時 1(gap モードでは無視)
 //	&n_max=5              // 任意。meaty のみ。N の上限(持続の長い技で深い N を除外)
 //	&sort=n|target        // 省略時 n(meaty=N 降順 / gap=G 昇順)
-//	&target_move_id=123   // 任意。指定時はその技のみを target とする
+//	&target_move_id=123   // 任意。指定時はその技のみを target とする(M69-02: 汚連携のジャンプ攻撃 ・垂直ジャンプの技は名指しでも 0 件)
 //	&mode=meaty|gap|filler // 省略時 meaty(既存挙動・後方互換)。filler は繋ぎだけ(M47-04)
 //	&remain=4             // filler のとき必須。繋ぎの後に残るフレーム(0 以上の整数)
 //	&g_min=1&g_max=13     // gap のときのみ。省略時 1〜13。範囲外は丸める
 //	&limit=200            // 返却件数の上限。省略時既定・上限超過は丸める
 //	&approach_only=true      // 任意(M47-05)。接近の手を含む提案だけ
-//	&block_safe_only=true    // 任意(M47-05)。ガード時 0F 以上(on_block+N−1≥0)だけ。meaty のときだけ効く(他のモードでは無視)
+//	&block_safe_only=true    // 任意(M47-05)。ガード時 0F 以上(on_block+N−1≥0)だけ。meaty のときだけ効く(他のモードでは無視)。当てる技がジャンプ攻撃の行は通す(M54-04)
 //	&chain_cancel_only=true  // 任意(M47-05)。連打キャンセルを含む提案だけ
 //
 // 絞り込みの 3 つは省略時 false。true のものを AND で掛け、totalFound は絞った後の総数になる。

@@ -8,7 +8,8 @@ import { findReturnNode, starterKey } from "./punishTreeHelpers";
  * 新規登録から戻ったときに、まだ置いていないフォーカスを置く。
  *
  * 目印が捨てられたら、置いていないフォーカスも捨てる。置く先が描かれるまでは待ち、
- * 取り直しが済んでも置く先が無ければ諦める。state は呼び手が持つ(初期値が他の state と同じ目印から決まるため)。
+ * 取り直しが済んでも置く先が無ければ諦める。★待っている間に利用者が置く先の相手技 ・始動技を閉じたら、
+ * 待ちは呼び手(PunishTree の開閉の処理)が捨てる(M66-01 §4.3)。本フックは開閉の状態を見ない。state は呼び手が持つ(初期値が他の state と同じ目印から決まるため)。
  */
 export function usePunishReturnFocus({
   tree,

@@ -24,6 +24,7 @@ export function Field({
   topic,
   stacked,
   fieldKey,
+  error,
 }: {
   label: string;
   children: ReactNode;
@@ -58,6 +59,11 @@ export function Field({
    *   ★見た目 ・振る舞いは変えない。省略時は属性を付けない。
    */
   fieldKey?: BasicInfoFieldId;
+  /**
+   * ★M65-01(VAL-C27): 欄の誤り(在るときだけ、入力の下に赤い 1 行で出す)。
+   *   ★省略時は何も描かない(DOM を変えない＝常設の golden を動かさない)。
+   */
+  error?: string;
 }) {
   return (
     <div
@@ -85,7 +91,18 @@ export function Field({
           <FieldRequirementBadge requirement={requirement} topic={topic} />
         ) : null}
       </Label>
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">
+        {children}
+        {error ? (
+          <p
+            className="mt-1 text-xs text-destructive"
+            role="alert"
+            data-testid={`combo-editor-field-error-${fieldKey ?? "unknown"}`}
+          >
+            {error}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

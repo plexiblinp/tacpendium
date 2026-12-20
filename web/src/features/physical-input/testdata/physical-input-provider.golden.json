@@ -6750,6 +6750,7 @@
    "step": "切断の通知",
    "effects": [
     {
+     "axesBaseline": null,
      "ev": "ctx",
      "padId": null,
      "snapshot": null,
@@ -6772,7 +6773,27 @@
    "step": "次のフレーム",
    "effects": [
     {
+     "axesBaseline": [
+      0,
+      0,
+      0,
+      0
+     ],
      "ev": "ctx",
+     "held": {
+      "buttons": [
+       "light_punch"
+      ],
+      "direction": "direction_neutral"
+     },
+     "padId": "golden-pad",
+     "snapshot": {
+      "id": "golden-pad",
+      "index": 0,
+      "pressed": [
+       4
+      ]
+     },
      "status": "connected"
     }
    ]

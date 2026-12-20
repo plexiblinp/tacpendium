@@ -1,7 +1,7 @@
 import { render as rtlRender, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 
 import "@/lib/i18n";
 import type { ComboDetail } from "../types";
@@ -13,7 +13,7 @@ import CompareTable from "./CompareTable";
 const render = (ui: ReactElement) =>
   rtlRender(ui, {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter useTransitions={false}>{children}</MemoryRouter>
     ),
   });
 

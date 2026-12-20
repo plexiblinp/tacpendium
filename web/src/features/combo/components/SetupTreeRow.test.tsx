@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 
@@ -8,14 +8,15 @@ import { Table, TableBody } from "@/components/ui/table";
 import { jaLabel } from "@/test/ja-label";
 import SetupTreeRow from "./SetupTreeRow";
 import type { SetupSummary } from "@/features/setup/types";
+import type { ComboSummary } from "../types";
 
 const mockNavigate = vi.fn();
 
 import "@/lib/i18n";
 import { RECIPE_EMPTY_LABEL_KEY } from "@/features/combo/recipeDisplay";
 
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+vi.mock("react-router", async () => {
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
@@ -36,15 +37,19 @@ function createWrapper() {
     React.createElement(
       QueryClientProvider,
       { client: qc },
-      React.createElement(MemoryRouter, {}, children),
+      React.createElement(MemoryRouter, { useTransitions: false }, children),
     );
 }
 
-function renderRow(setups: SetupSummary[], onSetupClick?: (id: number) => void) {
+function renderRow(
+  setups: SetupSummary[],
+  onSetupClick?: (id: number) => void,
+  parentCombo?: ComboSummary,
+) {
   return render(
     <Table>
       <TableBody>
-        <SetupTreeRow setups={setups} colSpan={5} onSetupClick={onSetupClick} />
+        <SetupTreeRow setups={setups} colSpan={5} onSetupClick={onSetupClick} parentCombo={parentCombo} />
       </TableBody>
     </Table>,
     { wrapper: createWrapper() },
@@ -107,5 +112,20 @@ describe("SetupTreeRow", () => {
     ]);
     expect(screen.getByText("セットプレイA")).toBeTruthy();
     expect(screen.getByText("セットプレイB")).toBeTruthy();
+  });
+
+  // ★M68-01: 親のコンボを渡したときだけ、項目の横にコピーの口が出る。押しても項目の遷移は起きない。
+  it("親のコンボを渡したときだけコピーの口が出て、押しても遷移しない", () => {
+    const parent = { id: 10, characterId: 1, defaultRecipe: "2MP" } as ComboSummary;
+    const { unmount } = renderRow([makeSetup(1, "テスト", "↓↘→P")]);
+    expect(screen.queryByTestId("setup-recipe-copy")).toBeNull();
+    unmount();
+    mockNavigate.mockReset();
+    renderRow([makeSetup(1, "テスト", "↓↘→P")], undefined, parent);
+    fireEvent.click(screen.getByTestId("setup-recipe-copy-button"));
+    fireEvent.keyDown(screen.getByTestId("setup-recipe-copy-button"), { key: "Enter" });
+    expect(mockNavigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("テスト"));
+    expect(mockNavigate).toHaveBeenCalledWith("/setups/1");
   });
 });

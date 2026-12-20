@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, moveIdByCode, ryuCharacterId, savedStepMoveIds } from "./support/setplay-api";
+import { createCombo, moveIdByCode, savedStepMoveIds } from "./support/setplay-api";
 
 // M47-04: セットプレイ自動提案の「繋ぎだけ」(A4)と安全飛び(A5)の E2E。
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される。

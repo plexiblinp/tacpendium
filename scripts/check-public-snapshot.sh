@@ -26,6 +26,14 @@
 #     ★DIR を渡すとその中身を母数にする(渡さなければ `git ls-files`)。
 #       make-public-snapshot.sh はこれを使って選別する。⇒ 判定器は 1 つしか無い。
 #   bash scripts/check-public-snapshot.sh --self-test        … 陽性対照・陰性対照を走らせる
+#   bash scripts/check-public-snapshot.sh --snapshot-form    … 公開スナップショットの形か(下)
+#   printf '%s\n' <パス>... | bash scripts/check-public-snapshot.sh --deny-match … DENY に当たるパスだけを出す(標準入力はパイプで渡す)
+#
+# ★公開スナップショットの形(改善レーン 束 12・followup `public-repo-pr-checks-seed-data-red`):
+#   `git ls-files` に DENY の当たるものが 1 件も無い木を「公開スナップショットの形」と読む(exit 0。
+#   1 件以上なら exit 1 ／ 実行エラーは 2)。開発リポは DENY の範囲を追跡しているので常に exit 1 である。
+#   check-doc-refs.sh ・check-third-party-attribution.sh が、公開リポで DENY の範囲が無いことを
+#   「在らなくてよい」と読むためにだけ使う(開発リポでの判定は変えない)。判定器は本スクリプトの 1 つだけ。
 #
 # 終了コード: 0=違反なし / 1=違反あり(または自己検査 不合格) / 2=実行エラー(未実行。緑ではない)
 #
@@ -111,6 +119,13 @@ if not allow:
 with open(LIST_PATH, "rb") as fh:
     blob = fh.read()
 paths = [p.decode("utf-8", "surrogateescape") for p in blob.split(b"\0") if p]
+if MODE == "deny-match":
+    # ★渡されたパスのうち DENY に当たるものだけを出す(0 件の入力は 0 件の出力。空回りではない)。
+    for p in paths:
+        d = first_hit(deny, p)
+        if d:
+            print("%s\t%s" % (p, d[0]))
+    raise SystemExit(0)
 if not paths:
     print("ERROR: 対象ファイルが 1 件も見つかりません(検査が空回りしている可能性)", file=sys.stderr)
     raise SystemExit(2)
@@ -142,6 +157,12 @@ elif MODE == "list":
 elif MODE == "list-excluded":
     for p, (pat, reason, lineno) in excluded:
         print("%s\t[%s:%d %s]\t%s" % (p, os.path.basename(MANIFEST_PATH), lineno, pat, reason))
+elif MODE == "snapshot-form":
+    # ★公開スナップショットの形か = 母数に DENY の当たるものが 1 件も無いか(改善レーン 束 12)。
+    #   開発リポは DENY の範囲(.devcontainer/** ・docs/seed-data/** 等)を追跡しているので必ず 1 件以上。
+    #   公開リポ ・make-public-snapshot.sh の出力は --verify-output がその 0 件を保証している。
+    print("DENY に当たる追跡ファイル: %d 件" % len(excluded))
+    raise SystemExit(0 if not excluded else 1)
 else:
     print("ERROR: 不明なモード: %s" % MODE, file=sys.stderr)
     raise SystemExit(2)
@@ -252,6 +273,34 @@ self_test() {
     printf 'NG  陽性対照(DENY が ALLOW より強い)が成立しなかった\n%s\n' "$out"; st_fail=1
   fi
 
+  # --- 公開スナップショットの形(束 12): DENY の当たる追跡ファイルが在る木 -> 開発(exit 1) ---
+  mk_list "docs/a.md" "docs/secret/leak.md"
+  out="$(run_check snapshot-form "$tmp/manifest.txt" "$tmp/list.bin" 2>&1)"; rc=$?
+  if [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -q '1 件'; then
+    ok "陽性対照(DENY の当たるファイルが在る木) → 公開の形と読まない(exit 1)"
+  else
+    printf 'NG  陽性対照(DENY の当たる木)を公開の形と読んだ(rc=%s)\n%s\n' "$rc" "$out"; st_fail=1
+  fi
+
+  # --- 公開スナップショットの形: DENY の当たるものが 0 件の木 -> 公開の形(exit 0) ---
+  mk_list "README.md" "docs/a.md"
+  out="$(run_check snapshot-form "$tmp/manifest.txt" "$tmp/list.bin" 2>&1)"; rc=$?
+  if [ "$rc" -eq 0 ]; then
+    ok "陰性対照(DENY の当たるものが 0 件の木) → 公開の形(exit 0)"
+  else
+    printf 'NG  陰性対照(DENY 0 件の木)を公開の形と読まなかった(rc=%s)\n%s\n' "$rc" "$out"; st_fail=1
+  fi
+
+  # --- --deny-match: DENY に当たるパスだけを返す(ALLOW のパス ・未判定のパスは返さない) ---
+  mk_list "docs/a.md" "docs/secret/gone.md" "brand-new-dir/x.md"
+  out="$(run_check deny-match "$tmp/manifest.txt" "$tmp/list.bin" 2>&1)"; rc=$?
+  if [ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$out" | grep -c .)" -eq 1 ] \
+     && printf '%s' "$out" | grep -q '^docs/secret/gone.md	docs/secret/\*\*$'; then
+    ok "陽性 ・陰性対照(--deny-match) → DENY のパス 1 件だけを返す"
+  else
+    printf 'NG  --deny-match が DENY のパスだけを返さなかった(rc=%s)\n%s\n' "$rc" "$out"; st_fail=1
+  fi
+
   echo
   if [ "$st_fail" -eq 0 ]; then
     echo "自己検査: 合格(陽性は赤・陰性は緑)"
@@ -268,6 +317,21 @@ MODE="manifest"
 OUTDIR=""
 case "${1:-}" in
   --self-test)     self_test; exit $? ;;
+  --snapshot-form|--deny-match)
+      # ★他の検査が呼ぶ判定の入口(改善レーン 束 12)。見出しを出さず、判定器の出力と終了コードだけを返す。
+      [ -f "$MANIFEST" ] || { echo "ERROR: $MANIFEST が無い" >&2; exit 2; }
+      LIST_TMP="$(mktemp)" || exit 2
+      trap 'rm -f "$LIST_TMP"' EXIT
+      if [ "$1" = "--snapshot-form" ]; then
+        tracked_list "$LIST_TMP" || exit 2
+        run_check snapshot-form "$MANIFEST" "$LIST_TMP" | grep -v '^__STATS__'
+      else
+        # 標準入力の 1 行 = 1 パス(リポジトリルート相対)
+        tr '\n' '\0' > "$LIST_TMP"
+        run_check deny-match "$MANIFEST" "$LIST_TMP" | grep -v '^__STATS__'
+      fi
+      exit "${PIPESTATUS[0]}"
+      ;;
   --list)          MODE="list";          OUTDIR="${2:-}" ;;
   --list-excluded) MODE="list-excluded"; OUTDIR="${2:-}" ;;
   --verify-output)

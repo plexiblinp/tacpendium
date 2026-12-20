@@ -153,7 +153,7 @@ go run ./cmd/seedgen -mode aliases -preset srk     -chars <新キャラ> -moveme
 | **一覧に載っている（固定済み）** | 適用済み（または完了したサブのもの） | 中身は sha256 が守る（`TestAppliedMigrations_SHA256Pinned`）。生成物テスト ・グラウンドトゥルースのテストは「在る」ことだけを確かめ、**今の CSV と照らさない**。`TACPENDIUM_UPDATE_GOLDEN=1` でも `cmd/seedgen` でも**書かれない** |
 | **一覧に載っていない（未固定）** | 作っている最中のサブのもの | 今の CSV で作り直して照らし合わせる。**出し直してよいのはこれだけ** |
 
-- `000001`〜`000014` は固定済みである。**⇒ CSV を足す ・直しても `000012`（`M48-08`）・`000014`（`M43-05`）の生成物テスト（`TestM4808_DeltaMigrationIsGenerated` ・`TestM4305_MigrationIsGenerated`）とグラウンドトゥルース（`migrate_m4808_test.go` ・`migrate_m4305_test.go`）は赤にならない。**
+- `000001`〜`000014` は固定済みである（★2026-12-19 時点では `000001`〜`000020` が固定済み。`000019` ・`000020` は `M43-17` が足した）。**⇒ CSV を足す ・直しても `000012`（`M48-08`）・`000014`（`M43-05`）の生成物テスト（`TestM4808_DeltaMigrationIsGenerated` ・`TestM4305_MigrationIsGenerated`）とグラウンドトゥルース（`migrate_m4808_test.go` ・`migrate_m4305_test.go`）は赤にならない。**
 - **★固定済みのマイグレは書き換えない。直すなら新しい連番のマイグレを起こす。** `cmd/seedgen` に固定済みの stem を `-out` で渡すと、書かずにエラーで止まる。
 - **★未固定は末尾にまとまっている限り何本でもよい**（1 つのサブで 2 本以上作ってよい）。**固定済みの最大の番号以下に未固定のものが在ると赤**（固定漏れ）。
 
@@ -516,3 +516,19 @@ go run ./cmd/seedgen -mode aliases -preset srk     -chars <新キャラ> -moveme
 - `arjun.csv` の `chain_cancel_total` に 13 ／ 12 ／ 14 を書いた（#10）。
 - 表記が付かない行は 11（no-command 8 ・collision 3）。生成器のまま入れた（開発者の Plan の回答）。
 - **`seed_imported` は 2026-10-18 に開発者の依頼で製造が代行して「済」にした**(手動確認 2 項目は開発者が合格と確認済み)。報告は `docs/progress/M43-08-completion-report.md`。
+
+## 12/17 調整波（M43-17）の申し送り（2026-12-19）
+
+ゲーム側の 2026-12-17 の調整を、既存 21 キャラの CSV と 2 本のマイグレ（`000019` ・`000020`）へ入れた波である（キャラは増えていない）。報告は `docs/progress/M43-17-completion-report.md`。
+
+- **マイグレ**: 2 本（`internal/seedgen/generate_m4317.go` ＋ `generate_m4317_test.go` が生成）。固定の一覧へ載せ済み。
+  - `000019_data_sf6_1217_balance`（層 B）＝moves の値 ・足した行 ・印。
+  - `000020_games_version_20261217`（層 A）＝`games.current_data_version` の引き上げだけ。
+  - **★分けた理由**＝`games` は層 A の表であり、`_data_` を持つファイルから書くと `scripts/check-migration-license.sh` の規則 (4a) が赤になる。`cmd/seedgen -mode game-version` は印と版の引き上げを 1 本に出すので、**次の調整波も同じく版の引き上げを層 A の 1 本へ分ける**（`M4317StripGamesBump` の型）。**★stem に `current_data_version` と書くと `_data_` を含んでしまう**（`000020` の名前を `games_version` にした理由）。
+- **値の変更**: 64 行・98 値。UPDATE は「旧の値のままの行だけ」に当てる（利用者が直した値は上書きしない）。down は「新しい値のままの行だけ」を旧へ戻す。
+- **新しい行**: 8 行（ed の `psycho_flicker_max_holding_*` 3 段とその rush 版 ／ yasmine の `linya_ng_liwanag_holding` とその rush 版）。`command` は空、`is_derived=true`（akuma の最大溜めと同じ型）。
+- **印**: 値が変わった 64 行と新しい 8 行の `last_changed_game_version` が `2026.12.17.01`。`games.current_data_version` も `2026.12.17.01`（`000020`）。**★印は値の変わった行だけに付ける**（`TestM4317_CSVHoldsNewValuesAndMarks` が集合の一致で見る）。
+- **total の式の例外**: arjun の `breathing_ring` 系 4 行は `startup+active−1+recovery=total` を満たさない（D-1438 #3）。`internal/seedgen/generate.go` の `totalFormulaExceptions` に理由付きで載せた。**★例外を足すときは理由を書くこと**（空の理由で足さない）。
+- **chain_cancel_total**: ken の `crouching_light_kick` を 13 → 12（`chain-cancel-measurements.md` の「再実測ログ」の節）。
+- **★凍結した生成物テストとの付き合い方**: 古いマイグレを今の CSV から出し直すテスト（`000026` ほか旧系列の凍結物）は、`generate_m4317_csv_test.go` の `readCSVBeforeM4317` で「12/17 の前の CSV」へ読み戻してから比べる（新しい行を落とし、値を戻し、印を消す）。**⇒ 次の調整波も同じ型で `readCSVBefore<サブ>` を 1 段重ねる。**
+- **動いた件数**: `csv_db_sync_test.go` の `checked` 3486 → 3494 ／ `aliasindex/m2207b_third_stage_test.go` の行数 10572 → 10580 ／ web の `moveSurfacing.roster.test.ts`（総数 3486 → 3494 ・special 1060 → 1064 ・判定の付く special 964 → 968 ・混在ファミリー 7 → 9＝`ed/psycho_flicker` ・`yasmine/linya_ng_liwanag`）／ `specialFamilyLabel.roster.test.ts`（139 → 142 ・161 → 165）。

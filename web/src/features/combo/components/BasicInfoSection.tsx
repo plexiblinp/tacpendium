@@ -26,6 +26,7 @@ import {
 } from "../basicFieldsOptions";
 import type { BasicFieldsValue, SetBasicField } from "../basicFieldsValue";
 import type { StartPositionInput } from "../hooks/useStartPositionInput";
+import { useUnreadableNumberField } from "../unreadableNumber";
 import {
   gaugeFieldLabel,
   stanceOptionsFor,
@@ -50,6 +51,9 @@ import { formatPositionMass } from "../utils";
 //     分割の後は本ファイル ・CustomStatesSection.tsx ・MassPercentInput.tsx に分かれている。
 
 type GroupProps = { value: BasicFieldsValue; set: SetBasicField };
+
+/** ★M65-01(VAL-C27): MassPercentInput を包む枠を、読めない中身があるときだけ誤りの色にする。 */
+const UNREADABLE_WRAP_CLASS = "rounded-md ring-2 ring-destructive";
 
 interface BasicInfoSectionProps extends GroupProps {
   requirementFor: (field: string) => FieldRequirement;
@@ -189,6 +193,11 @@ function BasicResultAndStartGaugeFields({
   stacked?: boolean;
 }) {
   const { t } = useTranslation();
+  // ★M65-01(VAL-C27): 数として読めない中身を拾う(unreadableNumber.tsx)。
+  const damageU = useUnreadableNumberField("damage", value.damage);
+  const kdU = useUnreadableNumberField("knockdownAdvantage", value.knockdownAdvantage);
+  const driveStartU = useUnreadableNumberField("driveAvailableAtStart", value.driveAvailableAtStart);
+  const saStartU = useUnreadableNumberField("saAvailableAtStart", value.saAvailableAtStart);
   return (
     <>
       {/* キャラクター選択は ComboEditorCharacterField(画面上部)に移設(M10-01)。
@@ -214,13 +223,16 @@ function BasicResultAndStartGaugeFields({
         label={t("comboEditor.field.damage")}
         requirement={requirementFor("damage")}
         topic="damage"
+        error={damageU.error}
       >
         <Input
           type="number"
-          className={`max-w-[11rem] ${NO_SPINNER}`}
+          className={`max-w-[11rem] ${NO_SPINNER}${damageU.invalid ? " border-destructive" : ""}`}
           min={0}
           data-testid="combo-editor-damage"
+          aria-invalid={damageU.invalid || undefined}
           value={value.damage}
+          onInput={damageU.onInput}
           onChange={(e) => set("damage", e.target.value)}
           onKeyDown={blockNonNumericKeys(false)}
         />
@@ -232,12 +244,15 @@ function BasicResultAndStartGaugeFields({
         label={t("comboEditor.field.knockdownAdvantage")}
         requirement={requirementFor("knockdownAdvantage")}
         topic="knockdownAdvantage"
+        error={kdU.error}
       >
         <Input
           type="number"
-          className={`w-24 ${NO_SPINNER}`}
+          className={`w-24 ${NO_SPINNER}${kdU.invalid ? " border-destructive" : ""}`}
           data-testid="combo-editor-knockdown-advantage"
+          aria-invalid={kdU.invalid || undefined}
           value={value.knockdownAdvantage}
+          onInput={kdU.onInput}
           onChange={(e) => set("knockdownAdvantage", e.target.value)}
           onKeyDown={blockNonNumericKeys(true)}
         />
@@ -249,11 +264,18 @@ function BasicResultAndStartGaugeFields({
           placeholder に薄く「不問」と出る。⇒ 必須の印も、不問のトグルも持たない。
           ★追補1 までは VAL-C15 の必須欄であり、Space で切り替える「不問」トグルを
             持っていたが、**開発者裁定で必須ごと外れた**(空欄と NULL が見分けにくいため)。 */}
-      <Field fieldKey="driveAvailableAtStart" stacked={stacked} label={gaugeFieldLabel("start", "drive", t)}>
+      <Field
+        fieldKey="driveAvailableAtStart"
+        stacked={stacked}
+        label={gaugeFieldLabel("start", "drive", t)}
+        error={driveStartU.error}
+      >
         <Input
           type="number"
-          className={`w-24 ${NO_SPINNER}`}
+          className={`w-24 ${NO_SPINNER}${driveStartU.invalid ? " border-destructive" : ""}`}
           data-testid="combo-editor-drive-available"
+          aria-invalid={driveStartU.invalid || undefined}
+          onInput={driveStartU.onInput}
           min={0}
           max={6}
           // ★M24-12: `step` を消すと既定 1 になり、承認済みの `1.3` が
@@ -276,11 +298,18 @@ function BasicResultAndStartGaugeFields({
 
       {/* M16-06(A-3/F-1(a)): 正典ラベル＋消費欄と対称の UI クランプ(0〜3)。 */}
       {/* ★上の開始ドライブと同じく**任意・空欄＝不問**である(M38-01 追補2)。 */}
-      <Field fieldKey="saAvailableAtStart" stacked={stacked} label={gaugeFieldLabel("start", "sa", t)}>
+      <Field
+        fieldKey="saAvailableAtStart"
+        stacked={stacked}
+        label={gaugeFieldLabel("start", "sa", t)}
+        error={saStartU.error}
+      >
         <Input
           type="number"
-          className={`w-24 ${NO_SPINNER}`}
+          className={`w-24 ${NO_SPINNER}${saStartU.invalid ? " border-destructive" : ""}`}
           data-testid="combo-editor-sa-available"
+          aria-invalid={saStartU.invalid || undefined}
+          onInput={saStartU.onInput}
           min={0}
           max={3}
           placeholder={
@@ -314,6 +343,11 @@ function BasicStartPositionField({
     setStartPositionMass,
     fillStartPositionMassOnBlur,
   } = startPosition;
+  // ★M65-01(VAL-C27): 区分のボタンのときは欄が無い(後始末で覚えが消える)。
+  const massU = useUnreadableNumberField(
+    positionInputMode === "band" ? undefined : "startPositionMass",
+    value.startPositionMass,
+  );
   return (
     <>
       {/* ★★★M37-01(2026-09-13 開発者裁定): 入力方式を選ばせ、選んだ 1 項目だけを出す。
@@ -324,7 +358,7 @@ function BasicStartPositionField({
           ★ⓘ は OptionButtonGroup の hint へ渡す —— Field(=data-seq-stop)の中で
             ボタン群より前に置くと、useFieldSequence の focusableIn が最初の
             focusable を拾って ⓘ にフォーカスが載り、群の数字キーが効かなくなる。 */}
-      <Field fieldKey="position" label={t("comboEditor.field.position")}>
+      <Field fieldKey="position" label={t("comboEditor.field.position")} error={massU.error}>
         <div className="space-y-1.5">
           {/* ★見出し語は span であり focusable ではない。⇒ 群より前に置いても
               useFieldSequence の focusableIn を奪わない(ⓘ は button なので
@@ -360,7 +394,12 @@ function BasicStartPositionField({
                 data-seq-stop を置かないと、順送りは方式ボタンだけを踏んで
                 **値の入力欄を飛ばして次の欄へ行く**。
               ★型検査もテストも E2E も緑のまま、キーボード経路だけが落ちる型である。 */}
-          <div data-seq-stop="">
+          {/* ★M65-01: 入力の input イベントはここまで泡立つ(MassPercentInput に口を足さずに拾う)。 */}
+          <div
+            data-seq-stop=""
+            onInput={massU.onInput}
+            className={massU.invalid ? UNREADABLE_WRAP_CLASS : undefined}
+          >
             {positionInputMode === "band" ? (
               <OptionButtonGroup
                 mode="single"
@@ -633,6 +672,7 @@ function BasicCarryDistanceField({
 }: GroupProps & { startPosition: StartPositionInput }) {
   const { t } = useTranslation();
   const { carryInputMode, setCarryInputMode } = startPosition;
+  const carryU = useUnreadableNumberField("carryDistanceMass", value.carryDistanceMass);
   return (
     <>
       {/* ★★★M37-01: 運び量(D-731 の不変条件)。
@@ -648,7 +688,7 @@ function BasicCarryDistanceField({
               申告した)。⇒ 状況の塊の末尾へ寄せ、読む順を優先した。
             ★★**運び量が重複判定キーでないことは 1 ビットも変わらない。**
               キーの正典は SUPP-001 §3.2 であり、画面の並びはそれを表さない。 */}
-      <Field fieldKey="carryDistance" label={t("comboEditor.field.carryDistance")}>
+      <Field fieldKey="carryDistance" label={t("comboEditor.field.carryDistance")} error={carryU.error}>
         <div className="space-y-1.5">
           {/* ★★★選択肢は 2 つである。⇒ 「通常入力（区分）」を*持たない*のは
               D-731 の不変条件 2 そのものである。★CARRY_INPUT_MODE_OPTIONS は
@@ -669,7 +709,11 @@ function BasicCarryDistanceField({
             />
           </div>
           {/* ★入力欄を独立した停止点にする理由は始動位置と同じ。 */}
-          <div data-seq-stop="">
+          <div
+            data-seq-stop=""
+            onInput={carryU.onInput}
+            className={carryU.invalid ? UNREADABLE_WRAP_CLASS : undefined}
+          >
             <MassPercentInput
               mode={carryInputMode}
               testIdPrefix="combo-editor-carry-distance-mass"
@@ -691,10 +735,13 @@ function BasicCarryDistanceField({
 /** ドライブダメージと消費ゲージ 2 欄。 */
 function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: GroupProps & { requirementFor: (field: string) => FieldRequirement }) {
   const { t } = useTranslation();
+  const driveDamageU = useUnreadableNumberField("driveDamage", value.driveDamage);
+  const saConsumedU = useUnreadableNumberField("saGaugeConsumed", value.saGaugeConsumed);
+  const driveConsumedU = useUnreadableNumberField("driveGaugeConsumed", value.driveGaugeConsumed);
   return (
     <>
       {/* C-11: drive_damage は -6〜6・小数許容(回復で負値、1 本未満の増減で小数)。 */}
-      <Field fieldKey="driveDamage" label={t("comboEditor.field.driveDamage")}>
+      <Field fieldKey="driveDamage" label={t("comboEditor.field.driveDamage")} error={driveDamageU.error}>
         {/* ★★M27-03(SD-009): 「マイナスを許容している理由」を画面に出す。
             ★★これまで、その理由はソースのコメントと DES-003 / DES-005 にしか
               書かれておらず、画面には 1 文字も出ていなかった。
@@ -702,7 +749,7 @@ function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: Group
         <div className="flex items-center gap-1">
           <Input
             type="number"
-            className={`max-w-[11rem] ${NO_SPINNER}`}
+            className={`max-w-[11rem] ${NO_SPINNER}${driveDamageU.invalid ? " border-destructive" : ""}`}
             min={-6}
             max={6}
             // ★★M24-12(2026-08-29 開発者裁定・(b)): `0.5` 刻みを外す。
@@ -713,7 +760,9 @@ function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: Group
             //     `0.5` すらブラウザ的に不正な値になる)。
             step="any"
             data-testid="combo-editor-drive-damage"
+            aria-invalid={driveDamageU.invalid || undefined}
             value={value.driveDamage}
+            onInput={driveDamageU.onInput}
             onChange={(e) => set("driveDamage", e.target.value)}
             onKeyDown={blockNonNumericKeys(true, true)}
           />
@@ -732,10 +781,13 @@ function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: Group
         label={gaugeFieldLabel("consumed", "sa", t)}
         requirement={requirementFor("saGaugeConsumed")}
         topic="saGaugeConsumed"
+        error={saConsumedU.error}
       >
         <Input
           type="number"
-          className={`max-w-[11rem] ${NO_SPINNER}`}
+          className={`max-w-[11rem] ${NO_SPINNER}${saConsumedU.invalid ? " border-destructive" : ""}`}
+          aria-invalid={saConsumedU.invalid || undefined}
+          onInput={saConsumedU.onInput}
           min={0}
           max={6}
           data-testid="combo-editor-sa-consumed"
@@ -752,10 +804,13 @@ function BasicDriveDamageAndConsumedFields({ value, set, requirementFor }: Group
         label={gaugeFieldLabel("consumed", "drive", t)}
         requirement={requirementFor("driveGaugeConsumed")}
         topic="driveGaugeConsumed"
+        error={driveConsumedU.error}
       >
         <Input
           type="number"
-          className={`max-w-[11rem] ${NO_SPINNER}`}
+          className={`max-w-[11rem] ${NO_SPINNER}${driveConsumedU.invalid ? " border-destructive" : ""}`}
+          aria-invalid={driveConsumedU.invalid || undefined}
+          onInput={driveConsumedU.onInput}
           min={0}
           max={20}
           // ★M24-12: `step` を消すと既定 1 になり、承認済みの `1.3` が

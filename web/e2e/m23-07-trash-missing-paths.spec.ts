@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
+import { ryuCharacterId } from "./support/character";
+import { createMidScreenDraftCombo } from "./support/combo-api";
 
 // M23-07: ゴミ箱の未達の導線(入口と出口をつなぐ)。
 //
@@ -101,7 +102,7 @@ test.afterEach(async ({ request }) => {
 test.describe("M23-07 ゴミ箱の未達の導線", () => {
   // ★★本サブの主目的。M23-02 以来、画面操作だけでは 1 度も通せなかった経路である。
   test("画面操作だけで セットプレイを削除 → ゴミ箱に出る → 復元", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
@@ -154,7 +155,7 @@ test.describe("M23-07 ゴミ箱の未達の導線", () => {
 
   // ★§4.2: 行クリック → 読み取り専用詳細。従来は 404 に落ちていた。
   test("ゴミ箱のコンボ行をクリック → 読み取り専用詳細 → 復元", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
     const comboID = await createComboWithStep(page, characterId, moveID, `e2e-m2307-detail-${stamp}`);
@@ -191,7 +192,7 @@ test.describe("M23-07 ゴミ箱の未達の導線", () => {
 
   // ★§4.3: 完全削除を拒まれたときの逃げ道。従来は拒否された時点で詰んでいた。
   test("参照中セットプレイの完全削除 → 拒否 → 紐付けを解除 → 完全削除が通る", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
     const setupName = `e2e-m2307-inuse-${stamp}`;

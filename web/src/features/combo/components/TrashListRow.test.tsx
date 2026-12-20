@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router";
 
 import ja from "@/locales/ja.json";
 import { TrashListRow } from "./TrashListRow";
@@ -37,8 +37,8 @@ vi.mock("react-i18next", () => ({
 //   ⇒ ルータの遷移先を記録する見張りと、useNavigate のモックの両方を置き、
 //     「どちらが何回発火したか」を分けて主張する。
 const navigateMock = vi.hoisted(() => vi.fn());
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+vi.mock("react-router", async () => {
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return { ...actual, useNavigate: () => navigateMock };
 });
 
@@ -83,7 +83,7 @@ function renderRow(
   });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter useTransitions={false}>
         <LocationRecorder />
         <table>
           <tbody>

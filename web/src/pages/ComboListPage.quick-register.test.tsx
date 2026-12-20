@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ComboEditorExit } from "@/features/combo/comboEditorExit";
@@ -23,6 +23,13 @@ import ComboListPage from "./ComboListPage";
 
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/hooks/useIsMobile", () => ({ useIsMobile: vi.fn(() => false) }));
+// ★束 12(followup `combolistpage-tests-timeout-under-load`): 行ごとのステータスの欄(Radix の Select)が、
+//   50 行の表の描画の約 7 割を占めた(4 コアで単独に測った値＝描画 382 → 117ms ・ページ送り 529 → 163ms。
+//   レシピの表示〔RecipeText〕は差が無かった)。本ファイルはステータスの欄を見ないので、軽い置き物にする。
+//   ★ステータスの欄そのもの(開いている行で無効になる等)は ComboListPage.inline-edit.test.tsx が本物で見る。
+vi.mock("@/features/mycombo/components/MyComboStatusSelect", () => ({
+  default: () => <span data-testid="stub-mycombo-status-select" />,
+}));
 vi.mock("@/features/mycombo/components/CharacterSelector", () => ({
   default: ({ onChange }: { onChange: (id: number) => void }) => (
     <button type="button" onClick={() => onChange(2)}>
@@ -188,7 +195,7 @@ function renderPage(initial = "/combos") {
   });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[initial]}>
+      <MemoryRouter useTransitions={false} initialEntries={[initial]}>
         <NavigationGuardProvider>
           <ComboListPage />
           <LocationProbe />

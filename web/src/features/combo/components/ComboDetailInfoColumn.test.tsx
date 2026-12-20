@@ -2,7 +2,7 @@
 // ★★最重要ゲート(チェックリスト §0.2)＝(1) 基本情報の順が編集画面のタブ 1 と同じ(定数と突き合わせる)
 //   ／ (3)「直す」がまとまりごとに正しいタブを開く。
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -69,7 +69,7 @@ const makeCombo = (overrides: Partial<ComboDetail> = {}): ComboDetail => ({
 
 function renderColumn(combo: ComboDetail = makeCombo()) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <ComboDetailInfoColumn combo={combo} />
     </MemoryRouter>,
   );

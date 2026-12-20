@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -143,7 +143,7 @@ const PASTED = "| 1 | 1 | 中足ラッシュ | ? | しゃがみ中K(ラッシュ
 
 function renderPage() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <IntakeHelperPage />
     </MemoryRouter>,
   );

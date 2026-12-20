@@ -26,19 +26,53 @@ interface Character {
   nameJa: string;
 }
 
-/** characterOf は seed のキャラクター code から行を引く。★id を直書きしないこと。 */
-export async function characterOf(request: APIRequestContext, code: string): Promise<Character> {
+/** charactersOf は seed のキャラクター一覧を取り、code ごとに行を引く(`GET /api/games/1/characters` を 1 回だけ送る)。 */
+async function charactersOf(request: APIRequestContext, codes: string[]): Promise<Character[]> {
   const res = await request.get("/api/games/1/characters");
   expect(res.ok(), await res.text()).toBeTruthy();
   const chars = (await res.json()).items as Character[];
-  const c = chars.find((x) => x.code === code);
-  expect(c, `character ${code} not seeded`).toBeTruthy();
-  return c!;
+  return codes.map((code) => {
+    const c = chars.find((x) => x.code === code);
+    expect(c, `character ${code} not seeded`).toBeTruthy();
+    return c!;
+  });
+}
+
+/** characterOf は seed のキャラクター code から行を引く。★id を直書きしないこと。 */
+export async function characterOf(request: APIRequestContext, code: string): Promise<Character> {
+  return (await charactersOf(request, [code]))[0];
 }
 
 /** characterIdOf は code から id だけを引く。 */
 export async function characterIdOf(request: APIRequestContext, code: string): Promise<number> {
   return (await characterOf(request, code)).id;
+}
+
+/**
+ * characterIdsOf は複数の code の id を、渡した順に引く。
+ *
+ * ★改善レーン 束 15(followup `e2e-spec-local-ryu-lookup`)で足した。spec の中で一覧を 1 回取って
+ *   ryu ・ken 等を引いていた箇所を、**要求を 1 本のまま**置き換えるため(`characterIdOf` を 2 回呼ぶと 2 本になる)。
+ *   エラー文は `characterOf` と同じ。
+ */
+export async function characterIdsOf(
+  request: APIRequestContext,
+  ...codes: string[]
+): Promise<number[]> {
+  return (await charactersOf(request, codes)).map((c) => c.id);
+}
+
+/**
+ * ryuCharacterId は seed の ryu の id を引く(下ごしらえの既定のキャラ)。
+ *
+ * ★改善レーン 束 14(followup `e2e-seed-ryu-helpers-three`)で 1 つにした。それまでは
+ *   `setup-link.ts` の `ryuCharacterId` ・`combo-api.ts` の `seedRyuCharacterId` ・本ファイルの
+ *   `characterIdOf(request, "ryu")` の 3 つに分かれていた(エラー文の違いを保つための分割)。
+ *   ⇒ 送る要求(`GET /api/games/1/characters` の 1 本)は同じまま、エラー文は `characterOf` の文へ揃えた
+ *   (設計卓の決定 `D-1410`＝テストの中の文で利用者に見えない)。
+ */
+export async function ryuCharacterId(page: Page): Promise<number> {
+  return characterIdOf(page.request, "ryu");
 }
 
 /**

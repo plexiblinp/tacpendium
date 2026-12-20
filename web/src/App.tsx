@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import AppRouter from "@/router";
 import { PhysicalInputProvider } from "@/features/physical-input/PhysicalInputProvider";

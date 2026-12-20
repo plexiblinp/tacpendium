@@ -32,6 +32,10 @@ No timeline has been set.
 
 ## Recent updates
 
+- **0.6.0** (2026-12-20) — Main improvements
+  - **SF6 December 17 balance update**: updated the moves whose values changed and added new moves for Ed and Yasmine. Drive Impact no longer appears on the Just Parry tab of the punish search
+  - **Deleting users**: remove a user from "User Management" in Settings after checking how many items will be deleted
+  - **Copy as text**: copy a recipe as plain text from the combo list, combo details and set-ups. Also jump attacks as the meaty move in automatic set-up suggestions, and pages in the trash
 - **0.5.0** (2026-11-26) — Main improvements
   - **Combo list**: open a row to edit it in place, add combos with [+ Quick add], and page through the list
   - **Combo details**: a two-column layout on PCs, with direct links to each tab of the editor
@@ -40,10 +44,6 @@ No timeline has been set.
   - **Dark mode**: choose light / dark / follow the OS in Settings or with the button at the top right
   - **Languages**: the UI now also comes in English, Chinese (Simplified / Traditional) and Korean
   - **Punishes**: the punish-search tree is now organized by how each combo starts, and registering from the manual-check list returns you to where you were. Also a limit on repeated failed logins
-- **0.3.0** (2026-10-20) — Main improvements
-  - **Adds the new character Arjun**
-  - **Punishes**: clearer rules for adopting punish-counter versions, new hit types for Drive Impact and Perfect Parry punishes, and registering from the punish search now keeps the chosen starter and returns you to where you were
-  - **Move list**: change a move after entering it and reorder by dragging. Also notation fixes (target combos, airborne moves) and in-app update notices
 
 For earlier updates and the details of each version, see the [Releases page](https://github.com/plexiblinp/tacpendium/releases).
 

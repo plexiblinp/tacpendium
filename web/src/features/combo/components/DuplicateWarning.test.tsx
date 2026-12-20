@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -13,7 +13,7 @@ import { DuplicateWarning } from "./DuplicateWarning";
 
 function renderWarning(issue: ValidationIssue | null) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <DuplicateWarning open issue={issue} onOpenChange={() => {}} />
     </MemoryRouter>,
   );

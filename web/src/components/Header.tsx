@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { Globe, Menu, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { findCurrentNavLink, type NavMatch } from "@/lib/nav-current";

@@ -360,7 +360,12 @@ export interface UpdateMetadataRequest extends OkiOptionsHolder {
   setupCarryOptions?: SetupCarryOptionsInput;
 }
 
-export interface PutComboRequest extends CreateComboRequest {
+/**
+ * PUT /api/combos/:id(識別キーを変える上書き)の本文。
+ * ★M65-01(VAL-C26): `setups` を持たない。上書きは同梱のセットプレイを作らず、サーバは空でない
+ *   `setups` を 400 で断る。型から外して、送ろうとすると型検査で止まるようにした(レビュー 低-1)。
+ */
+export interface PutComboRequest extends Omit<CreateComboRequest, "setups"> {
   version: number;
 }
 

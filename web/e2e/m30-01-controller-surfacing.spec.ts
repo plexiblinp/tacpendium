@@ -146,9 +146,12 @@ test.describe("M30-01 仮想コントローラの出し分け", () => {
     //   語幹 `kachousen` が焔なしの 9 件(`kachousen_light` / `kachousen_holding_*` /
     //   `midare_kachousen`)を新たに拾う(26 + 9 = 35)。既存の `flame_stock` が拾っていた
     //   26 件は 1 件も減っていない。⇒ 数字が動くこと自体が検出したい変化である。
+    // ★★M54-04(マイグレ 000017)で 35 -> 63 になった。舞の必殺技のラッシュ版のうち `rush_flame_*` 20 件と
+    //   `rush_kachousen_*` 8 件が、語幹の部分一致(`flame` ・`kachousen`)で拾われる(35 + 28 = 63)。
+    //   既存の 35 件は 1 件も減っていない。ラッシュ版は必殺技タブのラッシュトグルからも押せる。
     await expect(
       page.locator('[data-testid^="recipe-character-state-"]'),
-    ).toHaveCount(35);
+    ).toHaveCount(63);
   });
 
   test("キャラ固有状態タブに酔いレベルの技が並ぶ(P4M-008 (b))", async ({ page }) => {

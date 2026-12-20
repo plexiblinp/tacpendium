@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { gotoNewComboFor } from "./support/character";
+import { characterIdOf, characterIdsOf, gotoNewComboFor } from "./support/character";
 import { addRecipeStep, openRecipeTab, switchEditorTab } from "./support/editor-input";
 import { seedLegacyPunish } from "./support/legacy-punish";
 
@@ -14,7 +14,6 @@ import { seedLegacyPunish } from "./support/legacy-punish";
 //   - 既存の drive_impact_punish_counter の採用はガードのタブに出る(第 3 セクションから移る)
 //   - エディタ: 新しい値は格子の 1 行を丸ごと使い、他の 8 個の大きさを変えない
 
-type Char = { id: number; code: string };
 type Move = { id: number; code: string; category: string };
 type Req = import("@playwright/test").APIRequestContext;
 type ListedCombo = { comboId: number; hitType?: string };
@@ -22,12 +21,6 @@ type PunishListResponse = {
   nodes: Array<{ moveId: number; combos: ListedCombo[] }>;
   unclassifiedNodes: Array<{ moveId: number; combos: ListedCombo[] }>;
 };
-
-async function chars(request: Req) {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  return (await res.json()).items as Char[];
-}
 
 async function movesOf(request: Req, characterId: number) {
   const res = await request.get(`/api/moves?character_id=${characterId}`);
@@ -69,9 +62,7 @@ type Fixture = { ryu: number; oppMoveId: number; driveImpactId: number };
 const createdComboIds: number[] = [];
 
 async function fixture(request: Req, oppCode: string): Promise<Fixture> {
-  const cs = await chars(request);
-  const ryu = cs.find((x) => x.code === "ryu")!.id;
-  const ken = cs.find((x) => x.code === "ken")!.id;
+  const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
   const opp = pickByCode(await movesOf(request, ken), oppCode);
   const di = pickByCode(await movesOf(request, ryu), "drive_impact");
   expect(di.category).toBe("drive_impact");
@@ -245,7 +236,7 @@ test.describe("M43-12 手動レーンの「登録して採用」はレシピの�
   }) => {
     const request = page.request;
     const f = await fixture(request, "hadoken_light");
-    const ken = (await chars(request)).find((c) => c.code === "ken")!.id;
+    const ken = await characterIdOf(request, "ken");
     const scanRes = await request.get(
       `/api/punish-finder?self_character_id=${f.ryu}&opponent_character_id=${ken}&guard_type=just_parry`,
     );

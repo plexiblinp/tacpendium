@@ -51,8 +51,14 @@ export function useSetupSaveRejection(comboId: number | null, setupId: number | 
     setDuplicateSetup(parsed.kind === "duplicateSetup");
     setDuplicateSetupId(parsed.kind === "duplicateSetup" ? parsed.existingSetupId : null);
     // ★404 は競合モーダルへ寄せない(下記の理由)。従来どおりサーバのメッセージを出す。
+    // ★★M64-01 §4.2: サーバーに届かない失敗(fetch の失敗 ・本文の無い 5xx)は、欄にもトーストと同じ
+    //   「届かない」の文を出す(着手前は生の `Failed to fetch` ・`HTTP 500` が出ていた)。判定は M60-01 の
+    //   unreachableMessage をそのまま使う(新しい判定を作らない)。状態の数は付ける(§9.4-3＝トーストと同じ)。
+    //   ★本文のある誤り ・404 は判定に当たらず、今のまま(parsed.fatalMessage)。
     setFatalError(
-      parsed.kind === "other" || parsed.kind === "notFound" ? parsed.fatalMessage : null,
+      parsed.kind === "other" || parsed.kind === "notFound"
+        ? (unreachableMessage(err, t) ?? parsed.fatalMessage)
+        : null,
     );
 
     // ★★モーダルへ寄せるのは版不一致だけである。404 は寄せない。
@@ -78,8 +84,10 @@ export function useSetupSaveRejection(comboId: number | null, setupId: number | 
       toast.error(t("setup.editor.saveFailed"));
     } else {
       // ★M60-01(開発者の決定 §9.4-3): サーバーに届かない失敗は入口 ・各画面と同じ「届かない」の文。
-      //   それ以外は今までどおり。
-      toast.error(unreachableMessage(err, t) ?? t("setup.editor.networkError"));
+      // ★★M66-01(開発者の決定 §9.4-1): それ以外(404 `not_found` ・本文のある 5xx 等)は「保存できませんでした。」。
+      //   旧は「通信エラーが発生しました。」で、届いて断られた失敗を通信の誤りと述べていた。
+      //   理由(サーバーの文)は画面の上の欄(fatalError)に出ている。判定は unreachableMessage のまま(新しく作らない)。
+      toast.error(unreachableMessage(err, t) ?? t("setup.editor.saveFailed"));
     }
   };
 

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router";
 
 import "@/lib/i18n";
 
@@ -34,8 +34,8 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("react-router-dom", async (importActual) => {
-  const actual = await importActual<typeof import("react-router-dom")>();
+vi.mock("react-router", async (importActual) => {
+  const actual = await importActual<typeof import("react-router")>();
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
@@ -113,7 +113,7 @@ function renderCreatePage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/combos/5/setups/new"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/combos/5/setups/new"]}>
         {/* M24-04(CO-003): 編集面は useUnsavedChangesGuard を呼ぶため離脱ガードの
             provider が要る。★provider を外すとここが落ちる。 */}
         <NavigationGuardProvider>

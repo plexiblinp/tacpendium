@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
+import { ryuCharacterId } from "./support/character";
+import { createMidScreenDraftCombo } from "./support/combo-api";
 
 // M23-03: 参照側の deleted_at 除外(指示書 §5-9)。
 //
@@ -84,7 +85,7 @@ test.describe("M23-03 参照側の除外: ゴミ箱のコンボは parentComboId
   test("2 コンボで共有 → 片方をゴミ箱へ → 消える → 復元 → 戻る", async ({ page }) => {
     // ★本テストは /trash 画面を開かない。判定はすべて API 側にあるため、
     //   ここで固定したいのは「同一キャラのコンボ 2 件とセットプレイを組める」ことだけである。
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
@@ -126,7 +127,7 @@ test.describe("M23-03 参照側の除外: ゴミ箱のコンボは parentComboId
   test("ゴミ箱画面がゴミ箱のコンボを出し、復元すると消える(画面が壊れていないこと)", async ({
     page,
   }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     // ★ゴミ箱画面の既定キャラは useResolvedCharacterId の解決値(E2E 環境では 1)。
     //   ここで前提を固定しないと、行が出ない理由が「除外の穴」なのか
     //   「別キャラを見ている」なのか切り分けられない。

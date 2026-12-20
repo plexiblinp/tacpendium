@@ -11,6 +11,10 @@ interface UseSetupSaveArgs {
   setupId: number | null;
   characterId: number | null;
   loaded: SetupResponse | undefined;
+  /** 送る版＝開いたときの版(M66-01。useSetupEditorForm が持つ)。 */
+  baseVersion: number | undefined;
+  /** 保存が済んだら応答の版へ進める。 */
+  setBaseVersion: (version: number) => void;
   name: string | null;
   description: string | null;
   steps: SetupStepInput[];
@@ -33,6 +37,8 @@ export function useSetupSave({
   setupId,
   characterId,
   loaded,
+  baseVersion,
+  setBaseVersion,
   name,
   description,
   steps,
@@ -75,10 +81,14 @@ export function useSetupSave({
     updateMutation.mutate(
       {
         id: setupId,
-        input: { name, description, steps, version: loaded.version },
+        // ★★M66-01 §4.1: 版は live の loaded ではなく、フォームが元にした版(開いたときの版)を送る。
+        //   ★loaded.version へ落とすのは、投入前(effect が未実行)の 1 描画だけの保険である。
+        input: { name, description, steps, version: baseVersion ?? loaded.version },
       },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
+          // ★保存が済んだら応答の版へ進める(続けて保存しても 409 にしない＝コンボの編集と同じ)。
+          setBaseVersion(saved.version);
           markSaved();
           // ★★素の navigate(-1) では、ガードが積んだ番人のエントリぶんしか戻らず
           //   編集画面自身へ着地する。markSaved() の state 更新は非同期であり、

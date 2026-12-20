@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { ryuCharacterId } from "./support/character";
 import { deleteCombos } from "./support/recipe-view";
-import { createCombo, ryuCharacterId } from "./support/setup-link";
+import { createCombo } from "./support/setup-link";
 
 // M59-01: 簡易登録で入れた内容を、［詳細登録］で専用の新規登録画面へ引き継ぐ(開発者の決定 §1.1 の 2 点 ・§9.4 の 3 点)。
 //

@@ -55,7 +55,7 @@ export function buildRushMoveCode(
   return `rush_${buildNormalMoveCode(zone, strength, button)}`;
 }
 
-// 任意の元技 code から rush_<元技code> を引き当てる(通常技・特殊技共通の汎用ヘルパー)。
+// 任意の元技 code から rush_<元技code> を引き当てる(通常技・特殊技・必殺技〔M54-04〕共通の汎用ヘルパー)。
 // seed に該当 rush_variant が無ければ null(データ駆動非活性)。
 export function resolveRushByCode(moves: Move[], baseCode: string): number | null {
   const move = moves.find((m) => m.code === `rush_${baseCode}`);
@@ -86,6 +86,15 @@ export function resolveRushMoveId(
 export function hasUniqueRushVariant(moves: Move[]): boolean {
   return moves.some(
     (m) => m.category === "unique" && resolveRushByCode(moves, m.code) != null,
+  );
+}
+
+// 当該キャラの moves に必殺技(special)のラッシュ版(rush_<special code>)が 1 件でも存在するか(M54-04)。
+// 必殺技タブのラッシュトグル表示可否に用いる(hasUniqueRushVariant と同じ形。無ければトグルを出さない)。
+// ★必殺技のラッシュ版は seed(000017)だけが持つ。利用者がラッシュ版を作る API は通常技 ・特殊技しか受けない。
+export function hasSpecialRushVariant(moves: Move[]): boolean {
+  return moves.some(
+    (m) => m.category === "special" && resolveRushByCode(moves, m.code) != null,
   );
 }
 

@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 import {
   AlertDialog,
@@ -66,7 +66,7 @@ interface NavigationGuardContextValue {
 
 /**
  * 番人の履歴エントリに付ける目印。
- * ★★`window.history.state` は react-router 6 のもの(`{usr, key, idx}`)である。
+ * ★★`window.history.state` は react-router のもの(`{usr, key, idx}`。7 系は `masked` も持つ)である。
  *   潰すと前後の差分計算が狂うため、複製して目印だけを足す。
  * ★★目印を見れば「いま居るのが番人のエントリか」が分かる。ref だけで数えると、
  *   アプリ側が別の遷移をしたあとも「番人の上に居る」と誤認し、余計に 1 つ戻してしまう。
@@ -196,7 +196,7 @@ export function NavigationGuardProvider({ children }: { children: ReactNode }) {
   // --- 2. ブラウザバック --------------------------------------------------
   // ★番人のエントリを 1 つ積んでおく。積まずに popstate を待つと、待った時点で
   //   既に前の画面へ移っており編集中の state ごと消えている(戻す手立てが無い)。
-  // ★history.state は現在値を複製して積む——react-router 6 は state 内の idx で
+  // ★history.state は現在値を複製して積む——react-router(6 ・7 とも)は state 内の idx で
   //   前後の差分を数えており、null を積むとその計算が狂う。
   useEffect(() => {
     if (!blocked) return;

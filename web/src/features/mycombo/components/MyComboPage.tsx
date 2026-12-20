@@ -1,5 +1,5 @@
 import { useMemo, useCallback, useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import Header from "@/components/Header";
 import { useQuery } from "@tanstack/react-query";
@@ -488,6 +488,8 @@ export default function MyComboPage() {
                 onToggleSelect={handleToggleSelect}
                 isSelectionAtMax={isAtMax}
                 recipeSurfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT}
+                // ★M68-01: レシピを文字でコピーする口(一覧 ・マイコンボだけ)。
+                showRecipeCopy
               />
             )}
           </>

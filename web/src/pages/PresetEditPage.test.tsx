@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -72,7 +72,7 @@ describe("PresetEditPage の文言(M51-02a)", () => {
 
   function renderAt(id: number) {
     return render(
-      <MemoryRouter initialEntries={[`/presets/${id}/edit`]}>
+      <MemoryRouter useTransitions={false} initialEntries={[`/presets/${id}/edit`]}>
         <Routes>
           <Route path="/presets/:id/edit" element={<PresetEditPage />} />
         </Routes>
@@ -145,7 +145,7 @@ describe("PresetEditPage のプリセット名(M51-02c)", () => {
 
   function renderAt(id: number) {
     return render(
-      <MemoryRouter initialEntries={[`/presets/${id}/edit`]}>
+      <MemoryRouter useTransitions={false} initialEntries={[`/presets/${id}/edit`]}>
         <Routes>
           <Route path="/presets/:id/edit" element={<PresetEditPage />} />
         </Routes>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { PUNISH_SEARCH_LOCK_REASON_KEY } from "@/constants/punish";
@@ -24,6 +24,7 @@ import { useComboEditorUserSwitch } from "../hooks/useComboEditorUserSwitch";
 import { isInlineEditableIssueField } from "../inlineEditFields";
 import { buildQuickCreateCarry, type QuickCreateCarry } from "../quickCreateCarry";
 import type { ComboDetail } from "../types";
+import { UnreadableNumberProvider } from "../unreadableNumber";
 import { ComboEditorBasicFields } from "./ComboEditorBasicFields";
 import { ComboEditorCharacterField } from "./ComboEditorCharacterField";
 import { ComboEditorDialogs } from "./ComboEditorDialogs";
@@ -185,6 +186,13 @@ export function ComboEditor({
     ? characterDisplayName(quickCreateCharacter, i18n.language)
     : "";
 
+  // ★M65-01(VAL-C27): 数値欄の読めない中身を、欄(BasicInfoSection)から保存の流れへ渡す口。
+  const { unreadableNumbers, reportUnreadableNumber } = form;
+  const unreadableNumberCtx = useMemo(
+    () => ({ unreadable: unreadableNumbers, report: reportUnreadableNumber }),
+    [unreadableNumbers, reportUnreadableNumber],
+  );
+
   // 入力タブ(レシピ以外)の 4 枚が同じ値で描く。
   const fieldsPanelProps = {
     activeTab: tabs.activeTab,
@@ -199,6 +207,7 @@ export function ComboEditor({
 
   return (
     <DomIdScopeProvider prefix={idPrefix}>
+      <UnreadableNumberProvider value={unreadableNumberCtx}>
       <div ref={rootRef} className="space-y-4">
         {/* ★★M48-02(CHANGE-247 f・開発者の依頼 2026-09-26): 左上の「← キャンセル」を消した
             ——タブ化で縦スクロールが減り、上に戻るための導線が要らなくなった(開発者)。
@@ -423,6 +432,7 @@ export function ComboEditor({
           isInline={isInline}
         />
       </div>
+      </UnreadableNumberProvider>
     </DomIdScopeProvider>
   );
 }

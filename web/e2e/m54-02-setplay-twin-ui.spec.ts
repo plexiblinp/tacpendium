@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, ryuCharacterId } from "./support/setplay-api";
+import { createCombo } from "./support/setplay-api";
 
 // M54-02: tacpendium-setplay の画面の改善(選び方の切り替え ・区画の並び ・誤りのまとめ ・押せない理由 ・
 // 重ねたときの有利 ・条件のリセット)を本体のセットプレイ自動提案へ取り込んだ E2E。

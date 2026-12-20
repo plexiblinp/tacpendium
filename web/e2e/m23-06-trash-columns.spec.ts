@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
+import { ryuCharacterId } from "./support/character";
+import { createMidScreenDraftCombo } from "./support/combo-api";
 
 // M23-06: ゴミ箱の列と見せ方。
 //
@@ -128,7 +129,7 @@ test.describe("M23-06 ゴミ箱の列と見せ方", () => {
   //   画面のフォールバック(name → defaultRecipe → (名称未設定))はコンポーネント
   //   テスト側で名無しの行を作って確かめてある(TrashSetupListRow.test.tsx §5.1-6)。
   test("削除済みセットプレイの応答にレシピ文字列が載る(識別手段の供給元)", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
@@ -158,7 +159,7 @@ test.describe("M23-06 ゴミ箱の列と見せ方", () => {
 
   // ★★最重要ゲート(§4.4-1 / §5.4)。種別を取り違えると別のデータが消える。
   test("コンボとセットプレイを混ぜて一括選択すると、それぞれ正しく復元される", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
@@ -202,7 +203,7 @@ test.describe("M23-06 ゴミ箱の列と見せ方", () => {
   // ★★タグは実際に 1 件付けて、行に出るところまで見る。列見出しの存在だけを見ると
   //   「列は在るが中身が常に空」という、まさに本サブが直した状態を見逃す。
   test("ルート列が無く、タグ列が実際にタグを描画する", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const stamp = Date.now();
     const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2306-cols-${stamp}`, createdComboIDs);
     const tagName = `e2e-m2306-tag-${stamp}`;

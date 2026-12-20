@@ -12,10 +12,11 @@ import (
 // ErrNotFound はユーザーが見つからない場合のセンチネル。
 var ErrNotFound = errors.New("user: not found")
 
-// Repository はユーザー参照・作成・改名の SQL 操作インターフェース。
+// Repository はユーザー参照・作成・改名・削除の SQL 操作インターフェース。
 //
-// ★削除は提供しない。tags / presets が ON DELETE CASCADE で紐づいており、
-// 利用者を消すとその人のタグ・プリセットが一括で消える(M22-02 §9.2-4 の判断)。
+// ★削除(DeleteTx)は M61-01 で足した。利用者の行だけを消す。紐づくタグ ・プリセット ・
+// 他プレイヤー比較の記録(M67-01)は呼び手(service/user の Delete)が同じトランザクションで
+// 先に明示的に消す(ON DELETE CASCADE は二重の保険)。
 type Repository interface {
 	// List は全ユーザーを id 昇順で返す。
 	List(ctx context.Context) ([]model.User, error)
@@ -29,6 +30,10 @@ type Repository interface {
 	CreateTx(ctx context.Context, tx *sql.Tx, name string) (int64, error)
 	// UpdateName はユーザー名を変更する。存在しない場合は ErrNotFound。
 	UpdateName(ctx context.Context, id int64, name string) error
+	// Count は利用者の人数を返す(M61-01。最後の 1 人の判定)。tx が非 nil ならトランザクション上で数える。
+	Count(ctx context.Context, tx *sql.Tx) (int, error)
+	// DeleteTx はトランザクション内で利用者の行を消す(M61-01)。存在しない場合は ErrNotFound。
+	DeleteTx(ctx context.Context, tx *sql.Tx, id int64) error
 }
 
 type repository struct {
@@ -112,6 +117,36 @@ func (r *repository) UpdateName(ctx context.Context, id int64, name string) erro
 	affected, err := res.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("user update name rows affected: %w", err)
+	}
+	if affected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *repository) Count(ctx context.Context, tx *sql.Tx) (int, error) {
+	const q = `SELECT COUNT(*) FROM users`
+	var n int
+	var err error
+	if tx != nil {
+		err = tx.QueryRowContext(ctx, q).Scan(&n)
+	} else {
+		err = r.db.QueryRowContext(ctx, q).Scan(&n)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("user count: %w", err)
+	}
+	return n, nil
+}
+
+func (r *repository) DeleteTx(ctx context.Context, tx *sql.Tx, id int64) error {
+	res, err := tx.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, id)
+	if err != nil {
+		return fmt.Errorf("user delete: %w", err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("user delete rows affected: %w", err)
 	}
 	if affected == 0 {
 		return ErrNotFound

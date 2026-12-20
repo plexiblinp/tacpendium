@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -15,7 +15,7 @@ import { useSessionStorage } from "@/hooks/useSessionStorage";
 import { COLUMN_DEFINITIONS, type ColumnVisibility } from "@/constants/combo-list";
 import type { ComboSummary } from "../types";
 import ComboCard from "./ComboCard";
-import ComboTableRow, { type RowInlineEdit } from "./ComboTableRow";
+import ComboTableRow, { NARROW_CELL_PX, type RowInlineEdit } from "./ComboTableRow";
 import SetupTreeRow from "./SetupTreeRow";
 
 /**
@@ -27,6 +27,12 @@ import SetupTreeRow from "./SetupTreeRow";
  * ★セル側は nowrap にしない(M44-01 実測＝幅 1280 で表内の横スクロールが出る)。
  */
 const HEAD_CLASS = "whitespace-nowrap";
+
+/**
+ * 横の余白が既定(16px＝`TableHead` の `px-4`)の列の見出し。★M63-01: 幅 1400px 未満では横の余白を詰める(`NARROW_CELL_PX` の注記)。
+ *   ★先頭 ・ステータス ・選択の列は `HEAD_CLASS` のまま(余白を詰めない)。
+ */
+const DATA_HEAD_CLASS = `${HEAD_CLASS} ${NARROW_CELL_PX}`;
 
 /**
  * その場で直す(M56-02)の切り替え。★既定は切(渡さない)——コンボ一覧だけが渡す(開発者の決定 A)。
@@ -83,7 +89,7 @@ interface ComboTableProps {
    * ★★足し方は既存の「optional prop があると 1 列生える」型に揃えてある
    *   (先例 = onStatusChange のステータス列 / isSelectMode のチェックボックス列)。
    */
-  /** ［コピー］を描くか(既定 true)。★専用画面では出さない(ComboTableRow の注記を参照)。 */
+  /** ［コピー］(M68-01 で「複製」へ改名 → M69-01 で戻した)を描くか(既定 true)。★専用画面では出さない(ComboTableRow の注記を参照)。 */
   showCopy?: boolean;
   showGameUpdateColumns?: boolean;
   /** 「問題なし」を押したときの通知。★1 件ずつだけである(一括は作らない)。 */
@@ -107,6 +113,11 @@ interface ComboTableProps {
    *   コンボ一覧は、その場の編集の確かめを通すために渡す。
    */
   onSetupClick?: (setupId: number) => void;
+  /**
+   * ★M68-01: レシピを文字でコピーする口を出すか(既定 false)。行 ・カードの先頭の口と、セットプレイのツリーの項目に出る。
+   *   一覧 ・マイコンボだけが渡す(影響コンボの専用画面は渡さない＝指示書の置き場の外)。
+   */
+  showRecipeCopy?: boolean;
 }
 
 export default function ComboTable({
@@ -132,6 +143,7 @@ export default function ComboTable({
   inlineEdit,
   busy = false,
   onSetupClick,
+  showRecipeCopy = false,
 }: ComboTableProps) {
   const { t } = useTranslation();
   // ★M44-02(CHANGE-239 d): 幅 639px 以下は表の代わりにカードを出す(useIsMobile の境界)。
@@ -273,6 +285,7 @@ export default function ComboTable({
                 recipeSurfaceDefault={recipeSurfaceDefault}
                 inlineEdit={rowInlineEdit(combo)}
                 onSetupClick={onSetupClick}
+                showRecipeCopy={showRecipeCopy}
               />
               {/* ★M56-02: スマホ幅ではフォームをカードの下に出す(開発者の決定 2026-11-14)。 */}
               {isEditing(combo) && (
@@ -303,46 +316,46 @@ export default function ComboTable({
                   ⇒ 1 つだけ直すと見出しとセルがずれるが、tsc もテストも検出しない。
                   ★ComboTable.test.tsx の「3 か所の並びが一致する」検査が固定している。 */}
             {visibility.recipe && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.recipe")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.recipe")}</TableHead>
             )}
             {visibility.damage && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.damage")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.damage")}</TableHead>
             )}
             {visibility.hitType && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.hitType")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.hitType")}</TableHead>
             )}
             {visibility.position && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.position")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.position")}</TableHead>
             )}
             {visibility.opponentStance && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.opponentStance")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.opponentStance")}</TableHead>
             )}
             {visibility.tags && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.tags")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.tags")}</TableHead>
             )}
             {visibility.draftStatus && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.draftState")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.draftState")}</TableHead>
             )}
             {visibility.memo && (
-              <TableHead className={HEAD_CLASS}>{t("comboList.column.memo")}</TableHead>
+              <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.memo")}</TableHead>
             )}
             {visibility.setupCount && (
-              <TableHead className={`text-right ${HEAD_CLASS}`}>
+              <TableHead className={`text-right ${DATA_HEAD_CLASS}`}>
                 {t("comboList.column.setupCount")}
               </TableHead>
             )}
             {showGameUpdateColumns && (
               <>
-                <TableHead className={HEAD_CLASS}>{t("gameUpdate.columnAffectedMoves")}</TableHead>
-                <TableHead className={HEAD_CLASS}>{t("gameUpdate.columnBaselineVersion")}</TableHead>
-                <TableHead className={HEAD_CLASS}>{t("gameUpdate.columnAcknowledge")}</TableHead>
+                <TableHead className={DATA_HEAD_CLASS}>{t("gameUpdate.columnAffectedMoves")}</TableHead>
+                <TableHead className={DATA_HEAD_CLASS}>{t("gameUpdate.columnBaselineVersion")}</TableHead>
+                <TableHead className={DATA_HEAD_CLASS}>{t("gameUpdate.columnAcknowledge")}</TableHead>
               </>
             )}
             {onStatusChange && (
               // ★M56-05: ステータスの列も横の余白を詰める(先頭の列が文言つきの口で広がったぶんを戻す)。
               <TableHead className={`${HEAD_CLASS} px-2`}>{t("myCombo.statusColumn")}</TableHead>
             )}
-            <TableHead className={HEAD_CLASS}>{t("comboList.column.actions")}</TableHead>
+            <TableHead className={DATA_HEAD_CLASS}>{t("comboList.column.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -379,12 +392,14 @@ export default function ComboTable({
                   selectionDisabled={!!isSelectionAtMax && !selectedIds?.includes(combo.id)}
                   recipeSurfaceDefault={recipeSurfaceDefault}
                   inlineEdit={rowInlineEdit(combo)}
+                  showRecipeCopy={showRecipeCopy}
                 />
                 {canExpand && isExpanded && (
                   <SetupTreeRow
                     setups={combo.setups!}
                     colSpan={colSpan}
                     onSetupClick={onSetupClick}
+                    parentCombo={showRecipeCopy ? combo : undefined}
                   />
                 )}
                 {/* ★M56-02: その行の下にフォームを出す(全幅の 1 セル)。ツリーを開いていればその下。

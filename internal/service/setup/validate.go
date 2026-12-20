@@ -210,15 +210,26 @@ func ValidateSetupCreate(ctx context.Context, parentComboID int64, input CreateS
 	return result
 }
 
+// ValidateSetupUpdateName は更新の VAL-S06(セットプレイ名必須・C-03)を見る。
+// Name 非 nil(変更指定)のときだけ検証し、空文字 ・空白だけへのクリアを禁止する。
+// nil(名前を変更しない)は見ない。
+//
+// ★更新の全経路がこの 1 本を呼ぶ——レシピを送る更新(ValidateSetupUpdate)と、
+// 名前 ・説明だけの更新(service.UpdateSetup の else 枝)。M65-01 の前は後者が呼んでおらず、
+// 名前だけの PATCH で空の名前が保存できた(followup setup-patch-name-only-skips-val-s06)。
+func ValidateSetupUpdateName(result *validation.ValidationResult, name *string) {
+	if name != nil && strings.TrimSpace(*name) == "" {
+		result.AddError(CodeS06NameRequired, "name", "セットプレイ名は必須です")
+	}
+}
+
 // ValidateSetupUpdate は更新時のバリデーションを実行する（レシピ変更時のみ VAL-S02/S03/S04）。
 func ValidateSetupUpdate(ctx context.Context, setupID int64, parentComboIDs []int64, input UpdateSetupInput, characterID int64, recipeHash string, deps ValidationDeps) validation.ValidationResult {
 	var result validation.ValidationResult
 
-	// VAL-S06: セットプレイ名必須(C-03)。更新では Name 非 nil(変更指定)時のみ検証し、
-	// 空文字へのクリアを禁止する。nil(名前を変更しない)はスキップ。レシピ未変更でも実行する。
-	if input.Name != nil && strings.TrimSpace(*input.Name) == "" {
-		result.AddError(CodeS06NameRequired, "name", "セットプレイ名は必須です")
-	}
+	// VAL-S06: セットプレイ名必須(C-03)。レシピを送らない更新は本関数を通らないため、
+	// service.UpdateSetup が同じ ValidateSetupUpdateName を直接呼ぶ(M65-01)。
+	ValidateSetupUpdateName(&result, input.Name)
 
 	if input.Steps == nil {
 		return result

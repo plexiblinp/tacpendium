@@ -56,8 +56,14 @@ var movementSystemCodes = map[string]bool{
 // ★recovery を NULL のままにする案は採らなかった。それでは「出ない」にならず、
 // 手動確認レーンへ reason=data_missing として出る(pass 1 の d/e 分岐)。
 // 事実を捨てたうえに画面へ出る、という最悪の組み合わせになる。
+//
+// drive_impact(M43-17 / D-1438 #4): 2026-12-17 の調整で、インパクトをジャストパリィしたときの暗転が無くなり、
+// 硬直差がドライブパリィと同じ -3F になった(開発者注「ジャストパリィからの確定反撃ができなくなった」)。
+// ⇒ JP タブの有利フレーム＝相手技の recovery(35)のままだと 35F 有利の反撃候補が並ぶため、走査に出さない。
+// ★recovery(35)は moves に残す(drive_reversal と同じ理由。値はブロックタブの計算に使わないが事実として残す)。
 var justParryExcludedCodes = map[string]bool{
 	model.MoveCodeDriveReversal: true,
+	model.MoveCodeDriveImpact:   true,
 }
 
 // verdictWhitelist は combo_punish_starters.verdict の許容値(DB CHECK は新設せず Go 側で担保)。

@@ -1,3 +1,4 @@
+import { purgeCombos } from "./support/combo-api";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
@@ -17,6 +18,14 @@ import { completeNewComboSave } from "./support/new-combo";
 // ★本 spec は共有 DB にコンボを 1 件作る。件数に依存しない形にし、作ったものは削除する。
 
 const STAMP = `m4403-${Date.now()}`;
+
+// ★画面から本登録するテストは、作った id を積んで afterEach で後片付けする(改善レーン 束 14)。
+//   STAMP は memo にしか入らず、重複の判定キー(VAL-C02)に入らない。⇒ 途中で落ちた回の残骸が
+//   retry ・後に走る spec の同じ登録を VAL-C02 で落とす。後片付けはテストの成否に依らず走る。
+const createdComboIds: number[] = [];
+test.afterEach(async ({ request }) => {
+  await purgeCombos(request, createdComboIds);
+});
 
 /** 群の中のボタンが何行に並んでいるか(ボタンの上端の値の種類数)。 */
 async function rowsOf(group: Locator): Promise<number> {
@@ -112,8 +121,10 @@ test.describe("M44-03 コンボ登録・編集の 5 タブ", () => {
 
     // ★リンク・メディアタブに居たまま保存できる(保存ボタンはタブの外)。
     await switchEditorTab(page, "links");
-    const id = await completeNewComboSave(page, () =>
-      page.getByRole("button", { name: "保存" }).click(),
+    const id = await completeNewComboSave(
+      page,
+      () => page.getByRole("button", { name: "保存" }).click(),
+      (created) => createdComboIds.push(created),
     );
     const saved = await (await page.request.get(`/api/combos/${id}`)).json();
     expect(saved.memo).toBe(memo);

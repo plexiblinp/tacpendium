@@ -36,7 +36,7 @@
 
 ### バックエンド
 
-- Go 1.26.4 以上(devContainer / CI は 1.26.11。版の台帳と上げた理由は `docs/process/dependency-pin-ops.md` #2)
+- Go 1.26.4 以上(devContainer / CI は 1.26.12。版の台帳と上げた理由は `docs/process/dependency-pin-ops.md` #2)
 - Echo(Web フレームワーク)
 - modernc.org/sqlite(SQLite ドライバ、CGO 不要の純 Go 実装)
 - log/slog(ロギング)

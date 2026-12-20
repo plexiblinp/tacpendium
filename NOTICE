@@ -78,6 +78,7 @@ Tacpendium は個人が開発する非公式のツールであり、いかなる
   フロントエンドの直接依存 47 件
     MIT 42 / Apache-2.0 3 / ISC 2
     （M43-11・2026-10-18 に `@dnd-kit/core` ・`@dnd-kit/sortable`〔ともに MIT〕を足して 45 → 47）
+    （M70-01・2026-12-20 に `react-router-dom` 6 を `react-router` 7〔7.18.8 ・MIT〕へ。件数は 47 のまま）
 
 推移依存を含む全数は `go.mod` / `go.sum` および `web/package.json` /
 `web/pnpm-lock.yaml` が正本である。

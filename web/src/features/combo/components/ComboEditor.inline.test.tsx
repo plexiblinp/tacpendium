@@ -11,7 +11,7 @@
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PreSaveDuplicateDialog } from "@/components/PreSaveDuplicateDialog";
@@ -210,7 +210,7 @@ async function renderAtList(children: ReactNode, state: unknown = null) {
   const r = render(
     <QueryClientProvider client={qc}>
       <PhysicalInputProvider>
-        <BrowserRouter>
+        <BrowserRouter useTransitions={false}>
           <NavigationGuardProvider>
             <Routes>
               <Route path={LIST_PATH} element={<div data-testid="probe-list">{children}</div>} />
@@ -1237,7 +1237,7 @@ describe("★M56-06 その場の編集＝区分のプルダウン ・技を足�
     const r = render(
       <QueryClientProvider client={qc}>
         <PhysicalInputProvider>
-          <BrowserRouter>
+          <BrowserRouter useTransitions={false}>
             <NavigationGuardProvider>
               <ComboEditor mode="edit" initial={existing()} />
             </NavigationGuardProvider>

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -54,7 +54,7 @@ function renderRow(
   props: Partial<React.ComponentProps<typeof ComboTableRow>> = {},
 ) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <table>
         <tbody>
           <ComboTableRow
@@ -163,7 +163,7 @@ function StateProbe() {
 
 function renderActions(fromGameUpdate: boolean) {
   return render(
-    <MemoryRouter initialEntries={["/game-update/combos"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/game-update/combos"]}>
       <Routes>
         <Route
           path="/game-update/combos"

@@ -106,6 +106,18 @@ const ErrorCodeTooManyAttempts = "too_many_attempts"
 // ★既定の利用者へ倒して書き込まないための拒否である。画面は選択の画面へ戻る。
 const ErrorCodeCurrentUserRequired = "current_user_required"
 
+// ─── 利用者の削除を拒む(M61-01) ─────────────────────────────────────────────────
+
+// ErrorCodeUserDeleteSelf は今選んでいる利用者を消そうとしたことを表す(HTTP 409。M61-01)。
+const ErrorCodeUserDeleteSelf = "user_delete_self"
+
+// ErrorCodeUserDeleteLastUser は最後の 1 人の利用者を消そうとしたことを表す(HTTP 409。M61-01)。
+const ErrorCodeUserDeleteLastUser = "user_delete_last_user"
+
+// ErrorCodeUserDeleteDefaultPreset は既定のプリセットがその人のカスタムプリセットを指すため
+// 消せないことを表す(HTTP 409。M61-01。D-313 と同じ守り)。
+const ErrorCodeUserDeleteDefaultPreset = "user_delete_default_preset"
+
 // ─── 更新通知(M49-02 / CHANGE-261) ─────────────────────────────────────────────
 // ★フロントの web/src/constants/api-error.ts と同期する(CLAUDE.md §4 の列挙同期)。
 

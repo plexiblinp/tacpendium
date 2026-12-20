@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
@@ -1168,7 +1168,7 @@ async function runScenario(s: Scenario): Promise<Frame[]> {
   const { unmount } = render(
     <QueryClientProvider client={qc}>
       <PhysicalInputProvider>
-        <BrowserRouter>
+        <BrowserRouter useTransitions={false}>
           <NavigationGuardProvider>
             <LocationProbe />
             <Routes>
@@ -1244,8 +1244,8 @@ beforeEach(() => {
   });
   vi.spyOn(console, "warn").mockImplementation((...a: unknown[]) => {
     const message = String(a[0]);
-    // ライブラリの開発時の告知(プロセスで 1 回だけ出る)は、シナリオの順で出方が変わるので積まない。
-    if (message.includes("React Router Future Flag Warning")) return;
+    // ★M70-01: react-router 6 の「Future Flag Warning」(プロセスで 1 回だけ出る開発時の告知)の読み飛ばしは外した。
+    //   7 系はこの告知を出さない。⇒ console.warn は 1 つも読み飛ばさずに積む。
     effects.push({ ev: "console.warn", message });
   });
 });

@@ -202,7 +202,13 @@ func TestThirdStage_AliasRowCountUnchanged(t *testing.T) {
 	// ★★【2026-10-18・M43-08(000015)】8473 -> 8731(+258 ＝ official_ja_move 94 ＋ numeric 82 ＋ srk 82)。
 	//     新キャラ arjun の投入である(official_ja_move＝CSV 84 ＋ system move 10 ／ numeric ・srk＝CSV 73 ＋ 移動系 9)。
 	//     ★案 E が足したのではない(下の「素の SA 番号の行 0 行」が引き続き 0)。
-	const wantRows = 8731
+	// ★★【2026-11-29・M54-04(000017)】8731 -> 10572(+1841 ＝ official_ja_move 659 ＋ numeric 591 ＋ srk 591)。
+	//     必殺技のラッシュ版 659 行の投入である(numeric ・srk は元技が表記を持つ 591 行だけ)。
+	//     ★案 E が足したのではない(下の「素の SA 番号の行 0 行」が引き続き 0)。
+	// ★★【2026-12-19・M43-17(000019)】10572 -> 10580(+8 ＝ official_ja_move 8)。2026-12-17 の調整で足した
+	//     8 行(エドの最大ホールド版 ・ヤスミンのホールド版とそれぞれのラッシュ版)の投入である。足した行は command を
+	//     持たない派生技(§9.4-2)なので numeric ・srk の表記は無い。★案 E が足したのではない(下の「素の SA 番号の行 0 行」が引き続き 0)。
+	const wantRows = 10580
 	if rows != wantRows {
 		t.Errorf("preset_aliases の行数 = %d, want %d"+
 			"(案 E は辞書へ 1 行も足さない＝チェックリスト §9-4)", rows, wantRows)

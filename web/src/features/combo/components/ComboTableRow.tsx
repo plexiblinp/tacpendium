@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, ChevronUp, PencilLine, X } from "lucide-react";
 
@@ -23,8 +23,23 @@ import { gameUpdateReturnState } from "@/features/game-update/return-to";
 import { cn } from "@/lib/utils";
 import type { ComboSummary } from "../types";
 import { useRecipeFullView } from "../hooks/useRecipeFullView";
+import { ComboRecipeCopy } from "./RecipeCopyButtons";
 import RecipeText, { MemoFirstLine } from "./RecipeText";
 import { formatDamage, formatMemo, labelFor } from "../utils";
+
+/**
+ * ★★M63-01(開発者の決定 2026-11-29＝案 D): 幅 1400px 未満では、見出し ・セルの横の余白を
+ *   16px(`ui/table.tsx` の既定＝見出しは `px-4`、セルは `p-4`)から 12px(`px-3`)へ詰める。
+ *   ★理由＝幅 1280 ・備考列 ON ・セットプレイを持つ行で、Linux のフォントでは各列の最小の幅の合計が
+ *     枠(1246px)を 45px 超えた(どのセルも最小の幅まで縮み、［削除］が枠の外へ出ていた)。
+ *     余白だけを詰めるので、セルの中身(備考の 2 行 ・操作の並び ・語の折り返し)は変わらない。
+ *   ★1400px 以上は今のまま(このクラスは効かない)＝幅 1440 ・1920 の見た目は変えない(前後の撮影で差 0)。
+ *     境目 1400 は、今の余白のまま収まる幅(約 1325px)より上で、1440 より下として選んだ。
+ *   ★付けるのは横の余白が既定(16px)の列だけである。先頭の列 ・ステータスの列(M56-05 で `px-2`)と
+ *     選択の列は付けない。その場のフォーム ・セットプレイのツリーの全幅のセルにも付けない。
+ *   ★テスト用の切り替えではない(ビューポートの幅だけで決まる)。
+ */
+export const NARROW_CELL_PX = "max-[1399px]:px-3";
 
 interface ComboTableRowProps {
   combo: ComboSummary;
@@ -48,7 +63,7 @@ interface ComboTableRowProps {
   selectionDisabled?: boolean;
   /** ★専用画面のときだけ 3 列を足す(M28-02c)。列設定の共有物には触れない。 */
   /**
-   * ［コピー］を描くか(既定 true)。
+   * ［コピー］(M68-01 で「複製」へ改名 → M69-01 で戻した)を描くか(既定 true)。
    *
    * ★★影響コンボの専用画面では出さない —— コピーで生まれるのは新しい行であり、
    *   その基準は登録時の現在版で埋まる(insertComboSQL の COALESCE)。⇒ コピーは
@@ -71,6 +86,11 @@ interface ComboTableRowProps {
   recipeSurfaceDefault?: boolean;
   /** ★M56-02: その場で直す口(コンボ一覧だけが渡す＝決定 A)。渡さなければ口を描かない。 */
   inlineEdit?: RowInlineEdit;
+  /**
+   * ★M68-01: レシピを文字でコピーする口を先頭の列に積むか(既定 false)。
+   *   一覧 ・マイコンボだけが渡す。影響コンボの専用画面は渡さない(指示書の置き場の外＝開発者がモックで確認)。
+   */
+  showRecipeCopy?: boolean;
 }
 
 export default function ComboTableRow({
@@ -93,6 +113,7 @@ export default function ComboTableRow({
   acknowledgeFailed,
   recipeSurfaceDefault = false,
   inlineEdit,
+  showRecipeCopy = false,
 }: ComboTableRowProps) {
   const { t } = useTranslation();
   // M24-03 §4.1: レシピの見せ方はコンボ側の面に共通の 1 つの規則を通る。
@@ -132,6 +153,11 @@ export default function ComboTableRow({
           expanded={expanded}
           onToggleExpand={onToggleExpand}
           inlineEdit={inlineEdit}
+          recipeCopy={
+            showRecipeCopy ? (
+              <ComboRecipeCopy combo={combo} recipe={combo.defaultRecipe} variant="compact" />
+            ) : undefined
+          }
         />
       </TableCell>
       {/* ★★M31-03(開発者確定 2026-09-09・案C): 列の並びは
@@ -155,7 +181,7 @@ export default function ComboTableRow({
         // M24-03 §4.4(SM-089): メモの 1 行目をレシピの上に薄く出す(★M44-02 追補: 備考列 OFF のときだけ)。
         // ★メモが空なら MemoFirstLine 自身が null を返す(空の行を作らない)。
         <TableCell
-          className="text-muted-foreground align-top"
+          className={`text-muted-foreground align-top ${NARROW_CELL_PX}`}
           data-testid={COLUMN_TEST_IDS.recipe}
         >
           {/* ★★M31-03(開発者確定 2026-09-09): 詳細への行内リンクは**この列**が持つ。
@@ -193,7 +219,7 @@ export default function ComboTableRow({
         </TableCell>
       )}
       {visibility.damage && (
-        <TableCell className="tabular-nums">
+        <TableCell className={`tabular-nums ${NARROW_CELL_PX}`}>
           {formatDamage(combo.damage)}
         </TableCell>
       )}
@@ -204,12 +230,12 @@ export default function ComboTableRow({
         // ★★testid を combo-starter-situation から改名した —— 「始動状況」という列は
         //   M27-03 で 3 列へ割れて**存在しない**。失効した名を残さない
         //   (旧名は「先頭セルがリンクを持っていた」時代の名残そのものであった)。
-        <TableCell data-testid={COLUMN_TEST_IDS.hitType}>
+        <TableCell className={NARROW_CELL_PX} data-testid={COLUMN_TEST_IDS.hitType}>
           {labelFor(HIT_TYPE_LABEL_KEYS, combo.hitType, t)}
         </TableCell>
       )}
       {visibility.position && (
-        <TableCell data-testid={COLUMN_TEST_IDS.position}>
+        <TableCell className={NARROW_CELL_PX} data-testid={COLUMN_TEST_IDS.position}>
           {labelFor(POSITION_LABEL_KEYS, combo.position, t)}
         </TableCell>
       )}
@@ -218,12 +244,12 @@ export default function ComboTableRow({
         //   着手前は「不問・未設定は非表示」(淡色小)だったが、**列見出しが在る以上、
         //   空欄は「値が無い」のか「未取得」なのか区別できない**
         //   (セットプレイ数の「0 件も 0 と出す」と同じ作法)。
-        <TableCell data-testid={COLUMN_TEST_IDS.opponentStance}>
+        <TableCell className={NARROW_CELL_PX} data-testid={COLUMN_TEST_IDS.opponentStance}>
           {labelFor(OPPONENT_STANCE_LABEL_KEYS, combo.opponentStance, t)}
         </TableCell>
       )}
       {visibility.tags && (
-        <TableCell>
+        <TableCell className={NARROW_CELL_PX}>
           <TagBadgeList
             tags={combo.tags}
             excludeCategories={[TAG_CATEGORY_MYCOMBO_STATUS]}
@@ -232,7 +258,7 @@ export default function ComboTableRow({
         </TableCell>
       )}
       {visibility.draftStatus && (
-        <TableCell>
+        <TableCell className={NARROW_CELL_PX}>
           {combo.isDraft ? (
             <span className="bg-provisional-subtle text-provisional-subtle-foreground px-2 py-0.5 rounded text-xs">
               {t("comboList.draftBadge")}
@@ -251,7 +277,7 @@ export default function ComboTableRow({
         //     7px はみ出したため 11rem にした(完了報告 §13)。
         //   ★line-clamp はセルではなく内側の要素に掛ける(table-cell には効かない)。全文は title。
         //   ★「…」の出どころは 2 つある —— formatMemo の 30 字切り詰めと line-clamp の 2 行省略。
-        <TableCell className="text-muted-foreground" title={combo.memo ?? ""}>
+        <TableCell className={`text-muted-foreground ${NARROW_CELL_PX}`} title={combo.memo ?? ""}>
           <span
             className="w-44 max-w-44 whitespace-normal break-words line-clamp-2"
             data-testid="combo-memo-cell"
@@ -264,7 +290,7 @@ export default function ComboTableRow({
         // M24-01 §4.5(SM-012): 紐づくセットプレイの件数。
         // ★0 件も 0 と出す——空欄にすると「未取得」と区別できない。
         <TableCell
-          className="text-right tabular-nums"
+          className={`text-right tabular-nums ${NARROW_CELL_PX}`}
           data-testid={COLUMN_TEST_IDS.setupCount}
         >
           {combo.setups?.length ?? 0}
@@ -274,7 +300,7 @@ export default function ComboTableRow({
         <>
           {/* 変わった技。★nameJa が引けないときは code へ落とす
               (先例 = formatStarterStatus。サーバは両方返し、落とすのは画面側である)。 */}
-          <TableCell className="text-foreground" data-testid="combo-affected-moves">
+          <TableCell className={`text-foreground ${NARROW_CELL_PX}`} data-testid="combo-affected-moves">
             {combo.affectedMoves.length > 0
               ? combo.affectedMoves
                   .map((m) => m.nameJa?.trim() || m.code)
@@ -284,12 +310,12 @@ export default function ComboTableRow({
           {/* 前提バージョン。★無いときは「不明」と出す ——「-」にすると
               「不明だから出ている」という因果が画面から消える(DES-005 §5.6)。 */}
           <TableCell
-            className="whitespace-nowrap tabular-nums text-muted-foreground"
+            className={`whitespace-nowrap tabular-nums text-muted-foreground ${NARROW_CELL_PX}`}
             data-testid="combo-baseline-version"
           >
             {combo.baselineVersion ?? t("gameUpdate.baselineUnknown")}
           </TableCell>
-          <TableCell className="whitespace-nowrap">
+          <TableCell className={`whitespace-nowrap ${NARROW_CELL_PX}`}>
             <AcknowledgeControl
               comboId={combo.id}
               onAcknowledge={onAcknowledge}
@@ -309,7 +335,7 @@ export default function ComboTableRow({
           />
         </TableCell>
       )}
-      <TableCell className="whitespace-nowrap">
+      <TableCell className={`whitespace-nowrap ${NARROW_CELL_PX}`}>
         <ComboRowActions
           comboId={combo.id}
           onDelete={onDelete}
@@ -422,6 +448,7 @@ export function ComboRowActions({
           to={`/combos/new?copyFrom=${comboId}`}
           className="text-muted-foreground hover:underline mr-3"
         >
+          {/* ★M68-01 で「複製」へ改名し、M69-01 で「コピー」へ戻した(開発者の決定。文字コピーの口はアイコンだけになったため、語で見分ける必要が無くなった) */}
           {t("common.copy")}
         </Link>
       )}
@@ -468,7 +495,9 @@ export const INLINE_EDIT_TOGGLE_ATTR = "data-inline-edit-toggle";
 
 /**
  * 行の先頭の口(M56-05・§9.4-4 の決定＝案 b)。セットプレイの展開の口と、その下にその場で直す口を縦に積む。
- * ★表の行とカード(ComboCard)で同じものを出す。どちらも無ければ幅をそろえる空白を置く(今の形)。
+ * ★表の行とカード(ComboCard)で同じものを出す。どれも無ければ幅をそろえる空白を置く(今の形)。
+ * ★★M68-01(撤退条件 1 ・開発者の決定): レシピを文字でコピーする口を一番下に積む。操作の列へ足すと
+ *   幅 1280 で表が枠を越えるため(M63-01 の余り 27px)、列の幅を「▸ セットプレイ」が決めているここへ置いた。
  */
 export function RowLeadControls({
   comboId,
@@ -476,14 +505,17 @@ export function RowLeadControls({
   expanded,
   onToggleExpand,
   inlineEdit,
+  recipeCopy,
 }: {
   comboId: number;
   canExpand: boolean;
   expanded: boolean;
   onToggleExpand: (id: number) => void;
   inlineEdit?: RowInlineEdit;
+  /** ★M68-01: レシピのコピーの口(渡されたときだけ一番下に積む)。 */
+  recipeCopy?: ReactNode;
 }) {
-  if (!canExpand && !inlineEdit) return <span className="inline-block w-[24px]" />;
+  if (!canExpand && !inlineEdit && !recipeCopy) return <span className="inline-block w-[24px]" />;
   const items: ReactNode[] = [];
   if (canExpand) {
     items.push(
@@ -497,6 +529,9 @@ export function RowLeadControls({
   }
   if (inlineEdit) {
     items.push(<InlineEditToggle key="inline" comboId={comboId} inlineEdit={inlineEdit} />);
+  }
+  if (recipeCopy) {
+    items.push(<span key="recipe-copy">{recipeCopy}</span>);
   }
   return <div className="flex flex-col items-start gap-1">{items}</div>;
 }

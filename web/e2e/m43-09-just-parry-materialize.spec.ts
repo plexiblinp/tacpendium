@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { characterIdsOf } from "./support/character";
 import { seedLegacyPunish } from "./support/legacy-punish";
 
 // M43-09: ジャストパリィのタブの変換を、ジャストパリィのパニッシュカウンターとして生成する。
@@ -11,7 +12,6 @@ import { seedLegacyPunish } from "./support/legacy-punish";
 //
 // 決定論性のため、マイリストの母集合 combo_punishes を API で直接用意する(m18-03b と同じ)。
 
-type Char = { id: number; code: string };
 type Move = { id: number; code: string; category: string };
 type Req = import("@playwright/test").APIRequestContext;
 type ListedCombo = {
@@ -24,12 +24,6 @@ type PunishListResponse = {
   nodes: Array<{ moveId: number; combos: ListedCombo[] }>;
   unclassifiedNodes: Array<{ moveId: number; combos: ListedCombo[] }>;
 };
-
-async function chars(request: Req) {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  return (await res.json()).items as Char[];
-}
 
 async function movesOf(request: Req, characterId: number) {
   const res = await request.get(`/api/moves?character_id=${characterId}`);
@@ -88,9 +82,7 @@ test.describe("M43-09 ジャストパリィのタブの変換", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const opp = pickByCode(await movesOf(request, ken), "hadoken_light");
     const starter = pickByCode(await movesOf(request, ryu), "standing_light_punch");
 
@@ -192,9 +184,7 @@ test.describe("M43-09 ジャストパリィのタブの変換", () => {
   //   ⇒ ガード版しか無い基底は、ジャストパリィのタブでは ①(変換できる)に残り、ボタンが出る。
   test("ガード版しか無い基底は、ジャストパリィのタブでは作成済みにならず変換ボタンが出る", async ({ page }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const kenMoves = await movesOf(request, ken);
     const oppA = pickByCode(kenMoves, "hadoken_light");
     const oppB = pickByCode(kenMoves, "hadoken_medium");

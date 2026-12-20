@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -599,16 +599,16 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
-    // ★今の振る舞いを固定する(直さない)。フォーカスの effect は相手技 ・始動技の開閉を依存に持たないため、
-    //   開き直しただけでは探し直さず、次に依存(ツリー ・取り直しの状態 ・変換済みの畳み)が変わったときに置く。
-    name: "戻り先: 待っている間に相手技を閉じたら、開き直しただけでは探し直さず、次の取り直しでフォーカス",
+    // ★M66-01 §4.3(§9.4-2): 待っている間に閉じたら待ちを捨てる。旧の名前は「開き直しただけでは探し直さず、
+    //   次の取り直しでフォーカス」で、閉じた先へ後から勝手に開いて飛ぶ振る舞いを固定していた。
+    name: "戻り先: 待っている間に相手技を閉じたら待ちを捨て、開き直しても次の取り直しでもフォーカスしない",
     scroll: true,
     props: { returnTarget: { ...RT_TREE_SAVED, registeredComboId: 209 }, refreshing: true },
     steps: [
       { label: "相手技 10 を閉じる", run: (c) => click(oppToggle(c, 0)) },
       { label: "取り直したツリーが届く(行はまだ描かれていない)", run: (c) => c.setProps({ tree: TREE_REFETCHED, refreshing: false }) },
       { label: "相手技 10 を開き直す(探し直さない)", run: (c) => click(oppToggle(c, 0)) },
-      { label: "次の取り直しが始まる(ここで置く)", run: (c) => c.setProps({ refreshing: true }) },
+      { label: "次の取り直しが始まる(置かない)", run: (c) => c.setProps({ refreshing: true }) },
     ],
   },
   {
@@ -803,7 +803,7 @@ async function runScenario(s: Scenario): Promise<Frame[]> {
     let props: Props = { tree: TREE_MAIN, guardType: "just_parry", returnTarget: null, refreshing: false, ...s.props };
     const ui = (p: Props) => (
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/punish/search"]}>
+        <MemoryRouter useTransitions={false} initialEntries={["/punish/search"]}>
           <Routes>
             <Route path="/punish/search" element={<PunishTree {...p} />} />
             <Route path="/combos/new" element={<NavProbe />} />

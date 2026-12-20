@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,6 +14,7 @@ import type { ComboSummary } from "../types";
 import type { SetupSummary } from "@/features/setup/types";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import ComboTable from "./ComboTable";
+import { NARROW_CELL_PX } from "./ComboTableRow";
 
 // ★M44-02: ComboTable は幅 639px 以下でカードへ切り替える(useIsMobile)。jsdom には
 //   matchMedia が無いため、既定は表(false)に固定する(先例 = App.test.tsx)。
@@ -29,7 +30,7 @@ const baseProps = {
 
 function renderComboTable(props: Partial<React.ComponentProps<typeof ComboTable>> = {}) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <ComboTable {...baseProps} {...props} />
     </MemoryRouter>,
   );
@@ -330,7 +331,7 @@ describe("ComboTable", () => {
       expect(document.querySelector("table")).toBeNull();
     });
 
-    it("★カードのレシピは詳細へのリンクであり、操作(詳細・編集・コピー・削除)を持つ", () => {
+    it("★カードのレシピは詳細へのリンクであり、操作(詳細・編集・複製・削除)を持つ", () => {
       mobile.mockReturnValue(true);
       renderComboTable({ combos: [combo(1, [])] });
       const card = screen.getByTestId("combo-card");
@@ -395,7 +396,7 @@ describe("ComboTable", () => {
       }
       const renderAt = (showGameUpdateColumns: boolean) =>
         render(
-          <MemoryRouter initialEntries={["/list"]}>
+          <MemoryRouter useTransitions={false} initialEntries={["/list"]}>
             <Routes>
               <Route
                 path="/list"
@@ -485,6 +486,59 @@ describe("ComboTable", () => {
       const damage = screen.getByTestId("combo-card-damage");
       expect(damage.textContent).toContain(i18n.t("comboList.column.damage"));
       expect(damage.textContent).toContain("1300");
+    });
+  });
+});
+
+// ★M63-01(開発者の決定 2026-11-29＝案 D): 幅 1400px 未満では、既定の余白(px-4)の列だけ横の余白を詰める。
+//   先頭の列 ・ステータスの列(px-2)は詰めない(詰めると M56-05 で決めた幅が変わる)。
+//   ★1400px 以上は今のまま——そこは E2E(m56-05 ほか幅の spec)と前後の撮影が見る。ここではクラスの配り方だけを見る。
+describe("ComboTable 幅 1400 未満の横の余白(M63-01)", () => {
+  it("ルート〜操作の見出しとセルは詰めるクラスを持ち、先頭 ・ステータスの列は持たない", () => {
+    const allVisible = { ...DEFAULT_COLUMN_VISIBILITY, memo: true, setupCount: true };
+    const { container } = renderComboTable({
+      combos: [{ ...combo(1, [setupSummary(9)]), memo: "備考" }],
+      visibility: allVisible,
+      onStatusChange: vi.fn(),
+    });
+    const heads = Array.from(container.querySelectorAll("thead th"));
+    const cells = Array.from(container.querySelectorAll("tbody tr")[0].querySelectorAll("td"));
+    expect(heads).toHaveLength(cells.length);
+    const statusIndex = heads.findIndex((h) => h.textContent === i18n.t("myCombo.statusColumn"));
+    expect(statusIndex).toBeGreaterThan(0);
+    heads.forEach((head, i) => {
+      const cell = cells[i];
+      const narrowed = i !== 0 && i !== statusIndex;
+      expect(head.className.includes(NARROW_CELL_PX), `見出し ${i}「${head.textContent}」`).toBe(narrowed);
+      expect(cell.className.includes(NARROW_CELL_PX), `セル ${i}`).toBe(narrowed);
+    });
+  });
+
+  it("影響コンボの専用画面の 3 列も詰め、選択の列は詰めない", () => {
+    const { container } = renderComboTable({
+      combos: [combo(1, undefined)],
+      showGameUpdateColumns: true,
+      isSelectMode: true,
+      selectedIds: [],
+      onToggleSelect: vi.fn(),
+    });
+    const heads = Array.from(container.querySelectorAll("thead th"));
+    const cells = Array.from(container.querySelectorAll("tbody tr")[0].querySelectorAll("td"));
+    expect(heads).toHaveLength(cells.length);
+    const gameUpdateHeads = [
+      i18n.t("gameUpdate.columnAffectedMoves"),
+      i18n.t("gameUpdate.columnBaselineVersion"),
+      i18n.t("gameUpdate.columnAcknowledge"),
+    ].map((label) => heads.findIndex((h) => h.textContent === label));
+    gameUpdateHeads.forEach((i) => {
+      expect(i).toBeGreaterThan(1);
+      expect(heads[i].className).toContain(NARROW_CELL_PX);
+      expect(cells[i].className).toContain(NARROW_CELL_PX);
+    });
+    // 選択の列(先頭)と、展開の口の列(2 番目)は詰めない。
+    [0, 1].forEach((i) => {
+      expect(heads[i].className).not.toContain(NARROW_CELL_PX);
+      expect(cells[i].className).not.toContain(NARROW_CELL_PX);
     });
   });
 });

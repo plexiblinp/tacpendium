@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
+import { ryuCharacterId } from "./support/character";
+import { createMidScreenDraftCombo } from "./support/combo-api";
 
 // M23-04: 復元時のバリデーション(落とさずに戻して警告する)。
 //
@@ -69,7 +70,7 @@ test.afterEach(async ({ request }) => {
 test.describe("M23-04 復元時のバリデーション: 落とさずに戻して警告する", () => {
   // ★本サブの価値をそのまま表す spec(指示書 §5.4)。
   test("セットプレイを削除 → 親コンボを削除 → 親コンボを復元 → 警告が画面に出る", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
@@ -109,7 +110,7 @@ test.describe("M23-04 復元時のバリデーション: 落とさずに戻し�
   // ★誤検知の側も 1 本で見る。出ることだけを確認すると「常に出る」状態と区別できず、
   //   無視される警告になる(指示書 §5 前文)。
   test("健全なコンボの復元では警告が出ない", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
@@ -134,7 +135,7 @@ test.describe("M23-04 復元時のバリデーション: 落とさずに戻し�
   // ★API の契約も 1 本で押さえる。UI は「出たこと」しか見られず、
   //   「0 件のときキーごと出ないこと」(§4.3-2)は本文でしか判定できない。
   test("復元応答: 警告 0 件のとき warnings キー自体が出ない", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const stamp = Date.now();
     const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2304-api-${stamp}`, createdComboIDs);
 

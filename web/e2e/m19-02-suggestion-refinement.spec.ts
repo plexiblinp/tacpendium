@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, ryuCharacterId } from "./support/setplay-api";
+import { createCombo } from "./support/setplay-api";
 
 // M19-02: セットプレイ自動提案テコ入れ(filler 是正・打ち切り是正・gap・負 KA)の E2E。
 // 前提: ウィザード完了済みの E2E 環境。使い捨て DB は ryu を seed 済み。

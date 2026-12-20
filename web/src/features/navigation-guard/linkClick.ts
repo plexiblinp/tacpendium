@@ -1,7 +1,7 @@
 // M24-04(CO-003): 画面内リンクのクリックを離脱ガードで横取りしてよいかの判定。
 //
 // ★★なぜ自前なのか——本アプリのルータは `<BrowserRouter>` + `<Routes>` であり
-//   data router ではない。react-router 6.30 の `useBlocker` は data router 専用のため
+//   data router ではない。react-router の `useBlocker` は data router 専用(6.30 ・7.18 とも)のため
 //   使えない。`createBrowserRouter` へ移すと AuthGate / CurrentUserProvider / App の
 //   合成と、MemoryRouter で描いている既存のコンポーネントテスト群に波及する。
 //   ⇒ ルータ移行はせず、離脱の入口を 1 か所で捕まえる形にした(指示書 §9.2 の裁量)。

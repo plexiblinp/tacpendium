@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -24,7 +24,7 @@ const OTHERS: Preset = {
 
 function renderTable(currentUserId?: number) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <PresetListTable
         builtins={[]}
         customs={[OWN, OTHERS]}
@@ -139,7 +139,7 @@ describe("PresetListTable の文言(M51-02a)", () => {
 
   function renderWith(customs: Preset[], limitReached: boolean) {
     return render(
-      <MemoryRouter>
+      <MemoryRouter useTransitions={false}>
         <PresetListTable
           builtins={[BUILTIN, USED]}
           customs={customs}
@@ -193,7 +193,7 @@ describe("PresetListTable の組み込みの名前(M51-02c)", () => {
 
   function renderNames() {
     return render(
-      <MemoryRouter>
+      <MemoryRouter useTransitions={false}>
         <PresetListTable
           builtins={[SRK]}
           customs={[MINE]}

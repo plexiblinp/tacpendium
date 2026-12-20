@@ -16,10 +16,14 @@ import { expect, type Page } from "@playwright/test";
  *
  * @param save 保存を起こす操作(保存ボタンのクリック、キーボードショートカット等)。
  *             ★保存の起こし方は spec ごとに違うため、呼び出し側から渡す。
+ * @param onCreated 作成された id を、一覧への遷移を確かめる**前に**受け取る(任意)。
+ *             ★後片付け用(改善レーン 束 14 レビュー 中-1)。戻り値で積むと、保存は済んだのに
+ *             遷移の確かめで落ちた回に id が積まれず、本登録の行が残って retry が VAL-C02 で落ちる。
  */
 export async function completeNewComboSave(
   page: Page,
   save: () => Promise<unknown>,
+  onCreated?: (id: number) => void,
 ): Promise<number> {
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -31,17 +35,23 @@ export async function completeNewComboSave(
   ]);
   const created = (await response.json()) as { id: number };
   expect(created.id, "POST /api/combos の応答に id が無い").toBeTruthy();
+  onCreated?.(created.id);
   // 保存後は一覧へ戻り、いま保存したコンボのキャラが対象になっている(M24-01 §4.4)。
   await expect(page).toHaveURL(/\/combos\?character_id=\d+/);
   return created.id;
 }
 
-/** 保存を完了させたうえで、作成されたコンボの詳細を開く。 */
+/**
+ * 保存を完了させたうえで、作成されたコンボの詳細を開く。
+ *
+ * @param onCreated `completeNewComboSave` の同名の引数へそのまま渡す(任意。後片付け用＝改善レーン 束 15)。
+ */
 export async function saveNewComboAndOpenDetail(
   page: Page,
   save: () => Promise<unknown>,
+  onCreated?: (id: number) => void,
 ): Promise<number> {
-  const id = await completeNewComboSave(page, save);
+  const id = await completeNewComboSave(page, save, onCreated);
   await page.goto(`/combos/${id}`);
   await expect(page).toHaveURL(new RegExp(`/combos/${id}$`));
   return id;

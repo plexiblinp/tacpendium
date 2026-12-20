@@ -16,7 +16,7 @@ import (
 func newSvc(t *testing.T) (*sql.DB, usersvc.Service) {
 	t.Helper()
 	db := dbtest.Setup(t)
-	return db, usersvc.New(db, userrepo.New(db), tagrepo.New(db))
+	return db, usersvc.New(usersvc.Deps{DB: db, Repo: userrepo.New(db), TagRepo: tagrepo.New(db)})
 }
 
 func tagNamesOf(t *testing.T, db *sql.DB, userID int64) []string {

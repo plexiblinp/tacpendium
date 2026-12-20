@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 
 import ja from "@/locales/ja.json";
 import { TrashPage } from "./TrashPage";
@@ -122,7 +122,7 @@ describe("ゴミ箱画面の i18n(M23-07 §4.4-1)", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(
       <QueryClientProvider client={qc}>
-        <MemoryRouter>
+        <MemoryRouter useTransitions={false}>
           <TrashPage />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -147,7 +147,7 @@ describe("ゴミ箱画面の i18n(M23-07 §4.4-1)", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(
       <QueryClientProvider client={qc}>
-        <MemoryRouter>
+        <MemoryRouter useTransitions={false}>
           <TrashPage />
         </MemoryRouter>
       </QueryClientProvider>,

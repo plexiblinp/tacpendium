@@ -31,6 +31,14 @@
 #   (「0 件」と「検査していない」を同じ顔で出さない = 教訓 E-84)。
 #   武装していないセッション(製造・改善レーン)では従来どおり NG になる。
 #
+# 公開スナップショットの中の扱い(2026-11-28 追加・改善レーン 束 12・followup `public-repo-pr-checks-seed-data-red`):
+#   公開リポでは scripts/public-snapshot-manifest.txt の DENY の範囲(docs/seed-data/** 等)が初めから無いため、
+#   ルール面からそこを指す参照(.claude/commands/precheck_seed_data.md → docs/seed-data/ の 5 件)が赤になっていた。
+#   **ALLOW 表へ入れない**(武装中と同じ理由)。代わりに「公開スナップショットの形
+#   (`check-public-snapshot.sh --snapshot-form`＝追跡ファイルに DENY の当たるものが 0 件)かつ 参照先が DENY に当たる」
+#   ものだけを SKIP(出さない範囲)として分け、件数を出す。**開発リポは DENY の範囲を追跡しているので
+#   公開の形と判定されることは無く、判定は従来と 1 つも変わらない。**
+#
 # 限界:
 #   - 拡張子付きのファイルパスのみを対象とする。ディレクトリ参照(例 `web/prototypes/`)や
 #     `M{N}-{NN}-{slug}.template.md` のようなプレースホルダ記法は検出しない。
@@ -102,6 +110,17 @@ is_unjudgeable() {
 }
 
 # ---------------------------------------------------------------------------
+# 公開スナップショットの中で、出さない範囲(manifest の DENY)を指す参照か。
+#   snapshot=1(公開スナップショットの形と判定した)かつ path が denied(DENY に当たるパスの
+#   改行区切りの一覧)に在るときだけ真。開発リポ(snapshot=0)では常に偽 = 従来どおり NG になる。
+# ---------------------------------------------------------------------------
+is_snapshot_denied() {
+  local path="$1" snapshot="$2" denied="$3"
+  [ "$snapshot" -eq 1 ] || return 1
+  printf '%s\n' "$denied" | grep -Fxq -- "$path"
+}
+
+# ---------------------------------------------------------------------------
 # 自己検査(陽性対照・陰性対照)
 # ---------------------------------------------------------------------------
 self_test() {
@@ -145,6 +164,58 @@ self_test() {
 
   if is_unjudgeable "docs/handover/gone.md" 1 "$tmp"; then echo "NG  武装中でも実在するトップ階層を SKIP と判定した"; st_fail=1
   else echo "OK  陰性対照(武装中・docs/ は実在) → SKIP にしない"; fi
+
+  # 公開スナップショットの中の DENY の範囲(束 12)。denied は DENY に当たるパスの一覧。
+  local denied="docs/seed-data/README.md"
+  if is_snapshot_denied "docs/seed-data/README.md" 1 "$denied"; then echo "OK  陽性対照(公開の形・DENY の範囲) → SKIP と判定"
+  else echo "NG  公開の形で DENY の範囲を SKIP と判定できなかった"; st_fail=1; fi
+
+  if is_snapshot_denied "docs/seed-data/README.md" 0 "$denied"; then echo "NG  開発リポなのに DENY の範囲を SKIP と判定した"; st_fail=1
+  else echo "OK  陰性対照(開発リポ・DENY の範囲) → SKIP にしない(NG のまま)"; fi
+
+  if is_snapshot_denied "docs/handover/gone.md" 1 "$denied"; then echo "NG  公開の形でも DENY の外のパスを SKIP と判定した"; st_fail=1
+  else echo "OK  陰性対照(公開の形・DENY の外) → SKIP にしない(NG のまま)"; fi
+
+  if is_snapshot_denied "docs/seed-data/README.md.bak" 1 "$denied"; then echo "NG  一覧と完全一致しないパスを SKIP と判定した"; st_fail=1
+  else echo "OK  陰性対照(前方一致だけのパス) → SKIP にしない"; fi
+
+  # 本体を引数なしで回す(束 13・followup `public-snapshot-check-integration-control`)。
+  #   上の 4 本は部品(is_snapshot_denied)を直接見ている。ここでは小さな git の木に本物の
+  #   check-public-snapshot.sh ・manifest ・本スクリプトを写し、--snapshot-form → DENIED → SKIP の
+  #   経路を通しで見る。
+  local here tree out rc
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  tree="$tmp/tree"
+  mkdir -p "$tree/scripts" "$tree/.claude/commands"
+  cp "$here/check-doc-refs.sh" "$here/check-public-snapshot.sh" "$here/public-snapshot-manifest.txt" "$tree/scripts/"
+  printf '参照: `docs/seed-data/README.md`\n' > "$tree/CLAUDE.md"
+  printf '# agents\n' > "$tree/AGENTS.md"
+  st_commit() { ( cd "$1" && git init -q . && git add -A \
+      && git -c user.name=t -c user.email=t@e -c commit.gpgsign=false commit -qm fixture ) >/dev/null 2>&1; }
+
+  # 陽性: DENY の当たる追跡ファイルが 0 件の木 ⇒ 公開の形 ⇒ DENY の範囲への参照は SKIP で緑
+  st_commit "$tree"
+  out="$(cd "$tree" && bash scripts/check-doc-refs.sh 2>&1)"; rc=$?
+  if [ "$rc" -eq 0 ] \
+     && printf '%s\n' "$out" | grep -qF 'SKIP CLAUDE.md → docs/seed-data/README.md (公開スナップショット' \
+     && printf '%s\n' "$out" | grep -qF 'DENY の範囲: 1 件'; then
+    echo "OK  陽性対照(本体を引数なし・公開の形の木) → SKIP 1 件で緑"
+  else
+    printf 'NG  本体を引数なしで回しても公開の形の SKIP にならなかった(rc=%s)\n%s\n' "$rc" "$out"; st_fail=1
+  fi
+
+  # 陰性: 同じ木に別の DENY の範囲(.devcontainer/**)のファイルを 1 つ足す ⇒ 開発リポの形 ⇒ NG で赤
+  mkdir -p "$tree/.devcontainer"
+  printf '{}\n' > "$tree/.devcontainer/devcontainer.json"
+  st_commit "$tree"
+  out="$(cd "$tree" && bash scripts/check-doc-refs.sh 2>&1)"; rc=$?
+  if [ "$rc" -eq 1 ] \
+     && printf '%s\n' "$out" | grep -qF 'NG  CLAUDE.md → docs/seed-data/README.md (存在しない)' \
+     && ! printf '%s\n' "$out" | grep -q '^SKIP '; then
+    echo "OK  陰性対照(同じ木に DENY の当たるファイルを 1 つ足す) → SKIP にせず赤"
+  else
+    printf 'NG  DENY の当たる追跡ファイルが在るのに赤にならなかった(rc=%s)\n%s\n' "$rc" "$out"; st_fail=1
+  fi
 
   echo
   if [ "$st_fail" -eq 0 ]; then echo "自己検査: 合格(陽性は赤・陰性は緑)"; return 0; fi
@@ -195,24 +266,60 @@ if [ "$ARMED" -eq 1 ]; then
   echo
 fi
 
+# ★公開スナップショットの形か(改善レーン 束 12・followup `public-repo-pr-checks-seed-data-red`)。
+#   公開リポでは manifest の DENY の範囲(docs/seed-data/** 等)が初めから無い。⇒ そこを指す参照は
+#   「出さない範囲を指している」のであって dead reference ではない。判定は check-public-snapshot.sh の 1 つだけ
+#   (追跡ファイルに DENY の当たるものが 0 件 = 公開の形)。**開発リポは DENY の範囲を追跡しているので DENY の当たる追跡ファイルが常に 1 件以上(2026-11-28 の実測 17 件)であり、
+#   SNAPSHOT=0 のまま＝判定は今までと 1 つも変わらない。** python3 が無い等で判定器が落ちたら開発リポとして扱う(厳しい側へ倒す)。
+SNAPSHOT=0
+if bash scripts/check-public-snapshot.sh --snapshot-form >/dev/null 2>&1; then
+  SNAPSHOT=1
+  echo "★公開スナップショットの形と判定した(追跡ファイルに manifest の DENY の当たるものが 0 件)。"
+  echo "  DENY の範囲への参照は SKIP(出さない範囲)にする。開発リポでは NG のまま。"
+  echo
+fi
+
+# dead の候補を先に集める(DENY の照合は公開の形のときだけ、まとめて 1 回)
+DEAD=()
+for f in "${TARGETS[@]}"; do
+  while IFS= read -r line; do
+    [ -n "$line" ] && DEAD+=("$line")
+  done < <(scan_file "$f")
+done
+DENIED=""
+if [ "$SNAPSHOT" -eq 1 ] && [ "${#DEAD[@]}" -gt 0 ]; then
+  DENIED="$(printf '%s\n' "${DEAD[@]}" | cut -f2 | sort -u \
+            | bash scripts/check-public-snapshot.sh --deny-match | cut -f1)"
+fi
+
 FOUND=0
 SKIPPED=0
-for f in "${TARGETS[@]}"; do
-  while IFS=$'\t' read -r src path; do
-    [ -z "${path:-}" ] && continue
-    if is_unjudgeable "$path" "$ARMED"; then
-      printf 'SKIP %s → %s (武装中: %s/ が作業ツリーに無く判定できない)\n' "$src" "$path" "${path%%/*}"
-      SKIPPED=$((SKIPPED + 1))
-      continue
-    fi
-    printf 'NG  %s → %s (存在しない)\n' "$src" "$path"
-    FOUND=$((FOUND + 1))
-  done < <(scan_file "$f")
+SNAP_SKIPPED=0
+for line in ${DEAD[@]+"${DEAD[@]}"}; do
+  src="${line%%$'\t'*}"
+  path="${line#*$'\t'}"
+  [ -z "${path:-}" ] && continue
+  if is_unjudgeable "$path" "$ARMED"; then
+    printf 'SKIP %s → %s (武装中: %s/ が作業ツリーに無く判定できない)\n' "$src" "$path" "${path%%/*}"
+    SKIPPED=$((SKIPPED + 1))
+    continue
+  fi
+  if is_snapshot_denied "$path" "$SNAPSHOT" "$DENIED"; then
+    printf 'SKIP %s → %s (公開スナップショット: manifest の DENY の範囲＝出さない範囲)\n' "$src" "$path"
+    SNAP_SKIPPED=$((SNAP_SKIPPED + 1))
+    continue
+  fi
+  printf 'NG  %s → %s (存在しない)\n' "$src" "$path"
+  FOUND=$((FOUND + 1))
 done
 
 echo
 if [ "$SKIPPED" -gt 0 ]; then
   echo "未検査: $SKIPPED 件(武装中のため判定できない参照)。武装していないセッションで再実行すること。"
+  echo
+fi
+if [ "$SNAP_SKIPPED" -gt 0 ]; then
+  echo "DENY の範囲: $SNAP_SKIPPED 件(公開スナップショットには出さない範囲への参照。開発リポで回せば実在を確かめる)。"
   echo
 fi
 if [ "$FOUND" -eq 0 ]; then

@@ -21,7 +21,8 @@
 #
 # 対象範囲: `git ls-files` の `web/src/**/*.ts(x)`。次を除く(`M51-RESEARCH-01` §1.3 の分け方):
 #   - テスト: パスに `.test.` / `.spec.` を含むもの
-#   - 開発用: `export-test-helpers.ts` ・`*.fixture.ts`
+#   - 開発用: `export-test-helpers.ts` ・`*.fixture.ts` ・`*.fixture.tsx`(テストだけが import する足場。
+#     .tsx は改善レーン 束 15・followup `ui-japanese-literals-fixture-tsx-not-excluded`)
 #
 # 行の印(除外):
 #   行のコメントに `i18n-allow:<理由>` を書くと、その行は数えない(JSX の中は `{/* i18n-allow: … */}`)。
@@ -344,7 +345,7 @@ select_targets() {
   grep -E '\.(ts|tsx)$' \
     | grep -vE '\.(test|spec)\.' \
     | grep -vE '(^|/)export-test-helpers\.ts$' \
-    | grep -vE '\.fixture\.ts$'
+    | grep -vE '\.fixture\.tsx?$'
 }
 
 scan_files() {
@@ -423,6 +424,12 @@ EOF
   # 対象の選別: テスト ・開発用を除く
   out="$(printf '%s\n' a.tsx a.test.tsx b.spec.ts lib/export-test-helpers.ts x.fixture.ts c.ts d.json | select_targets | tr '\n' ' ')"
   [ "$out" = "a.tsx c.ts " ] && ok "対象の選別(テスト ・開発用 ・.json を除く)" || ng "対象の選別が違う: '$out'"
+
+  # 対象の選別: .fixture.tsx(束 15)。陽性＝足場の .tsx は除く ／ 陰性＝名前が .fixture.tsx で終わらないものは除かない
+  out="$(printf '%s\n' y.fixture.tsx | select_targets | tr '\n' ' ')"
+  [ "$out" = "" ] && ok "陽性対照(.fixture.tsx の足場) → 除く" || ng ".fixture.tsx が除かれない: '$out'"
+  out="$(printf '%s\n' z.fixtures.tsx | select_targets | tr '\n' ' ')"
+  [ "$out" = "z.fixtures.tsx " ] && ok "陰性対照(.fixtures.tsx ・.fixture.tsx で終わらない) → 除かない" || ng ".fixture.tsx で終わらないものを除いた: '$out'"
 
   # .txt(束 7): 表に無い .txt の日本語は赤 ・表に在れば許す ・日本語が無ければ問わない
   printf 'ボタンの文言を移した\n' > "$tmp/moved.txt"

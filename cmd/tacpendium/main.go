@@ -293,7 +293,14 @@ func runOnce(boot bootState, rs *restarter) error {
 	}()
 	// M45-01: DI 配線は wireServices(wiring.go)へ切り出した。本番の配線を起動の
 	// スモークテスト(wiring_test.go)から通すためである。中身は移設であり振る舞いは不変。
-	svcs, err := wireServices(ctx, sqlDB, cfg, configPath)
+	// M61-01: 手動バックアップのサービスを wireServices より前に作る(利用者の削除が消す直前の
+	// スナップショットに使う)。変更の印の接続(openChangeWatcher)もそのため前へ動かした。
+	changeToken, closeChangeWatcher := openChangeWatcher(ctx, sqlDB)
+	// ★sqlDB の defer より後に登録する(先に閉じる)。借りた接続を返さないと sqlDB.Close がそれを閉じられない。
+	// ★この順を入れ替えても、どちらも周回の終わりまでに走るため今のテストは赤にならない。⇒ 動かさないこと。
+	defer closeChangeWatcher()
+	backupService := newBackupService(dbPath, rs, lastRestore, changeToken)
+	svcs, err := wireServices(ctx, sqlDB, cfg, configPath, backupService)
 	if err != nil {
 		return err
 	}
@@ -310,11 +317,7 @@ func runOnce(boot bootState, rs *restarter) error {
 
 	e := newHTTPEntry(boundary, svcs.userSessionService)
 	apiGroup, appUpdateSvc := registerAPIRoutes(e, svcs, boundary.authService, sqlDB, cfg, dbPath)
-	changeToken, closeChangeWatcher := openChangeWatcher(ctx, sqlDB)
-	// ★sqlDB の defer より後に登録する(先に閉じる)。借りた接続を返さないと sqlDB.Close がそれを閉じられない。
-	// ★この順を入れ替えても、どちらも周回の終わりまでに走るため今のテストは赤にならない。⇒ 動かさないこと。
-	defer closeChangeWatcher()
-	registerBackupAndDebugRoutes(apiGroup, sqlDB, dbPath, rs, lastRestore, changeToken)
+	registerBackupAndDebugRoutes(apiGroup, sqlDB, dbPath, svcs.backupService)
 	if err := serveEmbeddedWeb(e, cfg, actualPort, restarting); err != nil {
 		return err
 	}

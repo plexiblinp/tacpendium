@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import React from "react";
 
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
@@ -91,7 +91,7 @@ function renderPage(state?: Record<string, unknown>) {
       QueryClientProvider, { client: qc },
       React.createElement(
         MemoryRouter,
-        { initialEntries: [{ pathname: "/combos/1", state: state ?? null }] },
+        { initialEntries: [{ pathname: "/combos/1", state: state ?? null }], useTransitions: false },
         // ★M27-03: 「戻る」が useLeaveWithoutConfirm を通るため、Provider の内側で描く。
         React.createElement(NavigationGuardProvider, null,
           React.createElement(Routes, null,
@@ -201,7 +201,7 @@ describe("ComboDetailPage — 候補セクション", () => {
 // 着手前は `<Link to="/combos">` のハードコードで、どこから来ても一覧へ着地していた
 // (「比較 → 詳細 → 戻る → 一覧」で違和感が出る＝開発者の手動確認 2026-08-26)。
 //
-// ★判定材料は react-router v6 が history.state に持つ `idx` である。
+// ★判定材料は react-router(6 ・7 とも)が history.state に持つ `idx` である。
 //   0 なら「このタブでの最初のエントリ」＝戻り先が無い。
 describe("ComboDetailPage — 戻る の行き先(M27-03)", () => {
   function setHistoryIdx(idx: number | undefined) {

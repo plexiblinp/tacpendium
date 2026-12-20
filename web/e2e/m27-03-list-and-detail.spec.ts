@@ -1,5 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 
+import { characterOf } from "./support/character";
 import { postCombo } from "./support/combo-api";
 
 // M27-03: 一覧・詳細の 5 項目。
@@ -22,21 +23,11 @@ const HIT_TYPE_FULL_JP_PC = "パニッシュカウンター(ジャストパリ�
 const HIT_TYPE_SHORT_JP_PC = "PC(JP)";
 const HIT_TYPE_FULL_NORMAL = "通常";
 
-type Char = { id: number; code: string; nameJa: string };
 type Move = { id: number; code: string; nameJa: string; category: string };
 
 /** ドロップダウンの中の選択肢だけを数える(native select の option と混ざらないため)。 */
 function listboxOptions(page: Page) {
   return page.getByRole("listbox").getByRole("option");
-}
-
-async function ryu(request: APIRequestContext): Promise<Char> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Char[];
-  const found = chars.find((c) => c.code === "ryu");
-  if (!found) throw new Error("seed に ryu が居ない(配布クリーン状態の前提崩れ)");
-  return found;
 }
 
 async function normalMoves(
@@ -60,7 +51,7 @@ test.describe("M27-03 一覧・詳細", () => {
   let comboB: number;
 
   test.beforeAll(async ({ request }) => {
-    const character = await ryu(request);
+    const character = await characterOf(request, "ryu");
     characterId = character.id;
     const normals = await normalMoves(request, characterId);
     starterA = normals[0];

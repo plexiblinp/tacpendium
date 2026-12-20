@@ -1,7 +1,7 @@
 # docs-map.md(自動生成 — **手編集禁止**)
 
-生成: 2026-11-20 / commit `3fcce82` / `scripts/generate-docs-map.sh`
-生成したツリー: ブランチ `claude/phase5-design-desk-10-06n1y2` ／ `origin/main` の内容をすべて含む
+生成: 2026-12-20 / commit `ef4dd3b` / `scripts/generate-docs-map.sh`
+生成したツリー: ブランチ `claude/phase5-design-desk-10-06n1y2` ／ **★`origin/main` の 224 コミットを含まない**(main にあって本表に無い文書がありうる)
 
 本資料は設計担当(Web 版 Claude、リポジトリのファイル構成を直接見られない)向けの
 **文書ID ⇄ 実パス対応** と **docs 配下の役割マップ** です。指示書で `DES-002` のように
@@ -55,12 +55,12 @@
 | `CROSS-SESSION-MESSAGING-ISSUES-REPORT` | **1.0.0**（2026-09-22） | Claude Code セッション間メッセージング 外部調査 結果（2026-09-22） | `docs/progress/phase4/20260922-claude-code-cross-session-messaging-issues-report.md` |
 | `DENY-RULES-INVENTORY` | — | deny ルール 仕分け表（ヘルメット判定の土台） | `docs/process/deny-rules-inventory.md` |
 | `DEPENDENCY-PIN-OPS` | **1.5.1**（2026-11-16） | dependency-pin-ops — 依存の版固定と、その解除の手順 | `docs/process/dependency-pin-ops.md` |
-| `DES-001` | **1.17.0** | 技術スタック選定書 | `docs/design/01-tech-stack.md` |
-| `DES-002` | **1.136.0** | アーキテクチャ設計書 | `docs/design/02-architecture.md` |
-| `DES-003` | **1.95.0** | データモデル設計書 | `docs/design/03-data-model.md` |
+| `DES-001` | **1.18.0** | 技術スタック選定書 | `docs/design/01-tech-stack.md` |
+| `DES-002` | **1.140.0** | アーキテクチャ設計書 | `docs/design/02-architecture.md` |
+| `DES-003` | **1.99.0** | データモデル設計書 | `docs/design/03-data-model.md` |
 | `DES-004` | **1.40.0** | 内部表現仕様書 | `docs/design/04-notation-spec.md` |
-| `DES-005` | **2.181.0** | 画面設計書 | `docs/design/05-screen-design.md` |
-| `DES-006` | **1.68.0** | バリデーション設計書 | `docs/design/06-validation.md` |
+| `DES-005` | **2.193.0** | 画面設計書 | `docs/design/05-screen-design.md` |
+| `DES-006` | **1.72.0** | バリデーション設計書 | `docs/design/06-validation.md` |
 | `DESIGN-DESK-ISOLATION` | — | 設計卓の武装 — 実装ソースの物理排除と git 系遮断（正本） | `docs/process/design-desk-isolation.md` |
 | `DESIGN-DESK-SURFACE-STUDY-20260811` | — | 設計卓の面（Web / Code）— 決定材料レポート | `docs/progress/phase3/20260811-design-desk-surface-study.md` |
 | `DESIGN-INSTRUCTION-PLAYBOOK` | **3.8.1** | 詳細設計・指示書作成 Playbook | `docs/handover/design-instruction-playbook.md` |
@@ -462,6 +462,9 @@
 | `M43-15-REVIEW` | 1.0.0 | M43-15 レビューチェックリスト | `docs/instructions/reviews/M43-15-review-checklist.md` |
 | `M43-16` | 1.0.0 | 指示書 M43-16: コンボのダメージの範囲（0〜99999）をサーバ ・CSV の取り込みにも揃える | `docs/instructions/M43-16-combo-damage-range-all-paths.md` |
 | `M43-16-REVIEW` | 1.0.0 | M43-16 レビューチェックリスト | `docs/instructions/reviews/M43-16-review-checklist.md` |
+| `M43-17` | 1.0.0 | 指示書 M43-17: SF6 の 12/17 のバランス調整を反映する（CSV ・版の印 ・マイグレ） | `docs/instructions/M43-17-sf6-1217-balance-apply.md` |
+| `M43-17-REVIEW` | 1.0.0 | M43-17 レビューチェックリスト | `docs/instructions/reviews/M43-17-review-checklist.md` |
+| `M43-RESEARCH-01` | 1.0.0 | 指示書 M43-RESEARCH-01: SF6 の 12/17 のバランス調整を、データに効く変更として洗い出す | `docs/instructions/M43-RESEARCH-01-sf6-1217-balance-changes.md` |
 | `M44-01` | 1.0.0 | 指示書 M44-01: 画面モックと照合（開発者の画面の不満 `02` / `04`〜`10`） | `docs/instructions/phase5/M44-01-screen-quality-mock.md` |
 | `M44-01-REVIEW` | 1.0.0 | M44-01 レビューチェックリスト | `docs/instructions/phase5/reviews/M44-01-review-checklist.md` |
 | `M44-02` | 1.0.0 | 指示書 M44-02: コンボ一覧・マイコンボ・比較の表示（見出しの折り返し ／ フィルタ ／ 縦表示の既定 ／ スマホ） | `docs/instructions/phase5/M44-02-list-and-mycombo.md` |
@@ -638,8 +641,12 @@
 | `M54-02-REVIEW` | 1.0.0 | M54-02 レビューチェックリスト | `docs/instructions/reviews/M54-02-review-checklist.md` |
 | `M54-03` | 1.0.0 | 指示書 M54-03: セットプレイ提案の探索に上限側の枝刈りと節数の上限を足す（有利フレームが大きいと終わらない） | `docs/instructions/M54-03-setplay-search-upper-prune.md` |
 | `M54-03-REVIEW` | 1.0.0 | M54-03 レビューチェックリスト | `docs/instructions/reviews/M54-03-review-checklist.md` |
-| `M54-OVERVIEW` | **0.7.0**（2026-11-12） | M54-overview: セットプレイの改善（`tacpendium-setplay` の取り込み ／ 安全飛びの別タブ ／ 消費 ・重ねのバリエーション ／ ジャンプ攻撃 ・構え） | `docs/instructions/M54-overview.md` |
+| `M54-04` | 1.0.0 | 指示書 M54-04: セットプレイ自動提案に「必殺技のラッシュ版」を足し、ジャンプ攻撃を重ねる技の対象にする | `docs/instructions/M54-04-special-rush-and-jump-attack-targets.md` |
+| `M54-04-REVIEW` | 1.0.0 | M54-04 レビューチェックリスト | `docs/instructions/reviews/M54-04-review-checklist.md` |
+| `M54-OVERVIEW` | **0.9.0**（2026-11-30） | M54-overview: セットプレイの改善（`tacpendium-setplay` の取り込み ／ 安全飛びの別タブ ／ 消費 ・重ねのバリエーション ／ ジャンプ攻撃 ・構え） | `docs/instructions/M54-overview.md` |
 | `M54-RESEARCH-01` | 1.0.0 | 指示書 M54-RESEARCH-01: 本体と `tacpendium-setplay` の比較（画面 ・提案の計算 ・事前計算の作り ・共通にできる境目） | `docs/instructions/M54-RESEARCH-01-setplay-twin-comparison.md` |
+| `M54-RESEARCH-02` | 1.0.0 | 指示書 M54-RESEARCH-02: セットプレイの続きの前の棚卸し（消費 ・重ねのバリエーション ・ジャンプ攻撃 ・構えのデータと、再計測の値の一覧の材料） | `docs/instructions/M54-RESEARCH-02-setplay-remaining-data-inventory.md` |
+| `M54-RESEARCH-03` | 1.0.0 | 指示書 M54-RESEARCH-03: 派生元の行が無い派生技と、aki ・ダルシムのジャンプ攻撃の全体を 1 行ずつ判別する | `docs/instructions/M54-RESEARCH-03-derived-moves-without-parent.md` |
 | `M55-01` | 1.0.0 | 指示書 M55-01: 確定反撃サーチで、相手の技を絞るのを既定にする ＋ ツリーの操作の失敗を画面に出す | `docs/instructions/M55-01-punish-opponent-move-filter.md` |
 | `M55-01-REVIEW` | 1.0.0 | M55-01 レビューチェックリスト | `docs/instructions/reviews/M55-01-review-checklist.md` |
 | `M55-02` | 1.0.0 | 指示書 M55-02: 技の特徴のデータの受け口——別の表 ・差分 CSV の合わせ込み ・強度への継承 ・各言語の訳 | `docs/instructions/M55-02-move-feature-data.md` |
@@ -690,20 +697,55 @@
 | `M60-OVERVIEW` | **1.0.0**（2026-11-20） | M60 overview: サーバーに届かないときの表示（入口の繰り返しを止める ・文面と表記を揃える） | `docs/instructions/M60-overview.md` |
 | `M61-01` | 1.0.0 | 指示書 M61-01: 設定の画面から利用者を完全に削除する | `docs/instructions/M61-01-user-delete-from-settings.md` |
 | `M61-01-REVIEW` | 1.0.0 | M61-01 レビューチェックリスト | `docs/instructions/reviews/M61-01-review-checklist.md` |
-| `M61-OVERVIEW` | **0.1.0**（2026-11-19） | M61 overview: 利用者を消す経路（設定の画面からの完全削除） | `docs/instructions/M61-overview.md` |
+| `M61-CLOSE-REPORT` | — | M61 クローズ報告（利用者を消す経路） | `docs/handover/m61-close-report.md` |
+| `M61-OVERVIEW` | **1.0.0**（2026-11-29） | M61 overview: 利用者を消す経路（設定の画面からの完全削除） | `docs/instructions/M61-overview.md` |
+| `M63-01` | 1.0.0 | 指示書 M63-01: コンボ一覧の表の列の最小の幅を見直し、幅 1280 に収める（今収まっている環境の見た目は変えない） | `docs/instructions/M63-01-combo-table-fit-1280.md` |
+| `M63-01-REVIEW` | 1.0.0 | M63-01 レビューチェックリスト | `docs/instructions/reviews/M63-01-review-checklist.md` |
+| `M63-CLOSE-REPORT` | — | M63 クローズ報告（コンボ一覧の表を幅 1280 に収める） | `docs/handover/m63-close-report.md` |
+| `M63-OVERVIEW` | **1.0.0**（2026-11-30） | M63 overview: コンボ一覧の表を幅 1280 に収める（Linux ・Mac のフォントでのはみ出し） | `docs/instructions/M63-overview.md` |
+| `M64-01` | 1.0.0 | 指示書 M64-01: ゴミ箱のコンボのページ送りと、セットプレイの保存の失敗の欄の文面 | `docs/instructions/M64-01-trash-pagination-and-setup-save-message.md` |
+| `M64-01-REVIEW` | 1.0.0 | M64-01 レビューチェックリスト | `docs/instructions/reviews/M64-01-review-checklist.md` |
+| `M64-CLOSE-REPORT` | — | M64 クローズ報告（小さな直し＝ゴミ箱のコンボのページ送り ・セットプレイの保存の失敗の文面） | `docs/handover/m64-close-report.md` |
+| `M64-OVERVIEW` | **1.0.0**（2026-11-29） | M64 overview: 小さな直し（ゴミ箱のコンボのページ送り ・セットプレイの保存の失敗の文面） | `docs/instructions/M64-overview.md` |
+| `M65-01` | 1.0.0 | 指示書 M65-01: 小さな直し 2（数値欄の読めない中身 ・セットプレイの名前 ・コンボの上書きの setups ・訳の抜け） | `docs/instructions/M65-01-small-fixes-input-and-api-gaps.md` |
+| `M65-01-REVIEW` | 1.0.0 | M65-01 レビューチェックリスト | `docs/instructions/reviews/M65-01-review-checklist.md` |
+| `M65-CLOSE-REPORT` | — | M65 クローズ報告（小さな直し 2＝数値欄の読めない中身 ・セットプレイの名前 ・コンボの上書きの setups ・訳の抜け） | `docs/handover/m65-close-report.md` |
+| `M65-OVERVIEW` | **1.0.0**（2026-11-30） | M65 overview: 小さな直し 2（入力の穴 ・API の黙った無視 ・訳の抜け） | `docs/instructions/M65-overview.md` |
+| `M66-01` | 1.0.0 | 指示書 M66-01: 小さな直し 3（セットプレイの編集の別タブの穴 ・保存の失敗のトースト ・戻り先のフォーカス ・ゲームパッドの切断） | `docs/instructions/M66-01-small-fixes-setup-version-and-focus.md` |
+| `M66-01-REVIEW` | 1.0.0 | M66-01 レビューチェックリスト | `docs/instructions/reviews/M66-01-review-checklist.md` |
+| `M66-CLOSE-REPORT` | — | M66 クローズ報告（小さな直し 3＝セットプレイの編集の別タブの穴 ・保存の失敗のトースト ・戻り先のフォーカス ・ゲームパッドの切断） | `docs/handover/m66-close-report.md` |
+| `M66-OVERVIEW` | **1.0.0**（2026-12-03） | M66 overview: 小さな直し 3（セットプレイの編集の別タブの穴 ・保存の失敗のトースト ・戻り先のフォーカス ・ゲームパッドの切断） | `docs/instructions/M66-overview.md` |
+| `M67-01` | 1.0.0 | 指示書 M67-01: プレイヤー比較のスキーマと API（利用者の削除への組み込みを含む） | `docs/instructions/M67-01-player-compare-schema-and-api.md` |
+| `M67-01-REVIEW` | 1.0.0 | M67-01 レビューチェックリスト | `docs/instructions/reviews/M67-01-review-checklist.md` |
+| `M67-OVERVIEW` | **0.6.0**（2026-12-06） | M67 overview: 他プレイヤー比較（調べるところから） | `docs/instructions/M67-overview.md` |
+| `M67-RESEARCH-01` | 1.0.0 | 指示書 M67-RESEARCH-01: 他プレイヤー比較の設計メモと、今のアプリの突き合わせ | `docs/instructions/M67-RESEARCH-01-player-comparison-fit.md` |
+| `M68-01` | 1.0.0 | 指示書 M68-01: レシピをクリップボードへコピーする（一覧 ・詳細 ・セットプレイの行） | `docs/instructions/M68-01-recipe-copy-to-clipboard.md` |
+| `M68-01-REVIEW` | 1.0.0 | M68-01 レビューチェックリスト | `docs/instructions/reviews/M68-01-review-checklist.md` |
+| `M68-CLOSE-REPORT` | — | M68 クローズ報告（レシピをクリップボードへコピーする） | `docs/handover/m68-close-report.md` |
+| `M68-OVERVIEW` | **1.0.0**（2026-12-17） | M68 overview: レシピをクリップボードへコピーする | `docs/instructions/M68-overview.md` |
+| `M69-01` | 1.0.0 | 指示書 M69-01: 画面の小さな直し 4（「複製」の語 ・セットプレイの編集の取り直しの失敗 ・en の一覧の幅 ・プレイヤー比較の 1 行） | `docs/instructions/M69-01-small-fixes-wording-and-release-gaps.md` |
+| `M69-01-REVIEW` | 1.0.0 | M69-01 レビューチェックリスト | `docs/instructions/reviews/M69-01-review-checklist.md` |
+| `M69-02` | 1.0.0 | 指示書 M69-02: ジャンプ攻撃を重ねる技にするときの計算（着地の直前で当てる ・汚連携では候補にしない） | `docs/instructions/M69-02-jump-attack-meaty-timing.md` |
+| `M69-02-REVIEW` | 1.0.0 | M69-02 レビューチェックリスト | `docs/instructions/reviews/M69-02-review-checklist.md` |
+| `M69-CLOSE-REPORT` | — | M69 クローズ報告（リリースの前の直し） | `docs/handover/m69-close-report.md` |
+| `M69-OVERVIEW` | **1.0.0**（2026-12-19） | M69 overview: リリースの前の直し（画面の小さな直し 4 ・ジャンプ攻撃の計算） | `docs/instructions/M69-overview.md` |
 | `M7-DESIGN-SESSION-HANDOVER` | 1.0.0 | M7 期間 設計セッション継承資料(m7-design-session-handover) | `docs/handover/phase1/m7-design-session-handover.md` |
 | `M7-OVERVIEW` | 1.0.1 | M7 マイルストーン全体像(M7-overview): 仕上げ + フェーズ 1 完了 | `docs/instructions/phase1/M7-overview.md` |
 | `M7-RESEARCH-01-REPORT` | 1.0.0 | 指示書 M7-RESEARCH-01: shadcn/ui 統一導入の前提調査(自作ラッパー UI コンポーネントの網羅) | `docs/instructions/phase1/M7-RESEARCH-01-shadcn-ui-implementation-check.md` |
 | `M7-RESEARCH-01-REPORT` | — | M7-RESEARCH-01 調査結果レポート | `docs/progress/phase2/M7-RESEARCH-01-report.md` |
 | `M7-RESEARCH-02-REPORT` | 1.0.0 | 指示書 M7-RESEARCH-02: M1〜M4 レスポンシブばらつき調査(R-1 持ち越し対応) | `docs/instructions/phase1/M7-RESEARCH-02-responsive-variability-check.md` |
 | `M7-RESEARCH-02-REPORT` | — | M7-RESEARCH-02 調査結果レポート | `docs/progress/phase2/M7-RESEARCH-02-report.md` |
+| `M70-01` | 1.1.0 | 指示書 M70-01: react-router を 7.18.8 へ上げる（`react-router-dom` → `react-router` の一本化） | `docs/instructions/M70-01-react-router-v7.md` |
+| `M70-01-REVIEW` | 1.1.0 | M70-01 レビューチェックリスト | `docs/instructions/reviews/M70-01-review-checklist.md` |
+| `M70-CLOSE-REPORT` | — | M70 クローズ報告（react-router を 7.18.8 へ上げる） | `docs/handover/m70-close-report.md` |
+| `M70-OVERVIEW` | **1.0.0**（2026-12-20） | M70 overview: react-router を 7.18.8 へ上げる | `docs/instructions/M70-overview.md` |
 | `m8-to-m9-handover` | 1.2.0 | M8 → M9 引き継ぎ事項 | `docs/handover/phase2/m8-to-m9-handover.md` |
 | `M9-TO-M10-HANDOVER` | — | M9 → M10 引き継ぎ（設計担当チャット継続用） | `docs/handover/phase2/m9-to-m10-handover.md` |
 | `MIGRATION-LICENSE-REVIEW-20260905` | — | マイグレーション ライセンス割当 レビュー表（2026-09-05） | `docs/progress/phase4/20260905-migration-license-assignment.md` |
 | `MILESTONE-STARTUP-GUIDE` | — | マイルストーン開始ガイド(開発者向け) | `docs/human-notes/milestone-startup-guide.md` |
 | `MODEL-ALLOCATION` | **1.47.0** | マイルストーン別モデル配分 | `docs/human-notes/archive/phase3/model-allocation.md` |
 | `MODEL-UPGRADE-OPS` | 1.0.0 | モデル更新時の運用手順 | `docs/process/model-upgrade-ops.md` |
-| `PARALLEL-BOARD` | **v2.985.0**（2026-11-20） | 並列運用ボード（parallel-board）— 状態の正本 | `docs/process/parallel-board.md` |
+| `PARALLEL-BOARD` | **v2.1032.0**（2026-12-20） | 並列運用ボード（parallel-board）— 状態の正本 | `docs/process/parallel-board.md` |
 | `PARALLEL-EXEC-GUIDE` | 1.0.0 | 並列実行ガイド(開発者向け運用メモ) | `docs/human-notes/archive/phase1/parallel-execution-guide.md` |
 | `PHASE2-E2E-PLAYWRIGHT-HANDOVER` | 1.0.0 | フェーズ2 E2E 自動化（Playwright 前倒し）検討 引き継ぎ書 | `docs/handover/phase2/phase2-e2e-playwright-handover.md` |
 | `PHASE2-KICKOFF-DESIGN-SESSION-HANDOVER` | 1.0.0 | フェーズ2 キックオフ期間 設計セッション間引き継ぎ書（phase2-kickoff-design-session-handover） | `docs/handover/phase2/phase2-kickoff-design-session-handover.md` |
@@ -725,7 +767,7 @@
 | `RETRO-002` | x.y.z | 実装準備工程(M1)反省会レポート | `docs/human-notes/archive/postmortem/retro-002-M1.md` |
 | `RETROSPECTIVE-LOG` | — | 設計担当ミス累積記録(retrospective-log) | `docs/handover/retrospective-log.md` |
 | `ROLES-AND-ROUTING` | — | 登場人物と宛先表（roles-and-routing） | `docs/handover/roles-and-routing.md` |
-| `RULES-COMMANDS-AND-ENV` | **1.1.1**（2026-10-16） | 実行環境・コマンド（`AGENTS.md` §11 の本文） | `docs/process/rules-commands-and-env.md` |
+| `RULES-COMMANDS-AND-ENV` | **1.2.0**（2026-11-30） | 実行環境・コマンド（`AGENTS.md` §11 の本文） | `docs/process/rules-commands-and-env.md` |
 | `RULES-DEPENDENCY-POLICY` | **1.5.0**（2026-11-15） | 依存ライブラリ追加ポリシー（`AGENTS.md` §6 の本文） | `docs/process/rules-dependency-policy.md` |
 | `RULES-MACHINE-CHECKS` | **1.11.0**（2026-11-17） | 常設の機械検査（`AGENTS.md` §8 の検査表と読み方） | `docs/process/rules-machine-checks.md` |
 | `RULES-VERIFY-AND-REPORT` | **1.2.0**（2026-11-10） | 製造の確かめ方と報告の書き方（playbook から移した製造の規則） | `docs/process/rules-verify-and-report.md` |
@@ -739,7 +781,7 @@
 | `SESSION-PROMPT-20260912-CHORE` | **1.0.0**（2026-09-12） | chore レーン投入プロンプト: 教訓のバッチ反映 ＋ 派生資料メンテ（2026-09-12） | `docs/handover/session-prompts/20260912-chore-lane-derived-docs-and-retrospective.md` |
 | `SESSION-PROMPTS-INDEX` | — | 別セッション投入プロンプト置き場（session-prompts） | `docs/handover/session-prompts/README.md` |
 | `SHADCN-LICENSE-INQUIRY-REPORT` | **1.0.0**（2026-09-20） | shadcn/ui のライセンス条件 外部照会 結果（2026-09-20） | `docs/progress/phase4/20260920-shadcn-license-external-inquiry-report.md` |
-| `SUPP-001` | **1.90.0** | 設計補足資料 | `docs/design/supp-001-detailed-design.md` |
+| `SUPP-001` | **1.93.0** | 設計補足資料 | `docs/design/supp-001-detailed-design.md` |
 | `TRANSPORT-AUDIT-20260725` | — | 搬送段(設計成果物の disk 着地)総点検レポート | `docs/progress/phase3/transport-audit-20260725.md` |
 | `V9-CLOUD-VERIFICATION-REPORT` | **1.0.0**（2026-09-22） | V-9 (a) クラウド面 実測レポート（2026-09-22） | `docs/progress/phase4/20260922-v9-cloud-verification-report.md` |
 | `WORKTREE-SCRIPTS-GUIDE` | 1.1.0 | git worktree スクリプト + 並列コマンド ガイド(開発者向け運用メモ) | `docs/human-notes/worktree-scripts-guide.md` |
@@ -757,14 +799,14 @@
 
 ### `docs/design/` — 設計書本体(プロジェクト恒久・真の情報源)
 
-- `01-tech-stack.md` — 技術スタック選定書 (DES-001 v**1.17.0**)
-- `02-architecture.md` — アーキテクチャ設計書 (DES-002 v**1.136.0**)
-- `03-data-model.md` — データモデル設計書 (DES-003 v**1.95.0**)
+- `01-tech-stack.md` — 技術スタック選定書 (DES-001 v**1.18.0**)
+- `02-architecture.md` — アーキテクチャ設計書 (DES-002 v**1.140.0**)
+- `03-data-model.md` — データモデル設計書 (DES-003 v**1.99.0**)
 - `04-notation-spec.md` — 内部表現仕様書 (DES-004 v**1.40.0**)
-- `05-screen-design.md` — 画面設計書 (DES-005 v**2.181.0**)
-- `06-validation.md` — バリデーション設計書 (DES-006 v**1.68.0**)
+- `05-screen-design.md` — 画面設計書 (DES-005 v**2.193.0**)
+- `06-validation.md` — バリデーション設計書 (DES-006 v**1.72.0**)
 - `requirements.md` — SF6 コンボマネージャー 要件定義書 (REQ-001 v**2.32.0**)
-- `supp-001-detailed-design.md` — 設計補足資料 (SUPP-001 v**1.90.0**)
+- `supp-001-detailed-design.md` — 設計補足資料 (SUPP-001 v**1.93.0**)
 - `testid-convention.md` — test-id 規約
 
 ### `docs/handover/` — 引き継ぎ・恒久運用資料(設計担当の参照元)
@@ -793,6 +835,14 @@
 - `m58-close-report.md` — M58 クローズ報告（コンボの画面のテコ入れ） (M58-CLOSE-REPORT)
 - `m59-close-report.md` — M59 クローズ報告（コンボ一覧 ・登録の続き） (M59-CLOSE-REPORT)
 - `m60-close-report.md` — M60 クローズ報告（サーバーに届かないときの表示） (M60-CLOSE-REPORT)
+- `m61-close-report.md` — M61 クローズ報告（利用者を消す経路） (M61-CLOSE-REPORT)
+- `m63-close-report.md` — M63 クローズ報告（コンボ一覧の表を幅 1280 に収める） (M63-CLOSE-REPORT)
+- `m64-close-report.md` — M64 クローズ報告（小さな直し＝ゴミ箱のコンボのページ送り ・セットプレイの保存の失敗の文面） (M64-CLOSE-REPORT)
+- `m65-close-report.md` — M65 クローズ報告（小さな直し 2＝数値欄の読めない中身 ・セットプレイの名前 ・コンボの上書きの setups ・訳の抜け） (M65-CLOSE-REPORT)
+- `m66-close-report.md` — M66 クローズ報告（小さな直し 3＝セットプレイの編集の別タブの穴 ・保存の失敗のトースト ・戻り先のフォーカス ・ゲームパッドの切断） (M66-CLOSE-REPORT)
+- `m68-close-report.md` — M68 クローズ報告（レシピをクリップボードへコピーする） (M68-CLOSE-REPORT)
+- `m69-close-report.md` — M69 クローズ報告（リリースの前の直し） (M69-CLOSE-REPORT)
+- `m70-close-report.md` — M70 クローズ報告（react-router を 7.18.8 へ上げる） (M70-CLOSE-REPORT)
 - `phase4-to-phase5-handover.md` — フェーズ4 → フェーズ5 引き継ぎ書 (PHASE4-TO-PHASE5-HANDOVER v**1.0.0**（2026-09-21）)
 - `playbook-acceptance-and-ledgers.md` — 詳細設計・指示書作成 Playbook —— 受理・台帳・ボード ／ 並列 (DESIGN-INSTRUCTION-PLAYBOOK（**本文の分冊**）)
 - `playbook-change-and-design-docs.md` — 詳細設計・指示書作成 Playbook —— CHANGE と設計書の改訂 (DESIGN-INSTRUCTION-PLAYBOOK（**本文の分冊**）)
@@ -819,7 +869,7 @@
 
 - 設計変更通知書 `CHANGE-{番号}-{サブマイルストーン番号}-{概要}.md` と
   完了レポート `change-report-{番号}.md` の置き場。
-  直下 162 件。
+  直下 188 件。
 - (archive) `docs/change-notes/phase1/` — phase1 の変更通知書・レポートのアーカイブ(28 件)
 - (archive) `docs/change-notes/phase2/` — phase2 の変更通知書・レポートのアーカイブ(60 件)
 - (archive) `docs/change-notes/phase3/` — phase3 の変更通知書・レポートのアーカイブ(192 件)
@@ -828,8 +878,8 @@
 ### `docs/instructions/` — 指示書置き場
 
 - マイルストーン指示書 / 調査指示書(`*-RESEARCH-*`) / `*-overview.md` の置き場。
-  直下 46 件。
-- `docs/instructions/reviews/` — レビューチェックリストの置き場(35 件)。
+  直下 69 件。
+- `docs/instructions/reviews/` — レビューチェックリストの置き場(46 件)。
 - `docs/instructions/templates/` — 指示書・チェックリスト・通知書のテンプレート置き場(10 件)。**プレースホルダ ID を持つため §1 の逆引き表には出さない。実パスで開くこと。**
 - (archive) `docs/instructions/phase1/` — phase1 の指示書・レビューのアーカイブ(92 件)
 - (archive) `docs/instructions/phase2/` — phase2 の指示書・レビューのアーカイブ(42 件)

@@ -301,9 +301,11 @@ describe("apiErrorReason(本文を構造で持つエラー・M51-02c)", () => {
     "permanent delete requires the combo to be soft-deleted first",
   );
 
-  it("ja: サーバの文面(今と同じ)", () => {
+  // ★M65-01 §4.4: combo_not_in_trash の ja は空(＝サーバの英語の文を出す)だった。訳文を持たせた。
+  //   not_found は空のまま(サーバの文面)。
+  it("ja: not_found はサーバの文面 ・combo_not_in_trash は訳文", () => {
     expect(apiErrorReason(notFound)).toBe("コンボが見つかりません");
-    expect(apiErrorReason(notInTrash)).toBe("permanent delete requires the combo to be soft-deleted first");
+    expect(apiErrorReason(notInTrash)).toBe("完全に削除できるのはゴミ箱にあるコンボだけです。");
   });
 
   it("en: コードの訳文", async () => {

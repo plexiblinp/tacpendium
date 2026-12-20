@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createMidScreenDraftCombo, seedRyuCharacterId } from "./support/combo-api";
+import { ryuCharacterId } from "./support/character";
+import { createMidScreenDraftCombo } from "./support/combo-api";
 
 // M23-02: セットプレイの復元・完全削除と、案 P1 の撤回(D-483 / D-484 / D-491)。
 //
@@ -87,7 +88,7 @@ test.afterEach(async ({ request }) => {
 test.describe("M23-02 セットプレイのゴミ箱: 共有された紐付けを壊さず復元する", () => {
   // ★本サブの価値をそのまま表す spec(指示書 §5-10)。
   test("2 コンボで共有 → 論理削除 → 復元 → 両方から見える", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
@@ -150,7 +151,7 @@ test.describe("M23-02 セットプレイのゴミ箱: 共有された紐付け�
   // ★拒否と、通る側を対で見る(§5-4 / §5-5)。片方だけでは
   //   「常に拒否される」状態と区別できない。
   test("完全削除: 生きたコンボから参照中は拒否され、参照元をゴミ箱へ入れると通る", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const stamp = Date.now();
 
@@ -187,7 +188,7 @@ test.describe("M23-02 セットプレイのゴミ箱: 共有された紐付け�
   // ★M23-06 §4.1 でルート列を撤去したため 7 → 6。本テストの意図は「セットプレイを
   //   コンボ表へ混ぜていないこと」であり、列数が減る向きの更新はそれを損なわない。
   test("コンボ表は 6 列のまま(セットプレイを混ぜていない)", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const stamp = Date.now();
     const comboID = await createMidScreenDraftCombo(page, characterId, `e2e-m2302-cols-${stamp}`, createdComboIDs);
     expect((await page.request.delete(`/api/combos/${comboID}`)).status()).toBe(204);

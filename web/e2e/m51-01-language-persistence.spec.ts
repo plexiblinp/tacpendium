@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { characterOf } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される
@@ -66,12 +67,7 @@ test.describe("M51-01 エラーのコードから訳文", () => {
   });
 
   test("(3) 検証のエラー(VAL-C09)は英語を選ぶと英語の訳文で出る", async ({ page }) => {
-    const chars = (await (await page.request.get("/api/games/1/characters")).json()).items as Array<{
-      id: number;
-      code: string;
-    }>;
-    const ryu = chars.find((c) => c.code === "ryu");
-    if (!ryu) throw new Error("seed に ryu が見つからない");
+    const ryu = await characterOf(page.request, "ryu");
     const created = await page.request.post("/api/combos", {
       data: { characterId: ryu.id, isDraft: true, memo: `e2e-m51-01-${Date.now()}`, steps: minimalDraftSteps() },
     });

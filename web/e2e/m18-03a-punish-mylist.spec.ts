@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { characterIdsOf } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 import { seedLegacyPunish } from "./support/legacy-punish";
 
@@ -11,7 +12,6 @@ import { seedLegacyPunish } from "./support/legacy-punish";
 // M18-02 spec と同じく、決定論性のため相手技の recovery と始動技付きコンボを API で用意する
 // (使い捨て DB・全マイグレ+seed 適用済み)。
 
-type Char = { id: number; code: string };
 type Move = { id: number; code: string; category: string };
 type MoveDetail = {
   id: number;
@@ -32,12 +32,6 @@ type PunishListResponse = {
   hiddenPrunings: Array<{ opponentMoveId: number }>;
   hiddenCurations: Array<{ comboId: number; opponentMoveId: number }>;
 };
-
-async function chars(request: Req) {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  return (await res.json()).items as Char[];
-}
 
 async function movesOf(request: Req, characterId: number) {
   const res = await request.get(`/api/moves?character_id=${characterId}`);
@@ -115,9 +109,7 @@ test.describe("M18-03a 確定反撃マイリスト", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
 
     // ── 決定論セットアップ ───────────────────────────────────────────────
     // マイリストの母集合は combo_punishes であり、フレーム判定に依存しない。
@@ -276,9 +268,7 @@ test.describe("M18-03a 確定反撃マイリスト", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
 
     // 飛び道具なので、書き込みなしで必ず「自動判定できない相手技」に出る。
     const kenMoves = await movesOf(request, ken);
@@ -347,9 +337,7 @@ test.describe("M18-03a 確定反撃マイリスト", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
 
     const kenMoves = await movesOf(request, ken);
     const oppMove = pickByCode(kenMoves, OPPONENT_MOVE_CODE);

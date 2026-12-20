@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { ryuCharacterId } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 import { deleteCombos } from "./support/recipe-view";
-import { ryuCharacterId } from "./support/setup-link";
 
 // M56-04: コンボ一覧のページ送り(1 ページの件数 ・全件数の表示)。
 //

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+import { characterIdOf } from "./support/character";
 import {
-  characterIdByCode,
   createComboWithSteps,
   deleteCombos,
   moveIdsOf,
@@ -37,7 +37,7 @@ let shortComboId = 0;
 let longRecipe = "";
 
 test.beforeAll(async ({ request }) => {
-  characterId = await characterIdByCode(request, "ryu");
+  characterId = await characterIdOf(request, "ryu");
   const moveIds = await moveIdsOf(request, characterId);
   const long = await createComboWithSteps(request, {
     characterId,

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { characterIdsOf } from "./support/character";
 import { addMinimalRecipeStep } from "./support/editor-input";
 import { seedLegacyPunish } from "./support/legacy-punish";
 
@@ -14,7 +15,6 @@ import { seedLegacyPunish } from "./support/legacy-punish";
 // 決定論性は read-only の走査結果と hadoken_light の既存属性から得る。moves への書込みはしない。
 
 type Req = import("@playwright/test").APIRequestContext;
-type Char = { id: number; code: string };
 type Move = {
   id: number;
   code: string;
@@ -56,12 +56,6 @@ async function initialize(request: Req) {
       },
     });
   }
-}
-
-async function characters(request: Req): Promise<Char[]> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return (await res.json()).items as Char[];
 }
 
 async function moves(request: Req, characterId: number): Promise<Move[]> {
@@ -220,9 +214,7 @@ test.describe("M18-03c drainage", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await characters(request);
-    const ryu = cs.find((c) => c.code === "ryu")!.id;
-    const ken = cs.find((c) => c.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const tree = await scan(request, ryu, ken, "just_parry");
     // ★M43-09(レビュー 高-1・開発者の決定＝タブの区分ごとに判定): 「変換済み」の畳み込みは、
     //   生成した PC 版の区分のタブでだけ起きる。本テストはガードのタブで変換するため、畳み込みは
@@ -371,9 +363,7 @@ test.describe("M18-03c drainage", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await characters(request);
-    const ryu = cs.find((c) => c.code === "ryu")!.id;
-    const ken = cs.find((c) => c.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const hadoken = (await moves(request, ken)).find(
       (move) => move.code === "hadoken_light",
     );
@@ -440,9 +430,7 @@ test.describe("M18-03c drainage", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await characters(request);
-    const ryu = cs.find((c) => c.code === "ryu")!.id;
-    const ken = cs.find((c) => c.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const tree = await scan(request, ryu, ken, "just_parry");
     const candidate = tree.nodes.find((node) => node.starters.length > 0);
     expect(candidate, "read-only 走査に始動技候補が無い").toBeTruthy();
@@ -475,9 +463,7 @@ test.describe("M18-03c drainage", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await characters(request);
-    const ryu = cs.find((c) => c.code === "ryu")!.id;
-    const ken = cs.find((c) => c.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const opponent = (await moves(request, ken)).find(
       (move) => move.code === "hadoken_light",
     )!;
@@ -527,9 +513,7 @@ test.describe("M18-03c drainage", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await characters(request);
-    const ryu = cs.find((c) => c.code === "ryu")!.id;
-    const ken = cs.find((c) => c.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const ryuMoves = (await moves(request, ryu)).filter(
       (move) => move.category === "normal" && !move.isAerial,
     );
@@ -590,9 +574,7 @@ test.describe("M18-03c drainage", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const request = page.request;
-    const cs = await characters(request);
-    const ryu = cs.find((c) => c.code === "ryu")!.id;
-    const ken = cs.find((c) => c.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const ryuMoves = await moves(request, ryu);
     const groundNormals = ryuMoves.filter(
       (move) => move.category === "normal" && !move.isAerial,

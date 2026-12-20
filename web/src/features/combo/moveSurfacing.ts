@@ -243,6 +243,19 @@ export function isOnUniqueTab(move: Move, moves: Move[]): boolean {
 }
 
 /**
+ * 必殺技タブのラッシュトグル ON で到達する rush_<special code> か(M54-04)。
+ *
+ * ★isOnUniqueTab のラッシュ版の枝と同じ形(元の code の行が special であること)。
+ * ★isOnSpecialTab(＝ファミリーの条件)には混ぜない——ファミリーは category=special の行だけで組み、
+ *   ラッシュ版はトグル ON のときに各ボタンの id を引き替えて押す(SpecialMovePanel)。
+ */
+export function isOnSpecialRushTab(move: Move, moves: Move[]): boolean {
+  if (!move.code.startsWith(RUSH_PREFIX)) return false;
+  const baseCode = move.code.slice(RUSH_PREFIX.length);
+  return moves.some((m) => m.code === baseCode && m.category === "special");
+}
+
+/**
  * 必殺技タブ(ファミリー UI)へ並ぶか。
  *
  * ★deriveSpecialFamilies が使うのと同じ条件である。
@@ -298,6 +311,7 @@ export function isControllerSurfaced(
     ids.has(move.id) ||
     isOnUniqueTab(move, moves) ||
     isOnSpecialTab(move) ||
+    isOnSpecialRushTab(move, moves) ||
     isOnSuperArtTab(move) ||
     isOnTargetComboTab(move) ||
     isOnCommonTab(move) ||
@@ -325,7 +339,7 @@ export function surfaceOf(
   if (isOnCommonTab(move)) return "common";
   if (ids.has(move.id)) return "normal";
   if (isOnUniqueTab(move, moves)) return "unique";
-  if (isOnSpecialTab(move)) return "special";
+  if (isOnSpecialTab(move) || isOnSpecialRushTab(move, moves)) return "special";
   if (isOnSuperArtTab(move)) return "super_art";
   if (isOnTargetComboTab(move)) return "target_combo";
   if (isOnCharacterStateTab(move, stateCodes)) return "character_state";

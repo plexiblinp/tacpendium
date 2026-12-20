@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 
+import { characterIdOf } from "./support/character";
 import { gotoNewComboRecipeFor, openRecipeTab } from "./support/editor-input";
 
 // M17-03: 段階2 UI(仮想コントローラの方向入力拡張＋解決表の消費)の実データ E2E。
@@ -12,19 +13,6 @@ import { gotoNewComboRecipeFor, openRecipeTab } from "./support/editor-input";
 //       コンボは保存しない(作成データを残さない)ため後始末不要。
 //       方向ボタンは testId(recipe-dir-N)で触る(Playwright の name は部分一致のため
 //       「下」/「下後ろ」等の accessible name 衝突を避ける)。
-
-// キャラ code → id 解決(?character= は数値 id を取る。m14-03b の流儀)。
-async function characterIdOf(
-  page: import("@playwright/test").Page,
-  code: string,
-): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const c = chars.find((x) => x.code === code);
-  expect(c, `character ${code} not seeded`).toBeTruthy();
-  return c!.id;
-}
 
 test.describe("M17-03 段階2 UI(テンキーパッド × 解決表)", () => {
   test("ryu: 単方向特殊技(段階2)と立ち/しゃがみ通常技(縮約→段階1 経路の非侵食)", async ({
@@ -62,7 +50,7 @@ test.describe("M17-03 段階2 UI(テンキーパッド × 解決表)", () => {
   test("lily: 下(2)+ 強P → crouching_heavy_punch(great_spin〔空中特殊技〕が出たら重大)", async ({
     page,
   }) => {
-    const lilyId = await characterIdOf(page, "lily");
+    const lilyId = await characterIdOf(page.request, "lily");
     await page.goto(`/combos/new?character=${lilyId}`);
     await openRecipeTab(page);
     await expect(page.getByTestId("recipe-tab-normal")).toBeVisible();
@@ -96,7 +84,7 @@ test.describe("M17-03 段階2 UI(テンキーパッド × 解決表)", () => {
   test("c_viper(第四波で本 seed 済み): 解決表が効き、しゃがみ通常技が出る", async ({
     page,
   }) => {
-    const viperId = await characterIdOf(page, "c_viper");
+    const viperId = await characterIdOf(page.request, "c_viper");
     await page.goto(`/combos/new?character=${viperId}`);
     await openRecipeTab(page);
 

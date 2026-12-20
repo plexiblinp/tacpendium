@@ -20,6 +20,8 @@ function makeWrapper() {
     createElement(QueryClientProvider, { client: qc }, children);
 }
 
+const PAGE = { limit: 100, offset: 0 };
+
 describe("useTrashCombos", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -27,7 +29,7 @@ describe("useTrashCombos", () => {
 
   it("only_deleted=true を含む URL でリクエストを送る", async () => {
     const fetchSpy = mockFetchResponse({ items: [], count: 0 });
-    const { result } = renderHook(() => useTrashCombos(1), {
+    const { result } = renderHook(() => useTrashCombos(1, PAGE), {
       wrapper: makeWrapper(),
     });
 
@@ -38,10 +40,23 @@ describe("useTrashCombos", () => {
     expect(calledUrl).toContain("character_id=1");
   });
 
+  it("★M64-01: limit ・offset を送る(着手前は送らず、BE の既定 100 件で黙って切れていた)", async () => {
+    const fetchSpy = mockFetchResponse({ items: [], count: 0, total: 0 });
+    const { result } = renderHook(() => useTrashCombos(1, { limit: 50, offset: 100 }), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    const calledUrl = fetchSpy.mock.calls[0][0] as string;
+    expect(calledUrl).toContain("limit=50");
+    expect(calledUrl).toContain("offset=100");
+  });
+
   it("正常系: コンボ一覧を返す", async () => {
     const items = [{ id: 1, characterId: 1, deletedAt: "2026-05-01T00:00:00Z" }];
     mockFetchResponse({ items, count: 1 });
-    const { result } = renderHook(() => useTrashCombos(1), {
+    const { result } = renderHook(() => useTrashCombos(1, PAGE), {
       wrapper: makeWrapper(),
     });
 
@@ -51,7 +66,7 @@ describe("useTrashCombos", () => {
 
   it("HTTP エラー時に error をセットする", async () => {
     mockFetchResponse({ error: "internal_error" }, 500);
-    const { result } = renderHook(() => useTrashCombos(1), {
+    const { result } = renderHook(() => useTrashCombos(1, PAGE), {
       wrapper: makeWrapper(),
     });
 

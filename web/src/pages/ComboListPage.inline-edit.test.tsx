@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ComboTable from "@/features/combo/components/ComboTable";
+import { INLINE_EDIT_TOGGLE_ATTR } from "@/features/combo/components/ComboTableRow";
 import type { ComboEditorExit } from "@/features/combo/comboEditorExit";
 import type { ComboDetail, ComboSummary } from "@/features/combo/types";
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
@@ -194,7 +195,7 @@ function renderPage(initial = "/combos") {
   });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[initial]}>
+      <MemoryRouter useTransitions={false} initialEntries={[initial]}>
         <NavigationGuardProvider>
           <ComboListPage />
           <LocationProbe />
@@ -206,10 +207,35 @@ function renderPage(initial = "/combos") {
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
 const search = () => new URLSearchParams(screen.getByTestId("probe-search").textContent ?? "");
+// ★束 12(followup `combolistpage-tests-timeout-under-load`): 画面全体に掛ける getByRole ・findByRole は、
+//   50〜100 行の表の読み上げ名を毎回すべて計算する(1 回 約 170ms。findByRole は描き直しのたびに繰り返す)。
+//   ⇒ 行の口(data 属性 ・確かめの窓)へ先に絞り、role と名前はその中で確かめる(引く要素は同じ)。
+/** id の行の先頭の列(展開の口 ・直す口が並ぶ箱)。 */
+const leadOf = (id: number): HTMLElement => {
+  const el = document.querySelector<HTMLElement>(`[${INLINE_EDIT_TOGGLE_ATTR}="${id}"]`);
+  if (!el) throw new Error(`コンボ ${id} の直す口が無い`);
+  return el.parentElement as HTMLElement;
+};
 const toggleOf = (id: number) =>
-  screen.getByRole("button", { name: t("comboList.inlineEdit.openAria", { id }) });
+  within(leadOf(id)).getByRole("button", { name: t("comboList.inlineEdit.openAria", { id }) });
 const closeToggleOf = (id: number) =>
-  screen.getByRole("button", { name: t("comboList.inlineEdit.closeAria", { id }) });
+  within(leadOf(id)).getByRole("button", { name: t("comboList.inlineEdit.closeAria", { id }) });
+/** 一覧が描けるのを待ってから、id の行の直す口を返す(findByRole の代わり)。 */
+const findToggleOf = async (id: number) => {
+  await screen.findAllByTestId("combo-inline-edit-toggle");
+  return toggleOf(id);
+};
+/** 見えている文言で探したボタン(getByText は読み上げ名を計算しない)。role と名前はそのボタンの上で確かめる。 */
+const buttonByText = (label: string): HTMLElement => {
+  const button = screen.getByText(label).closest("button");
+  if (!button) throw new Error(`文言「${label}」のボタンが無い`);
+  return within(button.parentElement!).getByRole("button", { name: label });
+};
+/** 確かめの窓の中のボタン。 */
+const discardButton = (key: "discardStay" | "discardProceed") =>
+  within(screen.getByTestId("inline-edit-discard-dialog")).getByRole("button", {
+    name: t(`comboList.inlineEdit.${key}`),
+  });
 const editors = () => screen.queryAllByTestId("fake-editor");
 const discardDialog = () => screen.queryByTestId("inline-edit-discard-dialog");
 const isSentinelState = () => {
@@ -246,7 +272,7 @@ afterEach(() => {
 describe("共有の表の切り替え(決定 A)", () => {
   it("既定は切: inlineEdit を渡さない表(マイコンボ ・影響コンボ)には口もフォームも出ない", () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter useTransitions={false}>
         <ComboTable combos={[combo(1), combo(2)]} visibility={DEFAULT_COLUMN_VISIBILITY} />
       </MemoryRouter>,
     );
@@ -259,7 +285,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
   it("口を押すと、その行の下にフォームが出る(口は「閉じる」になる)", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 2 }) }));
+    await user.click(await findToggleOf(2));
     const region = screen.getByTestId("combo-inline-editor");
     expect(region.getAttribute("data-combo-id")).toBe("2");
     expect(region.getAttribute("aria-label")).toBe(t("comboList.inlineEdit.regionLabel", { id: 2 }));
@@ -273,7 +299,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
   it("未編集なら、別の行を開くと確かめずに移る(開いているのは 1 行だけ)", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 1 }) }));
+    await user.click(await findToggleOf(1));
     await user.click(toggleOf(3));
     expect(discardDialog()).toBeNull();
     expect(editors()).toHaveLength(1);
@@ -283,7 +309,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
   it("未編集なら、行を閉じる ・キャンセルは確かめずに閉じる", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 1 }) }));
+    await user.click(await findToggleOf(1));
     await user.click(closeToggleOf(1));
     expect(editors()).toHaveLength(0);
     await user.click(toggleOf(1));
@@ -299,12 +325,12 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
     await openAndDirty(user, 1);
     await user.click(toggleOf(3));
     expect(discardDialog()).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: t("comboList.inlineEdit.discardStay") }));
+    await user.click(discardButton("discardStay"));
     expect(discardDialog()).toBeNull();
     expect(editors().map((e) => e.getAttribute("data-id"))).toEqual(["1"]);
 
     await user.click(toggleOf(3));
-    await user.click(screen.getByRole("button", { name: t("comboList.inlineEdit.discardProceed") }));
+    await user.click(discardButton("discardProceed"));
     await waitFor(() => expect(editors().map((e) => e.getAttribute("data-id"))).toEqual(["3"]));
   });
 
@@ -319,7 +345,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
     await act_(user);
     expect(discardDialog()).not.toBeNull();
     expect(editors()).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: t("comboList.inlineEdit.discardProceed") }));
+    await user.click(discardButton("discardProceed"));
     await waitFor(() => expect(editors()).toHaveLength(0));
   });
 
@@ -339,45 +365,45 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
     ],
     [
       "並べ替え",
-      "/combos",
+      "/combos?per_page=50",
       async (user) =>
         user.selectOptions(screen.getByDisplayValue(t("comboList.sort.updated_at")), "damage"),
       () => expect(search().get("sort")).toBe("damage"),
     ],
     [
       "絞り込み(持続当て)",
-      "/combos",
+      "/combos?per_page=50",
       async (user) => user.selectOptions(screen.getByTestId("combo-list-filter-starter-meaty"), "yes"),
       () => expect(search().get("starter_meaty")).toBe("true"),
     ],
     [
       "キャラ",
-      "/combos",
+      "/combos?per_page=50",
       async (user) => user.click(screen.getByText("fake-character-2")),
       () => expect(search().get("character_id")).toBe("2"),
     ],
     [
       "絞り込みのクリア",
-      "/combos?starter_meaty=true",
-      async (user) => user.click(screen.getByRole("button", { name: t("comboList.clearFilters") })),
+      "/combos?starter_meaty=true&per_page=50",
+      async (user) => user.click(buttonByText(t("comboList.clearFilters"))),
       () => expect(search().get("starter_meaty")).toBeNull(),
     ],
     [
       "比較(選択モードの［比較］)",
-      "/combos",
+      "/combos?per_page=50",
       async (user) => {
         // 選択は確かめの対象ではない(一覧を変えない)。［比較］で画面を移る操作が対象。
-        await user.click(screen.getByRole("button", { name: t("selectMode.enter") }));
+        await user.click(buttonByText(t("selectMode.enter")));
         expect(discardDialog()).toBeNull();
-        await user.click(screen.getByRole("checkbox", { name: t("comboList.selectComboAria", { id: 2 }) }));
-        await user.click(screen.getByRole("checkbox", { name: t("comboList.selectComboAria", { id: 3 }) }));
-        await user.click(screen.getByRole("button", { name: t("selectMode.compare") }));
+        await user.click(within(leadOf(2).closest("tr")!).getByRole("checkbox", { name: t("comboList.selectComboAria", { id: 2 }) }));
+        await user.click(within(leadOf(3).closest("tr")!).getByRole("checkbox", { name: t("comboList.selectComboAria", { id: 3 }) }));
+        await user.click(buttonByText(t("selectMode.compare")));
       },
       () => expect(screen.getByTestId("probe-path").textContent).toBe("/compare"),
     ],
     [
       "セットプレイのツリーの項目",
-      "/combos",
+      "/combos?per_page=50",
       async (user) => {
         await user.click(within(closeToggleOf(1).closest("tr")!).getByRole("button", { name: t("comboList.setupTree.toggleAria", { id: 1 }) }));
         expect(discardDialog()).toBeNull();
@@ -387,7 +413,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
     ],
     [
       "削除",
-      "/combos",
+      "/combos?per_page=50",
       async (user) => user.click(within(closeToggleOf(1).closest("tr")!).getByText(t("common.delete"))),
       () => expect(screen.getByText(t("comboList.deleteConfirm"))).toBeTruthy(),
     ],
@@ -405,7 +431,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
     expect(discardDialog()).not.toBeNull();
     // まだ移っていない(確かめの間は一覧を変えない)。
     expect(screen.getByTestId("probe-search").textContent).toBe(before);
-    await user.click(screen.getByRole("button", { name: t("comboList.inlineEdit.discardProceed") }));
+    await user.click(discardButton("discardProceed"));
     await waitFor(after);
     expect(editors()).toHaveLength(0);
     // ★フォームを閉じてガードが番人を下ろしてから移っている(番人が履歴に残らない)。
@@ -418,7 +444,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
     ids = Array.from({ length: 120 }, (_, i) => i + 1);
     const user = userEvent.setup();
     renderPage("/combos?per_page=50");
-    await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 1 }) }));
+    await user.click(await findToggleOf(1));
     await user.click(screen.getByTestId("combo-list-page-next"));
     expect(discardDialog()).toBeNull();
     await waitFor(() => expect(search().get("page")).toBe("2"));
@@ -428,7 +454,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
   it("セットプレイのツリーの展開は今のまま(フォームとは別の仕組み)", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 1 }) }));
+    await user.click(await findToggleOf(1));
     // 開いている間も、他の行の口は出ている(行の展開の口は表のまま)。
     expect(screen.getAllByTestId("combo-inline-edit-toggle")).toHaveLength(5);
   });
@@ -593,7 +619,7 @@ describe("ComboListPage のその場の編集(M56-02)", () => {
 describe("ComboListPage のその場の編集(M56-05)", () => {
   it("口は先頭の列(セットプレイの展開の口の下)に文言つきで出て、［編集］の列には無い", async () => {
     renderPage();
-    const toggle = await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 1 }) });
+    const toggle = await findToggleOf(1);
     expect(toggle.textContent).toBe(t("comboList.inlineEdit.openShort"));
     const row = toggle.closest("tr")!;
     const firstCell = row.querySelector("td")!;
@@ -610,7 +636,7 @@ describe("ComboListPage のその場の編集(M56-05)", () => {
   it("開くと口は「閉じる」の文言になり、キーボード(Enter)でも開け閉めできる", async () => {
     const user = userEvent.setup();
     renderPage();
-    const toggle = await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 2 }) });
+    const toggle = await findToggleOf(2);
     toggle.focus();
     await user.keyboard("{Enter}");
     expect(editors()).toHaveLength(1);
@@ -623,7 +649,7 @@ describe("ComboListPage のその場の編集(M56-05)", () => {
   it("開いている行のステータスの欄は無効で、理由を title で出す(ほかの行 ・閉じた後は使える)", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 2 }) }));
+    await user.click(await findToggleOf(2));
     const openRow = closeToggleOf(2).closest("tr")!;
     expect(within(openRow).getByRole("combobox")).toHaveProperty("disabled", true);
     expect(
@@ -643,7 +669,7 @@ describe("ComboListPage のその場の編集(M56-05)", () => {
     try {
       const user = userEvent.setup();
       renderPage();
-      await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 2 }) }));
+      await user.click(await findToggleOf(2));
       const card = closeToggleOf(2).closest("li")!;
       expect(within(card).getByRole("combobox")).toHaveProperty("disabled", true);
       expect(within(card).getByTestId("combo-status-locked-by-inline-edit").getAttribute("title")).toBe(
@@ -659,7 +685,7 @@ describe("ComboListPage のその場の編集(M56-05)", () => {
   it("［全部の項目を編集］: 未編集ならそのまま専用の編集画面へ移る", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 2 }) }));
+    await user.click(await findToggleOf(2));
     await user.click(within(screen.getByTestId("fake-editor")).getByText("fake-full"));
     expect(discardDialog()).toBeNull();
     expect(screen.getByTestId("probe-path").textContent).toBe("/combos/2/edit");
@@ -668,12 +694,12 @@ describe("ComboListPage のその場の編集(M56-05)", () => {
   it("［全部の項目を編集］: 直しかけなら確かめ、［破棄して移る］で専用の編集画面へ移る", async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole("button", { name: t("comboList.inlineEdit.openAria", { id: 2 }) });
+    await findToggleOf(2);
     await openAndDirty(user, 2);
     await user.click(within(screen.getByTestId("fake-editor")).getByText("fake-full"));
     expect(discardDialog()).not.toBeNull();
     expect(screen.getByTestId("probe-path").textContent).toBe("/combos");
-    await user.click(screen.getByRole("button", { name: t("comboList.inlineEdit.discardProceed") }));
+    await user.click(discardButton("discardProceed"));
     await waitFor(() =>
       expect(screen.getByTestId("probe-path").textContent).toBe("/combos/2/edit"),
     );

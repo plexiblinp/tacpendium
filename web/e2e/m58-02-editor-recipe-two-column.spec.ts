@@ -9,7 +9,8 @@ import {
   selectableMoveIds,
   switchEditorTab,
 } from "./support/editor-input";
-import { characterIdByCode, deleteCombos, moveIdsOf } from "./support/recipe-view";
+import { characterIdOf } from "./support/character";
+import { deleteCombos, moveIdsOf } from "./support/recipe-view";
 
 // M58-02: 登録 ・編集画面とセットプレイの編集画面で、ステップの一覧を仮想コントローラの右へ(幅 1024 以上で 2 段)。
 // ★見るもの(指示書 §5 の E2E 行):
@@ -148,7 +149,7 @@ test.describe("M58-02 コンボの登録 ・編集", () => {
   });
 
   test("(2) 編集: 手数が多いと右の段の中でスクロールし、足したら最後の行が見える位置へ送る", async ({ page, request }) => {
-    const characterId = await characterIdByCode(request, "ryu");
+    const characterId = await characterIdOf(request, "ryu");
     const moveIds = await moveIdsOf(request, characterId);
     const res = await request.post("/api/combos", {
       data: {
@@ -257,7 +258,7 @@ test.describe("M58-02 セットプレイの編集", () => {
 test.describe("M58-02 詳細の上の操作の行", () => {
   let comboId = 0;
   test.beforeAll(async ({ request }) => {
-    const characterId = await characterIdByCode(request, "ryu");
+    const characterId = await characterIdOf(request, "ryu");
     const moveIds = await moveIdsOf(request, characterId);
     const res = await request.post("/api/combos", {
       data: { characterId, isDraft: true, position: "mid_screen", steps: [{ stepOrder: 1, moveId: moveIds[0] }] },
@@ -268,14 +269,15 @@ test.describe("M58-02 詳細の上の操作の行", () => {
   });
 
   for (const width of [390, 1280]) {
-    test(`(5) 幅 ${width}: 編集 ・コピー ・本登録に昇格 ・コンボを削除がボタンごとに 1 行`, async ({ page }) => {
+    test(`(5) 幅 ${width}: 文字でコピー ・編集 ・コピー ・本登録に昇格 ・コンボを削除がボタンごとに 1 行`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`/combos/${comboId}`);
       const row = page.getByTestId("combo-detail-actions");
       const buttons = row.locator("a, button");
-      // 編集 ・コピー ・本登録に昇格(仮登録なので出る)・コンボを削除。
-      await expect(buttons, "操作のボタンが 4 つない").toHaveCount(4);
-      const n = 4;
+      // ★M68-01: 先頭に「文字でコピー」の口(★M69-01 からアイコンだけ ＋ ▾ の 2 つのボタン)が入った。「コピー」は M68-01 で「複製」になり、M69-01 で戻した。
+      // 文字でコピー ・▾ ・編集 ・コピー ・本登録に昇格(仮登録なので出る)・コンボを削除。
+      await expect(buttons, "操作のボタンが 6 つない").toHaveCount(6);
+      const n = 6;
       const boxes = [];
       for (let i = 0; i < n; i++) boxes.push(await box(buttons.nth(i)));
       for (const b of boxes) {

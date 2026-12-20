@@ -35,6 +35,14 @@ const (
 	//   ⇒ これは塞ぎ忘れではなく対象外と決めた結果である。勝手に塞がないこと。
 	MoveCodeDriveReversal = "drive_reversal"
 
+	// MoveCodeDriveImpact はドライブインパクト(全キャラに 1 行ずつ在る。category も drive_impact)。
+	//
+	// ★M43-17(2026-12-17 の調整・D-1438 #4): インパクトをジャストパリィしたときの確定反撃が無くなった
+	//   (暗転が無くなり、硬直差がドライブパリィと同じ -3F になった)。⇒ 確定反撃の走査のジャストパリィタブから
+	//   外す(drive_reversal と同じ扱い。除外の実体は service/punishfinder の justParryExcludedCodes)。
+	//   ブロックタブには今までどおり出る。
+	MoveCodeDriveImpact = "drive_impact"
+
 	// MoveCodeJumpForward は前ジャンプ(移動 system 技。全キャラに 1 行ずつ在る)。
 	//
 	// ★M47-04: 安全飛びの提案を採用するとき、画面が「繋ぎ ＞ 前ジャンプ ＞ 選んだ技」の
@@ -44,6 +52,8 @@ const (
 	//   (service/setplay の isApproachMove)。M47-04 の時点では BE は名指ししていなかった。
 	// ★M43-15: 確定反撃サーチの成立ツリーの照合で、レシピの先頭がこの技なら jump レーン
 	//   (service/punishfinder の leadMovementLanes)。
+	// ★M69-02: 提案でジャンプ攻撃を重ねる技にするとき、この技の total(前ジャンプの全体)から当たる瞬間を数え、
+	//   当てる技の直前に表記用親として積む(service/setplay の jump_attack.go)。
 	MoveCodeJumpForward = "jump_forward"
 
 	// MoveCodeDashForward は前ステップ(移動 system 技。全キャラに 1 行ずつ在る)。
@@ -93,7 +103,7 @@ const (
 // Move は技マスタ(DES-003 §3.3)。
 //
 // JSON フィールド(RawData)は生 JSON 文字列で保持し、必要時にサービス層がパースする。
-// OriginalMoveID はラッシュ版技(category=rush_variant)で対応する通常技を指す。
+// OriginalMoveID はラッシュ版技(category=rush_variant)で対応する元技(通常技 ・特殊技 ・必殺技〔M54-04〕)を指す。
 //
 // 注意: DES-003 §3.3 に従い、技の表示名(name_ja / name_en)は本構造体では持たない。
 // 表示名はエイリアス機構(`preset_aliases.alias_text`)で管理する設計(DES-004 §1.2)。

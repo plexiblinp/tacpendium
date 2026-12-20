@@ -43,7 +43,7 @@ const mockMovesByCharacter = vi.fn(
   }),
 );
 
-vi.mock("react-router-dom", () => ({
+vi.mock("react-router", () => ({
   useNavigate: () => mockNavigate,
   // M18-02: ComboEditor は確定反撃サーチからの戻り先 state を useLocation で読む。
   useLocation: () => ({ state: mockLocationState }),

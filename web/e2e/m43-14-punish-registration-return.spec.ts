@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addRecipeStep, openRecipeTab } from "./support/editor-input";
+import { characterIdOf } from "./support/character";
 
 // M43-14: 確定反撃サーチの成立ツリーから新規登録して戻ったら、出発した相手技 ・始動技のノード
 //   (レーンまで一致)が開いたままになる。保存なら保存したコンボの行にフォーカスと「今登録しました」の札
@@ -40,14 +41,6 @@ async function initialize(request: Req) {
       },
     });
   }
-}
-
-async function charId(request: Req, code: string): Promise<number> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return ((await res.json()).items as Array<{ id: number; code: string }>).find(
-    (c) => c.code === code,
-  )!.id;
 }
 
 async function moves(request: Req, characterId: number): Promise<Move[]> {
@@ -126,8 +119,8 @@ test.describe("M43-14 確定反撃サーチから新規登録した後、登録�
     page,
   }) => {
     const request = page.request;
-    const ryu = await charId(request, "ryu");
-    const ken = await charId(request, "ken");
+    const ryu = await characterIdOf(request, "ryu");
+    const ken = await characterIdOf(request, "ken");
     const { opponent, starter } = pick(await scan(request, ryu, ken));
     const follow = (await moves(request, ryu)).find((m) => m.code === "standing_light_punch")!;
 
@@ -180,8 +173,8 @@ test.describe("M43-14 確定反撃サーチから新規登録した後、登録�
     page,
   }) => {
     const request = page.request;
-    const ryu = await charId(request, "ryu");
-    const ken = await charId(request, "ken");
+    const ryu = await characterIdOf(request, "ryu");
+    const ken = await characterIdOf(request, "ken");
     const { opponent, starter } = pick(await scan(request, ryu, ken));
 
     await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=just_parry&moves=all`);

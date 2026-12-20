@@ -1,7 +1,7 @@
 import { test, expect, type Locator } from "@playwright/test";
 
+import { characterIdOf } from "./support/character";
 import {
-  characterIdByCode,
   createComboWithSteps,
   deleteCombos,
   moveIdsOf,
@@ -26,7 +26,7 @@ const createdIds: number[] = [];
 
 test.beforeAll(async ({ request }) => {
   test.setTimeout(120_000);
-  const characterId = await characterIdByCode(request, CHARACTER_CODE);
+  const characterId = await characterIdOf(request, CHARACTER_CODE);
   const moveIds = await moveIdsOf(request, characterId);
   for (let i = 0; i < COUNT; i++) {
     const { id } = await createComboWithSteps(request, {

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import "@/lib/i18n";
@@ -7,7 +7,7 @@ import Footer from "./Footer";
 
 function renderFooter(initialEntries: string[] = ["/"]) {
   return render(
-    <MemoryRouter initialEntries={initialEntries}>
+    <MemoryRouter useTransitions={false} initialEntries={initialEntries}>
       <Footer />
     </MemoryRouter>,
   );

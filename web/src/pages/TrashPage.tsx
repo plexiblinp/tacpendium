@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import Header from "@/components/Header";
@@ -6,6 +6,9 @@ import PageTitle from "@/components/PageTitle";
 import CharacterSelector from "@/features/mycombo/components/CharacterSelector";
 import { useResolvedCharacterId } from "@/features/combo/hooks/useResolvedCharacterId";
 import { useTrashCombos } from "@/features/combo/hooks/useTrashCombos";
+import { useTrashComboPage } from "@/features/combo/hooks/useTrashComboPage";
+import ComboListPagination from "@/features/combo/components/ComboListPagination";
+import { clampPage, pageOffset, totalPages } from "@/features/combo/pagination";
 import { TrashList } from "@/features/combo/components/TrashList";
 import { TrashBulkActions } from "@/features/combo/components/TrashBulkActions";
 import { useTrashSetups } from "@/features/setup/hooks/useTrashSetups";
@@ -39,7 +42,50 @@ export function TrashPage() {
   const [selectedComboIds, setSelectedComboIds] = useState<number[]>([]);
   const [selectedSetupIds, setSelectedSetupIds] = useState<number[]>([]);
 
-  const { data, isLoading, error, refetch } = useTrashCombos(characterId);
+  // ★★M64-01 §4.1: コンボの表はページごとに取る(着手前は limit なしで BE の既定 100 件に黙って切れていた)。
+  //   ページと件数の持ち場は URL(開発者の決定 §9.4-1)。セットプレイの表はページ送りを持たない(上限で切らない)。
+  const { page, pageSize, setPage, setPageSize } = useTrashComboPage();
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+    isPlaceholderData,
+    dataUpdatedAt,
+  } = useTrashCombos(characterId, { limit: pageSize, offset: pageOffset(page, pageSize) });
+  const total = data?.total;
+
+  // ★★範囲の外のページの寄せ方は 2 通りある(M64-01 §4.1 ・§9.4 の決定)。
+  //   - 戻す ・完全削除(行ごと ・一括)で今のページが範囲の外になった ⇒ 残った最後のページへ。
+  //     1 件なら一覧(M56-02)の「1 つ前」と同じになり、一括で何ページ分も減っても 1 ページ目へ飛ばない。
+  //   - それ以外(手で書いた URL ・別のタブで消した後 ・キャラを戻した後の古い page)⇒ 1 ページ目(M56-04 §4.2)。
+  // ★見分けは「操作の後に取り直した応答か」で行う。操作の時点の dataUpdatedAt を覚え、それより新しい
+  //   応答を 1 回だけ「操作の後」として扱う(操作の直後の描画はまだ古い応答であり、そこで消費しない)。
+  const changedAtRef = useRef<number | null>(null);
+  useEffect(() => {
+    // ★前のページを出したまま取っている間(placeholder)は判定しない——件数が前の要求のものである。
+    if (total === undefined || isPlaceholderData) return;
+    const afterChange = changedAtRef.current !== null && dataUpdatedAt > changedAtRef.current;
+    if (afterChange) changedAtRef.current = null;
+    if (clampPage(page, total, pageSize) === page) return;
+    setPage(afterChange ? totalPages(total, pageSize) : 1, { replace: true });
+  }, [total, isPlaceholderData, dataUpdatedAt, page, pageSize, setPage]);
+  const markComboChanged = () => {
+    changedAtRef.current = dataUpdatedAt;
+  };
+  // ★操作の後の取り直しが失敗したら、印を捨てる(レビュー 低-2)。残すと、後で手で範囲の外の URL を
+  //   開いたときに「操作の後」と取り違え、1 ページ目ではなく最後のページへ寄せてしまう。
+  useEffect(() => {
+    if (error) changedAtRef.current = null;
+  }, [error]);
+
+  // ★★ページ ・件数を移ったら、コンボの選択を捨てる(開発者の決定 §9.4-2)。
+  //   一括の操作バーは今のページの行から選択を作る(下の selectedCombos)。残すと、ほかのページで選んだ行が
+  //   バーから黙って外れる。⇒ 選択は常に「今のページに見えている行」だけにする。
+  //   ★セットプレイの選択は残す(セットプレイの表はページ送りを持たない)。
+  useEffect(() => {
+    setSelectedComboIds([]);
+  }, [page, pageSize]);
 
   // M23-02: セットプレイのゴミ箱。★コンボ側とは別のクエリ・別のテーブルである。
   const {
@@ -60,11 +106,14 @@ export function TrashPage() {
   //   キャラを戻したときに選択が甦って利用者を驚かせる)。
   const handleCharacterChange = (nextCharacterId: number) => {
     setPickedCharacterId(nextCharacterId);
+    // ★M64-01: キャラを変えたら 1 ページ目へ(件数は保つ。一覧と同じ規則)。
+    setPage(1);
     setSelectedComboIds([]);
     setSelectedSetupIds([]);
   };
 
   const handleComplete = () => {
+    markComboChanged();
     setSelectedComboIds([]);
     setSelectedSetupIds([]);
     void refetch();
@@ -113,12 +162,27 @@ export function TrashPage() {
         )}
 
         {!isLoading && !error && (
-          <TrashList
-            combos={combos}
-            selectedIds={selectedComboIds}
-            onSelectionChange={setSelectedComboIds}
-            onComboChanged={() => void refetch()}
-          />
+          <>
+            {/* ★M64-01: 置き場は一覧と同じ表の上。0 件のときは部品が何も描かない(空の表示は TrashList)。 */}
+            {total !== undefined && (
+              <ComboListPagination
+                page={page}
+                pageSize={pageSize}
+                total={total}
+                onPageChange={(next) => setPage(next)}
+                onPageSizeChange={setPageSize}
+              />
+            )}
+            <TrashList
+              combos={combos}
+              selectedIds={selectedComboIds}
+              onSelectionChange={setSelectedComboIds}
+              onComboChanged={() => {
+                markComboChanged();
+                void refetch();
+              }}
+            />
+          </>
         )}
 
         <section className="mt-10">

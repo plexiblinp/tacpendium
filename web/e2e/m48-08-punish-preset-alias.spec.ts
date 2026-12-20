@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { characterIdsOf } from "./support/character";
 
 // M48-08(CHANGE-256・DES-005 §6.9 と同じ解決の規則): 確定反撃の画面(サーチ・マイリスト)の
 // 必殺技・特殊技の技名の横に、既定のプリセットの表記を小さく添える(開発者決定 §9.4-4＝横に小さく)。
@@ -11,7 +12,6 @@ import { test, expect, type Page } from "@playwright/test";
 // ★本 spec は config の既定プリセット・相手技の recovery を書き換える。⇒ afterAll で元へ戻す。
 // ★★「添えない」も主張する(既定が公式表記なら別名を取得しない＝対照実験)。
 
-type Char = { id: number; code: string };
 type Move = { id: number; code: string; category: string; recovery?: number | null };
 type PresetJSON = { id: number; code: string };
 
@@ -45,9 +45,7 @@ test.describe("M48-08 確定反撃の画面に既定のプリセットの表記�
     officialId = presets.find((p) => p.code === "official_ja_move")!.id;
     numericId = presets.find((p) => p.code === "numeric")!.id;
 
-    const cs = (await (await request.get("/api/games/1/characters")).json()).items as Char[];
-    ryu = cs.find((c) => c.code === "ryu")!.id;
-    ken = cs.find((c) => c.code === "ken")!.id;
+    [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const kenMoves = (await (await request.get(`/api/moves?character_id=${ken}`)).json()).items as Move[];
     const ryuMoves = (await (await request.get(`/api/moves?character_id=${ryu}`)).json()).items as Move[];
     oppMoveId = kenMoves.find((m) => m.code === OPP_SPECIAL)!.id;

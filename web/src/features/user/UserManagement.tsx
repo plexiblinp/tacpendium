@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCurrentUser } from "./CurrentUserProvider";
+import UserDeleteList from "./UserDeleteList";
 import { useCreateUser, useRenameUser, useUsers } from "./useUsers";
 
 /**
@@ -44,8 +45,10 @@ function hasHTTPStatus(error: unknown, status: number): boolean {
  *
  * ★利用者を作るとサーバ側で既定タグ(mycombo_status の 3 件)も同時に生成される
  * (M22-02 §4.5-6)。生成しないと、その人はマイコンボのステータスを引けない。
- * ★削除は作らない。tags / presets が ON DELETE CASCADE で users を参照しており、
- * 消すとその人のタグ・プリセットが一括で消えるためである。
+ * ★削除は M61-01 で足した(利用者の一覧の各行の［削除］＝UserDeleteList)。tags / presets ・
+ * player_compare_sessions(M67-01)が ON DELETE CASCADE で users を参照しており、消すとその人のタグ ・
+ * プリセット ・他プレイヤー比較の記録も消える(サーバが明示的に消す。CASCADE は二重の保険)。
+ * ⇒ 確認のダイアログに消える件数を出す。消せない人(自分自身 ・最後の 1 人 ・既定のプリセット)は押せない。
  */
 export default function UserManagement() {
   const { t } = useTranslation();
@@ -99,6 +102,8 @@ export default function UserManagement() {
           {current?.name ?? t("common.unknown")}
         </span>
       </div>
+
+      <UserDeleteList />
 
       <div className="flex gap-2">
         {mode === "idle" && (

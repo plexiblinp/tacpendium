@@ -372,14 +372,18 @@ func TestM1905_TargetGateSwitch(t *testing.T) {
 		 AND (m.fastest_unreachable = 1 OR (`+soloUnavailableSQL+`))`)
 	m1905AssertSameSet(t, "target から外れた行", excluded, wantExcluded)
 
-	// ★★解禁側: 由来は 2 系統だけであること。
-	//   (a) startup_basis='through'(is_derived ゲートの through 解禁)
+	// ★★解禁側: 由来は 3 系統だけであること。
+	//   (a) startup_basis='through'(is_derived ゲートの through 解禁。M54-04 の必殺技のラッシュ版〔special_rush〕もここ)
 	//   (b) is_derived=0 かつ is_aerial=1 かつ fastest_unreachable=0
 	//       (is_aerial -> fastest_unreachable の切替で解禁された側)
-	// ⇒ どちらでもない行が 1 行でも在れば、状態変種(standalone)が漏れている。
+	//   (c) ジャンプ攻撃(M54-04)＝通常技の is_aerial=1 ／ 特殊技の high_jumping_*。fastest_unreachable=1 のままでも
+	//       当てる技にする(service の isJumpAttack)。
+	// ⇒ どれでもない行が 1 行でも在れば、状態変種(standalone)が漏れている。
 	wantUnlocked := m1905SetOf(t, db,
 		`(m.startup_basis='through'
-		  OR (m.is_derived=0 AND m.is_aerial=1 AND m.fastest_unreachable=0))
+		  OR (m.is_derived=0 AND m.is_aerial=1 AND m.fastest_unreachable=0)
+		  OR (m.category='normal' AND m.is_aerial=1)
+		  OR (m.category='unique' AND m.code LIKE 'high\_jumping\_%' ESCAPE '\'))
 		 AND m.startup >= 1 AND m.active >= 1 AND m.damage > 0`)
 	if stray := m1905Diff(unlocked, wantUnlocked); len(stray) != 0 {
 		t.Errorf("through でも is_aerial 切替でもない行を解禁している(状態変種が漏れている疑い): %v", stray)

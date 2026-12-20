@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "@/lib/i18n";
@@ -58,7 +58,7 @@ function renderPage(affectedCount: number) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/combos"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/combos"]}>
         <ComboListPage />
       </MemoryRouter>
     </QueryClientProvider>,

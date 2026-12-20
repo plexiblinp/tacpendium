@@ -61,6 +61,7 @@ func canarySetplayTypes() []string {
 		setplaysvc.TargetTypeNormal, setplaysvc.TargetTypeUnique, setplaysvc.TargetTypeSpecial,
 		setplaysvc.TargetTypeSpecialProjectile, setplaysvc.TargetTypeThrow,
 		setplaysvc.TargetTypeNormalRush, setplaysvc.TargetTypeUniqueRush,
+		setplaysvc.TargetTypeSpecialRush, // M54-04
 	}
 }
 

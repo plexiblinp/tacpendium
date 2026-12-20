@@ -12,7 +12,7 @@ export function moveLabel(nameJa: string | undefined, code: string): string {
   return nameJa && nameJa.length > 0 ? nameJa : code;
 }
 
-export function starterKey(oppMoveId: number, st: StarterNode): string {
+export function starterKey(oppMoveId: number, st: Pick<StarterNode, "moveId" | "lane">): string {
   return `${oppMoveId}:${st.moveId}:${st.lane}`;
 }
 

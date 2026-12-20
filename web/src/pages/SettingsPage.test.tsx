@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { ReactNode } from "react";
@@ -52,7 +52,7 @@ function createWrapper(entry = "/settings") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[entry]}>{children}</MemoryRouter>
+      <MemoryRouter useTransitions={false} initialEntries={[entry]}>{children}</MemoryRouter>
     </QueryClientProvider>
   );
 }

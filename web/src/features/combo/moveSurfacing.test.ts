@@ -20,6 +20,7 @@ import {
   isOnCommonTab,
   isControllerSurfaced,
   isInputExcluded,
+  isOnSpecialRushTab,
   isOnSpecialTab,
   normalTabMoveIds,
   surfaceBuckets,
@@ -56,6 +57,8 @@ const MOVES: Move[] = [
   move(31, "rush_collarbone_breaker", "rush_variant", { originalMoveId: 30 }),
   move(40, "hadoken_light", "special", { nameJa: "弱波動拳" }),
   move(41, "hadoken_od", "special", { nameJa: "OD波動拳" }),
+  // M54-04: 必殺技のラッシュ版(必殺技タブのラッシュトグルから押せる)。
+  move(42, "rush_hadoken_light", "rush_variant", { originalMoveId: 40 }),
   move(50, "sa1", "super_art"),
   move(51, "ca", "critical_art"),
   move(60, "drive_impact", "drive_impact"),
@@ -134,6 +137,7 @@ describe("isControllerSurfaced — 出る側", () => {
     ["特殊技のラッシュ版", 31],
     ["必殺技ファミリー(強度あり)", 40],
     ["必殺技ファミリー(OD)", 41],
+    ["必殺技のラッシュ版(M54-04)", 42],
     ["SA", 50],
     ["CA", 51],
     ["共通技タブ(DI)", 60],
@@ -714,5 +718,20 @@ describe("★★setup_only — コンボの入力面からだけ外す(M31-06)",
         before.targetCombo.map((m) => m.code),
       );
     });
+  });
+});
+
+describe("★M54-04 isOnSpecialRushTab", () => {
+  const byId = (id: number) => MOVES.find((m) => m.id === id) as Move;
+  it("元の code の行が必殺技の rush_ だけが当たる", () => {
+    expect(isOnSpecialRushTab(byId(42), MOVES)).toBe(true);
+  });
+  it("元が特殊技の rush_ ・孤児の rush_ ・必殺技そのものは当たらない", () => {
+    expect(isOnSpecialRushTab(byId(31), MOVES)).toBe(false);
+    expect(isOnSpecialRushTab(byId(91), MOVES)).toBe(false);
+    expect(isOnSpecialRushTab(byId(40), MOVES)).toBe(false);
+  });
+  it("必殺技のファミリー(isOnSpecialTab)には混ぜない", () => {
+    expect(isOnSpecialTab(byId(42))).toBe(false);
   });
 });

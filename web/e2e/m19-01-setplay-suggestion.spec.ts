@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, ryuCharacterId } from "./support/setplay-api";
+import { createCombo } from "./support/setplay-api";
 
 // M19-01: セットプレイ自動提案(提案→採択→保存)の E2E。
 // 前提: ウィザード完了済みのローカル/E2E 環境(未完了だと /wizard へリダイレクト)。

@@ -10288,7 +10288,7 @@
     {
      "ev": "toast.error",
      "args": [
-      "通信エラーが発生しました。"
+      "保存できませんでした。"
      ]
     }
    ]
@@ -11145,7 +11145,7 @@
     {
      "ev": "toast.error",
      "args": [
-      "通信エラーが発生しました。"
+      "保存できませんでした。"
      ]
     }
    ]
@@ -11763,7 +11763,7 @@
     "          <a href=\"/combos/5\"> ← キャンセル",
     "          <h1 data-testid=\"setup-editor-title\"> セットプレイ登録",
     "        <div>",
-    "      <div> Failed to fetch",
+    "      <div> サーバーに接続できません。アプリが停止している可能性があります。",
     "      <fieldset>",
     "        <legend> 基本情報",
     "        <div>",
@@ -12602,7 +12602,7 @@
     "          <a href=\"/combos/5\"> ← Cancel",
     "          <h1 data-testid=\"setup-editor-title\"> New setup",
     "        <div>",
-    "      <div> Failed to fetch",
+    "      <div> Cannot connect to the server. The app may have stopped.",
     "      <fieldset>",
     "        <legend> Basic info",
     "        <div>",
@@ -26327,7 +26327,7 @@
     {
      "ev": "toast.error",
      "args": [
-      "通信エラーが発生しました。"
+      "保存できませんでした。"
      ]
     }
    ]

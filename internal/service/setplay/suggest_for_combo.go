@@ -116,6 +116,7 @@ type suggestMaterial struct {
 	fillers        []Move                // エンジンへ渡す繋ぎ(単位ごとに 1 つ)
 	unitByName     map[string]fillerUnit // 繋ぎの名前 → 単位(行へ展開するときに引く)
 	unitsTruncated bool                  // 繋ぎの単位の構築で上限に達した
+	jumps          jumpSources           // ジャンプ攻撃の当たる瞬間を数える元の動きと踏み切り(M69-02)
 }
 
 // loadSuggestMaterial はキャラの候補 ・派生 ・code を読み、提案の材料を作る。
@@ -173,6 +174,7 @@ func (s *service) loadSuggestMaterial(ctx context.Context, characterID int64, ka
 		fillers:        fillers,
 		unitByName:     unitByName,
 		unitsTruncated: unitsTruncated,
+		jumps:          newJumpSources(cands, charCode),
 	}, nil
 }
 
@@ -204,6 +206,16 @@ func suggestTargets(ctx context.Context, ka, landing int, mode string, params Su
 			return nil, false, "", fmt.Errorf("suggest: %w", probe.err)
 		}
 		target := Target{Name: tc.Code, Startup: *tc.Startup, Active: *tc.Active}
+		var launch *setplayrepo.MoveCandidate
+		if isJumpAttack(tc) {
+			// M69-02: ジャンプ攻撃は前ジャンプの全体から当たる瞬間を数える(jump_attack.go)。
+			// 汚連携のモードでは collectTargets が既に外している。
+			var ok bool
+			target, launch, ok = jumpAttackTarget(tc, mat.jumps)
+			if !ok {
+				continue
+			}
+		}
 		optT := targetOptions(opt, mode, params, target.Active)
 		suggestions, stats, serr := runEngine(ctx, ka, mat.fillers, target, optT)
 		if serr != nil {
@@ -224,7 +236,7 @@ func suggestTargets(ctx context.Context, ka, landing int, mode string, params Su
 			if probe.tick() {
 				return nil, false, "", fmt.Errorf("suggest: %w", probe.err)
 			}
-			proposals = append(proposals, buildProposal(landing, mode, tc, sg, mat.unitByName, mat.parentOf, mat.marks))
+			proposals = append(proposals, buildProposal(landing, mode, tc, launch, sg, mat.unitByName, mat.parentOf, mat.marks))
 		}
 	}
 	if probe.check() {

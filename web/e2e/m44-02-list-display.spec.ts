@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 
+import { characterIdOf } from "./support/character";
 import {
-  characterIdByCode,
   createComboWithSteps,
   deleteCombos,
   moveIdsOf,
@@ -86,7 +86,7 @@ async function headerLineCounts(page: Page): Promise<Array<{ text: string; lines
 }
 
 test.beforeAll(async ({ request }) => {
-  ingridId = await characterIdByCode(request, "ingrid");
+  ingridId = await characterIdOf(request, "ingrid");
   reproComboId = await createReproCombo(request);
   const moveIds = await moveIdsOf(request, ingridId);
   secondComboId = (

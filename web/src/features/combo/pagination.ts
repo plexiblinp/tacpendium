@@ -1,17 +1,20 @@
 /**
  * ページ送り(M56-04)の純粋関数と定数。
- * ★使い手は 3 面＝コンボ一覧 ・マイコンボ(M56-04)・比較のコンボ追加モーダル(M59-02)。
+ * ★使い手は 4 面＝コンボ一覧 ・マイコンボ(M56-04)・比較のコンボ追加モーダル(M59-02)・ゴミ箱のコンボ(M64-01)。
  *
  * ★ページと件数の持ち場は面ごとに違う。本ファイルの関数はどちらにも依らない。
  *   - 一覧 ・マイコンボ＝URL の query だけに持つ(M56-04 の開発者決定・§9.4-1 (a))。
- *     下の PAGE_QUERY_KEY ・PAGE_SIZE_QUERY_KEY ・parsePage ・parsePageSize はこの 2 面のためにある。
+ *     下の PAGE_QUERY_KEY ・PAGE_SIZE_QUERY_KEY ・parsePage ・parsePageSize はこの 2 面と、ゴミ箱のためにある。
+ *   - ゴミ箱のコンボ＝URL の query(`page` ・`per_page`)に持つ(M64-01 の開発者決定・§9.4-1)。キャラは URL に
+ *     載せない(画面の中の状態のまま)。ブラウザストレージへは写さない(ゴミ箱は sessionStorage を持たない)。
  *   - 比較のコンボ追加モーダル＝モーダルの中の状態(useState)に持つ。URL ・ブラウザストレージには
  *     書かない(M59-02 §4.1)。使うのは pageOffset ・clampPage ・DEFAULT_PAGE_SIZE ・PAGE_SIZE_OPTIONS だけ。
  *   ブラウザストレージの新しいキーは作らない。一覧の query は既存の
  *   sessionStorage `combo-list-filters-v1`(台帳 #6)がそのまま写すため、
- *   同じタブの中では詳細から戻っても同じページへ戻る。
+ *   同じタブの中では詳細から戻っても同じページへ戻る(ゴミ箱は URL の履歴だけで戻る)。
  * ★取得は BE の limit / offset で行う。BE は並びに id を第 2 キーとして持つため
- *   (internal/repository/combo の resolveSortClause)、ページの境で行が重ならず抜けない。
+ *   (internal/repository/combo の resolveSortClause。ゴミ箱の既定の削除日時の降順も id 降順を第 2 キーに持つ)、
+ *   ページの境で行が重ならず抜けない。
  */
 
 /** ページ番号の query 名(1 始まり)。推測: 名前は指示書 §9.2 の裁量で決めた。 */

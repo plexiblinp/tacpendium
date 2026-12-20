@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { HitType } from "@/constants/combo-list";
 import { useCharacters } from "@/features/character/hooks/useCharacters";
@@ -16,6 +16,7 @@ import {
   type PunishLockedLeadState,
 } from "../lockedLead";
 import type { ComboDetail, Step } from "../types";
+import type { NumericFieldKey } from "../unreadableNumber";
 import { useMoveAliasLookup } from "./useMoveAliasLookup";
 import { useResolvedCharacterId } from "./useResolvedCharacterId";
 
@@ -123,6 +124,21 @@ export function useComboEditorFormState({
     [characters, basic.characterId],
   );
   const [setupsToCreate, setSetupsToCreate] = useState<CreateSetupInput[]>([]);
+  // ★M65-01(VAL-C27): 数として読めない中身が残っている数値欄(unreadableNumber.tsx)。
+  //   ★値(basic)には持たない——読めない中身は値ではなく、離脱ガードの比較 ・本文の組み立てに混ぜないため。
+  //   ★報告の関数は同一性を保つ(欄の後始末が毎回走らないように)。
+  const [unreadableNumbers, setUnreadableNumbers] = useState<ReadonlySet<NumericFieldKey>>(
+    () => new Set(),
+  );
+  const reportUnreadableNumber = useCallback((key: NumericFieldKey, unreadable: boolean) => {
+    setUnreadableNumbers((prev) => {
+      if (prev.has(key) === unreadable) return prev;
+      const next = new Set(prev);
+      if (unreadable) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
   const [linkedSetups, setLinkedSetups] = useState<SetupSummary[]>([]);
 
   return {
@@ -137,6 +153,8 @@ export function useComboEditorFormState({
     orderedMoves,
     aliasLookup,
     customStateDefs,
+    unreadableNumbers,
+    reportUnreadableNumber,
     setupsToCreate,
     setSetupsToCreate,
     linkedSetups,

@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { List, Bookmark, Plus, Settings } from "lucide-react";
 import { findCurrentNavLink } from "@/lib/nav-current";

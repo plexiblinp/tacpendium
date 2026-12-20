@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { seedRyuCharacterId } from "./support/combo-api";
+import { ryuCharacterId } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // M23-01: PUT(キー変更編集)が積む旧行をゴミ箱の既定から外す(D-460)。
@@ -82,7 +82,7 @@ test.afterEach(async ({ request }) => {
 
 test.describe("M23-01 ゴミ箱: 編集で積まれた旧行を隠し、手動削除は残す", () => {
   test("キー変更編集の旧行は出ない / 手動削除の行は出る(対で確認)", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     expect(
       characterId,
       "ゴミ箱画面の既定キャラは解決値であり、E2E 環境では ryu(=1) になる前提",
@@ -138,7 +138,7 @@ test.describe("M23-01 ゴミ箱: 編集で積まれた旧行を隠し、手動�
   });
 
   test("残日数の列・90 日の告知が画面から消えている(§4.4 の否定形)", async ({ page }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const stamp = Date.now();
     const combo = await createCombo(page, characterId, `e2e-m2301-cols-${stamp}`, "mid_screen");
     expect((await page.request.delete(`/api/combos/${combo.id}`)).status()).toBe(204);

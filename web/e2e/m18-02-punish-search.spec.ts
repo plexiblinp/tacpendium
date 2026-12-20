@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { characterIdOf, characterIdsOf } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // M18-02: 確定反撃サーチ(探す画面)の E2E。
@@ -8,7 +9,6 @@ import { minimalDraftSteps } from "./support/draft-combo";
 // テストは決定論性のため、走査前に相手技の recovery / 始動技のあるコンボを API で用意する
 // (使い捨て DB・全マイグレ+seed 適用済み。ジャストパリィタブは有利=相手技の recovery)。
 
-type Char = { id: number; code: string };
 type Move = { id: number; code: string; category: string };
 type MoveDetail = {
   id: number;
@@ -20,12 +20,6 @@ type MoveDetail = {
 };
 
 type Req = import("@playwright/test").APIRequestContext;
-
-async function chars(request: Req) {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  return (await res.json()).items as Char[];
-}
 
 async function movesOf(request: Req, characterId: number) {
   const res = await request.get(`/api/moves?character_id=${characterId}`);
@@ -76,14 +70,7 @@ test.describe("M18-02 確定反撃サーチ", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const idOf = (code: string) => {
-      const c = cs.find((x) => x.code === code);
-      expect(c, `character ${code} not seeded`).toBeTruthy();
-      return c!.id;
-    };
-    const ryu = idOf("ryu");
-    const ken = idOf("ken");
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
 
     // ── 決定論セットアップ ───────────────────────────────────────────────
     // 相手技(ken の通常技・damage>0)の recovery を 30 に設定 → ジャストパリィ有利=30。
@@ -181,8 +168,7 @@ test.describe("M18-02 確定反撃サーチ", () => {
 
   test("B: hit_type 4 値の表示 非回帰(E-14)", async ({ page }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
+    const ryu = await characterIdOf(request, "ryu");
 
     // just_parry_punish_counter を持つコンボを作成し、詳細画面でラベルが表示されることを確認。
     const createRes = await request.post("/api/combos", {

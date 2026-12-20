@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { ryuCharacterId } from "./character";
 import { minimalDraftSteps } from "./draft-combo";
 
 /**
@@ -9,16 +10,6 @@ import { minimalDraftSteps } from "./draft-combo";
  * 当該コンボ未紐付け で絞られる。⇒ 候補を出すには「同じキャラ・同じ KA の
  * 別コンボに紐付いたセットプレイ」が要る。ここではその形を 1 本で作る。
  */
-
-/** seed の ryu の character_id を引く。 */
-export async function ryuCharacterId(page: Page): Promise<number> {
-  const res = await page.request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = chars.find((c) => c.code === "ryu");
-  if (!ryu) throw new Error("seed に ryu が見つからない(配布クリーン前提崩れ)");
-  return ryu.id;
-}
 
 /** 仮登録のコンボを 1 本作る。★M24-13 以降はレシピのステップが 1 本以上要る。 */
 export async function createCombo(

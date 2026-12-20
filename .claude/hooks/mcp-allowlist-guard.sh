@@ -3,9 +3,9 @@
 #
 # 2026-11-18 改善レーン(followup `manufacturing-pr-watch-permission` ・D-1368)。
 # 目的: 製造のセッションが自分の PR を見張れる(CI の赤 ・レビューのコメントを受け取る)ようにする。
-#   それまで(2026-07-20〜。settings の差分を開発者が当てるまで)は .claude/settings.json の deny が
-#   `mcp__*` を一括で止めている(GitHub MCP は Bash と別の経路で main へ書けるため＝push_files ・
-#   create_or_update_file ・merge_pull_request 等)。本フックは settings に登録されるまで動かない。
+#   2026-07-20〜2026-11-17 は .claude/settings.json の deny が `mcp__*` を一括で止めていた(GitHub MCP は
+#   Bash と別の経路で main へ書けるため＝push_files ・create_or_update_file ・merge_pull_request 等)。
+#   2026-11-18 から本フックが settings の PreToolUse(matcher `mcp__.*`)に登録済みである(`60d2947`＝開発者が当てた)。
 #
 # なぜ「止める道具を列挙」ではなく「許す道具を列挙」なのか(開発者の決定 2026-11-17):
 #   GitHub MCP ・クラウドの仕組みの MCP は道具が増える。列挙で止める方式は、新しい書く道具が増えた日に

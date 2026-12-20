@@ -18,6 +18,17 @@
 export const MOVE_CODE_DRIVE_REVERSAL = "drive_reversal";
 
 /**
+ * ドライブインパクト(全キャラに 1 行ずつ在る。category も drive_impact)。
+ *
+ * ★M43-17(2026-12-17 の調整): 確定反撃の走査のジャストパリィタブから外す(BE 側 justParryExcludedCodes)。
+ *   ブロックタブには今までどおり出る。BE internal/model/move.go の MoveCodeDriveImpact と 1:1 で同期するために置く。
+ * ★web からはまだ名指しで参照していない(2026-12-19)。共通技タブの 13 code の 1 つだが、上の冒頭の注記の
+ *   例外として置いた——理由は列挙定数の同期の規約(AGENTS.md §4 ・scripts/check-enum-sync.sh)が
+ *   BE の model 定数に FE 側の対応を求めるためである。並び順の正本は COMMON_MOVE_CODES のまま。
+ */
+export const MOVE_CODE_DRIVE_IMPACT = "drive_impact";
+
+/**
  * 前ジャンプ(移動 system 技。全キャラに 1 行ずつ在る)。
  *
  * ★M47-04: 安全飛びの提案を採用するとき「繋ぎ ＞ 前ジャンプ ＞ 選んだ技」の前ジャンプとして

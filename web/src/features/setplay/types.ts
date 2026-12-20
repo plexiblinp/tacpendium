@@ -83,7 +83,9 @@ export type SetplayTargetType =
   | "special"
   | "throw"
   | "normal_rush"
-  | "unique_rush";
+  | "unique_rush"
+  // M54-04: 必殺技のラッシュ版(元技が special。弾 ・非弾を分けない)。
+  | "special_rush";
 
 // 既定 ON の種別(通常技・特殊技・必殺技(弾))。
 export const DEFAULT_TARGET_TYPES: SetplayTargetType[] = [
@@ -93,6 +95,8 @@ export const DEFAULT_TARGET_TYPES: SetplayTargetType[] = [
 ];
 
 // UI に並べる種別(表示順)。ラッシュ版は既定 OFF。
+// ★BE の種別キー(internal/service/setplay の TargetType*)と同じ集合であることを Go の
+// target_type_sync_test.go が見る(check-enum-sync.sh はサービス層の値を見ない)。
 export const TARGET_TYPE_ORDER: SetplayTargetType[] = [
   "normal",
   "unique",
@@ -101,4 +105,5 @@ export const TARGET_TYPE_ORDER: SetplayTargetType[] = [
   "throw",
   "normal_rush",
   "unique_rush",
+  "special_rush",
 ];

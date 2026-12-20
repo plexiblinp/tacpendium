@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { characterIdsOf } from "./support/character";
 import { gotoNewComboRecipeFor } from "./support/editor-input";
 
 // M43-05(CHANGE-257): ターゲットコンボの表記(numeric `5HP~5HK(TC)` ／ srk `st.HP~st.HK (TC)`)と、
@@ -18,7 +19,6 @@ interface PresetJSON {
   id: number;
   code: string;
 }
-type Char = { id: number; code: string };
 type Move = { id: number; code: string };
 
 let originalPresetId: number;
@@ -195,9 +195,7 @@ test.describe("M43-05 ターゲットコンボの ~/(TC) と空中の技の j.",
     let originalRecovery: number | null;
 
     test.beforeAll(async ({ request }) => {
-      const cs = (await (await request.get("/api/games/1/characters")).json()).items as Char[];
-      ryu = cs.find((c) => c.code === "ryu")!.id;
-      cammy = cs.find((c) => c.code === "cammy")!.id;
+      [ryu, cammy] = await characterIdsOf(request, "ryu", "cammy");
       const moves = (await (await request.get(`/api/moves?character_id=${cammy}`)).json()).items as Move[];
       oppMoveId = moves.find((m) => m.code === "cannon_strike_heavy")!.id;
       // ★相手技の recovery を 30 に(ジャストパリィ有利＝30 ⇒ サーチの行に出る)。M48-08 と同じ作法。

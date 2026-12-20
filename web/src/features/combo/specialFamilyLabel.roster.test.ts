@@ -153,7 +153,7 @@ const EXPECTED_UNTOUCHED: ReadonlyArray<readonly [string, string, string]> = [
 ];
 
 describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV 全数)", () => {
-  it("★★陽性対照: 入力側に「先頭ブラケット直後の強度語」を持つ special 行が 139 行実在する", () => {
+  it("★★陽性対照: 入力側に「先頭ブラケット直後の強度語」を持つ special 行が 142 行実在する", () => {
     // ★★★「無い」だけを測ると、元から無かった行と区別できない(指示書 §4.2)。
     //   ⇒ 落とす前の入力に、その形が実在したことを先に固定する。
     // ★本主張は `deriveSpecialFamilies` の出力を見ていない —— CSV の生 `name_ja` だけを見る。
@@ -161,10 +161,11 @@ describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV �
       (m) => m.category === "special" && HEAD_BRACKET_STRENGTH.test(m.nameJa ?? ""),
     );
     // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】135 → 139(＋アルジュンの【ホールド】弱/中/強/OD 神気の巨巌(弾) 4 行)。
-    expect(rows.length).toBe(139);
+    // ★【2026-12-19 更新・M43-17】139 → 142(＋ed の【最大ホールド】弱/中/強サイコフリッカー 3 行。yasmine の【ホールド】リニャ・ン・リワナグは強度語を持たない)。
+    expect(rows.length).toBe(142);
   });
 
-  it("★★装飾始まりの special 行は 161 行で、先頭は 【 と [ の 2 種だけである", () => {
+  it("★★装飾始まりの special 行は 165 行で、先頭は 【 と [ の 2 種だけである", () => {
     // ★★実装(LEADING_DECORATION)もこの spec の HEAD_BRACKET_STRENGTH も、装飾を
     //   「【…】 と […]」の 2 形だと決め打っている。⇒ 3 種目が seed へ入ったら、
     //   どちらも静かに取りこぼす(落とすべき行が落ちないまま緑になる)。
@@ -174,7 +175,8 @@ describe("★M30-05 ファミリー行の表示名に残る強度語(seed CSV �
       .filter((m) => m.category === "special" && DECORATION_START.test(m.nameJa ?? ""))
       .map((m) => (m.nameJa ?? "")[0]);
     // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】157 → 161(＋同じ 4 行。先頭はいずれも 【)。
-    expect(leads).toHaveLength(161);
+    // ★【2026-12-19 更新・M43-17】161 → 165(＋足した special 4 行。先頭はいずれも 【)。
+    expect(leads).toHaveLength(165);
     expect([...new Set(leads)].sort()).toEqual(["[", "【"]);
   });
 

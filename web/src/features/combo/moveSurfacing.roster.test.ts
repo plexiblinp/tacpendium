@@ -50,14 +50,17 @@ const NO_ENTRIES: CommandIndexEntries = {};
 //   ⇒ 片方だけ直すと静かにずれるため 1 本にした。M30-04 の isDerived の写しも fixture 側が持つ。
 
 describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
-  it("走査対象は 32 キャラ / 2827 行である(★実 DB は 3151 行＝2026-10-21 実測。差はマイグレ由来)", () => {
+  it("走査対象は 32 キャラ / 3494 行である(★実 DB は 3151 行＝2026-10-21 実測〔M54-04 の前〕。差はマイグレ由来)", () => {
     expect(CHARACTER_FILES).toHaveLength(32);
     const total = CHARACTER_FILES.reduce(
       (n, f) => n + loadCharacter(f).length,
       0,
     );
     // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】31 → 32 キャラ・2743 → 2827 行(＋アルジュン 84 行)。
-    expect(total).toBe(2827);
+    // ★【2026-11-30 更新・M54-04】2827 → 3486 行(＋必殺技のラッシュ版 659 行)。
+    //   ★未分類 ・内訳の件数は変わらない——足した行は必殺技タブのラッシュトグルから押せる(isOnSpecialRushTab)。
+    // ★【2026-12-19 更新・M43-17】3486 → 3494 行(＋12/17 の調整で足した 8 行＝ed の最大ホールド 3 ・yasmine のホールド 1 とそのラッシュ版)。
+    expect(total).toBe(3494);
   });
 
   it("★★共通技 13 code のうち CSV に在るのは 4 code だけである(残り 9 code はマイグレ由来)", () => {
@@ -165,7 +168,8 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
       }
     }
     // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】1024 → 1060(＋アルジュン 36 行)。
-    expect(specials).toBe(1060);
+    // ★【2026-12-19 更新・M43-17】1060 → 1064(＋足した special 4 行。ラッシュ版 4 行は rush_variant)。
+    expect(specials).toBe(1064);
     expect(leftover).toEqual([]);
   });
 
@@ -231,7 +235,8 @@ describe("★M30-01 §2.1 実測の固定(seed CSV 由来の行のみ)", () => {
     //   ★10 件目の `sonic_cross_perfect_od` は改名前(`perfect_timing_sonic_cross_od`)から
     //     末尾が `_od` であり、もともと規則 1 側に居た。⇒ 動いたのは 9 件である。
     // ★【2026-10-18 更新・アルジュン(precheck 先行作業)】928 → 964(＋アルジュン 36 行)。
-    expect(checked).toBe(964);
+    // ★【2026-12-19 更新・M43-17】964 → 968(＋足した special 4 行。どれも末尾に強度語〔_light 等〕か無印＝規則 1 / 3 側)。
+    expect(checked).toBe(968);
   });
 
   it("★★『素は押せるが OD が押せない』7 組が、素と OD で同じファミリーへ合流している", () => {
@@ -677,14 +682,19 @@ describe("★★M30-04 派生変種を末尾へ回す(seed CSV 由来・32 キ�
     //   ★`sonic_cross` は入らない——素も【ジャスト】版も全メンバー is_derived=true であり、
     //     混在ではないからである。⇒ 3 ファミリーのうち 2 件だけが増えるのが正しい。
     //   ★ホールド変種による既存 5 件は 1 件も動いていない。
+    // ★【2026-12-19 更新・M43-17】7 件 → 9 件。ed の `psycho_flicker` ・yasmine の `linya_ng_liwanag` に
+    //   is_derived=true の(最大)ホールド版が足され、「素 false ＋ ホールド変種 true」の混在になった。
+    //   ★akuma の `gou_hadoken`(最大溜め)と同じ型である(新しい行を is_derived=true にしたのは Plan の決定)。
     expect(mixed.sort()).toEqual([
       "akuma/gou_hadoken",
       "cammy/cannon_spike",
       "cammy/hooligan_combination",
       "cammy/spiral_arrow",
+      "ed/psycho_flicker",
       "guile/somersault_kick",
       "guile/sonic_boom",
       "luke/flash_knuckle",
+      "yasmine/linya_ng_liwanag",
     ]);
   });
 });

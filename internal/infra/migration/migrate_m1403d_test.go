@@ -18,8 +18,10 @@ import (
 // 1 行も入っていなかった(旧 000025 の NOT EXISTS は冪等性のためであり、後から追加された
 // キャラを遡って埋めるものではない)。そのため専用の 2 本が前提として要った。
 const (
-	manonDerivedCodes = 27 // CSV で is_derived=true の行数
-	manonRushVariants = 15
+	// ★HEAD スコープの件数である(SUPP-001 §5.5.2 (2))。M54-04(000017)が必殺技のラッシュ版 20 行
+	//   (rush は is_derived=true)を足した ⇒ 27 -> 47 ・15 -> 35(000045 の契約の行は変わっていない)。
+	manonDerivedCodes = 47 // CSV で is_derived=true の行数
+	manonRushVariants = 35
 	manonIndexRows    = 45 // 非派生 45 行(= 72 - 27)。全行 command 非空・語彙内
 )
 

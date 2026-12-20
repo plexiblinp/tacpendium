@@ -18,7 +18,7 @@ describe("defaultCopyName", () => {
     await i18n.changeLanguage("ja");
   });
 
-  it("「<ベース名> のコピー」を既定にする", () => {
+  it("「<ベース名> のコピー」を既定にする(★M69-01 で一度「の複製」へ改め、開発者の決定で戻した)", () => {
     expect(defaultCopyName(BASE, i18n.t)).toBe("SRK 記法 のコピー");
   });
 

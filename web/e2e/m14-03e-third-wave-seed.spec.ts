@@ -12,13 +12,16 @@ function rowNameRe(code: string): RegExp {
 // ★★次に「全キャラへ 1 行足すマイグレ」を書く担当へ: 本表と
 //   `m14-03d-manon-seed.spec.ts` の件数、および「API 一覧の最後の技」を選ぶ spec
 //   (`m27-02a`)は、いずれも +1 で静かに壊れる。⇒ 的撃ちではなく全数 `make e2e` を 1 回回すこと。
+// ★★【2026-11-30 更新・M54-04】マイグレ `000017` が必殺技のラッシュ版を足した(キャラごとの数は
+//   `docs/progress/M54-04-completion-report.md` §2)。m_bison +16 ・rashid +31 ・jamie +19 ・luke +20 ・
+//   marisa +24 ・jp +24。
 const THIRD_WAVE = [
-  { code: "m_bison", moves: 89 },
-  { code: "rashid", moves: 109 },
-  { code: "jamie", moves: 137 },
-  { code: "luke", moves: 93 },
-  { code: "marisa", moves: 118 },
-  { code: "jp", moves: 85 },
+  { code: "m_bison", moves: 105 },
+  { code: "rashid", moves: 140 },
+  { code: "jamie", moves: 156 },
+  { code: "luke", moves: 113 },
+  { code: "marisa", moves: 142 },
+  { code: "jp", moves: 109 },
 ] as const;
 
 test.describe("M14-03e 第三波 seed", () => {

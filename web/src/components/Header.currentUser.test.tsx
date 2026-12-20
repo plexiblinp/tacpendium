@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/lib/i18n";
@@ -36,7 +36,7 @@ function setCurrentUser(value: Partial<ReturnType<typeof useCurrentUser>>) {
 
 function renderHeader() {
   return render(
-    <MemoryRouter initialEntries={["/combos"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/combos"]}>
       <Header />
     </MemoryRouter>,
   );

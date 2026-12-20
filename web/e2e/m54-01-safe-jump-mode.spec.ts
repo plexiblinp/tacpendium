@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, moveIdByCode, ryuCharacterId, savedStepMoveIds } from "./support/setplay-api";
+import { createCombo, moveIdByCode, savedStepMoveIds } from "./support/setplay-api";
 
 // M54-01: セットプレイ自動提案の安全飛びを、有利調整から分けて 4 つ目のモードにした E2E。
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される。

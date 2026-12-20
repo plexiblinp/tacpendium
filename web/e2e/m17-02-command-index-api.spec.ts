@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+import { characterIdsOf } from "./support/character";
+
 // M17-02: 段階2 解決表配信 API(GET /api/characters/:characterId/command-index)の疎通(BE 範囲・UI なし)。
 // 畳み済み解決表(token_key → move_code)が seed 実データで返ること・空中特殊技/モーションの
 // 非混入(死守契約=スコープ遵守)・未 seed キャラの空応答(壊れない)を確認する。
@@ -14,21 +16,11 @@ test.describe("M17-02 command 索引 解決表配信 API", () => {
     page,
   }) => {
     // ── キャラ id 解決 ──────────────────────────────────────────────────
-    const charsRes = await page.request.get("/api/games/1/characters");
-    expect(charsRes.ok()).toBeTruthy();
-    const chars = (await charsRes.json()).items as Array<{
-      id: number;
-      code: string;
-    }>;
-    const idOf = (code: string) => {
-      const c = chars.find((x) => x.code === code);
-      expect(c, `character ${code} not seeded`).toBeTruthy();
-      return c!.id;
-    };
+    const [ryuId, lilyId] = await characterIdsOf(page.request, "ryu", "lily");
 
     // ── ryu: 単方向特殊技・しゃがみ通常・スコープ遵守 ──────────────────
     const ryuRes = await page.request.get(
-      `/api/characters/${idOf("ryu")}/command-index`,
+      `/api/characters/${ryuId}/command-index`,
     );
     expect(ryuRes.status()).toBe(200);
     const ryu = (await ryuRes.json()) as {
@@ -46,7 +38,7 @@ test.describe("M17-02 command 索引 解決表配信 API", () => {
 
     // ── lily: 空中特殊技(great_spin)の非混入 ───────────────────────────
     const lilyRes = await page.request.get(
-      `/api/characters/${idOf("lily")}/command-index`,
+      `/api/characters/${lilyId}/command-index`,
     );
     expect(lilyRes.status()).toBe(200);
     const lily = (await lilyRes.json()) as {

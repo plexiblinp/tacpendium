@@ -40,7 +40,7 @@
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.87.0",
     "react-i18next": "^15.7.4",
-    "react-router-dom": "^6.30.6",
+    "react-router": "^7.18.8",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.6.0",
     "tailwindcss-animate": "^1.0.7",
@@ -60,14 +60,15 @@
     "postcss": "^8.5.28",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
-    "vite": "^6.4.5",
+    "vite": "^6.4.6",
     "vitest": "^4.1.12"
   },
   "pnpm": {
     "overrides": {
-      "ws@>=8.0.0 <8.21.0": ">=8.21.0",
+      "ws@>=8.0.0 <8.23.0": ">=8.23.0",
       "form-data@>=4.0.0 <4.0.6": ">=4.0.6",
-      "@babel/core@<7.29.6": "^7.29.6"
+      "@babel/core@<7.29.6": "^7.29.6",
+      "semver@>=6.0.0 <6.3.2": "^6.3.2"
     },
     "onlyBuiltDependencies": [
       "esbuild"

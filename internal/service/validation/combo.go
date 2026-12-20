@@ -67,7 +67,14 @@ const (
 	CodeC23StepCount       = "VAL-C23"
 	CodeC24MediaLength     = "VAL-C24"
 	CodeC25StepNotesLength = "VAL-C25"
+	// VAL-C26: PUT /api/combos/:id(コンボの上書き)に空でない setups が付いてきたら断る(M65-01。
+	// 番号は設計卓が予約した)。★上書きは同梱のセットプレイを作らない——黙って捨てずに 400 にする。
+	// ★未設定 ・null ・空の配列は通す(画面の上書きは送らない)。画面へは届かないため訳文は持たない。
+	CodeC26PutSetupsNotAccepted = "VAL-C26"
 )
+
+// MessageC26PutSetupsNotAccepted は VAL-C26 の文言(サーバの文。日本語＝ほかの検証の文と揃えた。M65-01 の Plan の決定)。
+const MessageC26PutSetupsNotAccepted = "コンボの上書き(PUT)では setups を受け付けません。セットプレイは POST /api/combos/:id/setups で登録してください"
 
 // MessageC17PunishAdoptRequiresPC は VAL-C17 の文言(採用の API ・画面の両方へそのまま出る)。
 const MessageC17PunishAdoptRequiresPC = "確定反撃に採用できるのはパニッシュカウンター版のコンボだけです。パニッシュカウンター版を作ってから採用してください"

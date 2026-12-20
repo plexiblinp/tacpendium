@@ -20,11 +20,9 @@
  *   - QR の値とモーダルに出る文字列が同一であること: `QRCodeModal.contract.test.tsx`
  * 3 つが合わさって「サーバが返した lanUrl が QR に入る」が閉じる。
  */
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import type { ReactElement } from "react";
 
 import "@/lib/i18n";
 
@@ -48,63 +46,27 @@ vi.mock("@/features/auth/useAuthStatus", async (importOriginal) => {
 });
 
 import SettingsSectionNetwork from "./SettingsSectionNetwork";
-import { useUpdateConfig } from "./useUpdateConfig";
-import { useAuthStatus } from "@/features/auth/useAuthStatus";
-import type { ConfigResponse } from "./types";
-
-const mockedUseUpdateConfig = vi.mocked(useUpdateConfig);
-const mockedUseAuthStatus = vi.mocked(useAuthStatus);
+// ★設定の値 ・描画 ・モックの戻り値の差し替えは SettingsSectionNetwork.test.tsx と共有の足場(束 14)。
+//   `makeConfig("lan")` の network は足場の既定値(FIXTURE_LAN_URL)＝下の SERVER_LAN_URL。
+import {
+  FIXTURE_LAN_URL,
+  makeConfig,
+  renderWithClient,
+  stubAuthStatus,
+  stubUpdateConfig,
+} from "./SettingsSectionNetwork.fixture";
 
 /** 本ファイルが走るブラウザのホスト(サーバ由来の LAN URL とは無関係な値)。 */
 const WRONG_HOST = "qr-wrong-host.invalid:9999";
 /** サーバが `GET /api/config` の `network.lanUrl` として返す値。 */
-const SERVER_LAN_IP = "192.168.1.50";
-const SERVER_LAN_URL = `http://${SERVER_LAN_IP}:47318`;
+const SERVER_LAN_URL = FIXTURE_LAN_URL;
 
 const QR_BUTTON = "QR コード表示";
 
-function makeConfig(
-  mode: "lan" | "local",
-  network?: { primaryLanIp: string; lanUrl: string },
-): ConfigResponse {
-  return {
-    server: { mode, port: 47318 },
-    database: { path: "" },
-    logging: {
-      level: "info",
-      file: "logs/app.log",
-      maxSizeMb: 10,
-      maxBackups: 5,
-      maxAgeDays: 30,
-    },
-    security: { passwordEnabled: false },
-    network:
-      network ??
-      (mode === "lan"
-        ? { primaryLanIp: SERVER_LAN_IP, lanUrl: SERVER_LAN_URL }
-        : { primaryLanIp: "", lanUrl: "" }),
-    defaults: { characterId: 1, presetId: 1 },
-    isInitialized: true,
-    restartRequired: false,
-  };
-}
-
-function renderWithClient(ui: ReactElement) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
-}
-
 beforeEach(() => {
   qrProps.current = null;
-  mockedUseUpdateConfig.mockReturnValue({
-    mutate: vi.fn(),
-    isPending: false,
-  } as unknown as ReturnType<typeof useUpdateConfig>);
-  mockedUseAuthStatus.mockReturnValue({
-    data: { passwordRequired: false, passwordSet: false, authenticated: true },
-  } as unknown as ReturnType<typeof useAuthStatus>);
+  stubUpdateConfig();
+  stubAuthStatus(false);
 });
 
 describe("接続用 QR コード(FR407)", () => {

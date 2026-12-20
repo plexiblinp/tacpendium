@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type React from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import Header from "@/components/Header";
@@ -14,6 +14,7 @@ import SetplaySuggestionFold from "@/features/combo/components/SetplaySuggestion
 import { useDetailRecipePreset } from "@/features/combo/hooks/useDetailRecipePreset";
 import { starterMoveLabel, toDetailStepColumns } from "@/features/combo/detailRecipeSteps";
 import { comboEditTabHref } from "@/features/combo/editorTabs";
+import { ComboRecipeCopy } from "@/features/combo/components/RecipeCopyButtons";
 import { PromoteToFinalButton } from "@/features/combo/components/PromoteToFinalButton";
 import { ValidationDisplay } from "@/features/combo/components/ValidationDisplay";
 import { DeleteComboConfirm } from "@/features/combo/components/DeleteComboConfirm";
@@ -63,7 +64,7 @@ export default function ComboDetailPage() {
   // ★★履歴が無い場合(直接 URL で開いた・別サイトから来た)のフォールバックは
   //   `<Link>` の href そのものである。⇒ 戻り先を二重に書かなくて済み、
   //   中クリック・別タブで開くも従来どおり効く。
-  // ★react-router v6 は history.state に {usr, key, idx} を持つ
+  // ★react-router(6 ・7 とも)は history.state に {usr, key, idx} を持つ
   //   (NavigationGuardProvider.tsx の前提と同じ)。idx が 0 なら、このタブでの
   //   最初のエントリであり戻り先が無い。
   // ★判定はクリック時に読む。描画時に固めると、同じ画面のまま履歴が伸びたときに古くなる。
@@ -171,6 +172,13 @@ export default function ComboDetailPage() {
               className="flex flex-wrap items-center justify-end gap-2 whitespace-nowrap"
               data-testid="combo-detail-actions"
             >
+              {/* ★M68-01: レシピを文字でコピーする口。表記は右の段で今選んでいるプリセット(画面と同じ文字)。
+                  ★取得前はレシピが無いので押せない。 */}
+              <ComboRecipeCopy
+                combo={comboQuery.data}
+                recipe={recipeQuery.data?.text}
+                variant="detail"
+              />
               <Link
                 to={`/combos/${comboQuery.data.id}/edit`}
                 state={editReturnState}
@@ -182,6 +190,7 @@ export default function ComboDetailPage() {
                 to={`/combos/new?copyFrom=${comboQuery.data.id}`}
                 className="bg-muted hover:bg-secondary text-foreground text-sm font-medium px-3 py-1.5 rounded border border-border"
               >
+                {/* ★M68-01 で「複製」へ改名し、M69-01 で「コピー」へ戻した(開発者の決定。文字コピーの口はアイコンだけになったため、語で見分ける必要が無くなった) */}
                 {t("common.copy")}
               </Link>
               {comboQuery.data.isDraft && (
@@ -301,6 +310,8 @@ export default function ComboDetailPage() {
                           // M19-03: 成立条件は「コンボ × セットプレイの組」に紐づく。
                           // 項目10 は comboId と setupId が両方揃う唯一の面(§4.4.1)。
                           comboId={comboQuery.data.id}
+                          // ★M68-01: レシピのコピーの口(キャラ ・状況 ・数値は親のこのコンボから引く)。
+                          parentCombo={comboQuery.data}
                         />
                       ))}
                     </div>

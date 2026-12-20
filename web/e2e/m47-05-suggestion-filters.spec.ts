@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, ryuCharacterId } from "./support/setplay-api";
+import { createCombo } from "./support/setplay-api";
 
 // M47-05: セットプレイ自動提案の絞り込み(接近 ／ ガード時 0F 以上 ／ 連打キャンセル)の E2E。
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される。
@@ -78,20 +79,30 @@ test.describe("M47-05 提案の絞り込み", () => {
     const movesRes = await page.request.get(`/api/moves?character_id=${characterId}`);
     expect(movesRes.ok()).toBeTruthy();
     const onBlock = new Map<number, number | undefined>();
-    for (const m of (await movesRes.json()).items as Array<{ id: number; onBlock?: number }>) {
+    // M54-04: ジャンプ攻撃(通常技の空中の技 ・特殊技の high_jumping_*)は on_block が NULL でも通す(有利を取れる前提)。
+    const jumpAttack = new Set<number>();
+    for (const m of (await movesRes.json()).items as Array<{ id: number; code: string; category: string; isAerial: boolean; onBlock?: number }>) {
       onBlock.set(m.id, m.onBlock);
+      if ((m.category === "normal" && m.isAerial) || (m.category === "unique" && m.code.startsWith("high_jumping_"))) {
+        jumpAttack.add(m.id);
+      }
     }
 
     const off = await suggest(page, comboId, "");
     const on = await suggest(page, comboId, "&block_safe_only=true");
     expect(on.totalFound).toBeGreaterThan(0);
     expect(on.totalFound).toBeLessThan(off.totalFound);
+    let nonJumpChecked = 0;
     for (const it of on.items) {
       const target = it.steps.find((s) => s.role === "target");
+      if (target && jumpAttack.has(target.moveId)) continue;
+      nonJumpChecked++;
       const ob = target ? onBlock.get(target.moveId) : undefined;
       expect(ob, `on_block が NULL の技が出ている: ${target?.code}`).not.toBeUndefined();
       expect((ob as number) + it.n - 1).toBeGreaterThanOrEqual(0);
     }
+    // ★ジャンプ攻撃を飛ばしても検査が空振りしないこと(ジャンプ攻撃でない行を 1 行以上見た)。
+    expect(nonJumpChecked, "ジャンプ攻撃でない行を見ている").toBeGreaterThan(0);
 
     await page.goto(`/combos/${comboId}`);
     await openSetplaySuggestion(page); // M58-01: 自動提案の開閉(閉じていれば開く)

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router";
 import HealthCheckPage from "@/pages/HealthCheckPage";
 import ComboListPage from "@/pages/ComboListPage";
 import HomePage from "@/pages/HomePage";

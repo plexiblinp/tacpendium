@@ -13,17 +13,35 @@ import type { SetplaySuggestion } from "./types";
 /** 投げは重ねても有利の値を持たない(ガードされない)ため出さない。 */
 export const NO_ADVANTAGE_CATEGORY: MoveCategory = "throw";
 
-/** 重ねたときの有利。値の無い側は null。 */
+/** 特殊技のうちジャンプ攻撃として扱う code の接頭辞(M54-04 §9.4-2＝C・ヴァイパーの high_jumping_*)。 */
+export const JUMP_ATTACK_UNIQUE_PREFIX = "high_jumping_";
+
+/**
+ * ジャンプ攻撃か(M54-04)。通常技の空中の技(category=normal ・isAerial)と、特殊技の high_jumping_*。
+ * ★BE の isJumpAttack(internal/service/setplay)と同じ規則。target_combo は含めない。
+ */
+export function isJumpAttackMove(move: Pick<Move, "category" | "isAerial" | "code">): boolean {
+  if (move.category === "normal") return move.isAerial;
+  if (move.category === "unique") return move.code.startsWith(JUMP_ATTACK_UNIQUE_PREFIX);
+  return false;
+}
+
+/**
+ * 重ねたときの有利。値の無い側は null。
+ * jumpAttack が true の行は数字を出さず「有利（ジャンプ攻撃）」と出す(M54-04＝ジャンプ攻撃は有利を取れる前提。値は空)。
+ */
 export interface MeatyAdvantage {
   block: number | null;
   hit: number | null;
+  jumpAttack?: boolean;
 }
 
 /**
  * 重ねるモードの行の、重ねたときの有利を返す。出さない行は null。
  *
  * null になるのは: 重ねるモードでない ／ 当てる技の step が無い ／ 技が一覧に無い ／
- * 当てる技が投げ ／ on_block と on_hit の両方が無い。
+ * 当てる技が投げ ／ on_block と on_hit の両方が無い(ジャンプ攻撃を除く)。
+ * 当てる技がジャンプ攻撃なら、値を見ずに { jumpAttack: true } を返す(M54-04)。
  */
 export function meatyAdvantage(
   suggestion: SetplaySuggestion,
@@ -34,6 +52,7 @@ export function meatyAdvantage(
   if (target == null) return null;
   const move = moveById(target.moveId);
   if (move == null || move.category === NO_ADVANTAGE_CATEGORY) return null;
+  if (isJumpAttackMove(move)) return { block: null, hit: null, jumpAttack: true };
   const onBlock = move.onBlock ?? null;
   const onHit = move.onHit ?? null;
   if (onBlock == null && onHit == null) return null;

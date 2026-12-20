@@ -21,7 +21,7 @@ export interface GetSuggestionsParams {
   remain?: number; // filler のとき必須。繋ぎの後に残るフレーム(M47-04)
   // M47-05: 結果の行の絞り込み(省略・false は絞らない)。true のものを AND でサーバが掛ける。
   approachOnly?: boolean; // 接近の手を含む提案だけ
-  blockSafeOnly?: boolean; // ガード時 0F 以上(on_block + N − 1 ≥ 0)だけ。meaty のときだけ送る
+  blockSafeOnly?: boolean; // ガード時 0F 以上(on_block + N − 1 ≥ 0)だけ。meaty のときだけ送る。当てる技がジャンプ攻撃の行は通す(M54-04)
   chainCancelOnly?: boolean; // 連打キャンセルを含む提案だけ
 }
 

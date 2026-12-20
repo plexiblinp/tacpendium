@@ -1,7 +1,8 @@
 import { readFileSync, statSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, ryuCharacterId } from "./support/setplay-api";
+import { createCombo } from "./support/setplay-api";
 
 // M47-03: セットプレイ自動提案の計算の中断(A2)と、押す前の警告(A3)の E2E。
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される。

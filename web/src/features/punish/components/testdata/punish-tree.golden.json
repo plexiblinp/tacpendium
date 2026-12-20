@@ -20280,7 +20280,7 @@
    "effects": []
   }
  ],
- "戻り先: 待っている間に相手技を閉じたら、開き直しただけでは探し直さず、次の取り直しでフォーカス": [
+ "戻り先: 待っている間に相手技を閉じたら待ちを捨て、開き直しても次の取り直しでもフォーカスしない": [
   {
    "step": "初期表示",
    "dom": [
@@ -20897,7 +20897,7 @@
    "effects": []
   },
   {
-   "step": "次の取り直しが始まる(ここで置く)",
+   "step": "次の取り直しが始まる(置かない)",
    "dom": [
     "<div>",
     "  <div>",
@@ -21000,7 +21000,7 @@
     "                      <path>",
     "                      <path>",
     "                      <path>",
-    "                <li tabindex=\"-1\" data-punish-combo-id=\"209\" focused>",
+    "                <li tabindex=\"-1\" data-punish-combo-id=\"209\">",
     "                  <button type=\"button\"> コンボ #209",
     "                  <span> 今登録しました",
     "                    <button type=\"button\" aria-label=\"今登録しましたの印を消す\">",
@@ -21127,22 +21127,7 @@
     "            <span> something_else",
     "            <button type=\"button\" data-punish-manual-register-for=\"24\"> 登録して採用"
    ],
-   "effects": [
-    {
-     "ev": "scrollIntoView",
-     "target": "<li data-punish-combo-id=\"209\">",
-     "opts": {
-      "block": "center"
-     }
-    },
-    {
-     "ev": "focus",
-     "target": "<li data-punish-combo-id=\"209\">",
-     "opts": {
-      "preventScroll": true
-     }
-    }
-   ]
+   "effects": []
   }
  ],
  "戻り先: 目印が捨てられたら、後から行が現れてもフォーカスしない": [

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 
+import { purgeCombos } from "./support/combo-api";
 import {
   fillRequiredComboFields,
   gotoNewComboRecipeFor,
@@ -21,6 +22,15 @@ import { saveNewComboAndOpenDetail } from "./support/new-combo";
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される
 //      (既定はバックエンド :47390 / Vite :5273。worktree ごとに決定的にオフセットされる)。
 //      DB は毎回作り直す seed 済みの使い捨て DB であり、dev DB・dev サーバには影響しない。
+
+// ★作った id を積み、afterEach で完全に削除する(改善レーン 束 15・
+//   followup `e2e-published-fixture-cleanup-outside-finally`。束 14 の m24-04 と同じ形)。
+//   本 spec は仮登録を昇格させて本登録にする。末尾の削除は途中で落ちた回に走らず、
+//   昇格済みの行が retry の昇格を VAL-C02 で落としていた。末尾の削除はそのまま残す。
+const createdComboIds: number[] = [];
+test.afterEach(async ({ request }) => {
+  await purgeCombos(request, createdComboIds);
+});
 
 test.describe("M12-06 仮登録 →本登録昇格 スモーク", () => {
   test("draft 作成(2ステップ)→ 詳細で本登録に昇格 → isDraft=false が永続化", async ({
@@ -47,8 +57,10 @@ test.describe("M12-06 仮登録 →本登録昇格 スモーク", () => {
     await openRecipeTab(page);
 
     // M24-01 §4.4: 保存後は一覧へ戻る。id は POST の応答から取り、詳細を開く。
-    const id = await saveNewComboAndOpenDetail(page, () =>
-      page.getByRole("button", { name: "保存" }).click(),
+    const id = await saveNewComboAndOpenDetail(
+      page,
+      () => page.getByRole("button", { name: "保存" }).click(),
+      (created) => createdComboIds.push(created),
     );
 
     // 作成直後は draft であること(昇格前の前提)。

@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router";
 import React from "react";
 
 import { SetupEditorPage } from "./SetupEditorPage";
 import { ApiError } from "@/features/combo/api";
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
+import { useSetup } from "@/features/setup/hooks/useSetup";
 
 // 安定した参照で返すことで useEffect([setupQ.data]) の無限ループを防ぐ
 const mockComboData = { id: 5, characterId: 1 };
@@ -78,11 +79,11 @@ vi.mock("react-i18next", () => ({
 
 function renderAt(path: string, routePattern: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const tree = () =>
     React.createElement(
       QueryClientProvider, { client: qc },
       React.createElement(
-        MemoryRouter, { initialEntries: [path] },
+        MemoryRouter, { initialEntries: [path], useTransitions: false },
         // M24-04(CO-003): 編集面は useUnsavedChangesGuard を呼ぶため離脱ガードの
         // provider が要る。★provider を外すとここが落ちる。
         React.createElement(NavigationGuardProvider, null,
@@ -94,8 +95,10 @@ function renderAt(path: string, routePattern: string) {
           ),
         ),
       ),
-    ),
-  );
+    );
+  const result = render(tree());
+  // ★M69-01: 同じ木で描き直す(フックの返り値だけを替えて、取り直しの成否を表すため)。
+  return Object.assign(result, { rerenderSame: () => result.rerender(tree()) });
 }
 
 afterEach(() => vi.clearAllMocks());
@@ -116,6 +119,51 @@ describe("SetupEditorPage", () => {
       expect(main.className).toContain("lg:max-w-6xl");
       unmount();
     }
+  });
+
+  // ★★M69-01 §4.2(コンボの編集＝CHANGE-309 ・M56-05 と同じ形): 裏の取り直しが失敗しても、前のデータが
+  //   在ればフォームを描き続け、上に知らせを出す。初めの取得の失敗(data が無い)は今の「読み込みエラー」のまま。
+  //   ★取り直しの失敗を「同じ data ＋ isError」で表す(TanStack Query は取り直しが失敗しても前の data を残す)。
+  //   ★描き直しはスタブの入力を押して起こす(状態が変わる＝利用者が入力中である形)。
+  describe("★M69-01 取り直しの失敗", () => {
+    const setupMock = vi.mocked(useSetup);
+    const defaultImpl = () =>
+      ({ data: mockSetupData, isLoading: false, isError: false }) as unknown as ReturnType<typeof useSetup>;
+    afterEach(() => setupMock.mockImplementation(defaultImpl));
+
+    it("前のデータが在るなら、フォームは同じまま残り、知らせが出る", () => {
+      let state = { data: mockSetupData as typeof mockSetupData | undefined, isLoading: false, isError: false };
+      setupMock.mockImplementation(() => state as unknown as ReturnType<typeof useSetup>);
+      const view = renderAt("/setups/3", "/setups/:setupId");
+      const input = screen.getByTestId("setup-set-name");
+      expect(screen.queryByTestId("setup-editor-refetch-error")).toBeNull();
+
+      state = { data: mockSetupData, isLoading: false, isError: true };
+      fireEvent.click(input); // 入力中(状態が変わり描き直される)
+      const notice = screen.getByTestId("setup-editor-refetch-error");
+      expect(notice.textContent).toBe("comboEditor.refetchError");
+      expect(notice.getAttribute("role")).toBe("status");
+      // 同じフォームのまま(アンマウントされていない)・題名も残る ・読み込みエラーに替わらない。
+      expect(screen.getByTestId("setup-set-name")).toBe(input);
+      expect(screen.getByText("setup.editor.editTitle")).toBeDefined();
+      expect(screen.queryByText("setup.editor.loadError")).toBeNull();
+
+      // 次の取り直しが成功したら知らせは消える(フォームはそのまま)。
+      state = { data: mockSetupData, isLoading: false, isError: false };
+      view.rerenderSame();
+      expect(screen.queryByTestId("setup-editor-refetch-error")).toBeNull();
+      expect(screen.getByTestId("setup-set-name")).toBe(input);
+    });
+
+    it("初めの取得の失敗(前のデータが無い)は、今のまま読み込みエラーを出し、フォームを出さない", () => {
+      setupMock.mockImplementation(
+        () => ({ data: undefined, isLoading: false, isError: true }) as unknown as ReturnType<typeof useSetup>,
+      );
+      renderAt("/setups/3", "/setups/:setupId");
+      expect(screen.getByText("setup.editor.loadError")).toBeDefined();
+      expect(screen.queryByTestId("setup-set-name")).toBeNull();
+      expect(screen.queryByTestId("setup-editor-refetch-error")).toBeNull();
+    });
   });
 
   it("新規作成モード: セットプレイ登録タイトルが表示される", () => {

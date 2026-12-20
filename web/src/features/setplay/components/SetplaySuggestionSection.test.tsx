@@ -200,6 +200,22 @@ describe("SetplaySuggestionSection", () => {
     expect(lastApplied()?.targetTypes).toContain("normal_rush");
   });
 
+  it("必殺技(ラッシュ)の種別が選択肢にあり既定 OFF・選ぶと applied へ反映(M54-04)", () => {
+    mockUseSuggestions.mockReturnValue({ data: oneItem, isLoading: false, isError: false });
+    render(
+      <SetplaySuggestionSection comboId={1} characterId={7} knockdownAdvantage={40} />,
+      { wrapper: wrapper() },
+    );
+    const box = screen.getByTestId("setplay-type-special_rush") as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(box.closest("label")?.textContent).toContain("setplay.targetType.special_rush");
+    generate();
+    expect(lastApplied()?.targetTypes).not.toContain("special_rush");
+    fireEvent.click(box);
+    generate();
+    expect(lastApplied()?.targetTypes).toContain("special_rush");
+  });
+
   it("N_min とソートが生成時に applied へ反映", () => {
     mockUseSuggestions.mockReturnValue({ data: oneItem, isLoading: false, isError: false });
     render(
@@ -1684,6 +1700,19 @@ describe("SetplaySuggestionSection の M54-02(区画の並び ・誤りのまと
     generate();
     // 鎖骨割り on_block −2 ・on_hit +1、N=4 ⇒ ガード +1 ／ ヒット +4。
     expect(screen.getByTestId("setplay-meaty-advantage").textContent).toBe("G +1 / H +4");
+  });
+
+  it("重ねたときの有利: 当てる技がジャンプ攻撃なら数字でなく「有利（ジャンプ攻撃）」の文言を出す(M54-04)", () => {
+    const jumpTarget = {
+      ...oneItem.items[0],
+      steps: [
+        oneItem.items[0].steps[0],
+        { moveId: 13, code: "jumping_heavy_kick", role: "target" as const, counted: true },
+      ],
+    };
+    renderSection({ ...oneItem, items: [jumpTarget] });
+    generate();
+    expect(screen.getByTestId("setplay-meaty-advantage").textContent).toBe("setplay.meatyAdvantageJumpAttack");
   });
 
   it("重ねたときの有利: 汚連携 ・有利調整の行には出さない", () => {

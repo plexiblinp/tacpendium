@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/lib/i18n";
@@ -14,6 +14,16 @@ vi.mock("./userApi", () => ({
     list: vi.fn(),
     create: vi.fn(),
     rename: vi.fn(),
+    // ★M61-01: 利用者の一覧の各行が消せるかを読む。改名の主張には関わらない(1 人＝最後の 1 人)。
+    deletionPreview: vi.fn(async () => ({
+      tags: 3,
+      myCombos: 0,
+      presets: 0,
+      playerCompareSessions: 0,
+      deletable: false,
+      reason: "last_user",
+    })),
+    remove: vi.fn(),
   },
 }));
 // ★選んだ利用者はサーバのセッションに持つ(M48-05)。ここではその代役を置く。
@@ -46,7 +56,7 @@ function renderWithProvider() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/combos"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/combos"]}>
         <CurrentUserProvider>
           <Header />
           <UserManagement />
@@ -182,13 +192,19 @@ describe("M22-08 利用者の改名", () => {
     expect(mockedApi.rename).not.toHaveBeenCalled();
   });
 
-  // ★削除は作らない(指示書 §1.5-5)。tags / presets が ON DELETE CASCADE で
-  // users を参照しており、消すとその人のタグ・プリセットが一括で消える。
-  it("削除の導線を作っていない", async () => {
+  // ★M61-01 で削除を足した(旧: 「削除の導線を作っていない」＝M22-08 §1.5-5)。
+  //   ここでは改名の欄と並んで出ること、最後の 1 人は押せないことだけを見る。
+  //   削除そのものの振る舞いは UserDeleteList.test.tsx が見る。
+  it("利用者の一覧に［削除］が出て、最後の 1 人は押せない", async () => {
     renderWithProvider();
     await screen.findByTestId("settings-user-rename");
 
-    expect(screen.queryByTestId("settings-user-delete")).toBeNull();
-    expect(screen.queryByText(/削除/)).toBeNull();
+    const button = await screen.findByTestId("settings-user-delete-1");
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-user-delete-reason-1").textContent).toBe(
+        "最後の 1 人は削除できません。",
+      ),
+    );
+    expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 });

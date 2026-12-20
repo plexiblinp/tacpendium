@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { gotoNewComboFor } from "./support/character";
+import { purgeCombos } from "./support/combo-api";
 import {
   addMinimalRecipeStep,
   fillRequiredComboFields,
@@ -56,6 +57,15 @@ async function fillExceptStartGauges(
   await addMinimalRecipeStep(page);
 }
 
+// ★画面から本登録するテストは、作った id を積んで afterEach で後片付けする(改善レーン 束 15・
+//   followup `e2e-published-fixture-cleanup-outside-finally`。束 14 の m24-04 と同じ形)。
+//   本 spec は後片付けを持たず、途中で落ちた回の本登録が retry の同じ保存を VAL-C02 で落としていた。
+//   id は保存の応答の直後に積む(遷移の確かめで落ちた回も積まれる)。後片付けはテストの成否に依らず走る。
+const createdComboIds: number[] = [];
+test.afterEach(async ({ request }) => {
+  await purgeCombos(request, createdComboIds);
+});
+
 test.describe("M38-01 開始残量は任意で、空欄が「不問」である", () => {
   // ★★★本 spec の中心。**保存された値が NULL であること**は、実サーバを
   //   往復しないと示せない(画面上は保存前も保存後も同じ空欄に見える)。
@@ -70,8 +80,10 @@ test.describe("M38-01 開始残量は任意で、空欄が「不問」である"
     await expect(driveAvailable(page)).toHaveAttribute("placeholder", "不問");
     await expect(saAvailable(page)).toHaveAttribute("placeholder", "不問");
 
-    const id = await completeNewComboSave(page, () =>
-      page.getByRole("button", { name: "保存", exact: true }).click(),
+    const id = await completeNewComboSave(
+      page,
+      () => page.getByRole("button", { name: "保存", exact: true }).click(),
+      (created) => createdComboIds.push(created),
     );
 
     // ★API で実値を見る。⇒ 画面ではなく保存された値そのものを確かめる。
@@ -131,8 +143,10 @@ test.describe("M38-01 開始残量は任意で、空欄が「不問」である"
     await driveAvailable(page).fill("3");
     await saAvailable(page).fill("1");
 
-    const id = await completeNewComboSave(page, () =>
-      page.getByRole("button", { name: "保存", exact: true }).click(),
+    const id = await completeNewComboSave(
+      page,
+      () => page.getByRole("button", { name: "保存", exact: true }).click(),
+      (created) => createdComboIds.push(created),
     );
     const body = (await (await page.request.get(`/api/combos/${id}`)).json()) as
       Record<string, unknown>;
@@ -194,8 +208,10 @@ test.describe("M38-01 開始残量は任意で、空欄が「不問」である"
       page.getByTestId("combo-editor-hit-type-just_parry_punish_counter"),
     ).toBeChecked();
 
-    const id = await completeNewComboSave(page, () =>
-      page.getByRole("button", { name: "保存", exact: true }).click(),
+    const id = await completeNewComboSave(
+      page,
+      () => page.getByRole("button", { name: "保存", exact: true }).click(),
+      (created) => createdComboIds.push(created),
     );
     const body = (await (await page.request.get(`/api/combos/${id}`)).json()) as
       Record<string, unknown>;
@@ -255,8 +271,10 @@ test.describe("M38-01 VAL-C15 から外れた欄", () => {
     await driveConsumed(page).fill("");
     await saConsumed(page).fill("");
 
-    const id = await completeNewComboSave(page, () =>
-      page.getByRole("button", { name: "保存", exact: true }).click(),
+    const id = await completeNewComboSave(
+      page,
+      () => page.getByRole("button", { name: "保存", exact: true }).click(),
+      (created) => createdComboIds.push(created),
     );
     const body = (await (await page.request.get(`/api/combos/${id}`)).json()) as
       Record<string, unknown>;

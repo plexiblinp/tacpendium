@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 
+import { ryuCharacterId } from "./support/character";
 import { switchEditorTab } from "./support/editor-input";
 import { deleteCombos } from "./support/recipe-view";
-import { ryuCharacterId } from "./support/setup-link";
 
 // M56-06: コンボ一覧のその場の編集を縦に短くする(開発者の決定 A〜E ・D-1354)。
 //

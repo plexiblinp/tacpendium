@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { characterOf } from "./support/character";
 
 // M55-01: 確定反撃サーチで、相手の技を絞るのを既定にする。
 //   相手キャラを選んだ直後は全件のツリーを出さず、相手の技の選び場を出す。技を選ぶと、その技の候補だけが出る。
@@ -25,14 +26,6 @@ async function initialize(request: Req) {
       },
     });
   }
-}
-
-async function character(request: Req, code: string): Promise<{ id: number; nameJa: string }> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return ((await res.json()).items as Array<{ id: number; code: string; nameJa: string }>).find(
-    (c) => c.code === code,
-  )!;
 }
 
 async function scan(request: Req, self: number, opp: number): Promise<ScanTree> {
@@ -74,8 +67,8 @@ test.describe("M55-01 確定反撃サーチ: 相手の技を絞るのが既定",
     page,
   }) => {
     const request = page.request;
-    const ryu = await character(request, "ryu");
-    const ken = await character(request, "ken");
+    const ryu = await characterOf(request, "ryu");
+    const ken = await characterOf(request, "ken");
     const tree = await scan(request, ryu.id, ken.id);
     expect(tree.nodes.length, "read-only 走査の候補が 3 件未満").toBeGreaterThanOrEqual(3);
     const [a, b] = tree.nodes;
@@ -129,8 +122,8 @@ test.describe("M55-01 確定反撃サーチ: 相手の技を絞るのが既定",
     page,
   }) => {
     const request = page.request;
-    const ryu = await character(request, "ryu");
-    const ken = await character(request, "ken");
+    const ryu = await characterOf(request, "ryu");
+    const ken = await characterOf(request, "ken");
     const tree = await scan(request, ryu.id, ken.id);
     const [a, b] = tree.nodes;
     const st = b.starters[0];
@@ -152,8 +145,8 @@ test.describe("M55-01 確定反撃サーチ: 相手の技を絞るのが既定",
 
   test("新規登録 → キャンセルで戻ると、選択(選んだ技だけの表示)を保つ", async ({ page }) => {
     const request = page.request;
-    const ryu = await character(request, "ryu");
-    const ken = await character(request, "ken");
+    const ryu = await characterOf(request, "ryu");
+    const ken = await characterOf(request, "ken");
     const tree = await scan(request, ryu.id, ken.id);
     const b = tree.nodes[1];
     const st = b.starters[0];

@@ -1,4 +1,6 @@
-import { test, expect, type APIRequestContext } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { characterOf } from "./support/character";
+import { postCombo } from "./support/combo-api";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // M37-03: ゴミ箱の並び(B01)。
@@ -14,29 +16,6 @@ import { minimalDraftSteps } from "./support/draft-combo";
 //   ファイル単位では並行に走るため、他ファイルが作った行を掴まないようにする。
 const STAMP = `m3703-${Date.now()}`;
 
-type Char = { id: number; code: string; nameJa: string };
-
-async function ryu(request: APIRequestContext): Promise<Char> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Char[];
-  const found = chars.find((c) => c.code === "ryu");
-  if (!found) throw new Error("seed に ryu が居ない(配布クリーン状態の前提崩れ)");
-  return found;
-}
-
-async function createCombo(
-  request: APIRequestContext,
-  data: Record<string, unknown>,
-): Promise<number> {
-  const res = await request.post("/api/combos", { data });
-  expect(
-    res.ok(),
-    `コンボ作成に失敗: ${res.status()} ${await res.text()}`,
-  ).toBeTruthy();
-  return ((await res.json()) as { id: number }).id;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // B01: ゴミ箱を削除日時で並べる
 //
@@ -50,16 +29,16 @@ async function createCombo(
 // ─────────────────────────────────────────────────────────────────────────────
 test.describe("B01: ゴミ箱が削除日時の降順で並ぶ", () => {
   test("後から消したコンボが上に来る(画面で判定)", async ({ page }) => {
-    const characterId = (await ryu(page.request)).id;
+    const characterId = (await characterOf(page.request, "ryu")).id;
 
-    const first = await createCombo(page.request, {
+    const first = await postCombo(page.request, {
       characterId,
       isDraft: true,
       position: "mid_screen",
       memo: `${STAMP}-trash-first`,
       steps: minimalDraftSteps(),
     });
-    const second = await createCombo(page.request, {
+    const second = await postCombo(page.request, {
       characterId,
       isDraft: true,
       position: "mid_screen",

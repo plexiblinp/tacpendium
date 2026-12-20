@@ -119,12 +119,38 @@ const (
 	TargetTypeThrow             = "throw"              // 投げ
 	TargetTypeNormalRush        = "normal_rush"        // 通常技(ラッシュ版)
 	TargetTypeUniqueRush        = "unique_rush"        // 特殊技(ラッシュ版)
-	// 元技が special 等のラッシュ版・その他の派生種別は提供しない("" 扱い)。
+	TargetTypeSpecialRush       = "special_rush"       // 必殺技(ラッシュ版)。M54-04。弾 ・非弾を分けない
+	// 元技が super_art 等のラッシュ版・その他の派生種別は提供しない("" 扱い)。
 )
 
 // isRushTargetType は rush 種別か。rush は is_derived=true が正常なため列挙時に除外しない。
 func isRushTargetType(t string) bool {
-	return t == TargetTypeNormalRush || t == TargetTypeUniqueRush
+	return t == TargetTypeNormalRush || t == TargetTypeUniqueRush || t == TargetTypeSpecialRush
+}
+
+// jumpAttackUniquePrefix は特殊技のうちジャンプ攻撃として扱う code の接頭辞である(M54-04 §9.4-2 の開発者の回答＝
+// C・ヴァイパーのハイジャンプからの攻撃 high_jumping_* 7 行)。
+const jumpAttackUniquePrefix = "high_jumping_"
+
+// isJumpAttack はジャンプ攻撃か(M54-04)。通常技の空中の技(category=normal ・is_aerial)と、
+// 特殊技の high_jumping_* である。target_combo は含めない(開発者の回答)。
+//
+// ★ジャンプ攻撃は fastest_unreachable=true(最速では地上の相手に当たらない)で、on_block ・on_hit も持たない。
+// それでも開発者の決定(M54-04 §1.1 の決定 3＝ジャンプ攻撃は基本的に有利フレームを取れる)により、
+// 当てる技の自動列挙と「ガード時 0F 以上だけ」の絞り込みでは対象にする。データ(印 ・値)は変えない。
+// ★M69-02: 当てる技にするのは重ねるモードだけ(汚連携では名指しでも外す ・垂直ジャンプの技は外す＝collectTargets)。
+// 当たる瞬間はデータの発生ではなく前ジャンプの全体から数える(jump_attack.go の jumpAttackTarget)。
+// ★is_aerial は「通常技 ・特殊技でラッシュ版を作るか」の印である(D-222)が、通常技では空中の技と一致する
+// (normal ・is_aerial の 201 行はすべてジャンプ攻撃＝M54-RESEARCH-02 §4 C-1)。特殊技の is_aerial は使わない。
+func isJumpAttack(m setplayrepo.MoveCandidate) bool {
+	switch m.Category {
+	case model.MoveCategoryNormal:
+		return m.IsAerial
+	case model.MoveCategoryUnique:
+		return strings.HasPrefix(m.Code, jumpAttackUniquePrefix)
+	default:
+		return false
+	}
 }
 
 // SuggestSort は並べ替えモード。
@@ -176,6 +202,7 @@ type SuggestParams struct {
 	ApproachOnly bool
 	// BlockSafeOnly が true のとき、当てる技の on_block + N − 1 ≥ 0 の行だけを返す(0 を含む)。
 	// on_block が NULL の技の行は返さない(出さなかった件数は返さない＝D-1007)。
+	// ★例外: 当てる技がジャンプ攻撃(isJumpAttack)の行は on_block が NULL でも返す(M54-04＝有利を取れる前提)。
 	// ★重ねるモード(meaty)だけで効く。gap ・filler では無視する(当てないため／当てる技が無いため)。
 	BlockSafeOnly bool
 	// ChainCancelOnly が true のとき、連打キャンセル(長さ 2 以上の合成の繋ぎ単位)を含む行だけを返す。
@@ -184,7 +211,7 @@ type SuggestParams struct {
 }
 
 // moveTargetType は category + is_projectile(+ rush は元技 category)から対象種別キーを返す。
-// 提供しない種別(super_art / system / 元 special のラッシュ等)は "" を返す。
+// 提供しない種別(super_art / system / 元 super_art 等のラッシュ)は "" を返す。
 // catByID は同キャラ move の id→category マップ(rush_variant の元技分類に使う)。
 func moveTargetType(mc setplayrepo.MoveCandidate, catByID map[int64]string) string {
 	switch mc.Category {
@@ -200,7 +227,8 @@ func moveTargetType(mc setplayrepo.MoveCandidate, catByID map[int64]string) stri
 		}
 		return TargetTypeSpecial
 	case model.MoveCategoryRushVariant:
-		// 元技のカテゴリで rush 種別を判定する(元 normal→normal_rush、元 unique→unique_rush)。
+		// 元技のカテゴリで rush 種別を判定する(元 normal→normal_rush、元 unique→unique_rush、
+		// 元 special→special_rush〔M54-04。弾 ・非弾を分けない〕)。
 		if mc.OriginalMoveID == nil {
 			return ""
 		}
@@ -209,8 +237,10 @@ func moveTargetType(mc setplayrepo.MoveCandidate, catByID map[int64]string) stri
 			return TargetTypeNormalRush
 		case model.MoveCategoryUnique:
 			return TargetTypeUniqueRush
+		case model.MoveCategorySpecial:
+			return TargetTypeSpecialRush
 		default:
-			return "" // 元 special 等のラッシュは提供しない
+			return "" // 元 super_art 等のラッシュは提供しない
 		}
 	default:
 		return ""
@@ -255,6 +285,7 @@ type Proposal struct {
 	hasApproach    bool           // 接近の手(isApproachMove)を含む
 	hasChainCancel bool           // 長さ 2 以上の合成の繋ぎ単位を含む
 	targetOnBlock  *int           // 当てる技の on_block。filler(当てる技を持たない)では nil
+	targetJump     bool           // 当てる技がジャンプ攻撃(isJumpAttack)。「ガード時 0F 以上だけ」で通す(M54-04)
 	parts          []proposalPart // 繋ぎの単位ごとのステップ(表記順)。隣り合いの並べ替え(追補④で全キャラ)は、この順だけを入れ替える
 	targetPart     *proposalPart  // 当てる技のステップ(表記用親を含む)。filler では nil
 }
@@ -472,14 +503,30 @@ func (p *Proposal) addFillerUnit(u fillerUnit, parentOf parentResolver, marks pr
 }
 
 // setTarget は当てる技を区切りとして積み、印を立てる。
-func (p *Proposal) setTarget(tc setplayrepo.MoveCandidate, parentOf parentResolver, marks proposalMarks) {
+//
+// launch はジャンプ攻撃の元の動き(前ジャンプ。M69-02)。nil でなければ当てる技の直前に
+// 表記用親(RoleParent ・計上ゼロ)として積む——費用は当てる技の当たるフレーム(前ジャンプの全体 − d)に
+// 含めてあるため数えない(jump_attack.go)。前ジャンプは接近の手(isApproachMove)なので接近の印も立つ。
+func (p *Proposal) setTarget(tc setplayrepo.MoveCandidate, launch *setplayrepo.MoveCandidate, parentOf parentResolver, marks proposalMarks) {
 	var part proposalPart
 	var approach bool
-	part.steps, approach, part.first = appendMoveSteps(nil, tc, RoleTarget, parentOf, marks)
+	var steps []ProposalStep
+	if launch != nil {
+		steps = append(steps, ProposalStep{MoveID: launch.ID, Code: launch.Code, Role: RoleParent, Counted: false})
+		approach = isApproachMove(*launch, marks.approach)
+	}
+	var tApproach bool
+	var first setplayrepo.MoveCandidate
+	part.steps, tApproach, first = appendMoveSteps(steps, tc, RoleTarget, parentOf, marks)
+	part.first = first
+	if launch != nil {
+		part.first = *launch
+	}
 	part.last = tc
-	p.hasApproach = p.hasApproach || approach
+	p.hasApproach = p.hasApproach || approach || tApproach
 	p.targetPart = &part
 	p.targetOnBlock = tc.OnBlock
+	p.targetJump = isJumpAttack(tc)
 }
 
 // assemble は区切り(parts ・targetPart)から Steps ・sortName ・recipeHash を作り直す。
@@ -843,23 +890,33 @@ func collectTargets(cands []setplayrepo.MoveCandidate, parentsByChild map[int64]
 		if m.Startup == nil || *m.Startup < 1 || m.Active == nil || *m.Active < 1 {
 			continue
 		}
+		// M69-02(開発者の決定 D-1437 ・Plan の回答): ジャンプ攻撃は重ねるモードでだけ当てる技にする。
+		//   汚連携のモードでは、技を名指ししても候補にしない。垂直ジャンプからしか出ない技は、
+		//   前ジャンプからの当て方しか持たないため、どのモードでも候補にしない。
+		//   当たる瞬間の計算と、発生が間に合わない技の除外は suggestTargets(jumpAttackTarget)が行う。
+		if isJumpAttack(m) && (params.Mode == ModeGap || isNeutralJumpAttack(m)) {
+			continue
+		}
 		if params.TargetMoveID != nil {
 			// 明示指定モード: 指定 move のみ。種別/damage/is_derived/is_aerial は適用しない
 			// (ユーザーが技を直接選んだため。§4.2 明示指定)。ただし system は常に対象外
 			// (§4.6-2・DES-005 §5.6 項目12「category=system は常に対象外」。BE 側でも除外)。
+			// M69-02: 汚連携のジャンプ攻撃と垂直ジャンプの技は上で外れるため名指しでも出ない。
+			// 重ねるのジャンプ攻撃は suggestTargets(jumpAttackTarget)で、踏み切りに間に合わない技が外れる。
 			if m.ID == *params.TargetMoveID && m.Category != model.MoveCategorySystem {
 				out = append(out, m)
 			}
 			continue
 		}
 		// 自動列挙。
-		// M19-LIMITATION-NOTICE (b): この target 列挙規則(種別 type・fastest_unreachable 除外・
+		// M19-LIMITATION-NOTICE (b): この target 列挙規則(種別 type・fastest_unreachable 除外〔ジャンプ攻撃は除外しない＝M54-04。
+		//   ただし汚連携と垂直ジャンプの技は上で除外する＝M69-02〕・
 		//   単独入力不可の除外・非 through の is_derived 除外〔rush 種別は除外しない〕・
 		//   damage>0 既定)を変更したら、ヒント文面(web i18n `setplay.limitations.*`)を
 		//   同時に更新すること。
 		ttype := moveTargetType(m, catByID)
 		if ttype == "" || !typeSet[ttype] {
-			continue // 選択された種別以外(system/SA/元 special ラッシュ等の "" を含む)は対象外
+			continue // 選択された種別以外(system/SA/元 super_art のラッシュ等の "" を含む)は対象外
 		}
 		// M19-05: target ゲートを is_derived / is_aerial 依存から
 		// basis ＋ 親参照 ＋ air フラグ導出へ切り替えた(M19-DESIGN-07 §3)。
@@ -868,7 +925,10 @@ func collectTargets(cands []setplayrepo.MoveCandidate, parentsByChild map[int64]
 		// 「通常技と特殊技でラッシュ版を作るか否か」であり(D-222)、target 可否の軸ではない。
 		// 「単独で最速入力しても地上の相手に当てられない」= スカラー S の target にできない、
 		// という事実そのものを持つのが fastest_unreachable である。
-		if m.FastestUnreachable {
+		// ★M54-04: ジャンプ攻撃(isJumpAttack)は印が true のままでも対象にする(開発者の決定＝重ねる技の対象)。
+		//   印はデータのまま残し、ここの規則で外す。ジャンプ攻撃でない true の行(B 型 ・地上から出す空中の相手
+		//   専用の技等)は今までどおり除外する。
+		if m.FastestUnreachable && !isJumpAttack(m) {
 			continue
 		}
 		if !isRushTargetType(ttype) {
@@ -973,6 +1033,7 @@ func newParentResolver(byID map[int64]setplayrepo.MoveCandidate, parentsByChild 
 // # 費用規則 4 分類の現れ方(M19-DESIGN-07 §2-1)
 //
 //   - 分類 1(表記用親 → 0): 前置した親ステップを Counted=false とし S に足さない。
+//     ジャンプ攻撃の前に置く前ジャンプ(launch・M69-02)もこの扱いである(費用は当てる技の当たるフレームに含める)。
 //   - 分類 2(チェーン隣接 → chain_cancel_total): 合成 filler 単位の Total に内包済み。
 //   - 分類 3(target → startup): エンジンが S = Σ単位 total + target.Startup で算出済み。
 //   - 分類 4(その他 → total): 単発 filler・チェーン末端。単位 Total に内包済み。
@@ -982,7 +1043,7 @@ func newParentResolver(byID map[int64]setplayrepo.MoveCandidate, parentsByChild 
 //
 // ★表記展開は role 非依存(M19-DESIGN-02)。through の技を filler に使う解でも同じ規則で
 // 親ステップを前置し、計上は通し total 1 つ(前置親は計上ゼロ)。
-func buildProposal(landing int, mode string, tc setplayrepo.MoveCandidate, sg Suggestion, unitByName map[string]fillerUnit, parentOf parentResolver, marks proposalMarks) Proposal {
+func buildProposal(landing int, mode string, tc setplayrepo.MoveCandidate, launch *setplayrepo.MoveCandidate, sg Suggestion, unitByName map[string]fillerUnit, parentOf parentResolver, marks proposalMarks) Proposal {
 	p := Proposal{
 		S:            sg.TotalFrames,
 		N:            sg.HitActiveFrame,
@@ -996,7 +1057,7 @@ func buildProposal(landing int, mode string, tc setplayrepo.MoveCandidate, sg Su
 		p.addFillerUnit(unitByName[f.Name], parentOf, marks)
 		p.sumFiller += f.TotalFrames
 	}
-	p.setTarget(tc, parentOf, marks)
+	p.setTarget(tc, launch, parentOf, marks)
 
 	// M19-02-GAP-DEF: gap のとき G = N − active(＝最終 active が起き上がりの G フレーム前＝
 	// 完全空振り。恒等式より)。meaty のとき 0。ロールバック点。

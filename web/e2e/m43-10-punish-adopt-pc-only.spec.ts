@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { characterIdsOf } from "./support/character";
 
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される
 //       (既定はバックエンド :47390 / Vite :5273。worktree ごとに決定的にオフセットされる)。
@@ -11,7 +12,6 @@ import { expect, test, type Page } from "@playwright/test";
 // 採用の API に通常版を渡すと 400(VAL-C17)。
 
 type Req = import("@playwright/test").APIRequestContext;
-type Char = { id: number; code: string };
 type ScanTree = {
   nodes: Array<{
     moveId: number;
@@ -43,12 +43,6 @@ async function initialize(request: Req) {
       },
     });
   }
-}
-
-async function characters(request: Req): Promise<Char[]> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return (await res.json()).items as Char[];
 }
 
 async function scan(request: Req, self: number, opponent: number): Promise<ScanTree> {
@@ -116,9 +110,7 @@ test.describe("M43-10 確定反撃の採用はタブの PC 版だけ", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await characters(request);
-    const ryu = cs.find((c) => c.code === "ryu")!.id;
-    const ken = cs.find((c) => c.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const tree = await scan(request, ryu, ken);
     const candidate = tree.nodes.find((node) => node.starters.length > 0);
     expect(candidate, "ガードのタブの走査に始動技候補が無い").toBeTruthy();

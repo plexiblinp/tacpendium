@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { createCombo, createSetup, ryuCharacterId } from "./support/setup-link";
+import { ryuCharacterId } from "./support/character";
+import { createCombo, createSetup } from "./support/setup-link";
 import { apiData, dataNames, enText, expectNoJapanese, initializeConfig } from "./support/no-japanese";
 
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される

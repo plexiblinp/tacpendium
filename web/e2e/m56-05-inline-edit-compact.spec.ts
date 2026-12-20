@@ -1,8 +1,9 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 
+import { ryuCharacterId } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 import { deleteCombos } from "./support/recipe-view";
-import { createSetup, ryuCharacterId } from "./support/setup-link";
+import { createSetup } from "./support/setup-link";
 
 // @e2e-watch: combo-table-width
 // ↑ 共有の表の部品(ComboTable 系)の幅を測る spec の目印。部品を触ると段 (i) で引かれる

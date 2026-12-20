@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { characterOf } from "./support/character";
 
 // move_code を行マッチ用の正規表現へ埋め込む際、メタ文字をエスケープする。
 // 現 seed の code は単語文字(`[a-z_]`)のみ(DES-004 §2.1 の命名規則)だが、将来 seed に
@@ -31,19 +32,13 @@ test.describe("moves 編集グリッド(FR703)", () => {
     page,
   }) => {
     // ── ryu(常に seed されるキャラ)の id / 表示名を取得 ──────────────────
-    const charsRes = await page.request.get("/api/games/1/characters");
-    expect(charsRes.ok()).toBeTruthy();
-    const chars = (await charsRes.json()) as {
-      items: { id: number; code: string; nameJa: string }[];
-    };
-    const ryu = chars.items.find((c) => c.code === "ryu");
-    expect(ryu, "seed で ryu が存在するはず").toBeTruthy();
+    const ryu = await characterOf(page.request, "ryu");
 
     // ── ryu の技一覧を取得し、編集 + ラッシュ生成の対象を決め打ちで選ぶ ──────
     // 対象条件: category ∈ {normal, unique} かつ is_aerial=false(= isRushEligible)。
     // id 昇順の先頭を選ぶことで、再実行しても常に同じ技を操作する(冪等)。
     const movesRes = await page.request.get(
-      `/api/moves?character_id=${ryu!.id}`,
+      `/api/moves?character_id=${ryu.id}`,
     );
     expect(movesRes.ok()).toBeTruthy();
     const moves = (await movesRes.json()) as {
@@ -78,7 +73,7 @@ test.describe("moves 編集グリッド(FR703)", () => {
     await expect(page.getByRole("link", { name: "引っ越し取込" })).toHaveCount(0);
 
     await page.getByLabel("キャラクター選択").click();
-    await page.getByRole("option", { name: ryu!.nameJa }).click();
+    await page.getByRole("option", { name: ryu.nameJa }).click();
 
     const row = page.getByRole("row", { name: rowNameRe(code) });
     await expect(row).toBeVisible();
@@ -90,7 +85,7 @@ test.describe("moves 編集グリッド(FR703)", () => {
 
     // ── GET /api/moves に recovery=8 / total=25 が反映されること ──────────
     await expect(async () => {
-      const res = await page.request.get(`/api/moves?character_id=${ryu!.id}`);
+      const res = await page.request.get(`/api/moves?character_id=${ryu.id}`);
       const list = (await res.json()) as {
         items: { code: string; total?: number | null; recovery?: number | null }[];
       };
@@ -108,7 +103,7 @@ test.describe("moves 編集グリッド(FR703)", () => {
 
     // rush_<code> 行が GET に出現(category=rush_variant・originalMoveId あり)すること。
     await expect(async () => {
-      const res = await page.request.get(`/api/moves?character_id=${ryu!.id}`);
+      const res = await page.request.get(`/api/moves?character_id=${ryu.id}`);
       const list = (await res.json()) as {
         items: {
           code: string;

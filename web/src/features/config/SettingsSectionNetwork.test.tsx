@@ -1,8 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import type { ReactElement } from "react";
 
 import "@/lib/i18n";
 
@@ -17,51 +15,18 @@ vi.mock("@/features/auth/useAuthStatus", async (importOriginal) => {
 });
 
 import SettingsSectionNetwork from "./SettingsSectionNetwork";
-import { useUpdateConfig } from "./useUpdateConfig";
-import { useAuthStatus } from "@/features/auth/useAuthStatus";
-import type { ConfigResponse } from "./types";
-
-const mockedUseUpdateConfig = vi.mocked(useUpdateConfig);
-const mockedUseAuthStatus = vi.mocked(useAuthStatus);
-
-function makeConfig(mode: "lan" | "local"): ConfigResponse {
-  return {
-    server: { mode, port: 47318 },
-    database: { path: "" },
-    logging: { level: "info", file: "logs/app.log", maxSizeMb: 10, maxBackups: 5, maxAgeDays: 30 },
-    security: { passwordEnabled: false },
-    network: {
-      primaryLanIp: mode === "lan" ? "192.168.1.50" : "",
-      lanUrl: mode === "lan" ? "http://192.168.1.50:47318" : "",
-    },
-    defaults: { characterId: 1, presetId: 1 },
-    isInitialized: true,
-    restartRequired: false,
-  };
-}
-
-function renderWithClient(ui: ReactElement) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
-}
-
-/** passwordSet だけを差し替える(他のフィールドは本テストの判定に使わない)。 */
-function setPasswordSet(passwordSet: boolean) {
-  mockedUseAuthStatus.mockReturnValue({
-    data: { passwordRequired: passwordSet, passwordSet, authenticated: true },
-  } as unknown as ReturnType<typeof useAuthStatus>);
-}
+// ★設定の値 ・描画 ・モックの戻り値の差し替えは .qr.test.tsx と共有の足場(束 14)。
+import {
+  makeConfig,
+  renderWithClient,
+  stubAuthStatus as setPasswordSet,
+  stubUpdateConfig,
+} from "./SettingsSectionNetwork.fixture";
 
 let mutate: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  mutate = vi.fn();
-  mockedUseUpdateConfig.mockReturnValue({
-    mutate,
-    isPending: false,
-  } as unknown as ReturnType<typeof useUpdateConfig>);
+  mutate = stubUpdateConfig();
   setPasswordSet(false);
 });
 

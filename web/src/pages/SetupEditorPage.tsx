@@ -48,6 +48,8 @@ export function SetupEditorPage() {
     setupId,
     characterId,
     loaded: setupQ.data,
+    baseVersion: form.baseVersion,
+    setBaseVersion: form.setBaseVersion,
     name: form.name,
     description: form.description,
     steps: form.steps,
@@ -84,7 +86,14 @@ export function SetupEditorPage() {
     );
   }
 
-  if (mode === "edit" && setupQ.isError) {
+  // ★★M69-01(§4.2 ・コンボの編集〔CHANGE-309 ・M56-05 の ComboEditorLoader〕と同じ形): 裏の取り直し
+  //   (窓へ戻ったときの取得)が失敗しても、前のデータがあればフォームを描き続ける(入力を消さない)。
+  //   短い知らせだけを上に出す。★旧は isError だけを見ていたため、取り直しの失敗で画面全体が
+  //   「読み込みエラー」に替わり、入力中のフォームが見えなくなった。★送る版(CHANGE-324＝開いたときの版)は
+  //   変えない。初めの取得の失敗(data が無い)は今のまま。
+  const refetchFailed = mode === "edit" && setupQ.isError && setupQ.data !== undefined;
+
+  if (mode === "edit" && setupQ.isError && !refetchFailed) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-6">
         <p className="text-sm text-destructive">{t("setup.editor.loadError")}</p>
@@ -112,6 +121,18 @@ export function SetupEditorPage() {
         title={title}
         onCancel={handleCancel}
       />
+
+      {/* ★知らせの場所は、出さないときも null で取っておく(後ろの兄弟の位置をずらさない＝
+          知らせが出入りしてもフォームがアンマウントされない)。文はコンボの編集と同じ(§9.4-1 の決定)。 */}
+      {refetchFailed ? (
+        <p
+          role="status"
+          data-testid="setup-editor-refetch-error"
+          className="rounded border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-subtle-foreground"
+        >
+          {t("comboEditor.refetchError")}
+        </p>
+      ) : null}
 
       <SetupSaveRejectionNotice
         duplicateSetup={rejection.duplicateSetup}

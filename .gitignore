@@ -122,3 +122,8 @@ autopilot-combomgr/
 /tacpendium-setplay/
 /world205x/
 /tacpendium-comboauction/
+/chatMV/
+
+# devContainer の相乗りの別プロジェクトの置き場（Go の ./... は _ で始まるディレクトリを読まない。D-1414）
+# combomgr-importer は直下に残す（/precheck_seed_data が combomgr-importer/dist を最初に探すため。自前の go.mod を持つ別モジュールなので ./... にも入らない）
+/_sidecar/

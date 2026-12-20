@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import React from "react";
 
@@ -21,7 +21,7 @@ function createWrapper(initialEntries = ["/mycombo"]) {
     React.createElement(
       QueryClientProvider,
       { client: qc },
-      React.createElement(MemoryRouter, { initialEntries }, children),
+      React.createElement(MemoryRouter, { initialEntries, useTransitions: false }, children),
     );
 }
 

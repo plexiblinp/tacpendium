@@ -8,8 +8,11 @@ import (
 	"strings"
 
 	"github.com/plexiblinp/tacpendium/internal/model"
+	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
 	tagrepo "github.com/plexiblinp/tacpendium/internal/repository/tag"
 	userrepo "github.com/plexiblinp/tacpendium/internal/repository/user"
+	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
+	"github.com/plexiblinp/tacpendium/internal/service/notation"
 )
 
 // センチネル。
@@ -36,17 +39,72 @@ type Service interface {
 	Create(ctx context.Context, name string) (*model.User, error)
 	// Rename は利用者名を変更する。
 	Rename(ctx context.Context, id int64, name string) (*model.User, error)
+	// DeletionPreview は id の利用者を消したときに一緒に消える件数と、actorID(要求のセッションの
+	// 利用者)がその人を消せるか ・消せない理由を返す(M61-01 §4.1)。居なければ ErrNotFound。
+	DeletionPreview(ctx context.Context, actorID, id int64) (*model.UserDeletionPreview, error)
+	// Delete は id の利用者を完全に消す(M61-01 §4.2)。拒む条件に当たれば ErrDelete* を返し、何も消さない。
+	Delete(ctx context.Context, actorID, id int64) error
+}
+
+// Deps はサービスの依存。
+//
+// ★PresetRepo ・Notation ・DefaultPresetID ・Snapshot ・PlayerCompareRepo は利用者の削除(M61-01 ・M67-01)だけが使う。
+// nil を渡すと生成時に depcheck の警告を出す(本番の配線では 0 件＝cmd/tacpendium/wiring_test.go)。
+// ★Snapshot が nil のとき、削除は ErrSnapshotFailed で拒む(取れなければ消さない＝§9.4-2 の決定)。
+type Deps struct {
+	DB      *sql.DB
+	Repo    userrepo.Repository
+	TagRepo tagrepo.Repository
+	// PresetRepo はその人のカスタムプリセットを数える ・消すために使う。
+	PresetRepo presetrepo.Repository
+	// Notation は消すプリセットの recipe_cache のキーを落とすために使う(プリセットの削除と同じ部品)。
+	Notation notation.Service
+	// DefaultPresetID は config.toml の [defaults] preset_id を読む口(プリセットの削除と同じ注入の形)。
+	DefaultPresetID func() int64
+	// Snapshot は消す直前にスナップショット(手動バックアップ)を取る。
+	Snapshot func(ctx context.Context) error
+	// PlayerCompareRepo はその人の他プレイヤー比較の記録を数える ・消すために使う(M67-01 §4.4)。
+	// ★nil のとき、件数の口と削除は誤りを返す(数えられない ・消せないまま利用者の行だけを消さない)。
+	PlayerCompareRepo PlayerCompareStore
+}
+
+// PlayerCompareStore は利用者の削除が使う、他プレイヤー比較の記録の口(M67-01)。
+// 実装は internal/repository/playercompare の Repository。
+type PlayerCompareStore interface {
+	// CountByUser はその人の記録の数を返す。tx が nil なら DB を直に使う。
+	CountByUser(ctx context.Context, tx *sql.Tx, userID int64) (int, error)
+	// DeleteByUserTx はその人の記録と子をすべて消し、消した記録の数を返す。
+	DeleteByUserTx(ctx context.Context, tx *sql.Tx, userID int64) (int64, error)
 }
 
 type service struct {
-	db      *sql.DB
-	repo    userrepo.Repository
-	tagRepo tagrepo.Repository
+	db              *sql.DB
+	repo            userrepo.Repository
+	tagRepo         tagrepo.Repository
+	presetRepo      presetrepo.Repository
+	notationSvc     notation.Service
+	defaultPresetID func() int64
+	snapshot        func(ctx context.Context) error
+	playerCompare   PlayerCompareStore
 }
 
 // New はサービスを構築する。
-func New(db *sql.DB, repo userrepo.Repository, tagRepo tagrepo.Repository) Service {
-	return &service{db: db, repo: repo, tagRepo: tagRepo}
+func New(d Deps) Service {
+	depcheck.WarnIfNil("user", "presetRepo", d.PresetRepo == nil)
+	depcheck.WarnIfNil("user", "notationSvc", d.Notation == nil)
+	depcheck.WarnIfNil("user", "defaultPresetID", d.DefaultPresetID == nil)
+	depcheck.WarnIfNil("user", "snapshot", d.Snapshot == nil)
+	depcheck.WarnIfNil("user", "playerCompareRepo", d.PlayerCompareRepo == nil)
+	return &service{
+		db:              d.DB,
+		repo:            d.Repo,
+		tagRepo:         d.TagRepo,
+		presetRepo:      d.PresetRepo,
+		notationSvc:     d.Notation,
+		defaultPresetID: d.DefaultPresetID,
+		snapshot:        d.Snapshot,
+		playerCompare:   d.PlayerCompareRepo,
+	}
 }
 
 func (s *service) List(ctx context.Context) ([]model.User, error) {

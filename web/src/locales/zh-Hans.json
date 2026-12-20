@@ -120,6 +120,24 @@
       "failed": "无法重命名。",
       "done": "名称已更改。"
     },
+    "delete": {
+      "listHeading": "使用者列表",
+      "currentBadge": "当前用户",
+      "button": "删除",
+      "checking": "正在确认能否删除...",
+      "previewFailed": "无法确认能否删除。",
+      "reasonSelf": "无法删除当前用户。",
+      "reasonLastUser": "无法删除最后一个人。",
+      "reasonDefaultPreset": "此人的预设被设为默认预设。请先在设置中更改默认预设再删除。",
+      "title": "删除使用者",
+      "body": "将删除<strong>“<name/>”</strong>。",
+      "counts": "其标签 {{tags}}个、我的连招登记 {{myCombos}}个、自定义预设 {{presets}}个也将被删除。连招和起手设置会保留。",
+      "playerCompare": "其他玩家对比记录 {{sessions}}个也将被删除。",
+      "irreversible": "删除前会自动备份。无法恢复。",
+      "deleting": "正在删除...",
+      "done": "已删除。",
+      "failed": "无法删除。"
+    },
     "otherOwner": {
       "preset": "此预设由 {{name}} 创建。你可以查看,但无法更改或删除。请创建你自己的预设,以便自由更改。",
       "presetShort": "他人创建"
@@ -861,7 +879,9 @@
       "airborneNo": "空中不可用",
       "groundNormalOnly": "仅限地面通常技",
       "specialToggleAria": "特有招式 Rush 派生切换",
-      "specialHint": "开启后使用特有招式的 Rush 派生"
+      "specialHint": "开启后使用特有招式的 Rush 派生",
+      "specialMoveToggleAria": "必杀技 Rush 派生切换",
+      "specialMoveHint": "开启后使用必杀技的 Rush 派生"
     },
     "system": {
       "heading": "通用招式",
@@ -1307,6 +1327,7 @@
     "meatyAdvantage": "防御 {{block}} / 命中 {{hit}}",
     "meatyAdvantageBlock": "防御 {{block}}",
     "meatyAdvantageHit": "命中 {{hit}}",
+    "meatyAdvantageJumpAttack": "有利（跳跃攻击）",
     "includeZeroDamage": "包含 0 伤害的招式",
     "modeLabel": "模式",
     "modeMeaty": "压起身",
@@ -1330,7 +1351,8 @@
       "special": "必杀技",
       "throw": "投技",
       "normal_rush": "普通技（Rush）",
-      "unique_rush": "特殊技（Rush）"
+      "unique_rush": "特殊技（Rush）",
+      "special_rush": "必杀技（Rush）"
     },
     "picker": {
       "category": "类别",
@@ -1377,7 +1399,7 @@
       "info": "显示建议的限制",
       "frameOnly": "建议仅基于帧数计算得出，不判定间距、对手角色体型和命中时的状况。请务必在游戏中确认。",
       "notExhaustive": "没有建议并不代表不存在可成立的起身压制。",
-      "outOfScope": "目前不在建议范围内：未设置倒地有利帧的连招 / 倒地有利帧为负的连招 / 未设置持续帧（active）的招式 / 即使单独最快输入也打不到地面对手的招式 / 在类型筛选中关闭的类型（必杀技（非飞行道具）、投技、普通技（Rush）、特殊技（Rush））/ 0 伤害的招式（默认）。目标连招中需要前一段命中或防御的后续段，以及无法单独使用的派生招式，不会单独用作衔接。以父招式为起始计算的派生招式，会以前置父招式的形式给出建议（前置的父招式不计入帧数）。",
+      "outOfScope": "目前不在建议范围内：未设置倒地有利帧的连招 / 倒地有利帧为负的连招 / 未设置持续帧（active）的招式 / 即使单独最快输入也打不到地面对手的招式（跳跃攻击仅在「压起身」中，按在前跳落地前的最后一帧命中来计算并给出建议；在「故意空档」中即使指定招式也不会出现；垂直跳跃的招式不会出现） / 在类型筛选中关闭的类型（必杀技（非飞行道具）、投技、普通技（Rush）、特殊技（Rush）、必杀技（Rush））/ 0 伤害的招式（默认）。目标连招中需要前一段命中或防御的后续段，以及无法单独使用的派生招式，不会单独用作衔接。以父招式为起始计算的派生招式，会以前置父招式的形式给出建议（前置的父招式不计入帧数）。",
       "frameCaveatsTitle": "帧数据相关注意事项（基于游戏内帧数表能显示的信息）",
       "multiHit": "有多个判定的招式（例如隆的踵落）会把中间没有判定的区间也计入持续帧，因此“持续第 N 帧”命中可能实际落在没有判定的区间。",
       "lingeringProjectile": "会在画面上停留一段时间的飞行道具（例如波动拳）把硬直当作持续帧处理，因此不表示飞行道具实际离开画面的帧。",
@@ -1701,8 +1723,7 @@
       "cancel": "取消",
       "saving": "保存中...",
       "save": "保存",
-      "saveFailed": "无法保存。",
-      "networkError": "发生网络错误。"
+      "saveFailed": "无法保存。"
     },
     "candidate": {
       "fallbackName": "Setup #{{id}}",
@@ -1790,6 +1811,7 @@
       "VAL-C23": "配方步骤过多",
       "VAL-C24": "链接或文件路径超过了最大长度",
       "VAL-C25": "步骤备注超过了最大长度",
+      "VAL-C27": "不是数字",
       "VAL-S10": "setplay 配方步骤过多",
       "VAL-S11": "setplay 名称、说明或步骤备注超过了最大长度"
     },
@@ -1834,6 +1856,9 @@
       "tag_name_empty": "必须填写标签名称",
       "unresolved_step": "配方中包含未确定的步骤",
       "update_check_disabled": "更新检查已关闭",
+      "user_delete_self": "无法删除当前用户",
+      "user_delete_last_user": "无法删除最后一个人",
+      "user_delete_default_preset": "此人的预设是默认预设。请先在设置中更改默认预设",
       "user_name_duplicate": "已存在同名用户",
       "user_name_empty": "请输入用户名",
       "user_name_invalid": "用户名中包含不可使用的字符（控制字符）",
@@ -2673,5 +2698,24 @@
       "toLight": "切换到浅色主题",
       "toDark": "切换到深色主题"
     }
+  },
+  "recipeCopy": {
+    "label": "复制文字",
+    "labelDetail": "复制为文字",
+    "comboAria": "连段 #{{id}} 的配方",
+    "setupAria": "起身压制设置“{{name}}”的配方",
+    "nameFormat": "{{label}}：{{target}}",
+    "title": "以文字将配方复制到剪贴板(使用上次选择的内容)",
+    "menuAria": "选择要复制的内容",
+    "menuHeading": "要复制的内容(始终包含配方)",
+    "option": {
+      "situation": "角色·状况",
+      "numbers": "数值(伤害·槽等)",
+      "memo": "备注"
+    },
+    "copyWithSelection": "按此内容复制",
+    "done": "已复制配方",
+    "failed": "无法写入剪贴板(浏览器不允许)",
+    "separator": " ／ "
   }
 }

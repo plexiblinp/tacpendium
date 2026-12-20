@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { test, expect } from "@playwright/test";
 
-import { gotoComboListFor } from "./support/character";
+import { characterIdOf, gotoComboListFor } from "./support/character";
 import {
   buildComboCsv,
   commitImport,
@@ -13,7 +13,6 @@ import {
   previewComboFile,
 } from "./support/combo-io";
 import {
-  characterIdByCode,
   createComboWithSteps,
   deleteCombos,
   moveIdsOf,
@@ -31,15 +30,11 @@ import {
 const CHARACTER_CODE = "ryu";
 
 async function ryuRecipe(request: import("@playwright/test").APIRequestContext) {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const items = (await res.json()).items as Array<{ id: number; code: string }>;
-  const ryu = items.find((c) => c.code === CHARACTER_CODE);
-  expect(ryu, `seed に ${CHARACTER_CODE} が存在するはず`).toBeTruthy();
-  const moves = await request.get(`/api/moves?character_id=${ryu!.id}`);
+  const ryu = await characterIdOf(request, CHARACTER_CODE);
+  const moves = await request.get(`/api/moves?character_id=${ryu}`);
   const moveCode = ((await moves.json()).items as Array<{ code: string }>)[0].code;
   return {
-    characterId: ryu!.id,
+    characterId: ryu,
     recipe: `[{"move_code":"${moveCode}","modifiers":{}}]`,
   };
 }
@@ -131,7 +126,7 @@ test.describe("M24-06 取込・出力の UX", () => {
 
   test("(3) 連続でエクスポートしてもファイル名が衝突しない", async ({ page }) => {
     const ts = Date.now();
-    const characterId = await characterIdByCode(page.request, CHARACTER_CODE);
+    const characterId = await characterIdOf(page.request, CHARACTER_CODE);
     const moveIds = await moveIdsOf(page.request, characterId);
     const { id } = await createComboWithSteps(page.request, {
       characterId,
@@ -164,7 +159,7 @@ test.describe("M24-06 取込・出力の UX", () => {
 
   test("(4) 自動命名で出力した ZIP をそのまま取り込める(往復対称)", async ({ page }) => {
     const ts = Date.now();
-    const characterId = await characterIdByCode(page.request, CHARACTER_CODE);
+    const characterId = await characterIdOf(page.request, CHARACTER_CODE);
     const moveIds = await moveIdsOf(page.request, characterId);
     const { id } = await createComboWithSteps(page.request, {
       characterId,

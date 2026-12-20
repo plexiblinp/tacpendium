@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { characterIdsOf } from "./support/character";
 import { seedLegacyPunish } from "./support/legacy-punish";
 
 // M18-03b: materialize(確定反撃のパニッシュカウンター版を別コンボとして生成)の E2E。
@@ -15,7 +16,6 @@ import { seedLegacyPunish } from "./support/legacy-punish";
 // 決定論性のため、マイリストの母集合 combo_punishes を API で直接用意する(フレーム判定に
 // 依存しない)。相手技のフレームデータは書き換えない(moves へ書き込まない=SQLite 競合回避)。
 
-type Char = { id: number; code: string };
 type Move = { id: number; code: string; category: string };
 type MoveDetail = { id: number; damage: number | null; startup: number | null; isAerial: boolean };
 type Req = import("@playwright/test").APIRequestContext;
@@ -25,12 +25,6 @@ type PunishListResponse = {
   nodes: Array<{ moveId: number; combos: ListedCombo[] }>;
   unclassifiedNodes: Array<{ moveId: number; combos: ListedCombo[] }>;
 };
-
-async function chars(request: Req) {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  return (await res.json()).items as Char[];
-}
 
 async function movesOf(request: Req, characterId: number) {
   const res = await request.get(`/api/moves?character_id=${characterId}`);
@@ -73,7 +67,10 @@ const combosFlat = (r: PunishListResponse) => [
 // createNormalCombo は normal ヒットの基底コンボを作る。
 // VAL-C02(同一キー+同一レシピの重複)は published にのみ効くため、既定は isDraft=true にして
 // seed 済みコンボ(id=1)や他テストとのキー衝突を避ける。FR301 を検証する経路のみ
-// published(isDraft=false)+ 一意な position を渡す(生成物も published になり dup 判定に載る)。
+// published(isDraft=false)を渡す(生成物も published になり dup 判定に載る)。
+// ★published の一意化はステップの注記(memo と同じ Date.now 入りの文字列)が担う(下)。
+//   position ・相手の大きさを変えるのは test どうしを分けるためで、それだけでは一意にならない
+//   ——同じ test の retry(同じ DB で 2 回目)は同じ position で来る(改善レーン 束 14)。
 async function createNormalCombo(
   request: Req,
   ryu: number,
@@ -99,7 +96,12 @@ async function createNormalCombo(
       saGaugeConsumed: 0,
       memo,
       starterMoveId: starterId,
-      steps: [{ stepOrder: 1, moveId: starterId }],
+      // ★一意化は判定キー(VAL-C02)の中へ入れる(改善レーン 束 14 ・followup
+      //   `e2e-m18-03b-uniqueness-key-mismatch`)。memo はキーに入らないが、ステップの
+      //   modifiers は recipe_hash の材料である(internal/recipehash)。⇒ 同じ memo(＝Date.now 入り)を
+      //   ステップの注記にも入れると、本登録(B ・E)の基底が retry ・他の spec の同じ状況とぶつからない。
+      //   ★materialize は基底のステップを写すので、2 回目の変換が「既存を返す」(B)ことは変わらない。
+      steps: [{ stepOrder: 1, moveId: starterId, modifiers: { notes: memo } }],
     },
   });
   expect(res.ok(), await res.text()).toBeTruthy();
@@ -127,9 +129,7 @@ test.describe("M18-03b materialize", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const opp = pickByCode(await movesOf(request, ken), "hadoken_light");
     const starter = await pickStarter(request, await movesOf(request, ryu));
 
@@ -176,14 +176,12 @@ test.describe("M18-03b materialize", () => {
 
   test("B: FR301 同じ変換をもう一度→生成されず既存 id を返す", async ({ page }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const opp = pickByCode(await movesOf(request, ken), "hadoken_light");
     const starter = await pickStarter(request, await movesOf(request, ryu));
 
     // FR301 は published(is_draft=0)にのみ効くため base/gen とも published にする。
-    // 他テスト(draft)・seed と衝突しない一意な position を使う。
+    // ★一意化は createNormalCombo がステップの注記で担う(position は E と分けるためだけ)。
     const base = await createNormalCombo(request, ryu, starter.id, `e2e-mat-B-${Date.now()}`, {
       isDraft: false,
       position: "corner_opponent",
@@ -211,9 +209,7 @@ test.describe("M18-03b materialize", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const opp = pickByCode(await movesOf(request, ken), "hadoken_light");
     const starter = await pickStarter(request, await movesOf(request, ryu));
 
@@ -275,15 +271,13 @@ test.describe("M18-03b materialize", () => {
     page,
   }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const kenMoves = await movesOf(request, ken);
     const oppA = pickByCode(kenMoves, "hadoken_light");
     const oppB = pickByCode(kenMoves, "hadoken_medium");
     const starter = await pickStarter(request, await movesOf(request, ryu));
 
-    // FR301 は published にのみ効く。★他テスト・seed と重ならない組(位置＋相手の大きさ)にする。
+    // FR301 は published にのみ効く。★B と分けるため相手の大きさを変える(一意化はステップの注記)。
     const base = await createNormalCombo(request, ryu, starter.id, `e2e-mat-E-${Date.now()}`, {
       isDraft: false,
       position: "corner_opponent",
@@ -329,9 +323,7 @@ test.describe("M18-03b materialize", () => {
 
   test("D: materialize 後もコンボ CRUD が壊れていない(非回帰スモーク)", async ({ page }) => {
     const request = page.request;
-    const cs = await chars(request);
-    const ryu = cs.find((x) => x.code === "ryu")!.id;
-    const ken = cs.find((x) => x.code === "ken")!.id;
+    const [ryu, ken] = await characterIdsOf(request, "ryu", "ken");
     const opp = pickByCode(await movesOf(request, ken), "hadoken_light");
     const starter = await pickStarter(request, await movesOf(request, ryu));
 

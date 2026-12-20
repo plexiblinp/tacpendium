@@ -30,7 +30,7 @@ elena,hind_kick,target_combo,ハインドキック,12,3,24,38,,-8,900,false,fals
 elena,fluttering_lark,target_combo,ラークフラッター,15,1,20,35,4,-23,920,false,false,true,,空振りでは出ないターゲットコンボ。ダメージは通し。ガードフレームについて、このターゲットコンボは1段目をガードすると、2段目はスカる仕様なので、ちょっと他とは違うが、実質的に必要な情報は-23で満たしている,,d plus k_m chain k_h,,,standalone,,false,,9
 elena,turning_tail,target_combo,ターニングテイル,17,11,17,44,,-3,1600,false,false,true,,空振りでは出ないターゲットコンボ。ダメージは通し。,,p_h chain p_h,,,standalone,,false,,12
 elena,trunk_slap_1hit,unique,トランクスラップ(単発),16,4,20,39,1,-4,900,false,false,false,,,,r plus p_h,,,standalone,,false,,
-elena,trunk_slap_2hits,target_combo,トランクスラップ(2発止め),13,3,26,41,-2,-11,1400,false,false,true,,空振りでは出ないターゲットコンボ。ダメージは通し。,,r plus p_h chain p_h,,,standalone,,false,,16
+elena,trunk_slap_2hits,target_combo,トランクスラップ(2発止め),13,3,26,41,-2,-17,1400,false,false,true,,空振りでは出ないターゲットコンボ。ダメージは通し。,,r plus p_h chain p_h,,,standalone,,false,2026.12.17.01,16
 elena,trunk_slap,target_combo,トランクスラップ,7,11,27,44,,-16,2000,false,false,true,,空振りでは出ないターゲットコンボ。ダメージは通し。,,r plus p_h chain p_h chain p_h,,,standalone,,false,,16
 elena,soaring_raid,target_combo,ソアーレイド,,,,,,,800,false,false,true,,エッジケース。地上の相手にジャンプ弱Pを当てると、着地前にターゲットコンボを出せるという特殊な技。空中ターゲットコンボと同じ扱いにしフレームは入れなかった。,,p_l chain k_m,,,unknown,,false,,
 elena,raptor_range,target_combo,ラプターレンジ,,,,,,,1400,false,false,true,,空中ターゲットコンボ,,p_m chain p_h,,,unknown,,false,,
@@ -98,3 +98,23 @@ elena,rush_slide,rush_variant,スライディング(ラッシュ),25,9,22,55,,-6
 elena,rush_round_arch,rush_variant,ラウンドアーチ(ラッシュ),25,4,19,47,7,1,900,false,false,true,,,round_arch,,,,through,,false,,
 elena,rush_handstand_whip_1hit,rush_variant,ハンドスタンドウィップ(単発)(ラッシュ),31,3,19,52,6,1,600,false,false,true,,,handstand_whip_1hit,,,,through,,false,,
 elena,rush_trunk_slap_1hit,rush_variant,トランクスラップ(単発)(ラッシュ),27,4,20,50,5,0,900,false,false,true,,,trunk_slap_1hit,,,,through,,false,,
+elena,rush_rhino_horn_light,rush_variant,弱ライノホーン(ラッシュ),24,21,19,63,,-9,1100,false,false,true,,,rhino_horn_light,,,,through,,false,,
+elena,rush_rhino_horn_medium,rush_variant,中ライノホーン(ラッシュ),28,22,20,69,,-9,1200,false,false,true,,,rhino_horn_medium,,,,through,,false,,
+elena,rush_rhino_horn_heavy,rush_variant,強ライノホーン(ラッシュ),32,22,20,73,,-9,1300,false,false,true,,,rhino_horn_heavy,,,,through,,false,,
+elena,rush_rhino_horn_od,rush_variant,ODライノホーン(ラッシュ),22,25,19,65,,-9,1200,false,false,true,,,rhino_horn_od,,,,through,,false,,
+elena,rush_scratch_wheel_light,rush_variant,弱スクラッチホイール(ラッシュ),16,5,39,59,,-24,1000,false,false,true,,,scratch_wheel_light,,,,through,,false,,
+elena,rush_scratch_wheel_medium,rush_variant,中スクラッチホイール(ラッシュ),17,6,44,66,,-30,1200,false,false,true,,,scratch_wheel_medium,,,,through,,false,,
+elena,rush_scratch_wheel_heavy,rush_variant,強スクラッチホイール(ラッシュ),18,6,48,71,,-33,1400,false,false,true,,,scratch_wheel_heavy,,,,through,,false,,
+elena,rush_scratch_wheel_od,rush_variant,ODスクラッチホイール(ラッシュ),17,23,44,83,,-46,1600,false,false,true,,,scratch_wheel_od,,,,through,,false,,
+elena,rush_lynx_song_light,rush_variant,弱リンクシング(ラッシュ),22,11,7,39,,,0,false,false,true,,,lynx_song_light,,,,through,,false,,
+elena,rush_lynx_song_medium,rush_variant,中リンクシング(ラッシュ),22,12,14,47,,,0,false,false,true,,,lynx_song_medium,,,,through,,false,,
+elena,rush_lynx_song_heavy,rush_variant,強リンクシング(ラッシュ),22,14,14,49,,,0,false,false,true,,,lynx_song_heavy,,,,through,,false,,
+elena,rush_lynx_song_od,rush_variant,ODリンクシング(ラッシュ),19,19,3,40,,,0,false,false,true,,,lynx_song_od,,,,through,,false,,
+elena,rush_moon_glider_1hit_light,rush_variant,弱ムーングライド(単発)(ラッシュ),31,3,20,53,1,-3,800,false,false,true,,,moon_glider_1hit_light,,,,through,,false,,
+elena,rush_moon_glider_1hit_medium,rush_variant,中ムーングライド(単発)(ラッシュ),35,3,19,56,2,-2,800,false,false,true,,,moon_glider_1hit_medium,,,,through,,false,,
+elena,rush_moon_glider_1hit_heavy,rush_variant,強ムーングライド(単発)(ラッシュ),39,3,20,61,2,-2,800,false,false,true,,,moon_glider_1hit_heavy,,,,through,,false,,
+elena,rush_moon_glider_1hit_od,rush_variant,ODムーングライド(単発)(ラッシュ),34,3,20,56,1,-3,800,false,false,true,,,moon_glider_1hit_od,,,,through,,false,,
+elena,rush_spinning_scythe_light,rush_variant,弱スピンサイズ(ラッシュ),26,53,24,102,,-12,900,false,false,true,,,spinning_scythe_light,,,,through,,false,,
+elena,rush_spinning_scythe_medium,rush_variant,中スピンサイズ(ラッシュ),31,57,27,114,,-14,1000,false,false,true,,,spinning_scythe_medium,,,,through,,false,,
+elena,rush_spinning_scythe_heavy,rush_variant,強スピンサイズ(ラッシュ),35,55,23,112,,-10,1200,false,false,true,,,spinning_scythe_heavy,,,,through,,false,,
+elena,rush_spinning_scythe_od,rush_variant,ODスピンサイズ(ラッシュ),29,51,22,101,,-10,1000,false,false,true,,,spinning_scythe_od,,,,through,,false,,

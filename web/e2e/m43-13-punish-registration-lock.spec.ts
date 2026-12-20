@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addRecipeStep, openRecipeTab } from "./support/editor-input";
+import { characterIdOf } from "./support/character";
 
 // M43-13: 確定反撃サーチの成立ツリーの「このコンボを新規登録する」は、選んだ始動技(と移動)を
 //   レシピの先頭に固定する。ground＝[始動技] ／ dash＝[前ステップ, 始動技] ／ jump＝[ジャンプ, 始動技]。
@@ -42,14 +43,6 @@ async function initialize(request: Req) {
       },
     });
   }
-}
-
-async function charId(request: Req, code: string): Promise<number> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return ((await res.json()).items as Array<{ id: number; code: string }>).find(
-    (c) => c.code === code,
-  )!.id;
 }
 
 async function moves(request: Req, characterId: number): Promise<Move[]> {
@@ -104,8 +97,8 @@ test.describe("M43-13 確定反撃サーチからの新規登録は先頭の手�
       page,
     }) => {
       const request = page.request;
-      const ryu = await charId(request, "ryu");
-      const ken = await charId(request, "ken");
+      const ryu = await characterIdOf(request, "ryu");
+      const ken = await characterIdOf(request, "ken");
       const tree = await scan(request, ryu, ken);
       let opponent: ScanTree["nodes"][number] | undefined;
       let starter: Starter | undefined;

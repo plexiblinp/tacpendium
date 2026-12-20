@@ -28,6 +28,8 @@ interface RowProps {
 
 /** 重ねたときの有利の文言(値の無い側は出さない)。meatyAdvantage は両方 null の行を null で返す。 */
 function advantageLabel(a: MeatyAdvantage, t: (key: string, opts?: Record<string, unknown>) => string): string {
+  // M54-04: ジャンプ攻撃は数字でなく「有利（ジャンプ攻撃）」(値は空のまま)。
+  if (a.jumpAttack) return t("setplay.meatyAdvantageJumpAttack");
   if (a.block != null && a.hit != null) {
     return t("setplay.meatyAdvantage", { block: formatAdvantage(a.block), hit: formatAdvantage(a.hit) });
   }

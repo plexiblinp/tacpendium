@@ -35,6 +35,10 @@ SAFE の意味は「除外の一覧(`scripts/vuln-exclusions.tsv`)で容認し�
 >   主であるため(`dependency-pin-ops.md` §3.1)、直接実行で済ませた回は台帳を別途 1 度めくってください。
 > - Go の CVE 検査(govulncheck)を含めたい場合は `APP_CHECK_GO_VULN=1` 付きで実行(要 vuln.go.dev の FW 許可)。
 >   未インストールのときは固定の版(スクリプトの `GOVULNCHECK_VERSION`)を `go run` する(`@latest` は使わない)。
+>   govulncheck の失敗は 3 通りに書き分けて出る(判定はどれも 手元 CAUTION ／ CI ERROR で同じ)——
+>   「Go の版ずれ」と出たら `GOTOOLCHAIN` を固定して入れ直す(`docs/process/remote-ops.md` §5.2.1。CI では runner の Go の版＝setup-go を go.mod に合わせる)。
+>   「読み込みの失敗」と出たら `./...` に入っているパッケージを見る(作業ツリーに置いた go.mod の無い入れ子のリポジトリも本体の一部として読まれる)。
+>   「ネットワーク/FW」と出たら vuln.go.dev への到達を疑う。
 > - 同じ判定を CI の `.github/workflows/security-vuln.yml` も使う(依存を変える PR ・手動 ・リリース前のゲート)。
 > - WAIT の閾値を変えたい場合は `APP_CHECK_FAIL_LEVEL=critical|high|moderate`(既定 high)。
 > - 本チェックは「既知 CVE + 整合性」の決定論的検査です。公開直後の速報的なサプライチェーン侵害まで

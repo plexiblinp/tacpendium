@@ -15,7 +15,7 @@ import (
 // (M48-05・CHANGE-249)。
 //
 // ★これは認証ではない(DES-002 §8)。入場の可否は簡易パスワードが決め、
-// 本 Cookie はタグ・プリセットのスコープと「誰の編集か」の札にすぎない。
+// 本 Cookie はタグ・プリセット・他プレイヤー比較の記録(M67-01)のスコープと「誰の編集か」の札にすぎない。
 // ★簡易パスワードのセッション(tacpendium_session)とは別の Cookie である
 // (M48-05 §9.4-1 の (b))。パスワードの挙動に手を入れないためである。
 const UserSessionCookieName = "tacpendium_user"
@@ -67,7 +67,7 @@ func UserSessionIDFrom(c *echo.Context) string {
 
 // RequireUserID は「誰として操作するか」を返す。決まらなければ ErrCurrentUserRequired。
 //
-// ★利用者のスコープを持つハンドラ(タグ・プリセット・コンボのタグ・CSV)はこれを
+// ★利用者のスコープを持つハンドラ(タグ・プリセット・コンボのタグ・CSV・他プレイヤー比較＝M67-01)はこれを
 // 副作用より前に呼ぶ。決まらないときに既定の利用者へ倒さないこと(M48-05 §4.2)。
 // 返ったエラーは RespondUserError でそのまま応答へ変える。
 func RequireUserID(c *echo.Context) (int64, error) {

@@ -554,6 +554,8 @@ func (s *service) UpdateSetup(ctx context.Context, setupID int64, input UpdateSe
 	} else {
 		// ★M57-02: レシピを送らない更新(名前 ・説明だけ)でも VAL-S11 の上限を見る。
 		//   ValidateSetupUpdate はレシピ変更時にしか呼ばれないため、上に置くだけでは届かない。
+		// ★M65-01: 同じ理由で VAL-S06(名前の空 ・空白だけ)もここで見る。
+		ValidateSetupUpdateName(&result, input.Name)
 		ValidateSetupLengths(&result, input.Name, input.Description, nil)
 		if result.HasError() {
 			_ = tx.Rollback()

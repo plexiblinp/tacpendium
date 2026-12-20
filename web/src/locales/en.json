@@ -120,6 +120,24 @@
       "failed": "Could not rename.",
       "done": "The name has been changed."
     },
+    "delete": {
+      "listHeading": "People",
+      "currentBadge": "Current user",
+      "button": "Delete",
+      "checking": "Checking whether this person can be deleted...",
+      "previewFailed": "Could not check whether this person can be deleted.",
+      "reasonSelf": "The current user cannot be deleted.",
+      "reasonLastUser": "The last remaining person cannot be deleted.",
+      "reasonDefaultPreset": "This person's preset is set as the default preset. Change the default preset in Settings, then delete.",
+      "title": "Delete person",
+      "body": "Delete <strong>\"<name/>\"</strong>.",
+      "counts": "{{tags}} tags, {{myCombos}} My Combo entries, and {{presets}} custom presets will also be deleted. Combos and setplays are kept.",
+      "playerCompare": "{{sessions}} player comparison records will also be deleted.",
+      "irreversible": "A backup is taken automatically before deleting. This cannot be undone.",
+      "deleting": "Deleting...",
+      "done": "Deleted.",
+      "failed": "Could not delete."
+    },
     "otherOwner": {
       "preset": "This preset was made by {{name}}. You can look at it, but you cannot change or delete it. Make your own preset to have one you can change freely.",
       "presetShort": "Made by someone else"
@@ -279,8 +297,8 @@
     },
     "column": {
       "hitType": "Hit type",
-      "position": "Starting position",
-      "opponentStance": "Opponent stance",
+      "position": "Position",
+      "opponentStance": "Stance",
       "damage": "Damage",
       "recipe": "Recipe",
       "tags": "Tags",
@@ -861,7 +879,9 @@
       "airborneNo": "not available in the air",
       "groundNormalOnly": "grounded normals only",
       "specialToggleAria": "Unique-move rush variant toggle",
-      "specialHint": "ON uses the rush variant of unique moves"
+      "specialHint": "ON uses the rush variant of unique moves",
+      "specialMoveToggleAria": "Special-move rush variant toggle",
+      "specialMoveHint": "ON uses the rush variant of special moves"
     },
     "system": {
       "heading": "Common moves",
@@ -1307,6 +1327,7 @@
     "meatyAdvantage": "Block {{block}} / Hit {{hit}}",
     "meatyAdvantageBlock": "Block {{block}}",
     "meatyAdvantageHit": "Hit {{hit}}",
+    "meatyAdvantageJumpAttack": "Advantage (jump attack)",
     "includeZeroDamage": "Include zero-damage moves",
     "modeLabel": "Mode",
     "modeMeaty": "Meaty",
@@ -1330,7 +1351,8 @@
       "special": "Special",
       "throw": "Throw",
       "normal_rush": "Normal (rush)",
-      "unique_rush": "Unique (rush)"
+      "unique_rush": "Unique (rush)",
+      "special_rush": "Special (rush)"
     },
     "picker": {
       "category": "Category",
@@ -1377,7 +1399,7 @@
       "info": "Show suggestion limitations",
       "frameOnly": "Suggestions are derived from frame math only; spacing, opponent body size, and on-hit situation are not evaluated. Always verify in-game.",
       "notExhaustive": "No suggestions does not mean no valid setplay exists.",
-      "outOfScope": "Currently out of scope: combos without knockdown advantage / combos with negative knockdown advantage / moves without active frames / moves that cannot reach a grounded opponent even on the fastest solo input / move types turned OFF in the type filter (special (non-projectile), throw, normal (rush), unique (rush)) / zero-damage moves (by default). Later hits of a target combo that require a preceding hit or block, and derived moves that cannot be performed on their own, are not used as standalone fillers. Derived moves whose startup is measured from a parent are suggested with the parent placed in front (the leading parent is not counted toward the frame budget).",
+      "outOfScope": "Currently out of scope: combos without knockdown advantage / combos with negative knockdown advantage / moves without active frames / moves that cannot reach a grounded opponent even on the fastest solo input (jump attacks are suggested only in Meaty, timed to hit on the last frame before landing from a forward jump; in Deliberate gap they are not suggested even when specified; neutral-jump attacks are not suggested) / move types turned OFF in the type filter (special (non-projectile), throw, normal (rush), unique (rush), special (rush)) / zero-damage moves (by default). Later hits of a target combo that require a preceding hit or block, and derived moves that cannot be performed on their own, are not used as standalone fillers. Derived moves whose startup is measured from a parent are suggested with the parent placed in front (the leading parent is not counted toward the frame budget).",
       "frameCaveatsTitle": "Frame-data caveats (based on what the in-game frame meter can show)",
       "multiHit": "Multi-hit moves (e.g. Ryu's Axe Kick) count the gaps between hits — where no hitbox is active — as part of the active window. So an \"active frame N\" hit may actually land during a gap with no hitbox.",
       "lingeringProjectile": "Lingering projectiles (e.g. Hadoken) treat recovery as active frames, so the frame the projectile actually leaves the screen is not represented.",
@@ -1701,8 +1723,7 @@
       "cancel": "Cancel",
       "saving": "Saving...",
       "save": "Save",
-      "saveFailed": "Could not save.",
-      "networkError": "A network error occurred."
+      "saveFailed": "Could not save."
     },
     "candidate": {
       "fallbackName": "Setup #{{id}}",
@@ -1790,6 +1811,7 @@
       "VAL-C23": "The recipe has too many steps",
       "VAL-C24": "A link or file path exceeds the maximum length",
       "VAL-C25": "A step note exceeds the maximum length",
+      "VAL-C27": "Not a number",
       "VAL-S10": "The setplay recipe has too many steps",
       "VAL-S11": "The setplay name, description, or a step note exceeds the maximum length"
     },
@@ -1834,6 +1856,9 @@
       "tag_name_empty": "The tag name is required",
       "unresolved_step": "The recipe contains unresolved steps",
       "update_check_disabled": "Update checks are turned off",
+      "user_delete_self": "The current user cannot be deleted",
+      "user_delete_last_user": "The last remaining person cannot be deleted",
+      "user_delete_default_preset": "This person's preset is the default preset. Change the default preset in Settings first",
       "user_name_duplicate": "A user with the same name already exists",
       "user_name_empty": "Enter a user name",
       "user_name_invalid": "The user name contains characters that cannot be used (control characters)",
@@ -2673,5 +2698,24 @@
       "toLight": "Switch to light theme",
       "toDark": "Switch to dark theme"
     }
+  },
+  "recipeCopy": {
+    "label": "Copy text",
+    "labelDetail": "Copy as text",
+    "comboAria": "recipe of combo #{{id}}",
+    "setupAria": "recipe of setplay \"{{name}}\"",
+    "nameFormat": "{{label}}: {{target}}",
+    "title": "Copy the recipe to the clipboard as text (with the contents you chose last)",
+    "menuAria": "Choose what to copy",
+    "menuHeading": "What to copy (the recipe is always included)",
+    "option": {
+      "situation": "Character & situation",
+      "numbers": "Numbers (damage, gauges, etc.)",
+      "memo": "Notes"
+    },
+    "copyWithSelection": "Copy with these contents",
+    "done": "Copied the recipe",
+    "failed": "Could not write to the clipboard (the browser does not allow it)",
+    "separator": " / "
   }
 }

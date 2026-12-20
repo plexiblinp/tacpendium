@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // M51-02b: 部品が locale を引くようになったため、実物の i18n(ja)を読む。
@@ -30,7 +30,7 @@ function renderTree(tree: PunishTreeData, returnTarget: PunishReturnTarget | nul
   });
   const wrap = (node: React.ReactNode) => (
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/punish/search"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/punish/search"]}>
         <Routes>
           <Route path="/punish/search" element={node} />
           <Route path="/combos/new" element={<ReturnProbe />} />
@@ -168,6 +168,67 @@ describe("PunishTree の戻り先(M43-14)", () => {
     rerenderTree(makeTree([combo(201), combo(202)]), false, null);
     await new Promise((r) => setTimeout(r, 50));
     expect(document.activeElement?.getAttribute("data-punish-combo-id")).toBeNull();
+  });
+
+  // ★★M66-01 §4.3(§9.4-2): 待っている間に置く先を閉じたら、待ちを捨てる。
+  it("★待っている間に相手技を閉じたら、開き直しても取り直しが済んでもフォーカスを置かない", async () => {
+    const { rerenderTree } = renderTree(makeTree([combo(201)]), saved, true);
+    const oppToggle = () => screen.getByText("強P").closest<HTMLElement>("[role=button]")!;
+    fireEvent.click(oppToggle()); // 閉じる
+    rerenderTree(makeTree([combo(201), combo(202)]), false);
+    fireEvent.click(oppToggle()); // 開き直す
+    rerenderTree(makeTree([combo(201), combo(202)]), true);
+    rerenderTree(makeTree([combo(201), combo(202)]), false);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByText("コンボ #202")).toBeTruthy();
+    expect(document.activeElement?.getAttribute("data-punish-combo-id")).toBeNull();
+  });
+
+  it("★待っている間に始動技を閉じたら、開き直しても取り直しが済んでもフォーカスを置かない", async () => {
+    const { rerenderTree } = renderTree(makeTree([combo(201)]), saved, true);
+    // 開いているのは目印の相手技と、目印の始動技(dash のレーン)の 2 つだけ。
+    const [, starterToggle] = screen.getAllByRole("button", { name: "collapse" });
+    fireEvent.click(starterToggle); // 閉じる
+    rerenderTree(makeTree([combo(201), combo(202)]), false);
+    fireEvent.click(starterToggle); // 開き直す
+    rerenderTree(makeTree([combo(201), combo(202)]), true);
+    rerenderTree(makeTree([combo(201), combo(202)]), false);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByText("コンボ #202")).toBeTruthy();
+    expect(document.activeElement?.getAttribute("data-punish-combo-id")).toBeNull();
+  });
+
+  // ★レビュー 中-1: 取り直しの途中でツリーから目印の始動技が一時的に消えていても、閉じた操作は待ちを捨てる。
+  it("★目印の始動技が今のツリーに無い間に相手技を閉じても、待ちを捨てる", async () => {
+    const full = makeTree([combo(201)]);
+    const withoutDash: PunishTreeData = {
+      ...full,
+      nodes: full.nodes.map((n) =>
+        n.moveId === 10 ? { ...n, starters: n.starters.filter((st) => st.lane !== "dash") } : n,
+      ),
+    };
+    const { rerenderTree } = renderTree(full, saved, true);
+    rerenderTree(withoutDash, true); // 取り直しの途中(目印の始動技が無い)
+    const oppToggle = () => screen.getByText("強P").closest<HTMLElement>("[role=button]")!;
+    fireEvent.click(oppToggle()); // 閉じる
+    rerenderTree(makeTree([combo(201), combo(202)]), false);
+    fireEvent.click(oppToggle()); // 開き直す
+    rerenderTree(makeTree([combo(201), combo(202)]), true);
+    rerenderTree(makeTree([combo(201), combo(202)]), false);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByText("コンボ #202")).toBeTruthy();
+    expect(document.activeElement?.getAttribute("data-punish-combo-id")).toBeNull();
+  });
+
+  it("対照: 目印でない相手技を開閉しても、待ちは残り、取り直したツリーに現れたらフォーカスを置く", async () => {
+    const { rerenderTree } = renderTree(makeTree([combo(201)]), saved, true);
+    const otherToggle = () => screen.getByText("強K").closest<HTMLElement>("[role=button]")!;
+    fireEvent.click(otherToggle());
+    fireEvent.click(otherToggle());
+    rerenderTree(makeTree([combo(201), combo(202)]), false);
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-punish-combo-id")).toBe("202"),
+    );
   });
 
   it("「変換済み」に畳まれた行なら、その畳みも開いてフォーカスを置く", async () => {

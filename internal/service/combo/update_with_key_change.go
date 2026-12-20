@@ -18,6 +18,14 @@ import (
 // HANDOVER-001 §3.1: キー変更編集は「旧コンボ論理削除 → 新コンボ作成 →
 // combo_setups 引き継ぎ」をトランザクション内で実行。
 func (s *service) UpdateWithKeyChange(ctx context.Context, oldID int64, version int, input CreateInput) (*model.Combo, validation.ValidationResult, error) {
+	// ★M65-01(VAL-C26): 上書きは同梱のセットプレイ(input.Setups)を読まない。空でない配列は
+	//   黙って捨てずに断る。★トランザクションを開く前に返す ⇒ 何も書かず、版も進めない。
+	//   nil ・空の配列(len==0)は今のまま通す。
+	if len(input.Setups) > 0 {
+		var result validation.ValidationResult
+		result.AddError(validation.CodeC26PutSetupsNotAccepted, "setups", validation.MessageC26PutSetupsNotAccepted)
+		return nil, result, nil
+	}
 	// ★マス数と区分を整合させてから進む(重複判定より前であること)。
 	normalizePositionAndMass(&input)
 	combo, steps := buildComboFromInput(input)

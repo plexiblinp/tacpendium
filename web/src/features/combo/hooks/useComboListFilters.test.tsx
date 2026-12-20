@@ -1,6 +1,6 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeEach } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import type { ReactNode } from "react";
 import {
   clearSessionCharacterId,
@@ -15,7 +15,7 @@ beforeEach(() => {
 
 function wrapper(initialEntries: string[] = ["/"]) {
   return ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>
+    <MemoryRouter useTransitions={false} initialEntries={initialEntries}>{children}</MemoryRouter>
   );
 }
 

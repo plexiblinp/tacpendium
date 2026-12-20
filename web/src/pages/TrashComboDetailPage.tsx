@@ -19,7 +19,7 @@
 // ⇒ 読み取り専用取得の応答に載った defaultRecipe をそのまま描画する。
 
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 

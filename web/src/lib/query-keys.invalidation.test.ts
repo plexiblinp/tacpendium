@@ -40,7 +40,8 @@ import { queryKeys } from "./query-keys";
 const QUERIES: ReadonlyArray<{ name: string; key: readonly unknown[] }> = [
   { name: "combos.list", key: queryKeys.combos.list({ characterId: 1 }) },
   { name: "combos.recent", key: queryKeys.combos.recent() },
-  { name: "combos.trash", key: queryKeys.combos.trash(1) },
+  // ★M64-01: ゴミ箱のコンボはページごとに取る。画面が登録するのは trashPage である。
+  { name: "combos.trashPage", key: queryKeys.combos.trashPage(1, 100, 0) },
   { name: "combo.detail", key: queryKeys.combo.detail(1) },
   { name: "combo.recipe", key: queryKeys.combo.recipe(1, 2) },
   { name: "combo.deleted", key: queryKeys.combo.deleted(1) },
@@ -90,6 +91,8 @@ const QUERIES: ReadonlyArray<{ name: string; key: readonly unknown[] }> = [
   // M42-03: 手動バックアップとリストアの一覧(useBackups)。
   { name: "backups", key: queryKeys.backups() },
   { name: "users", key: queryKeys.users() },
+  // M61-01: 利用者を消したときに消える件数(useUserDeletionPreview)。
+  { name: "userDeletionPreview", key: queryKeys.userDeletionPreview(2) },
   { name: "session.user", key: queryKeys.session.user() },
   {
     name: "notices.dataMigration",
@@ -119,8 +122,14 @@ const INVALIDATIONS: ReadonlyArray<{
   {
     name: "combos.all",
     key: queryKeys.combos.all(),
-    expects: ["combos.list", "combos.recent", "combos.trash"],
+    expects: ["combos.list", "combos.recent", "combos.trashPage"],
     why: "コンボの作成・更新・削除・復元・取込・確定反撃の採用が一覧 3 種を巻き込む",
+  },
+  {
+    name: "combos.trash",
+    key: queryKeys.combos.trash(1),
+    expects: ["combos.trashPage"],
+    why: "★M64-01: キャラのゴミ箱を無効化すると、そのキャラの全ページに前方一致で届く",
   },
   {
     name: "combo.detail",
@@ -222,7 +231,12 @@ const INVALIDATIONS: ReadonlyArray<{
     expects: ["punishList.byMatchup"],
   },
   { name: "auth.status", key: queryKeys.auth.status(), expects: ["auth.status"] },
-  { name: "users", key: queryKeys.users(), expects: ["users"] },
+  {
+    name: "users",
+    key: queryKeys.users(),
+    expects: ["users", "userDeletionPreview"],
+    why: "利用者を作る ・改名する ・消すと、消せるか(最後の 1 人)の判定も変わる(M61-01)",
+  },
   { name: "session.user", key: queryKeys.session.user(), expects: ["session.user"] },
   { name: "config", key: queryKeys.config(), expects: ["config"] },
   // M42-03: 手動バックアップを取ったら一覧を取り直す(useCreateBackup)。

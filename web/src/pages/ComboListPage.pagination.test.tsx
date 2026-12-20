@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -14,6 +14,13 @@ import ComboListPage from "./ComboListPage";
 
 vi.mock("@/components/Header", () => ({ default: () => null }));
 vi.mock("@/hooks/useIsMobile", () => ({ useIsMobile: vi.fn(() => false) }));
+// ★束 12(followup `combolistpage-tests-timeout-under-load`): 行ごとのステータスの欄(Radix の Select)が、
+//   50 行の表の描画の約 7 割を占めた(4 コアで単独に測った値＝描画 382 → 117ms ・ページ送り 529 → 163ms。
+//   レシピの表示〔RecipeText〕は差が無かった)。本ファイルはステータスの欄を見ないので、軽い置き物にする。
+//   ★ステータスの欄そのもの(開いている行で無効になる等)は ComboListPage.inline-edit.test.tsx が本物で見る。
+vi.mock("@/features/mycombo/components/MyComboStatusSelect", () => ({
+  default: () => <span data-testid="stub-mycombo-status-select" />,
+}));
 
 const TOTAL = 120;
 
@@ -83,12 +90,31 @@ function renderPage(initial = "/combos") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[initial]}>
+      <MemoryRouter useTransitions={false} initialEntries={[initial]}>
         <ComboListPage />
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+// ★束 12(followup `combolistpage-tests-timeout-under-load`): 画面全体に掛ける getByRole は、50 行の表の
+//   読み上げ名を毎回すべて計算するため 1 回 約 170ms かかった(4 コアで単独に測った値。描画 約 650ms ・ページ送り
+//   約 600ms と並ぶ重さ)。⇒ 要素は見えている文言 ・行で先に絞り、role と名前はその中で確かめる(引く要素は同じ)。
+/** 見えている文言で探したボタン(getByText は読み上げ名を計算しない)。role と名前はそのボタンの上で確かめる。 */
+function buttonByText(label: string): HTMLElement {
+  const button = screen.getByText(label).closest("button");
+  expect(button).not.toBeNull();
+  return within(button!.parentElement!).getByRole("button", { name: label });
+}
+
+/** id の行(展開の口の aria-label で行を引く)。 */
+function rowOf(id: number): HTMLElement {
+  const toggle = screen
+    .getAllByTestId("combo-setup-tree-toggle")
+    .find((b) => b.getAttribute("aria-label") === i18n.t("comboList.setupTree.toggleAria", { id }));
+  expect(toggle).toBeDefined();
+  return toggle!.closest("tr") as HTMLElement;
 }
 
 function lastListRequest(): URLSearchParams {
@@ -153,7 +179,8 @@ describe("ComboListPage のページ送り(M56-04)", () => {
   });
 
   it("数でないページは 1 ページ目として扱う", async () => {
-    renderPage("/combos?page=abc");
+    // ★件数は主張に関わらないので 50 件の 1 ページで描く(既定の 100 件は 1 本目が見る。束 12)。
+    renderPage("/combos?page=abc&per_page=50");
     await screen.findByTestId("combo-list-pagination-summary");
     expect(lastListRequest().get("offset")).toBe("0");
   });
@@ -185,9 +212,9 @@ describe("ComboListPage のページ送り(M56-04)", () => {
     const user = userEvent.setup();
     renderPage("/combos?per_page=50");
     await screen.findByTestId("combo-list-pagination-summary");
-    await user.click(screen.getByRole("button", { name: i18n.t("selectMode.enter") }));
+    await user.click(buttonByText(i18n.t("selectMode.enter")));
     await user.click(
-      screen.getByRole("checkbox", { name: i18n.t("comboList.selectComboAria", { id: 1 }) }),
+      within(rowOf(1)).getByRole("checkbox", { name: i18n.t("comboList.selectComboAria", { id: 1 }) }),
     );
     await user.click(screen.getByTestId("combo-list-page-next"));
     expect(

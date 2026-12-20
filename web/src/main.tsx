@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import App from "@/App";
@@ -41,7 +41,18 @@ if (!rootElement) {
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      {/* ★M70-01: useTransitions={false} を外さない。react-router 7 は、付けないとルータの状態の更新
+          (URL の変化の反映)を React.startTransition で包む(6 系は包まない)。包むと URL の反映が
+          急ぎの更新(一覧の取り直しの結果の描画)より後になりうる ⇒ 6 系の順(URL が先)の保証が無くなる。
+          ★確かめたこと: jsdom(Vitest)では、外すと「3 ページ目の最後の 1 件を消すと 2 ページ目へ」が
+            1 ページ目へ飛ぶ(ComboListPage のページの丸めの effect が先に走る。
+            ComboListPage.inline-edit.test.tsx の「3 ページ目」のテストが赤になる)。
+          ★確かめられていないこと: 実ブラウザ(Chromium ・1 ページ 50 件)では、外しても 5 回とも
+            2 ページ目へ移った(取り直しの応答より先に URL の反映が終わるため)。実ブラウザで飛ぶかは
+            描画の重さと応答の速さの競合であり、「必ず飛ぶ」とは言えない(推測: 重い描画では起きうる)。
+          ★テストのルータ(MemoryRouter ・BrowserRouter。JSX と React.createElement の両方)にも同じ指定を
+            付けてある(本番と同じ更新のしかたで見る)。新しくルータを書くテストにも付けること。 */}
+      <BrowserRouter useTransitions={false}>
         {/* ★AuthGate は App の外側に置く。App は先頭で保護対象の GET /api/config を
             呼ぶため、内側に置くと未認証時に読めない問い合わせを投げてしまう。
             ★CurrentUserProvider はその内側。利用者の一覧は保護対象であり、

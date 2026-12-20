@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -84,7 +84,7 @@ function createWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter useTransitions={false}>{children}</MemoryRouter>
     </QueryClientProvider>
   );
 }
@@ -366,7 +366,7 @@ describe("ComboImportPage の文言(M51-02b)", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={[{ pathname: "/import/combo", state: { intakeCsvText: "x" } }]}>
+        <MemoryRouter useTransitions={false} initialEntries={[{ pathname: "/import/combo", state: { intakeCsvText: "x" } }]}>
           <ComboImportPage />
         </MemoryRouter>
       </QueryClientProvider>,

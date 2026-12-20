@@ -195,6 +195,10 @@ type SetupCarryOptionsRequest struct {
 
 // PutRequest は PUT /api/combos/:id(キー変更編集)の入力。
 // Version は旧コンボの楽観的排他確認のため必須。
+//
+// ★M65-01(VAL-C26): 埋め込んだ CreateRequest.Setups は PUT では使わない。空でない配列は
+// サービス(UpdateWithKeyChange)が 400 validation_failed ・field setups で断る(黙って捨てない)。
+// 未設定 ・null ・空の配列は通す。★断る判定は存在 ・版の確認より前に走る(何も読まず、何も書かない)。
 type PutRequest struct {
 	Version int `json:"version"`
 	CreateRequest

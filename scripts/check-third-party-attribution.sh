@@ -36,6 +36,13 @@
 #   R9 LicenseRef-(=配布しない範囲)の各グロブが、公開スナップショットの **DENY にも在る** こと
 #      ← 「宣言と DENY が同じことを言う」を機械で結ぶ(片方だけ外れたら赤)
 #
+# 公開スナップショットの中の扱い(2026-11-28・改善レーン 束 12・followup `public-repo-pr-checks-seed-data-red`):
+#   公開リポには DENY の範囲(docs/seed-data/**)が初めから無いため、R3 ・R8 が「0 件」で赤になっていた。
+#   ⇒ `check-public-snapshot.sh --snapshot-form`(追跡ファイルに DENY の当たるものが 0 件＝公開の形)が真のときだけ、
+#     **グロブが manifest の DENY に文字列で一致し、かつ 0 件に当たる** R3 ・R8 を SKIP にして件数を出す。
+#   ★開発リポは DENY の範囲を追跡しているので公開の形と判定されず、判定は従来と 1 つも変わらない。
+#   ★DENY に無いグロブ(web/src/components/ui/** 等)は公開の形でも 0 件なら赤のまま。R1 ・R2 ・R4〜R7 ・R9 は不変。
+#
 # 使い方:
 #   bash scripts/check-third-party-attribution.sh              # リポジトリを検査
 #   bash scripts/check-third-party-attribution.sh --list       # 来歴ブロックの一覧
@@ -98,6 +105,7 @@ run_check() {
   local root="$1"
   TPA_OWN="$OWN_HOLDER_PATTERN" \
   TPA_MANIFEST="$MANIFEST_PATH" \
+  TPA_SNAPSHOT="${TPA_SNAPSHOT:-0}" \
   TPA_COUNT_RULES="$(printf '%s\n' ${NOTICE_COUNT_RULES[@]+"${NOTICE_COUNT_RULES[@]}"})" \
   TPA_REQUIRED="$(printf '%s\n' ${REQUIRED_PROVENANCE_PATHS[@]+"${REQUIRED_PROVENANCE_PATHS[@]}"})" \
   python3 - "$root" <<'PY'
@@ -108,6 +116,7 @@ own = os.environ["TPA_OWN"]
 manifest_path = os.environ["TPA_MANIFEST"]
 count_rules = [l for l in os.environ.get("TPA_COUNT_RULES", "").split("\n") if l.strip()]
 required    = [l for l in os.environ.get("TPA_REQUIRED", "").split("\n") if l.strip()]
+snapshot    = os.environ.get("TPA_SNAPSHOT", "0") == "1"
 os.chdir(root)
 
 violations = []
@@ -135,6 +144,27 @@ try:
 except Exception as e:
     print("ERROR: git ls-files に失敗しました: %s" % e, file=sys.stderr); sys.exit(2)
 tracked = [p for p in raw.decode("utf-8").split("\0") if p]
+
+# --- 公開スナップショットの DENY(R3 ・R8 の SKIP と R9 が読む) -----------------
+manifest = ""
+if os.path.exists(manifest_path):
+    manifest = open(manifest_path, encoding="utf-8").read()
+deny_globs = set()
+for line in manifest.split("\n"):
+    if line.startswith("DENY\t"):
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            deny_globs.add(parts[1])
+
+# ★公開スナップショットの形(呼び手が check-public-snapshot.sh --snapshot-form で判定して渡す。束 12)のときだけ、
+#   DENY に文字列で一致するグロブが 0 件に当たるのを「出さない範囲が無い」と読む(SKIP)。開発リポでは常に赤。
+snap_skipped = []
+def snapshot_skip(rule, g):
+    if snapshot and g in deny_globs:
+        snap_skipped.append((rule, g))
+        print("SKIP %s: %s は公開スナップショットに出さない範囲(manifest の DENY)のため 0 件で正しい" % (rule, g))
+        return True
+    return False
 
 # --- R1 REUSE.toml ----------------------------------------------------------
 if not os.path.exists("REUSE.toml"):
@@ -178,6 +208,8 @@ else:
 for idx, globs, holders, foreign, lic in provenance:
     for g, rx in globs:
         hits = [p for p in tracked if rx.match(p)]
+        if not hits and snapshot_skip("R3", g):
+            continue
         if not hits:
             fail("R3: 来歴ブロック(表 %d)のグロブが 1 件も当たりません: %s\n"
                  "    ⇒ D-777 の形です。ファイルを動かしたなら宣言も動かしてください。"
@@ -256,6 +288,8 @@ for rule in required:
     g, _, what = rule.partition(" :: ")
     rx = glob_to_re(g)
     hits = [p for p in tracked if rx.match(p)]
+    if not hits and snapshot_skip("R8", g):
+        continue
     if not hits:
         fail("R8: 必須被覆のグロブに当たる追跡ファイルが 0 件です: %s (%s)\n"
              "    ⇒ ファイルが消えたか動いたなら、本表と REUSE.toml を対で直してください" % (g, what))
@@ -272,16 +306,6 @@ for rule in required:
         ok("R8: %s の %d 件はすべて来歴ブロックへ解決する" % (g, len(hits)))
 
 # --- R9 LicenseRef と公開スナップショットの DENY を結ぶ ----------------------
-manifest = ""
-if os.path.exists(manifest_path):
-    manifest = open(manifest_path, encoding="utf-8").read()
-deny_globs = set()
-for line in manifest.split("\n"):
-    if line.startswith("DENY\t"):
-        parts = line.split("\t")
-        if len(parts) >= 2:
-            deny_globs.add(parts[1])
-
 for idx, globs, holders, foreign, lic in provenance:
     if not (isinstance(lic, str) and lic.startswith("LicenseRef-")):
         continue
@@ -294,6 +318,8 @@ for idx, globs, holders, foreign, lic in provenance:
             ok("R9: %s は REUSE の %s と DENY の双方で宣言されている" % (g, lic))
 
 print()
+if snap_skipped:
+    print("DENY の範囲: %d 件(公開スナップショットの形のため、出さない範囲の 0 件を赤にしなかった)" % len(snap_skipped))
 if violations:
     print("結果: 違反 %d 件" % len(violations)); sys.exit(1)
 print("結果: 違反なし"); sys.exit(0)
@@ -372,10 +398,11 @@ T
   commit_all() { ( cd "$1" && git add -A \
       && git -c user.name=t -c user.email=t@e commit -qm fixture ) >/dev/null 2>&1; }
 
-  # probe <名前> <期待 exit> <dir> [期待する規則の接頭辞]
+  # probe <名前> <期待 exit> <dir> [期待する規則の接頭辞] [公開の形なら 1]
   probe() {
-    local name="$1" want="$2" d="$3" want_rule="${4-}" got out
+    local name="$1" want="$2" d="$3" want_rule="${4-}" snap="${5-0}" got out
     out="$(
+      TPA_SNAPSHOT="$snap"
       NOTICE_COUNT_RULES=('vendor/ui/** :: `vendor/ui/` 配下の ([0-9]+) ファイル')
       REQUIRED_PROVENANCE_PATHS=('vendor/ui/** :: 自己検査用の vendored source'
                                  'secret/** :: 自己検査用の配布しない範囲')
@@ -468,6 +495,99 @@ PY
   printf '# DENY を消した\n' > "$tmp/p9/scripts/public-snapshot-manifest.txt"
   commit_all "$tmp/p9"; probe "配布しない範囲に対応する DENY が無い" 1 "$tmp/p9" R9
 
+  # --- 公開スナップショットの形(束 12) -----------------------------------------
+  # 陰性: DENY した範囲(secret/**)を消した木を「公開の形」で回す ⇒ R3 ・R8 は SKIP で緑
+  build "$tmp/s1"
+  ( cd "$tmp/s1" && git rm -rq secret \
+      && git -c user.name=t -c user.email=t@e commit -qm snapshot ) >/dev/null 2>&1
+  probe "公開の形で DENY の範囲が無い" 0 "$tmp/s1" "" 1
+  if ! ( TPA_SNAPSHOT=1
+         NOTICE_COUNT_RULES=('vendor/ui/** :: `vendor/ui/` 配下の ([0-9]+) ファイル')
+         REQUIRED_PROVENANCE_PATHS=('vendor/ui/** :: 自己検査用の vendored source'
+                                    'secret/** :: 自己検査用の配布しない範囲')
+         run_check "$tmp/s1" 2>&1 ) | grep -q '^DENY の範囲: 2 件'; then
+    echo "NG  陰性対照(公開の形) の SKIP が 2 件(R3 ・R8)と出ていない"; st_fail=1
+  fi
+  # 陽性: 同じ木を「開発リポ」で回す ⇒ 今までどおり R3 が赤(DENY の範囲を消したのを見逃さない)
+  probe "開発リポで DENY の範囲が無い" 1 "$tmp/s1" R3 0
+  # 陽性: 公開の形でも、DENY に無いグロブ(vendor/ui/**)が 0 件なら R3 が赤
+  build "$tmp/s2"
+  ( cd "$tmp/s2" && git rm -rq secret vendor \
+      && git -c user.name=t -c user.email=t@e commit -qm gone ) >/dev/null 2>&1
+  probe "公開の形でも DENY の外のグロブが 0 件" 1 "$tmp/s2" R3 1
+
+  # --- 本体を引数なしで回す(束 13・followup `public-snapshot-check-integration-control`) ---
+  #   上の s1 ・s2 は TPA_SNAPSHOT を直接渡している。ここでは小さな git の木に本物の
+  #   check-public-snapshot.sh ・manifest ・本スクリプトを写し、--snapshot-form → TPA_SNAPSHOT → SKIP の
+  #   経路を通しで見る。木は本スクリプトの REQUIRED_PROVENANCE_PATHS ・NOTICE_COUNT_RULES(本物)を満たす形にし、
+  #   docs/seed-data/ だけを置かない(公開スナップショットと同じ)。
+  #   ★呼び方は投入プロンプト(束 13)に合わせ「陽性＝SKIP になる」「陰性＝赤になる」とした。上の s1 の
+  #   「陰性対照(公開の形で DENY の範囲が無い) → 緑」と同じ場面を指しており、語の向きだけが逆である。
+  #   ★木は本物の REQUIRED_PROVENANCE_PATHS ・NOTICE_COUNT_RULES に縛られている。定数を変えたら木も直す
+  #   (直し忘れると本対照が無関係な理由で赤になる＝厳しい側へ倒れる)。
+  local here tree out rc
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  tree="$tmp/integ"
+  mkdir -p "$tree/scripts" "$tree/LICENSES" "$tree/web/src/components/ui" "$tree/web/src/lib"
+  cp "$here/check-third-party-attribution.sh" "$here/check-public-snapshot.sh" \
+     "$here/public-snapshot-manifest.txt" "$tree/scripts/"
+  printf 'stub\n' > "$tree/web/src/components/ui/button.tsx"
+  printf 'stub\n' > "$tree/web/src/lib/utils.ts"
+  printf 'not for distribution\n' > "$tree/LICENSES/LicenseRef-SelfTest.txt"
+  cat > "$tree/NOTICE" <<'N'
+Stub NOTICE
+Copyright (c) 2023 upstream-author
+対象: `web/src/components/ui/` 配下の 1 ファイル
+N
+  cat > "$tree/REUSE.toml" <<'T'
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 plexiblinp"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["web/src/components/ui/**", "web/src/lib/utils.ts"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2023 upstream-author", "2026 plexiblinp"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "docs/seed-data/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 plexiblinp", "third parties"]
+SPDX-License-Identifier = "LicenseRef-SelfTest"
+T
+  ( cd "$tree" && git init -q . && git add -A \
+      && git -c user.name=t -c user.email=t@e -c commit.gpgsign=false commit -qm init ) >/dev/null 2>&1
+
+  # 陽性: DENY の当たる追跡ファイルが 0 件の木 ⇒ 公開の形 ⇒ R3 ・R8 の 0 件は SKIP で緑
+  out="$(cd "$tree" && bash scripts/check-third-party-attribution.sh 2>&1)"; rc=$?
+  if [ "$rc" -eq 0 ] \
+     && printf '%s\n' "$out" | grep -q '^SKIP R3: docs/seed-data/\*\*' \
+     && printf '%s\n' "$out" | grep -q '^SKIP R8: docs/seed-data/\*\*' \
+     && printf '%s\n' "$out" | grep -q '^DENY の範囲: 2 件'; then
+    echo "OK  陽性対照(本体を引数なし・公開の形の木) → SKIP 2 件(R3 ・R8)で緑"
+  else
+    printf 'NG  本体を引数なしで回しても公開の形の SKIP にならなかった(rc=%s)\n%s\n' "$rc" "$out"; st_fail=1
+  fi
+
+  # 陰性: 同じ木に別の DENY の範囲(.devcontainer/**)のファイルを 1 つ足す ⇒ 開発リポの形 ⇒ R3 で赤
+  #   (docs/seed-data/ にファイルを足すと R3 ・R8 は当たって正しく緑になる。赤を見るには別の DENY の範囲で足す)
+  mkdir -p "$tree/.devcontainer"
+  printf '{}\n' > "$tree/.devcontainer/devcontainer.json"
+  commit_all "$tree"
+  out="$(cd "$tree" && bash scripts/check-third-party-attribution.sh 2>&1)"; rc=$?
+  if [ "$rc" -eq 1 ] \
+     && printf '%s\n' "$out" | grep -q '^NG  R3: .*docs/seed-data/\*\*' \
+     && ! printf '%s\n' "$out" | grep -q '^SKIP '; then
+    echo "OK  陰性対照(同じ木に DENY の当たるファイルを 1 つ足す) → SKIP にせず赤(R3)"
+  else
+    printf 'NG  DENY の当たる追跡ファイルが在るのに赤にならなかった(rc=%s)\n%s\n' "$rc" "$out"; st_fail=1
+  fi
+
   echo
   if [ "$st_fail" -eq 0 ]; then
     echo "自己検査: 合格(陽性は赤・陰性は緑。★陽性はどの規則が鳴ったかまで照合した)"; return 0
@@ -487,4 +607,12 @@ echo
 echo "対象 commit: \`$(git rev-parse --short HEAD 2>/dev/null || echo '-')\`"
 echo "対象範囲: REUSE.toml の来歴ブロック ／ NOTICE ／ LICENSES/ ／ $MANIFEST_PATH ／ 追跡ファイル"
 echo
-run_check "$ROOT"
+# ★公開スナップショットの形か(束 12)。判定器は check-public-snapshot.sh の 1 つだけ。落ちたら開発リポとして扱う。
+TPA_SNAPSHOT=0
+if bash scripts/check-public-snapshot.sh --snapshot-form >/dev/null 2>&1; then
+  TPA_SNAPSHOT=1
+  echo "★公開スナップショットの形と判定した(追跡ファイルに manifest の DENY の当たるものが 0 件)。"
+  echo "  R3 ・R8 で DENY のグロブが 0 件に当たるのは SKIP にする。開発リポでは赤のまま。"
+  echo
+fi
+TPA_SNAPSHOT="$TPA_SNAPSHOT" run_check "$ROOT"

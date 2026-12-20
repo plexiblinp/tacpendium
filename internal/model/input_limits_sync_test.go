@@ -27,6 +27,10 @@ func TestInputLimitsAreMirroredInWebConstants(t *testing.T) {
 		{"MAX_STEP_NOTES_LENGTH", MaxStepNotesLength},
 		{"MAX_SETUP_STEP_COUNT", MaxSetupStepCount},
 		{"MAX_SETUP_TEXT_LENGTH", MaxSetupTextLength},
+		{"MAX_PLAYER_COMPARE_TEXT_LENGTH", MaxPlayerCompareTextLength},
+		{"MAX_PLAYER_COMPARE_TARGETS", MaxPlayerCompareTargets},
+		{"MAX_PLAYER_COMPARE_ITEMS_PER_GROUP", MaxPlayerCompareItemsPerGroup},
+		{"MAX_PLAYER_COMPARE_AXES", MaxPlayerCompareAxes},
 	} {
 		re := regexp.MustCompile(`export const ` + c.name + ` = (-?\d+);`)
 		m := re.FindSubmatch(src)

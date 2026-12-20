@@ -12,6 +12,7 @@ import (
 	inputresolvehandler "github.com/plexiblinp/tacpendium/internal/api/inputresolve"
 	intakehandler "github.com/plexiblinp/tacpendium/internal/api/intake"
 	movehandler "github.com/plexiblinp/tacpendium/internal/api/move"
+	playercomparehandler "github.com/plexiblinp/tacpendium/internal/api/playercompare"
 	presethandler "github.com/plexiblinp/tacpendium/internal/api/preset"
 	punishhandler "github.com/plexiblinp/tacpendium/internal/api/punish"
 	setplayhandler "github.com/plexiblinp/tacpendium/internal/api/setplay"
@@ -24,12 +25,14 @@ import (
 	comborepo "github.com/plexiblinp/tacpendium/internal/repository/combo"
 	moverepo "github.com/plexiblinp/tacpendium/internal/repository/move"
 	movecommandrepo "github.com/plexiblinp/tacpendium/internal/repository/movecommand"
+	playercomparerepo "github.com/plexiblinp/tacpendium/internal/repository/playercompare"
 	presetrepo "github.com/plexiblinp/tacpendium/internal/repository/preset"
 	punishrepo "github.com/plexiblinp/tacpendium/internal/repository/punish"
 	setplayrepo "github.com/plexiblinp/tacpendium/internal/repository/setplay"
 	setuprepo "github.com/plexiblinp/tacpendium/internal/repository/setup"
 	tagrepo "github.com/plexiblinp/tacpendium/internal/repository/tag"
 	userrepo "github.com/plexiblinp/tacpendium/internal/repository/user"
+	backupsvc "github.com/plexiblinp/tacpendium/internal/service/backup"
 	charsvc "github.com/plexiblinp/tacpendium/internal/service/character"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
 	comboiosvc "github.com/plexiblinp/tacpendium/internal/service/comboio"
@@ -38,6 +41,7 @@ import (
 	intakesvc "github.com/plexiblinp/tacpendium/internal/service/intake"
 	movesvc "github.com/plexiblinp/tacpendium/internal/service/move"
 	"github.com/plexiblinp/tacpendium/internal/service/notation"
+	playercomparesvc "github.com/plexiblinp/tacpendium/internal/service/playercompare"
 	presetsvc "github.com/plexiblinp/tacpendium/internal/service/preset"
 	punishfindersvc "github.com/plexiblinp/tacpendium/internal/service/punishfinder"
 	punishlistsvc "github.com/plexiblinp/tacpendium/internal/service/punishlist"
@@ -63,6 +67,8 @@ type appServices struct {
 
 	configService      configsvc.Service
 	userSessionService *usersessionsvc.Service
+	// backupService は /api/backups の経路と利用者の削除のスナップショットが共有する(M61-01)。
+	backupService backupsvc.Service
 
 	comboHandler        *combohandler.Handler
 	presetHandler       *presethandler.Handler
@@ -76,6 +82,8 @@ type appServices struct {
 	comboIOHandler      *comboiohandler.Handler
 	setupHandler        *setuphandler.Handler
 	setplayHandler      *setplayhandler.Handler
+	// playerCompareHandler は他プレイヤー比較の記録の API(M67-01)。
+	playerCompareHandler *playercomparehandler.Handler
 }
 
 // wireServices は DB を開いた後の DI 配線を組み立てる(M45-01 §3.3-2 で runOnce から切り出した)。
@@ -89,7 +97,11 @@ type appServices struct {
 // ★cfg は config.Load の結果を渡す。本関数を抜けた後に cfg を書いてよいのは、HTTP の
 // 待ち受けを始める前の単一 goroutine の間だけである(listen.go の L-04 ポート書き換え)。
 // 配信が始まった後の読み書きは configService を通すこと(followup preset-config-unsynchronized-read)。
-func wireServices(ctx context.Context, sqlDB *sql.DB, cfg *config.Config, configPath string) (*appServices, error) {
+//
+// ★backupService は手動バックアップ ・アプリ内リストアのサービス(M61-01 で生成を runOnce へ前倒しし、
+// 引数で受けるようにした)。利用者の削除が消す直前のスナップショットに使い、/api/backups の経路も
+// 同じ値を使う(同時に 2 つ取らない mutex を共有するため、2 つ作らない)。
+func wireServices(ctx context.Context, sqlDB *sql.DB, cfg *config.Config, configPath string, backupService backupsvc.Service) (*appServices, error) {
 	// M1-03: コンボ CRUD のレイヤーを DI 配線する。
 	repo := comborepo.New(sqlDB)
 	validDeps := validation.Dependencies{
@@ -176,7 +188,30 @@ func wireServices(ctx context.Context, sqlDB *sql.DB, cfg *config.Config, config
 	// M22-02: 利用者の面。★認証ではない——「誰として操作するか」の札である
 	// (DES-002 §8)。利用者を作ると既定タグ(mycombo_status の 3 件)も同時に生成する。
 	userRepo := userrepo.New(sqlDB)
-	userService := usersvc.New(sqlDB, userRepo, tagRepo)
+	// M67-01: 他プレイヤー比較の記録(利用者ごと)。利用者の削除も同じリポジトリで数える ・消す(§4.4)。
+	playerCompareRepo := playercomparerepo.New(sqlDB)
+	playerCompareHandler := playercomparehandler.NewHandler(
+		playercomparesvc.New(playerCompareRepo, &combosvc.CharacterAdapter{DB: sqlDB}))
+	// M61-01: 利用者の完全削除。消す直前にスナップショット(手動バックアップ)を取る(§9.4-2 の決定)。
+	// ★「変わっていないので取らなかった」(Created=false)は成功として扱う＝同じ中身の写しが既にある。
+	var userSnapshot func(context.Context) error
+	if backupService != nil {
+		userSnapshot = func(ctx context.Context) error {
+			_, err := backupService.Create(ctx)
+			return err
+		}
+	}
+	userService := usersvc.New(usersvc.Deps{
+		DB:              sqlDB,
+		Repo:            userRepo,
+		TagRepo:         tagRepo,
+		PresetRepo:      presetRepo,
+		Notation:        notationSvc,
+		DefaultPresetID: defaultPresetID,
+		Snapshot:        userSnapshot,
+		// M67-01 §4.4: その人の他プレイヤー比較の記録を数える ・消す。
+		PlayerCompareRepo: playerCompareRepo,
+	})
 	userHandler := userhandler.NewHandler(userService)
 	// M48-05 / CHANGE-249: 選んだ利用者をサーバのメモリに持つ。
 	// ★runOnce の中で(本関数経由で)作る⇒再起動・アプリ内リストアで消え、画面は選択の画面へ戻る
@@ -218,23 +253,25 @@ func wireServices(ctx context.Context, sqlDB *sql.DB, cfg *config.Config, config
 	)
 
 	return &appServices{
-		comboRepo:           repo,
-		validDeps:           validDeps,
-		setupValidDeps:      setupValidDeps,
-		defaultPresetID:     defaultPresetID,
-		configService:       configService,
-		userSessionService:  userSessionService,
-		comboHandler:        comboHandler,
-		presetHandler:       presetHandler,
-		moveHandler:         moveHandler,
-		tagHandler:          tagHandler,
-		userHandler:         userHandler,
-		charHandler:         charHandler,
-		inputResolveHandler: inputResolveHandler,
-		intakeHandler:       intakeHandler,
-		punishHandler:       punishHandler,
-		comboIOHandler:      comboIOHandler,
-		setupHandler:        setupHandler,
-		setplayHandler:      setplayHandler,
+		comboRepo:            repo,
+		validDeps:            validDeps,
+		setupValidDeps:       setupValidDeps,
+		defaultPresetID:      defaultPresetID,
+		configService:        configService,
+		backupService:        backupService,
+		userSessionService:   userSessionService,
+		comboHandler:         comboHandler,
+		presetHandler:        presetHandler,
+		moveHandler:          moveHandler,
+		tagHandler:           tagHandler,
+		userHandler:          userHandler,
+		charHandler:          charHandler,
+		inputResolveHandler:  inputResolveHandler,
+		intakeHandler:        intakeHandler,
+		punishHandler:        punishHandler,
+		comboIOHandler:       comboIOHandler,
+		setupHandler:         setupHandler,
+		setplayHandler:       setplayHandler,
+		playerCompareHandler: playerCompareHandler,
 	}, nil
 }

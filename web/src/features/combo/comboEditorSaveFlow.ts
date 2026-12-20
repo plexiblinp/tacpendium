@@ -2,7 +2,7 @@
 // 各段の関数は互いを flow 経由で呼ぶ(呼ぶのはイベントの時点なので、組む順に依らない)。
 import type { MutableRefObject } from "react";
 import type { TFunction } from "i18next";
-import type { NavigateFunction } from "react-router-dom";
+import type { NavigateFunction } from "react-router";
 import { toast } from "sonner";
 
 import type { ConflictKind } from "@/components/ConflictDialog";
@@ -33,6 +33,7 @@ import { createSaveErrorHandlers } from "./comboEditorSaveErrors";
 import { createTrashCheckHandlers } from "./comboEditorTrashCheck";
 import type { useRestoreCombo } from "./hooks/useRestoreCombo";
 import { parseComboForm } from "./schema";
+import { unreadableNumberIssues } from "./unreadableNumber";
 import type {
   Combo,
   ComboDetail,
@@ -57,6 +58,8 @@ export interface SaveFlowContext extends ComboEditorPayloadSource {
   punishContext: { opponentLabel: string; starterLabel?: string } | null;
   pendingCarryOptions: SetupCarryOptionsInput | undefined;
   saveInFlightRef: MutableRefObject<boolean>;
+  /** ★M65-01(VAL-C27): 数として読めない中身が残っている数値欄(unreadableNumber.tsx)。 */
+  unreadableNumbers: ReadonlySet<string>;
   setValidationResult: SetState<ValidationResult | null>;
   setDuplicateIssue: SetState<ValidationIssue | null>;
   setShowKnockdownModal: SetState<boolean>;
@@ -167,6 +170,26 @@ function createSaveEntry(c: SaveFlowContext, flow: SaveFlow) {
 
     const payload = buildCreatePayload(c);
     const parsed = parseComboForm(payload);
+    // ★★M65-01(VAL-C27): 数として読めない中身が残った欄があれば、仮登録 ・本登録 ・PATCH ・PUT の
+    //   どれでも送らない(本文ではその欄が空＝null に見えるため、ここより後では見分けられない)。
+    //   ★zod の誤りも一緒に出す。ただし同じ欄の誤り(本登録の必須 ・範囲)は落とす——欄は空に見えるだけで、
+    //     利用者が直すべきは「読めない中身」の方だからである。
+    const unreadableIssues = unreadableNumberIssues(c.unreadableNumbers, t);
+    if (unreadableIssues.length > 0) {
+      const zodIssues: ValidationIssue[] = parsed.success
+        ? []
+        : parsed.error.issues
+            .map((i) => ({
+              code: "CLIENT",
+              severity: "error" as const,
+              field: i.path.map(String).join("."),
+              message: i.message,
+            }))
+            .filter((i) => !c.unreadableNumbers.has(i.field));
+      setValidationResult({ issues: [...unreadableIssues, ...zodIssues] });
+      toast.error(t("comboEditor.toast.invalidInput"));
+      return;
+    }
     // ★★★M38-01 追補2(2026-09-18): VAL-C15 の門を**フロントから撤去した**。
     //   ⇒ 開始残量 2 欄は必須ではなくなり、空欄はそのまま NULL＝「不問」として保存される。
     //   ★着手前は features/combo/requiredPublished.ts が zod とは別に走っていた ——

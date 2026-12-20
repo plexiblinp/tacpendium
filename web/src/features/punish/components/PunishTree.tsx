@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import type { PunishTree as PunishTreeData } from "../types";
-import type { PunishReturnTarget } from "../returnTarget";
+import { isManualReturnNode, type PunishReturnTarget } from "../returnTarget";
 import { PunishCandidatesSection } from "./PunishCandidatesSection";
 import { PunishManualSection } from "./PunishManualSection";
 import { findReturnNode, starterKey } from "./punishTreeHelpers";
@@ -90,18 +90,40 @@ export function PunishTree({
   const self = tree.selfCharacterId;
   const opp = tree.opponentCharacterId;
 
-  const toggleOpp = (id: number) =>
+  // ★★M66-01 §4.3(開発者の決定 §9.4-2): 戻り先のフォーカスを待っている間に、利用者が置く先を含む
+  //   相手技 ・始動技を**閉じたら、待ちを捨てる**(開き直しても、後の取り直しでもスクロール ・フォーカスしない)。
+  //   操作が利用者の側へ移ったためである。旧は待ちが残り、次の取り直しで閉じた先へ勝手に開いて飛んでいた。
+  //   ★捨てる判定は「閉じる操作」の側で行う(effect で開閉の状態を見ると、取り直しの後にまだ開いていない
+  //     ノードへ移ったとき等に誤って捨てる)。手動確認のノードは閉じる操作が無いため当たらない。
+  //   ★★判定は目印そのもの(相手技の id ・始動技 ・レーン)で行い、今のツリーに置く先が在るかに頼らない
+  //     (レビュー 中-1。取り直しの途中でツリーから置く先が一時的に消えていても、閉じた操作は捨てる)。
+  const pendingTreeTarget =
+    pendingFocus != null && !isManualReturnNode(pendingFocus) ? pendingFocus : null;
+  const toggleOpp = (id: number) => {
+    if (expandedOpp.has(id) && pendingTreeTarget?.opponentMoveId === id) setPendingFocus(null);
     setExpandedOpp((prev) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
-  const toggleStarter = (key: string) =>
+  };
+  const toggleStarter = (key: string) => {
+    if (
+      expandedStarter.has(key) &&
+      pendingTreeTarget != null &&
+      starterKey(pendingTreeTarget.opponentMoveId, {
+        moveId: pendingTreeTarget.starterMoveId,
+        lane: pendingTreeTarget.lane,
+      }) === key
+    ) {
+      setPendingFocus(null);
+    }
     setExpandedStarter((prev) => {
       const next = new Set(prev);
       next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
+  };
 
   const hideStarter = (key: string) =>
     setHiddenStarters((prev) => new Set(prev).add(key));

@@ -2,7 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
-import { characterIdByCode, deleteCombos, moveIdsOf } from "./support/recipe-view";
+import { characterIdOf } from "./support/character";
+import { deleteCombos, moveIdsOf } from "./support/recipe-view";
 import { openSetplaySuggestion } from "./support/setplay-fold";
 
 // M58-01(案 D-2): コンボ詳細を PC は 2 段 ・編集画面と同じ順とまとまりに組み替えた。
@@ -16,7 +17,7 @@ let comboId = 0;
 test.beforeAll(async ({ request }) => {
   const res = await request.put("/api/config", { data: {} });
   expect(res.ok(), `config 初期化失敗: ${res.status()}`).toBeTruthy();
-  const characterId = await characterIdByCode(request, "ryu");
+  const characterId = await characterIdOf(request, "ryu");
   const moveIds = await moveIdsOf(request, characterId);
   const created = await request.post("/api/combos", {
     data: {

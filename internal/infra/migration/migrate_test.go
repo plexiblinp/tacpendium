@@ -71,6 +71,12 @@ func TestRun_AllTablesExist(t *testing.T) {
 		"setup_steps",
 		"combo_setups",
 		"move_features", // M55-02(000016)
+		// M67-01(000018): 他プレイヤー比較の 5 表
+		"player_compare_sessions",
+		"player_compare_targets",
+		"player_compare_items",
+		"player_compare_axes",
+		"player_compare_axis_values",
 	}
 
 	for _, name := range wantTables {
@@ -526,9 +532,9 @@ func TestRun_SeedRowCounts(t *testing.T) {
 		//     持つ。ここは HEAD スコープなので期待値の更新が正しい対応である
 		//     (SUPP-001 §5.5.2 (2))。
 		{`SELECT count(*) FROM preset_aliases WHERE preset_id IN
-		    (SELECT id FROM presets WHERE code='numeric')`, 2790, 2790, "numeric alias count = 2790 (2275 + M48-08 の 360 + M43-05 の 73 + M43-08 の 82)"}, // ★M43-08 で 2708 -> 2790(arjun の移動系 9 ＋ CSV 73)。 ★M43-05 で 2635 -> 2708(書き換え 153 ・追加 73 ・削除 0)。 ★M37-04 追補2 で 2276 -> 2275(soaring_eagle_punches が索引から外れた分)
+		    (SELECT id FROM presets WHERE code='numeric')`, 3381, 3381, "numeric alias count = 3381 (2275 + M48-08 の 360 + M43-05 の 73 + M43-08 の 82 + M54-04 の 591)"}, // ★M54-04 で 2790 -> 3381(必殺技のラッシュ版 659 行のうち元技が表記を持つ 591 行)。 ★M43-08 で 2708 -> 2790(arjun の移動系 9 ＋ CSV 73)。 ★M43-05 で 2635 -> 2708(書き換え 153 ・追加 73 ・削除 0)。 ★M37-04 追補2 で 2276 -> 2275(soaring_eagle_punches が索引から外れた分)
 		{`SELECT count(*) FROM preset_aliases WHERE preset_id IN
-		    (SELECT id FROM presets WHERE code='srk')`, 2790, 2790, "srk alias count = 2790 (2303 + M48-08 の 347 + M43-05 の 58 + M43-08 の 82)"}, // ★M43-08 で 2708 -> 2790(arjun の移動系 9 ＋ CSV 73)。 ★M43-05 で 2650 -> 2708(書き換え 168 ・追加 58 ・削除 0)。 ★M37-04 追補2 で 2304 -> 2303(同上)
+		    (SELECT id FROM presets WHERE code='srk')`, 3381, 3381, "srk alias count = 3381 (2303 + M48-08 の 347 + M43-05 の 58 + M43-08 の 82 + M54-04 の 591)"}, // ★M54-04 で 2790 -> 3381(同上)。 ★M43-08 で 2708 -> 2790(arjun の移動系 9 ＋ CSV 73)。 ★M43-05 で 2650 -> 2708(書き換え 168 ・追加 58 ・削除 0)。 ★M37-04 追補2 で 2304 -> 2303(同上)
 		// ★★M48-08(000012)が派生技の表記と、被った組の優先の 1 つを両プリセットへ足した
 		//   (numeric +360 / srk +347。srk は numeric の移動系の表記を予約するため少ない)。
 		//   本サブの契約は migrate_m4808_test.go が持つ。ここは HEAD スコープの件数である。

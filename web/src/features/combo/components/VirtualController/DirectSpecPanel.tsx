@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 // 該当 rush_variant が無い技はデータ駆動で非活性。
 // ★rushOn を渡すのは特殊技タブだけである。SA / ターゲットコンボ / 未掲載 /
 //   キャラ固有状態の 4 タブはいずれもラッシュ非対象のため渡さない(M30-01)。
+//   ★必殺技タブのラッシュ版(M54-04)は本部品ではなく SpecialMovePanel が同じ形で引き替える。
 //
 // ★★M30-01: 並べる技の決定を本部品から取り上げ、呼び出し側が `list` で渡す形にした。
 //   旧版は `categories: string[]` を受け取って自分で `moves.filter` していたが、

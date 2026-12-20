@@ -1,5 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 
+import { characterOf } from "./support/character";
 import { postCombo } from "./support/combo-api";
 import { setComboBaselineVersion, setMoveGameVersion } from "./support/game-update";
 
@@ -43,18 +44,8 @@ const STORAGE_KEY = "combo-list-columns-v1";
 const OLD_BASELINE = "2020.01.01.00";
 const MARKER = "2020.06.01.00";
 
-type Char = { id: number; code: string; nameJa: string };
 type Move = { id: number; code: string; nameJa: string; category: string };
 type Tag = { id: number; name: string; category?: string };
-
-async function ryu(request: APIRequestContext): Promise<Char> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Char[];
-  const found = chars.find((c) => c.code === "ryu");
-  if (!found) throw new Error("seed に ryu が居ない(配布クリーン状態の前提崩れ)");
-  return found;
-}
 
 async function normalMoves(
   request: APIRequestContext,
@@ -106,7 +97,7 @@ test.describe("M31-03 列の並び(案C)と行内リンクの位置", () => {
   let createdStatusTag = false;
 
   test.beforeAll(async ({ request }) => {
-    const character = await ryu(request);
+    const character = await characterOf(request, "ryu");
     characterId = character.id;
     moves = await normalMoves(request, characterId);
 

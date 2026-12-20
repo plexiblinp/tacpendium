@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import Header from "@/components/Header";
@@ -160,7 +160,7 @@ export default function GameUpdateCombosPage() {
               <ComboTable
                 combos={combos}
                 onDelete={setPendingDeleteId}
-                // ★★［コピー］は出さない —— コピーで生まれる行は基準が現在版で埋まる
+                // ★★［複製］(M68-01 で「コピー」から改名)は出さない —— 複製で生まれる行は基準が現在版で埋まる
                 //   ため「影響なし」として生まれ、元の行は影響ありのまま残る。
                 //   ⇒ この画面の目的(変わった技を確認して直す)に対して意味を持たない。
                 showCopy={false}

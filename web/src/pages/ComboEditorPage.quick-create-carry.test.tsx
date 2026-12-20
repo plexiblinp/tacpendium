@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NavigationGuardProvider } from "@/features/navigation-guard/NavigationGuardProvider";
@@ -132,7 +132,7 @@ async function openNew(path: string, usr: unknown) {
   const r = render(
     <QueryClientProvider client={qc}>
       <PhysicalInputProvider>
-        <BrowserRouter>
+        <BrowserRouter useTransitions={false}>
           <NavigationGuardProvider>
             <Routes>
               <Route path="/combos/new" element={<ComboEditorPage />} />

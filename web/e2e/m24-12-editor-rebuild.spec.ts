@@ -1,3 +1,4 @@
+import { purgeCombos } from "./support/combo-api";
 import { expect, test } from "@playwright/test";
 
 import {
@@ -24,6 +25,14 @@ import { completeNewComboSave } from "./support/new-combo";
 // ★本 spec は共有 DB にコンボを 1 件作る。件数に依存しない形にし、作ったものは削除する。
 
 const STAMP = `m2412-${Date.now()}`;
+
+// ★画面から本登録するテストは、作った id を積んで afterEach で後片付けする(改善レーン 束 14)。
+//   STAMP は memo にしか入らず、重複の判定キー(VAL-C02)に入らない。⇒ 途中で落ちた回の残骸が
+//   retry ・後に走る spec の同じ登録を VAL-C02 で落とす。後片付けはテストの成否に依らず走る。
+const createdComboIds: number[] = [];
+test.afterEach(async ({ request }) => {
+  await purgeCombos(request, createdComboIds);
+});
 
 test.describe("M24-12 エディタの作り替え", () => {
   // ★★指示書 §5.1 (3)。M24-04 の手動確認で初めて出た欠陥の再発防止である。
@@ -54,8 +63,10 @@ test.describe("M24-12 エディタの作り替え", () => {
     //   本ケースが見たい「保存直後の遷移」まで到達しない。
     await fillRequiredComboFields(page);
 
-    const comboId = await completeNewComboSave(page, () =>
-      page.getByRole("button", { name: "保存", exact: true }).click(),
+    const comboId = await completeNewComboSave(
+      page,
+      () => page.getByRole("button", { name: "保存", exact: true }).click(),
+      (id) => createdComboIds.push(id),
     );
 
     // ★① 確認は出ない(保存の成功で dirty が落ちている)。
@@ -204,8 +215,10 @@ test.describe("M24-12 エディタの作り替え", () => {
     // ★M27-02b(VAL-C15): 本登録の必須欄を埋める。埋めないと保存が止まる。
     await fillRequiredComboFields(page);
     // ★保存後の遷移先は一覧である(M24-01 / SM-084)。詳細は id で開く。
-    const comboId = await completeNewComboSave(page, () =>
-      page.getByRole("button", { name: "保存" }).click(),
+    const comboId = await completeNewComboSave(
+      page,
+      () => page.getByRole("button", { name: "保存" }).click(),
+      (id) => createdComboIds.push(id),
     );
     await page.goto(`/combos/${comboId}/edit`);
     await expect(page).toHaveURL(/\/combos\/\d+\/edit$/);

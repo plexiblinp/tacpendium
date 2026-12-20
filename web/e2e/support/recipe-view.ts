@@ -9,19 +9,6 @@ import { expect, type APIRequestContext, type Locator, type Page } from "@playwr
 /** 全文表示モードのブラウザストレージキー(web/CLAUDE.md §1 台帳 #11)。 */
 export const RECIPE_FULL_VIEW_KEY = "recipe-full-view-v1";
 
-/** 指定 code のキャラ ID を取る。 */
-export async function characterIdByCode(
-  request: APIRequestContext,
-  code: string,
-): Promise<number> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), `キャラ一覧の取得に失敗: ${res.status()}`).toBeTruthy();
-  const items = (await res.json()).items as Array<{ id: number; code: string }>;
-  const hit = items.find((c) => c.code === code);
-  if (!hit) throw new Error(`seed に ${code} が見つからない(配布クリーン状態の前提崩れ)`);
-  return hit.id;
-}
-
 /** そのキャラの技 ID 列を取る(レシピを任意の長さで組むため)。 */
 export async function moveIdsOf(
   request: APIRequestContext,

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 
+import { purgeCombos } from "./support/combo-api";
 import {
   fillRequiredComboFields,
   gotoNewComboRecipeFor,
@@ -95,6 +96,14 @@ async function seedBindings(page: import("@playwright/test").Page) {
     [STORAGE_KEY, JSON.stringify(BINDINGS)] as const,
   );
 }
+
+// ★本登録した id を積み、afterEach で完全に削除する(改善レーン 束 15・
+//   followup `e2e-published-fixture-cleanup-outside-finally`。束 14 の m24-04 と同じ形)。
+//   画面での削除はテストの末尾にしか無く、途中で落ちた回の本登録が retry の同じ保存を VAL-C02 で落としていた。
+const createdComboIds: number[] = [];
+test.afterEach(async ({ request }) => {
+  await purgeCombos(request, createdComboIds);
+});
 
 test.describe("M21-05 キーボード入力", () => {
   // ★§4.1-3。**開発者の手元では通らない経路である**（登録済みの状態で確認するため）。
@@ -192,7 +201,14 @@ test.describe("M21-05 キーボード入力", () => {
     //   物理入力経由の保存が間に合わないことがあったため）。いまは待ちを
     //   waitForResponse が担うため明示の延長は落としてあるが、**将来ここが flaky に
     //   なったら真っ先に疑う場所**である。
-    await saveNewComboAndOpenDetail(page, () => page.keyboard.press("p"));
+    // ★id は保存の応答の直後に積み、afterEach で完全に削除する(改善レーン 束 15)。
+    //   下の画面での削除(後始末)はそのまま残す。afterEach は成否に依らず毎回走り、
+    //   ゴミ箱へ入った行も完全に削除する(画面での削除はゴミ箱へ送るだけ)。
+    await saveNewComboAndOpenDetail(
+      page,
+      () => page.keyboard.press("p"),
+      (id) => createdComboIds.push(id),
+    );
 
     // ── 後始末 ──────────────────────────────────────────────────────────
     // ★作成したコンボを消す。**本 spec は E2E の共有 DB に残渣を残さない**

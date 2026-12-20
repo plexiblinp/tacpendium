@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { characterOf } from "./support/character";
 
 // 前提: `make e2e` / `make e2e-only` が起動する使い捨てスタックで実行される
 //       (既定はバックエンド :47390 / Vite :5273。worktree ごとに決定的にオフセットされる)。
@@ -49,14 +50,6 @@ async function initialize(request: Req) {
   }
 }
 
-async function character(request: Req, code: string): Promise<{ id: number; nameJa: string }> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return ((await res.json()).items as Array<{ id: number; code: string; nameJa: string }>).find(
-    (c) => c.code === code,
-  )!;
-}
-
 async function scan(request: Req, self: number, opp: number, guard: string): Promise<ScanTree> {
   const res = await request.get(
     `/api/punish-finder?self_character_id=${self}&opponent_character_id=${opp}&guard_type=${guard}`,
@@ -101,8 +94,8 @@ test.describe("M55-04 確定反撃サーチ: 種類で選ぶ ・候補なしを�
     context,
   }) => {
     const request = page.request;
-    const ryu = await character(request, "ryu");
-    const ken = await character(request, "ken");
+    const ryu = await characterOf(request, "ryu");
+    const ken = await characterOf(request, "ken");
     const tree = await scan(request, ryu.id, ken.id, "just_parry");
     const kenMoves = await movesOf(request, ken.id);
     const categoryById = new Map(kenMoves.map((m) => [m.id, m.category]));
@@ -135,8 +128,8 @@ test.describe("M55-04 確定反撃サーチ: 種類で選ぶ ・候補なしを�
     page,
   }) => {
     const request = page.request;
-    const ryu = await character(request, "ryu");
-    const ken = await character(request, "ken");
+    const ryu = await characterOf(request, "ryu");
+    const ken = await characterOf(request, "ken");
     const jp = await scan(request, ryu.id, ken.id, "just_parry");
     const block = await scan(request, ryu.id, ken.id, "block");
     const hiddenOnBlock = await prunedIds(request, ryu.id, ken.id, "block");

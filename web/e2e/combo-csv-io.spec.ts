@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { test, expect } from "@playwright/test";
 
+import { characterOf } from "./support/character";
 import {
   COMBO_CSV_HEADER as HEADER,
   comboCsvRow as csvRow,
@@ -38,15 +39,9 @@ test.describe("コンボ CSV エクスポート/インポート(FR401/405)", () 
     // ryu を使う: ryu は最古から moves seed を持つ安定基準(M14-03c の旧 000029/000030 で
     // 手入力 CSV 由来へ再 seed 済み)。M14-03b(旧 000026)で ken 等も seed 済みになったが、
     // 本 spec は特定キャラに依存せず ryu で件数非依存(>0)に確認する。
-    const charsRes = await page.request.get("/api/games/1/characters");
-    expect(charsRes.ok()).toBeTruthy();
-    const chars = (await charsRes.json()) as {
-      items: { id: number; code: string; nameJa: string }[];
-    };
-    const ryu = chars.items.find((c) => c.code === "ryu");
-    expect(ryu, "seed で ryu が存在するはず").toBeTruthy();
+    const ryu = await characterOf(page.request, "ryu");
 
-    const movesRes = await page.request.get(`/api/moves?character_id=${ryu!.id}`);
+    const movesRes = await page.request.get(`/api/moves?character_id=${ryu.id}`);
     expect(movesRes.ok()).toBeTruthy();
     const moves = (await movesRes.json()) as { items: { code: string }[] };
     expect(moves.items.length, "ryu の moves seed が存在するはず").toBeGreaterThan(0);
@@ -118,7 +113,7 @@ test.describe("コンボ CSV エクスポート/インポート(FR401/405)", () 
     await expect(page.getByRole("columnheader", { name: "local_id" })).toHaveCount(0);
     // B-3: キャラは内部コード ryu ではなく表示名(nameJa)で表示される。
     await expect(
-      page.getByRole("cell", { name: ryu!.nameJa, exact: true }).first(),
+      page.getByRole("cell", { name: ryu.nameJa, exact: true }).first(),
     ).toBeVisible();
     // B-6: 重複時は skip / セットプレイのみ取込 の 2 択。「新規追加」は廃止。
     await expect(page.getByText("新規追加")).toHaveCount(0);
@@ -159,7 +154,7 @@ test.describe("コンボ CSV エクスポート/インポート(FR401/405)", () 
 
     // ── エクスポート: 一覧のダイアログ → zip ダウンロード ─────────────────
     // ★M24-06 で /export/combo を廃止したため、出力の入口は §5.13a のダイアログだけになった。
-    await page.goto(`/combos?character_id=${ryu!.id}`);
+    await page.goto(`/combos?character_id=${ryu.id}`);
     const dialog = await openExportDialog(page);
     const downloadPromise = page.waitForEvent("download");
     await dialog.getByRole("button", { name: "書き出しを実行" }).click();
@@ -175,12 +170,8 @@ test.describe("コンボ CSV エクスポート/インポート(FR401/405)", () 
   test("B-2: 検証エラーが日本語表示され VAL コードは折りたたみで残る", async ({
     page,
   }) => {
-    const charsRes = await page.request.get("/api/games/1/characters");
-    expect(charsRes.ok()).toBeTruthy();
-    const chars = (await charsRes.json()) as { items: { id: number; code: string }[] };
-    const ryu = chars.items.find((c) => c.code === "ryu");
-    expect(ryu, "seed で ryu が存在するはず").toBeTruthy();
-    const movesRes = await page.request.get(`/api/moves?character_id=${ryu!.id}`);
+    const ryu = await characterOf(page.request, "ryu");
+    const movesRes = await page.request.get(`/api/moves?character_id=${ryu.id}`);
     const moves = (await movesRes.json()) as { items: { code: string }[] };
     const moveCode = moves.items[0].code;
     const recipe = `[{"move_code":"${moveCode}","modifiers":{}}]`;

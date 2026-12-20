@@ -46,7 +46,8 @@ test.describe("M14-03d 第二波 seed(manon)", () => {
     const moves = (await movesRes.json()) as {
       items: { code: string; category: string; nameJa?: string | null }[];
     };
-    expect(moves.items.length).toBe(82);
+    // ★★【2026-11-30 更新・M54-04】82 → 102。マイグレ `000017` が manon の必殺技のラッシュ版 20 行を足した。
+    expect(moves.items.length).toBe(102);
 
     // alias 欠落 = nameJa が欠落/空の move。1 件でもあると画面で `—` になる。
     const missingAlias = moves.items.filter((m) => !m.nameJa);

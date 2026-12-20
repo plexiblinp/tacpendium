@@ -35,7 +35,7 @@ const mockToastError = vi.fn();
 const mockToastSuccess = vi.fn();
 const mockToastWarning = vi.fn();
 
-vi.mock("react-router-dom", () => ({
+vi.mock("react-router", () => ({
   useNavigate: () => mockNavigate,
   useLocation: () => ({ state: null }),
 }));

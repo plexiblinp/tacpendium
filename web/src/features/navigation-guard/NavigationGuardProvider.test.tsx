@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -28,7 +28,7 @@ function Trigger() {
 
 async function openDialog() {
   render(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <NavigationGuardProvider>
         <Trigger />
       </NavigationGuardProvider>

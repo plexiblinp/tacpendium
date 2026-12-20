@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "@/lib/i18n";
@@ -28,7 +28,7 @@ function renderPage() {
   });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter useTransitions={false}>
         <GameUpdateCombosPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -177,8 +177,8 @@ describe("GameUpdateCombosPage", () => {
     expect(cell.textContent).toBe("rush_2MK");
   });
 
-  it("★［コピー］は出さない(この画面では意味を持たない操作である)", async () => {
-    // ★コピーで生まれる行は基準が現在版で埋まるため「影響なし」として生まれ、
+  it("★［複製］(M68-01 で「コピー」から改名)は出さない(この画面では意味を持たない操作である)", async () => {
+    // ★複製で生まれる行は基準が現在版で埋まるため「影響なし」として生まれ、
     //   元の行は影響ありのまま残る。⇒ 直すための画面に置く操作ではない。
     mockFetch({
       "/api/notices/game-update": okJSON({

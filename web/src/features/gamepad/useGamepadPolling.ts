@@ -288,8 +288,14 @@ export function useGamepadPolling(
         disconnected !== null &&
         disconnected.index === activeIndexRef.current
       ) {
+        // ★★M66-01 §4.4: 機体が 0 台になる経路(tick の上)と同じく、前のフレームの写しと軸の静止値も捨てる。
+        //   旧は activeIndexRef だけを捨てて snapshotRef を残しており、次のフレームで同じ機体が選び直されると
+        //   押下が変わっていない限り setSnapshot が呼ばれず、status は connected なのに snapshot が null のままだった。
+        //   ★機体ごとの静止値の表(baselineRef)は 0 台の経路と同じく残す(選び直しで setAxesBaseline が戻す)。
         activeIndexRef.current = null;
+        snapshotRef.current = null;
         setSnapshot(null);
+        setAxesBaseline(null);
         setStatus("disconnected");
       }
     };

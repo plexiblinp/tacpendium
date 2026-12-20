@@ -1,4 +1,4 @@
-import type { NavigateFunction } from "react-router-dom";
+import type { NavigateFunction } from "react-router";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 

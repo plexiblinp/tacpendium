@@ -1148,3 +1148,62 @@ describe("M48-07 スマホの通常技タブ(3 択の行)", () => {
     );
   });
 });
+
+describe("★M54-04 必殺技タブのラッシュ版トグル", () => {
+  // 弱 ・OD にだけラッシュ版がある(中 ・強には無い＝押せないことを見る)。
+  const RUSH_MOVES: Move[] = [
+    ...MOVES,
+    makeMove(301, "rush_hadoken_light", "rush_variant", { originalMoveId: 30 }),
+    makeMove(304, "rush_hadoken_od", "rush_variant", { originalMoveId: 33 }),
+  ];
+
+  it("必殺技のラッシュ版が無いキャラではトグルを出さない", async () => {
+    const user = userEvent.setup();
+    renderVC();
+    await user.click(screen.getByTestId("recipe-tab-special"));
+    expect(screen.queryByTestId("recipe-special-rush-toggle")).toBeNull();
+  });
+
+  it("ON にすると押した強度の rush_<code> が入り、ラッシュ版の無い強度は押せない。OD の flags はそのまま", async () => {
+    const user = userEvent.setup();
+    const { onStepAdd } = renderVC({ moves: RUSH_MOVES });
+    await user.click(screen.getByTestId("recipe-tab-special"));
+    await user.click(screen.getByTestId("recipe-special-family-hadoken"));
+
+    // OFF: 元の技が入る(今までどおり)。
+    await user.click(screen.getByTestId("recipe-special-strength-light"));
+    expect(onStepAdd).toHaveBeenLastCalledWith(expect.objectContaining({ moveId: 30, moveCode: "hadoken_light" }));
+    expect(screen.getByTestId("recipe-special-strength-medium")).toHaveProperty("disabled", false);
+
+    await user.click(screen.getByTestId("recipe-special-rush-toggle"));
+    await user.click(screen.getByTestId("recipe-special-strength-light"));
+    expect(onStepAdd).toHaveBeenLastCalledWith(
+      expect.objectContaining({ moveId: 301, moveCode: "rush_hadoken_light" }),
+    );
+    expect(screen.getByTestId("recipe-special-strength-medium")).toHaveProperty("disabled", true);
+    expect(screen.getByTestId("recipe-special-strength-heavy")).toHaveProperty("disabled", true);
+
+    await user.click(screen.getByTestId("recipe-special-od-plain"));
+    expect(onStepAdd).toHaveBeenLastCalledWith(
+      expect.objectContaining({ moveId: 304, moveCode: "rush_hadoken_od", modifiers: undefined }),
+    );
+    await user.click(screen.getByRole("button", { name: /OD 強度組合せ/ }));
+    await user.click(screen.getByTestId("recipe-special-od-lm"));
+    expect(onStepAdd).toHaveBeenLastCalledWith(
+      expect.objectContaining({ moveId: 304, modifiers: { flags: ["od_lm"] } }),
+    );
+
+    // OFF へ戻すと元の技へ戻る。
+    await user.click(screen.getByTestId("recipe-special-rush-toggle"));
+    await user.click(screen.getByTestId("recipe-special-strength-light"));
+    expect(onStepAdd).toHaveBeenLastCalledWith(expect.objectContaining({ moveId: 30 }));
+  });
+
+  it("状態は通常技 ・特殊技のタブと共有する(通常技タブで ON にすると必殺技タブも ON)", async () => {
+    const user = userEvent.setup();
+    renderVC({ moves: RUSH_MOVES });
+    await user.click(screen.getByTestId("recipe-rush-toggle"));
+    await user.click(screen.getByTestId("recipe-tab-special"));
+    expect(screen.getByTestId("recipe-special-rush-toggle").getAttribute("aria-checked")).toBe("true");
+  });
+});

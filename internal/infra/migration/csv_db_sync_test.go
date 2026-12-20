@@ -185,8 +185,10 @@ func TestCSVAndDBAgreeOnFrameCostColumns(t *testing.T) {
 
 	// ★実測で固定する。CSV 行数が減ったらテストが空回りしていないかを疑う。
 	// ★M43-08(000015)で 2743 -> 2827(arjun の CSV 84 行)。
-	if checked != 2827 {
-		t.Errorf("突合した CSV 行数 = %d, want 2827(第四波までの全キャラ分 ＋ arjun)", checked)
+	// ★M54-04(000017)で 2827 -> 3486(必殺技のラッシュ版 659 行)。
+	// ★M43-17(000019)で 3486 -> 3494(2026-12-17 の調整で足した 8 行)。
+	if checked != 3494 {
+		t.Errorf("突合した CSV 行数 = %d, want 3494(第四波までの全キャラ分 ＋ arjun ＋ 必殺技のラッシュ版 ＋ 12/17 の 8 行)", checked)
 	}
 	if len(diffs) > 0 {
 		// ★どちらが新しいかは判定しない。両方を出して人に判断させる。

@@ -121,9 +121,11 @@ func TestRun_M1403c_UpContract(t *testing.T) {
 		}
 	}
 	// rush 17 種の original_move_id が全解決(NULL ゼロ)。
+	// ★HEAD スコープの件数である(SUPP-001 §5.5.2 (2))。M54-04(000017)が必殺技のラッシュ版 25 種を足した
+	//   ⇒ 17 -> 42(000030 の契約の 17 種は変わっていない)。
 	if got := scanInt(t, db, `SELECT count(*) FROM moves m JOIN characters c ON c.id=m.character_id
-		WHERE c.code='ryu' AND m.category='rush_variant'`); got != 17 {
-		t.Errorf("ryu rush_variant = %d, want 17", got)
+		WHERE c.code='ryu' AND m.category='rush_variant'`); got != 42 {
+		t.Errorf("ryu rush_variant = %d, want 42(17 ＋ M54-04 の 25)", got)
 	}
 	if got := scanInt(t, db, `SELECT count(*) FROM moves m JOIN characters c ON c.id=m.character_id
 		WHERE c.code='ryu' AND m.category='rush_variant' AND m.original_move_id IS NULL`); got != 0 {

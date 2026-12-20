@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router";
 
 import "@/lib/i18n";
 
@@ -51,8 +51,16 @@ vi.mock("@/features/combo/api", async (importActual) => {
   };
 });
 
+// ★M66-01: 取り直し(窓へ戻ったとき等)を模すため、返す data を差し替えられるようにしてある。
+let mockSetupCurrent: typeof mockSetupData | undefined = mockSetupData;
+// ★id が null(コピー元の取得 ＝ ?copyFrom= が無い)には data を返さない。返すとコピー元の投入が走り、
+//   編集の投入の検証を覆い隠す(M66-01 で実際に踏んだ)。
 vi.mock("@/features/setup/hooks/useSetup", () => ({
-  useSetup: vi.fn(() => ({ data: mockSetupData, isLoading: false, isError: false })),
+  useSetup: vi.fn((id: number | null) => ({
+    data: id == null ? undefined : mockSetupCurrent,
+    isLoading: false,
+    isError: false,
+  })),
 }));
 
 vi.mock("@/features/setup/hooks/useCreateSetup", () => ({
@@ -91,9 +99,13 @@ vi.mock("@/features/setup/components/SetupRecipeEditor", () => ({
 
 function renderEditPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  return render(editPage(qc));
+}
+
+function editPage(qc: QueryClient) {
+  return (
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/setups/3"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/setups/3"]}>
         {/* M24-04(CO-003): 編集面は useUnsavedChangesGuard を呼ぶため離脱ガードの
             provider が要る。★provider を外すとここが落ちる。 */}
         <NavigationGuardProvider>
@@ -102,11 +114,14 @@ function renderEditPage() {
           </Routes>
         </NavigationGuardProvider>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  mockSetupCurrent = mockSetupData;
+});
 
 /** 利用者が入力し、保存を押し、サーバが err を返した状態まで進める。 */
 async function saveAndFail(err: unknown) {
@@ -213,8 +228,9 @@ describe("§5.1-12 ★duplicate_setup が版不一致の文言で表示されな
 describe("§5.1-9 ★非回帰: 版が一致するときは、いままでどおり保存できる", () => {
   it("成功時に競合モーダルも重複バナーも出ない", async () => {
     renderEditPage();
+    // ★M66-01: 実物の mutation は応答(保存したセットプレイ)を onSuccess へ渡す。保存の後は応答の版へ進めるため渡す。
     mockUpdateMutate.mockImplementationOnce(
-      (_vars: unknown, opts: { onSuccess?: () => void }) => opts.onSuccess?.(),
+      (_vars: unknown, opts: { onSuccess?: (d: unknown) => void }) => opts.onSuccess?.(mockSetupData),
     );
     fireEvent.click(screen.getByText("保存"));
     await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalled());
@@ -308,7 +324,9 @@ describe("M45-03 ★同一レシピ重複から既存のセットプレイへ行
 });
 
 // ★M60-01(開発者の決定 §9.4-3): 保存の失敗のトースト。サーバーに届かない失敗(fetch の失敗 ・本文の無い 5xx)
-//   だけを入口 ・各画面と同じ「届かない」の文にする。それ以外は「通信エラーが発生しました。」のまま。
+//   だけを入口 ・各画面と同じ「届かない」の文にする。
+// ★★M66-01(開発者の決定 §9.4-1): それ以外(404 ・本文のある 5xx)は「保存できませんでした。」
+//   (旧＝「通信エラーが発生しました。」)。入力の誤り ・重複も「保存できませんでした。」、版の不一致はトーストを出さない。
 describe("保存の失敗のトースト(M60-01)", () => {
   const UNREACHABLE = "サーバーに接続できません。アプリが停止している可能性があります。";
 
@@ -324,12 +342,133 @@ describe("保存の失敗のトースト(M60-01)", () => {
     expect(mockToastError).toHaveBeenCalledWith(`${UNREACHABLE}（HTTP 500）`);
   });
 
-  it("★対照: 本文のある 500 は「通信エラーが発生しました。」のまま", async () => {
+  // ★★M66-01(開発者の決定 §9.4-1): 本文のある 5xx ・404 は「保存できませんでした。」(旧＝「通信エラーが発生しました。」)。
+  it("★本文のある 500 は「保存できませんでした。」(通信エラーと述べない)", async () => {
     renderEditPage();
     await saveAndFail(
       new ApiError(500, { error: { code: "internal_error", message: "内部エラー" } }, "内部エラー"),
     );
-    expect(mockToastError).toHaveBeenCalledWith("通信エラーが発生しました。");
+    expect(mockToastError).toHaveBeenCalledWith("保存できませんでした。");
+    expect(mockToastError).not.toHaveBeenCalledWith("通信エラーが発生しました。");
     expect(mockToastError).not.toHaveBeenCalledWith(UNREACHABLE);
+    // 画面の上の欄はサーバーの文のまま。
+    expect(await screen.findByText("内部エラー")).toBeTruthy();
+  });
+
+  it("★404 は「保存できませんでした。」(通信エラーと述べない)", async () => {
+    renderEditPage();
+    await saveAndFail(
+      new ApiError(404, { error: { code: "not_found", message: "セットプレイが見つかりません" } }, "セットプレイが見つかりません"),
+    );
+    expect(mockToastError).toHaveBeenCalledWith("保存できませんでした。");
+    expect(mockToastError).not.toHaveBeenCalledWith("通信エラーが発生しました。");
+    expect(await screen.findByText("セットプレイが見つかりません")).toBeTruthy();
+  });
+
+  it("対照: 入力の誤り(400)は「保存できませんでした。」のまま", async () => {
+    renderEditPage();
+    await saveAndFail(
+      new ApiError(
+        400,
+        {
+          error: {
+            code: "validation_failed",
+            message: "入力に誤りがあります",
+            details: {
+              validations: {
+                issues: [{ code: "VAL-S06", message: "セットプレイ名は必須です", severity: "error", field: "name" }],
+              },
+            },
+          },
+        },
+        "入力に誤りがあります",
+      ),
+    );
+    expect(mockToastError).toHaveBeenCalledWith("保存できませんでした。");
+  });
+
+  it("対照: 重複は「保存できませんでした。」のまま", async () => {
+    renderEditPage();
+    await saveAndFail(duplicateSetupError());
+    expect(mockToastError).toHaveBeenCalledWith("保存できませんでした。");
+  });
+
+  it("対照: 版の不一致はトーストを出さない(モーダルへ)", async () => {
+    renderEditPage();
+    await saveAndFail(versionConflictError());
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+});
+
+// ★★M66-01 §4.1: 取り直し(窓へ戻ったとき)で、保存していない入力を上書きせず、送る版も進めない。
+describe("M66-01 ★取り直しで入力と送る版が開いたときのまま(セットプレイの編集)", () => {
+  const refetched = { ...mockSetupData, name: "別のタブで保存した名前", version: 3 };
+
+  it("取り直しで新しい版が届いても、利用者の入力が残る", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(editPage(qc));
+    fireEvent.click(screen.getByTestId("setup-type-name"));
+    mockSetupCurrent = refetched;
+    view.rerender(editPage(qc));
+    expect(screen.getByTestId("setup-name").textContent).toBe("利用者がじっくり書いた名前");
+  });
+
+  it("触っていなくても、取り直しで入れ直さない(開いたときの値のまま)", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(editPage(qc));
+    mockSetupCurrent = refetched;
+    view.rerender(editPage(qc));
+    expect(screen.getByTestId("setup-name").textContent).toBe("既存セットプレイ");
+  });
+
+  it("★取り直しの後に保存すると、開いたときの版(2)を送る(3 を送らない)", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(editPage(qc));
+    fireEvent.click(screen.getByTestId("setup-type-name"));
+    mockSetupCurrent = refetched;
+    view.rerender(editPage(qc));
+    fireEvent.click(screen.getByText("保存"));
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalled());
+    expect(mockUpdateMutate.mock.calls[0][0]).toMatchObject({
+      id: 3,
+      input: { name: "利用者がじっくり書いた名前", version: 2 },
+    });
+  });
+
+  it("保存が済んだら応答の版へ進め、続けて保存すると新しい版を送る", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(editPage(qc));
+    mockUpdateMutate.mockImplementationOnce(
+      (_vars: unknown, opts: { onSuccess?: (d: unknown) => void }) =>
+        opts.onSuccess?.({ ...mockSetupData, version: 5 }),
+    );
+    fireEvent.click(screen.getByText("保存"));
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByText("保存"));
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledTimes(2));
+    expect(mockUpdateMutate.mock.calls[0][0]).toMatchObject({ input: { version: 2 } });
+    expect(mockUpdateMutate.mock.calls[1][0]).toMatchObject({ input: { version: 5 } });
+  });
+
+  it("★対象が外れてから同じ id へ戻ったら(編集 →［コピー］→ 重複のリンクで戻る)、入れ直す", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(editPage(qc));
+    fireEvent.click(screen.getByTestId("setup-type-name"));
+    mockSetupCurrent = undefined; // 登録へ移った(編集の取得は無効)
+    view.rerender(editPage(qc));
+    mockSetupCurrent = { ...mockSetupData, version: 4 };
+    view.rerender(editPage(qc));
+    expect(screen.getByTestId("setup-name").textContent).toBe("既存セットプレイ");
+  });
+
+  it("別のセットプレイへ移ったら(id が変わったら)、そちらの値と版で入れる", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(editPage(qc));
+    mockSetupCurrent = { ...mockSetupData, id: 9, name: "移った先", version: 11 };
+    view.rerender(editPage(qc));
+    expect(screen.getByTestId("setup-name").textContent).toBe("移った先");
+    fireEvent.click(screen.getByText("保存"));
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalled());
+    expect(mockUpdateMutate.mock.calls[0][0]).toMatchObject({ input: { version: 11 } });
   });
 });

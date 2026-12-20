@@ -1,5 +1,5 @@
 import { useMemo, useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import Header from "@/components/Header";
 
@@ -536,6 +536,8 @@ export default function ComboListPage() {
             onToggleSelect={handleToggleSelect}
             isSelectionAtMax={isAtMax}
             recipeSurfaceDefault={LIST_RECIPE_FULL_VIEW_DEFAULT}
+            // ★M68-01: レシピを文字でコピーする口(一覧 ・マイコンボだけ)。
+            showRecipeCopy
             busy={isPlaceholder}
             onSetupClick={handleSetupClick}
             inlineEdit={{

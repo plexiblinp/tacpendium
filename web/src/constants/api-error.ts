@@ -114,6 +114,18 @@ export const API_ERROR_CODE_TOO_MANY_ATTEMPTS = "too_many_attempts";
  */
 export const API_ERROR_CODE_CURRENT_USER_REQUIRED = "current_user_required";
 
+// ─── 利用者の削除を拒む(M61-01) ───────────────────────────────────────────────
+
+/** 今選んでいる利用者は削除できない(HTTP 409)。internal/model.ErrorCodeUserDeleteSelf と同値。 */
+export const API_ERROR_CODE_USER_DELETE_SELF = "user_delete_self";
+/** 最後の 1 人の利用者は削除できない(HTTP 409)。internal/model.ErrorCodeUserDeleteLastUser と同値。 */
+export const API_ERROR_CODE_USER_DELETE_LAST_USER = "user_delete_last_user";
+/**
+ * 既定のプリセットがその人のカスタムプリセットを指すため削除できない(HTTP 409)。
+ * internal/model.ErrorCodeUserDeleteDefaultPreset と同値。
+ */
+export const API_ERROR_CODE_USER_DELETE_DEFAULT_PRESET = "user_delete_default_preset";
+
 /**
  * 更新の確認が切られている(HTTP 409。M49-02)。internal/model.ErrorCodeUpdateCheckDisabled と同値。
  * ★config.toml の [update_check] enabled = false。enabled は起動時にだけ読まれ、切られて
@@ -149,3 +161,13 @@ export const VAL_C02_DUPLICATE_COMBO = "VAL-C02";
  *   保存の結果から本警告を落とす(開発者の決定＝フロントで扱い、BE の検証は変えない)。
  */
 export const VAL_C03_STARTER_MATCHES_STEP1 = "VAL-C03";
+
+/**
+ * ★M65-01: 数値欄に数として読めない中身が残っている(VAL-C27・フロントだけの検査。ERROR)。
+ *
+ * ★サーバには無い番号である——サーバは数か null しか受け取らない。ブラウザは `type="number"` の欄に
+ *   「-」「.」だけ等の読めない中身が残ると `value === ""`(`validity.badInput`)を渡すため、
+ *   そのまま送ると黙って空で保存される。⇒ 画面が保存の前に止める(番号は設計卓が予約した)。
+ * ★文面は `errors.val.VAL-C27`(5 言語。`ja` も空にしない＝サーバの文が無いため)。
+ */
+export const VAL_C27_UNREADABLE_NUMBER = "VAL-C27";

@@ -13,7 +13,7 @@ import { useCharacters } from "@/features/character/hooks/useCharacters";
 import { useCommandIndex, useMotionCommands } from "@/features/moves/api";
 import type { MotionCommandDTO, Move } from "@/features/moves/types";
 
-import { hasUniqueRushVariant } from "../../inputResolution";
+import { hasSpecialRushVariant, hasUniqueRushVariant } from "../../inputResolution";
 import type {
   CommandIndexEntries,
   NumpadDirection,
@@ -169,6 +169,8 @@ export function VirtualController({
   // 特殊技のラッシュ版が seed に存在するときだけ特殊技タブにラッシュトグルを出す(データ駆動)。
   // ★母集団は inputMoves である(M31-06)。⇒ 外した技のラッシュ版だけを根拠にトグルを出さない。
   const uniqueRushAvailable = hasUniqueRushVariant(inputMoves);
+  // M54-04: 必殺技のラッシュ版が在るキャラだけ、必殺技タブにもラッシュトグルを出す(状態 rushOn は共有)。
+  const specialRushAvailable = hasSpecialRushVariant(inputMoves);
   // ★★M44-04(CHANGE-241・追補): 6 タブ(特殊技 / TC / 必殺技 / SA / 未分類 / キャラ固有状態)の
   //   技ボタンで、技名の下に設定の既定のプリセットの表記を小さく添える。★変わるのは見える文字だけ
   //   —— 押したときに入る move id は各パネルが従来どおり `m.id` から決める。
@@ -453,10 +455,27 @@ export function VirtualController({
         </TabsContent>
 
         <TabsContent value="special">
+          {/*
+            ★M54-04: 必殺技タブのラッシュ版トグル(枠の中の末尾＝通常技 ・特殊技と同じ位置)。
+              状態は通常技 ・特殊技と同じ rushOn を共有し、同じ handleRushToggle を通す。
+          */}
           <SpecialMovePanel
             moves={inputMoves}
             onAdd={addResolvedMove}
             aliasLookup={aliasLookup ?? undefined}
+            rushOn={specialRushAvailable && rushOn}
+            footer={
+              specialRushAvailable ? (
+                <RushToggleRow
+                  checked={rushOn}
+                  onToggle={handleRushToggle}
+                  ariaLabel={t("controller.rush.specialMoveToggleAria")}
+                  label={t("controller.rush.label")}
+                  hint={t("controller.rush.specialMoveHint")}
+                  testId="recipe-special-rush-toggle"
+                />
+              ) : undefined
+            }
           />
         </TabsContent>
 

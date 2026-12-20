@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { fetchCharacters } from "./support/characters";
+import { characterIdsOf } from "./support/character";
 import { buildComboCsv } from "./support/combo-io";
 import { dataNames, enText, expectNoJapanese, initializeConfig } from "./support/no-japanese";
 
@@ -80,9 +80,7 @@ test.describe("M51-02b 英語の画面に日本語が残らない(確定反撃 �
 
   test.beforeEach(async ({ page }) => {
     await initializeConfig(page);
-    const cs = await fetchCharacters(page.request);
-    ryu = cs.find((c) => c.code === "ryu")!.id;
-    ken = cs.find((c) => c.code === "ken")!.id;
+    [ryu, ken] = await characterIdsOf(page.request, "ryu", "ken");
   });
 
   /** 採用前の PC 版のコンボと、成立ツリーに出る相手技を用意する(m18-02 と同じ決定論のセットアップ)。 */

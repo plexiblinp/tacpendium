@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { Move } from "@/features/moves/types";
 
@@ -11,6 +11,7 @@ import {
   OD_VARIANT_FLAG,
   OD_VARIANT_ORDER,
   deriveSpecialFamilies,
+  resolveRushByCode,
 } from "../../inputResolution";
 import type { AliasLookup } from "../../moveLabel";
 import { NO_ALIAS, labelAria, resolveFamilyLabel } from "../../moveLabel";
@@ -104,15 +105,33 @@ interface Props {
    * ★見える名前だけを決める。系統の選択と `onAdd` の move id は従来どおり。未指定なら公式名。
    */
   aliasLookup?: AliasLookup;
+  /**
+   * M54-04: ラッシュ版トグルが ON か。ON の間は各ボタンが押す技を `rush_<code>` の行へ引き替える
+   * (ファミリー ・変種 ・強度の選び方は変えない)。ラッシュ版の無い技のボタンは押せない
+   * (DirectSpecPanel と同じ扱い)。OD の flags はそのまま付ける。
+   */
+  rushOn?: boolean;
+  /** M54-04: 枠の中の末尾に置く行(ラッシュ版トグル)。通常技 ・特殊技のタブと同じ位置。 */
+  footer?: ReactNode;
 }
 
 export function SpecialMovePanel({
   moves,
   onAdd,
   aliasLookup = NO_ALIAS,
+  rushOn = false,
+  footer,
 }: Props) {
   const { t } = useTranslation();
   const families = deriveSpecialFamilies(moves);
+  // M54-04: ラッシュ ON のとき、ボタンの技の id を rush_<code> の行の id へ引き替える(無ければ null＝押せない)。
+  const pick = (id: number | undefined): number | null => {
+    if (id == null) return null;
+    if (!rushOn) return id;
+    const code = moves.find((m) => m.id === id)?.code;
+    return code != null ? resolveRushByCode(moves, code) : null;
+  };
+  const rushSuffix = rushOn ? ` ${t("controller.rush.label")}` : "";
   const [selectedFamily, setSelectedFamily] = useState<string | null>(null);
   // ★変種の選択はファミリーごとに独立している。★ファミリーを変えたら通常へ戻す
   //   —— 前のファミリーで選んだ「ホールド」が、次のファミリーへ持ち越されると
@@ -284,20 +303,24 @@ export function SpecialMovePanel({
               {noneId != null && (
                 <ControllerButton
                   label={t("controller.special.none")}
-                  aria={`${selectedName} ${t("controller.special.none")}`}
+                  aria={`${selectedName} ${t("controller.special.none")}${rushSuffix}`}
                   size="chip"
-                  onClick={() => onAdd(noneId)}
+                  disabled={pick(noneId) == null}
+                  onClick={() => {
+                    const id = pick(noneId);
+                    if (id != null) onAdd(id);
+                  }}
                   testId="recipe-special-strength-none"
                 />
               )}
               {hasPlainStrength &&
                 PLAIN_STRENGTHS.map(({ s: st, labelKey, tone }) => {
-                  const id = byStrength[st];
+                  const id = pick(byStrength[st]);
                   return (
                     <ControllerButton
                       key={st}
                       label={t(labelKey)}
-                      aria={`${selectedName} ${t(labelKey)}`}
+                      aria={`${selectedName} ${t(labelKey)}${rushSuffix}`}
                       size="chip"
                       tone={tone}
                       disabled={id == null}
@@ -309,10 +332,14 @@ export function SpecialMovePanel({
               {odId != null && (
                 <ControllerButton
                   label={OD_PLAIN_LABEL}
-                  aria={`${selectedName} ${OD_PLAIN_LABEL}`}
+                  aria={`${selectedName} ${OD_PLAIN_LABEL}${rushSuffix}`}
                   size="chip"
                   tone="od"
-                  onClick={() => onAdd(odId)}
+                  disabled={pick(odId) == null}
+                  onClick={() => {
+                    const id = pick(odId);
+                    if (id != null) onAdd(id);
+                  }}
                   testId="recipe-special-od-plain"
                 />
               )}
@@ -348,10 +375,14 @@ export function SpecialMovePanel({
                     <ControllerButton
                       key={v}
                       label={t(OD_SHORT_LABEL_KEY[v])}
-                      aria={`${selectedName} ${t(OD_LABEL_KEY[v])}`}
+                      aria={`${selectedName} ${t(OD_LABEL_KEY[v])}${rushSuffix}`}
                       size="chip"
                       tone="od"
-                      onClick={() => onAdd(odId, [OD_VARIANT_FLAG[v]])}
+                      disabled={pick(odId) == null}
+                      onClick={() => {
+                        const id = pick(odId);
+                        if (id != null) onAdd(id, [OD_VARIANT_FLAG[v]]);
+                      }}
                       testId={`recipe-special-od-${v}`}
                     />
                   ))}
@@ -361,6 +392,8 @@ export function SpecialMovePanel({
           )}
         </div>
       </div>
+      {/* M54-04: ラッシュ版トグル(枠の中の末尾)。 */}
+      {footer != null && <div className="mt-2">{footer}</div>}
     </div>
   );
 }

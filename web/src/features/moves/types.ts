@@ -117,6 +117,8 @@ export interface UpdateMoveRequest {
 
 // ラッシュ版生成の対象判定(category ∈ {normal, unique} ∧ is_aerial=false、DES-003 §3.3)。
 // グリッドの「ラッシュ版生成」ボタンの活性条件に用いる(サーバ側でも強制)。
+// ★必殺技のラッシュ版(M54-04・000017)は seed だけが持つ。利用者がグリッドから作る対象には含めない
+//   (本関数とサーバの rushEligible は変えていない)。入力面では必殺技タブのラッシュトグルから押せる。
 export function isRushEligible(m: Pick<Move, "category" | "isAerial">): boolean {
   return !m.isAerial && (m.category === "normal" || m.category === "unique");
 }

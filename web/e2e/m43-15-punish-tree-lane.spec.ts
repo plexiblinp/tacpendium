@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addMinimalRecipeStep } from "./support/editor-input";
+import { characterIdOf } from "./support/character";
 
 // M43-15: 確定反撃サーチの改善の束。
 // A: 成立ツリーの照合がレーンを区別する＝同じ始動技の「その場」と「前方ステップ」のノードに、
@@ -38,14 +39,6 @@ async function initialize(request: Req) {
       },
     });
   }
-}
-
-async function charId(request: Req, code: string): Promise<number> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return ((await res.json()).items as Array<{ id: number; code: string }>).find(
-    (c) => c.code === code,
-  )!.id;
 }
 
 async function moves(request: Req, characterId: number): Promise<Move[]> {
@@ -116,8 +109,8 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
 
   test("A: 同じ始動技の「その場」と「前方ステップ」のノードに同じコンボが出ない", async ({ page }) => {
     const request = page.request;
-    const ryu = await charId(request, "ryu");
-    const ken = await charId(request, "ken");
+    const ryu = await characterIdOf(request, "ryu");
+    const ken = await characterIdOf(request, "ken");
     const { opponent, starter } = pickGroundAndDash(await scan(request, ryu, ken, "just_parry"));
     const dashForward = (await moves(request, ryu)).find((m) => m.code === "dash_forward")!;
     expect(dashForward, "ryu.dash_forward が未 seed").toBeTruthy();
@@ -188,8 +181,8 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
   //   ⇒ 前ジャンプを持たずに始動技から始まるレシピ(普段の飛び込みコンボ)も jump の下に出る。
   test("C: 飛び込みコンボ [ジャンプ強K, …] はジャンプ経由のノードに出る", async ({ page }) => {
     const request = page.request;
-    const ryu = await charId(request, "ryu");
-    const ken = await charId(request, "ken");
+    const ryu = await characterIdOf(request, "ryu");
+    const ken = await characterIdOf(request, "ken");
     const tree = await scan(request, ryu, ken, "just_parry");
     let found: { oppMoveId: number; starter: Starter } | undefined;
     for (const node of tree.nodes) {
@@ -229,8 +222,8 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
     page,
   }) => {
     const request = page.request;
-    const ryu = await charId(request, "ryu");
-    const ken = await charId(request, "ken");
+    const ryu = await characterIdOf(request, "ryu");
+    const ken = await characterIdOf(request, "ken");
     const hadoken = (await moves(request, ken)).find((m) => m.code === "hadoken_light");
     expect(hadoken, "ken.hadoken_light が未 seed").toBeTruthy();
     const tree = await scan(request, ryu, ken, "block");
@@ -282,8 +275,8 @@ test.describe("M43-15 確定反撃サーチの改善の束", () => {
     page,
   }) => {
     const request = page.request;
-    const ryu = await charId(request, "ryu");
-    const ken = await charId(request, "ken");
+    const ryu = await characterIdOf(request, "ryu");
+    const ken = await characterIdOf(request, "ken");
     const hadoken = (await moves(request, ken)).find((m) => m.code === "hadoken_light")!;
 
     await page.goto(`/punish/search?self=${ryu}&opp=${ken}&guard=block&moves=all`);

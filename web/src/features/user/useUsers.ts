@@ -9,6 +9,7 @@ import type {
   SessionUser,
   UpdateUserRequest,
   User,
+  UserDeletionPreview,
 } from "./types";
 
 /**
@@ -102,6 +103,43 @@ export function useRenameUser() {
     mutationFn: ({ id, ...req }: UpdateUserRequest & { id: number }) =>
       userApi.rename(id, req),
     onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.users() });
+    },
+  });
+}
+
+/**
+ * useUserDeletionPreview は利用者を消したときに消える件数と、消せるか ・理由を読む(M61-01)。
+ *
+ * ★id が null の間は取らない(確認のダイアログを開く前)。
+ * ★消せるかの判定はサーバが持つ(自分自身 ・最後の 1 人 ・既定のプリセット)。画面で作り直さない。
+ */
+export function useUserDeletionPreview(id: number | null) {
+  return useQuery<UserDeletionPreview>({
+    queryKey: queryKeys.userDeletionPreview(id ?? 0),
+    queryFn: () => userApi.deletionPreview(id as number),
+    enabled: id !== null,
+    retry: false,
+  });
+}
+
+/**
+ * useDeleteUser は利用者を完全に消す(M61-01)。
+ *
+ * ★成功したら一覧を引き直す(件数の口も先頭が users なので一緒に引き直す)。2 人 → 1 人になると、
+ * 選ぶ画面 ・ヘッダの利用者表示は出なくなる(FR502。今の作りのまま)。
+ */
+export function useDeleteUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => userApi.remove(id),
+    onSuccess: async (_data, id) => {
+      // ★消えた人を手元の一覧から先に外し、その人の件数を捨てる。外さずに一覧を無効化すると、
+      //   取り直すまでその人の行が画面に残り、消えた人の件数を取りに行く(404)。
+      queryClient.setQueryData<User[]>(queryKeys.users(), (prev) =>
+        prev?.filter((u) => u.id !== id),
+      );
+      queryClient.removeQueries({ queryKey: queryKeys.userDeletionPreview(id), exact: true });
       await queryClient.invalidateQueries({ queryKey: queryKeys.users() });
     },
   });

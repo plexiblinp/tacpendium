@@ -2,6 +2,7 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import React from "react";
+import { queryKeys } from "@/lib/query-keys";
 import { useUpdateConfig } from "./useUpdateConfig";
 
 vi.mock("@/lib/api-client", () => ({
@@ -11,10 +12,7 @@ vi.mock("@/lib/api-client", () => ({
 import { fetchJSON } from "@/lib/api-client";
 const mockedFetchJSON = vi.mocked(fetchJSON);
 
-function createWrapper() {
-  const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function createWrapper(qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client: qc }, children);
 }
@@ -111,6 +109,29 @@ describe("useUpdateConfig", () => {
       sessionStorage.setItem(FILTERS_KEY, JSON.stringify("character_id=4"));
       await runMutation({ defaults: { characterId: 5 } }, { fail: true });
       expect(savedFilters()).toBe("character_id=4");
+    });
+  });
+
+  // ── M61-01(レビュー 中-2): 既定のプリセットを変えたら、利用者を消せるかの判定を取り直す ──
+  describe("既定のプリセットの更新で、利用者を消せるかの判定を無効化する", () => {
+    async function run(defaults: { characterId?: number; presetId?: number }) {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      qc.setQueryData(queryKeys.userDeletionPreview(2), { deletable: true });
+      mockedFetchJSON.mockResolvedValueOnce(mockConfigResponse);
+      const { result } = renderHook(() => useUpdateConfig(), { wrapper: createWrapper(qc) });
+      await act(async () => {
+        result.current.mutate({ defaults });
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      return qc.getQueryState(queryKeys.userDeletionPreview(2))?.isInvalidated;
+    }
+
+    it("presetId を含む更新では無効化する", async () => {
+      expect(await run({ presetId: 7 })).toBe(true);
+    });
+
+    it("presetId を含まない更新では無効化しない", async () => {
+      expect(await run({ characterId: 5 })).toBe(false);
     });
   });
 });

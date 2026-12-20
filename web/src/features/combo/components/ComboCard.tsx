@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,6 +25,7 @@ import {
   MyComboStatusCell,
   RowLeadControls,
 } from "./ComboTableRow";
+import { ComboRecipeCopy } from "./RecipeCopyButtons";
 import RecipeText, { MemoFirstLine } from "./RecipeText";
 import { SetupTreeItems } from "./SetupTreeRow";
 
@@ -51,6 +52,8 @@ interface ComboCardProps {
   inlineEdit?: RowInlineEdit;
   /** ★M56-02: セットプレイのツリーの項目を押したとき(省略時は `/setups/:id` へ移る)。 */
   onSetupClick?: (setupId: number) => void;
+  /** ★M68-01: レシピを文字でコピーする口を出すか(一覧 ・マイコンボだけ。表の行と同じ)。 */
+  showRecipeCopy?: boolean;
 }
 
 const CHIP_CLASS =
@@ -91,6 +94,7 @@ export default function ComboCard({
   recipeSurfaceDefault = false,
   inlineEdit,
   onSetupClick,
+  showRecipeCopy = false,
 }: ComboCardProps) {
   const { t } = useTranslation();
   const { fullView } = useRecipeFullView(recipeSurfaceDefault);
@@ -160,13 +164,18 @@ export default function ComboCard({
           />
         )}
         {/* ★★M56-05: 表の行と同じ先頭の口(セットプレイの展開 ＋ その下にその場で直す)。 */}
-        {(canExpand || inlineEdit) && (
+        {(canExpand || inlineEdit || showRecipeCopy) && (
           <RowLeadControls
             comboId={combo.id}
             canExpand={canExpand}
             expanded={expanded}
             onToggleExpand={onToggleExpand}
             inlineEdit={inlineEdit}
+            recipeCopy={
+              showRecipeCopy ? (
+                <ComboRecipeCopy combo={combo} recipe={combo.defaultRecipe} variant="compact" />
+              ) : undefined
+            }
           />
         )}
         <div className="min-w-0 flex-1">
@@ -297,7 +306,11 @@ export default function ComboCard({
 
       {canExpand && expanded && combo.setups && (
         <div className="mt-2 border-t border-border pt-1 pl-4 text-sm">
-          <SetupTreeItems setups={combo.setups} onSetupClick={onSetupClick} />
+          <SetupTreeItems
+            setups={combo.setups}
+            onSetupClick={onSetupClick}
+            parentCombo={showRecipeCopy ? combo : undefined}
+          />
         </div>
       )}
     </li>

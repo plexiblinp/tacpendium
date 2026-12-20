@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { seedRyuCharacterId } from "./support/combo-api";
+import { ryuCharacterId } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // M12-06 E-1 回帰: CHANGE-043(presence-detection 単一トライステート)後の最大回帰リスク
@@ -63,7 +63,7 @@ function fixturePayload(characterId: number, memo: string) {
 }
 
 async function createFixtureCombo(page: Page, memo: string): Promise<number> {
-  const characterId = await seedRyuCharacterId(page);
+  const characterId = await ryuCharacterId(page);
   const res = await page.request.post("/api/combos", {
     data: fixturePayload(characterId, memo),
   });

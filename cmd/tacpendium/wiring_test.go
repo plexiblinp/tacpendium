@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	appconfig "github.com/plexiblinp/tacpendium/internal/config"
+	backupsvc "github.com/plexiblinp/tacpendium/internal/service/backup"
 	combosvc "github.com/plexiblinp/tacpendium/internal/service/combo"
 	configsvc "github.com/plexiblinp/tacpendium/internal/service/config"
 	"github.com/plexiblinp/tacpendium/internal/service/depcheck"
@@ -24,6 +25,11 @@ import (
 // ならなかった状態(指示書 §1.1 の共通の根)を塞ぐ。
 // ★破壊確認(配線の 1 行を消すと赤)は完了報告に貼る。
 
+// stubBackupService は wireServices へ渡す手動バックアップのサービスの代わり(M61-01)。
+// ★本番は runOnce が newBackupService で作る。ここでは nil でないこと(利用者の削除の
+// スナップショットの依存が配線されること)だけを見るため、何もしない。
+type stubBackupService struct{ backupsvc.Service }
+
 // wireForTest は使い捨ての DB と設定で wireServices を通し、その間の警告ログを返す。
 // ★推測で付けた名前(指示書 §9.2)。
 func wireForTest(t *testing.T) (*appServices, *sql.DB, *appconfig.Config, string) {
@@ -35,7 +41,7 @@ func wireForTest(t *testing.T) (*appServices, *sql.DB, *appconfig.Config, string
 	var buf bytes.Buffer
 	prev := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
-	svcs, err := wireServices(context.Background(), db, cfg, configPath)
+	svcs, err := wireServices(context.Background(), db, cfg, configPath, stubBackupService{})
 	slog.SetDefault(prev)
 	if err != nil {
 		t.Fatalf("wireServices: %v", err)

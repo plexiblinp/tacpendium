@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 
+import { characterOf } from "./support/character";
 import {
   clearGameUpdatePostpone,
   currentDataVersion,
@@ -15,7 +16,7 @@ import {
 //             破壊確認 (c) 640px 以上でもバナーが出ること は、この 1 本に同居している
 //             (どちらも同じ往復の途中で主張できるため、test を分けていない)。
 //   test 2: 破壊確認 (b) 延期してもバナーだけが消え、一覧のボタンは消えないこと
-//   test 3: 専用画面の行アクション ——［コピー］は出さず［削除］を出す。
+//   test 3: 専用画面の行アクション ——［複製］(M68-01 で「コピー」から改名)は出さず［削除］を出す。
 //           削除で件数が減り、復元すると基準はそのままで件数が戻る
 //   test 4/5: ［詳細］→ 編集 → 保存でも専用画面へ戻る(M48-03 #7)と、その対照
 //
@@ -37,17 +38,7 @@ const STAMP = `m2802c-${Date.now()}`;
 const OLD_BASELINE = "2020.01.01.00";
 const MARKER = "2020.06.01.00";
 
-type Char = { id: number; code: string; nameJa: string };
 type Move = { id: number; code: string; category: string };
-
-async function ryu(request: APIRequestContext): Promise<Char> {
-  const res = await request.get("/api/games/1/characters");
-  expect(res.ok()).toBeTruthy();
-  const chars = (await res.json()).items as Char[];
-  const found = chars.find((c) => c.code === "ryu");
-  if (!found) throw new Error("seed に ryu が居ない(配布クリーン状態の前提崩れ)");
-  return found;
-}
 
 /**
  * 本 spec が使う通常技を 3 本返す。
@@ -98,12 +89,14 @@ async function baselineOf(
 
 test.describe("M28-02c ゲーム更新の影響コンボ", () => {
   let characterId: number;
-  // ★3 本とも別の始動技にする(重複判定キーを test ごとに分ける)。
+  // ★始動技 ・位置 ・ヒット種別で重複判定キー(VAL-C02)を test ごとに分ける。分け切れない組
+  //   ((b) と「幅 390」＝同じ moves[1] ・corner_self ・normal)は、ステップの注記(modifiers.notes＝
+  //   recipe_hash の材料)に STAMP を入れて分ける(改善レーン 束 14)。memo はキーに入らない。
   let moves: [Move, Move, Move];
   let comboId: number;
 
   test.beforeAll(async ({ request }) => {
-    const character = await ryu(request);
+    const character = await characterOf(request, "ryu");
     characterId = character.id;
     moves = await tailNormalMoves(request, characterId);
 
@@ -206,7 +199,8 @@ test.describe("M28-02c ゲーム更新の影響コンボ", () => {
       characterId,
       isDraft: false,
       memo: `${STAMP}-b`,
-      steps: [{ stepOrder: 1, moveId: moves[1].id }],
+      // ★一意化は判定キー(VAL-C02)の中へ＝ステップの注記(recipe_hash の材料)。memo はキーに入らない(束 14)。
+      steps: [{ stepOrder: 1, moveId: moves[1].id, modifiers: { notes: `${STAMP}-b` } }],
       starterMoveId: moves[1].id,
       hitType: "normal",
       position: "corner_self",
@@ -239,7 +233,7 @@ test.describe("M28-02c ゲーム更新の影響コンボ", () => {
     await request.delete(`/api/combos/${second}`);
   });
 
-  test("専用画面の行アクション: コピーは出さず、削除で件数が減り、復元で戻る", async ({
+  test("専用画面の行アクション: 複製は出さず、削除で件数が減り、復元で戻る", async ({
     page,
     request,
   }) => {
@@ -247,7 +241,8 @@ test.describe("M28-02c ゲーム更新の影響コンボ", () => {
       characterId,
       isDraft: false,
       memo: `${STAMP}-c`,
-      steps: [{ stepOrder: 1, moveId: moves[2].id }],
+      // ★一意化は判定キー(VAL-C02)の中へ＝ステップの注記(recipe_hash の材料)。memo はキーに入らない(束 14)。
+      steps: [{ stepOrder: 1, moveId: moves[2].id, modifiers: { notes: `${STAMP}-c` } }],
       starterMoveId: moves[2].id,
       hitType: "normal",
       position: "corner_opponent",
@@ -264,10 +259,10 @@ test.describe("M28-02c ゲーム更新の影響コンボ", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/game-update/combos");
 
-    // ★★［コピー］は出さない —— コピーで生まれる行は基準が現在版で埋まるため
+    // ★★［コピー］(M68-01 で「複製」へ改名 → M69-01 で戻した)は出さない —— コピーで生まれる行は基準が現在版で埋まるため
     //   「影響なし」として生まれ、元の行は影響ありのまま残る。
     //   ⇒ 直すための画面に置く操作ではない(2026-09-07 開発者判断)。
-    await expect(page.getByRole("link", { name: "コピー" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "コピー", exact: true })).toHaveCount(0);
 
     // 対象の行は［詳細］リンクの href で特定する(レシピは他の行と同じ文字列になるため)。
     const row = page.locator("tr", {
@@ -389,12 +384,13 @@ test.describe("M28-02c ゲーム更新の影響コンボ", () => {
   // ★M44-05(指示書 §4.6 ／ followup game-update-card-copy-action-unverified): 幅 639px 以下は
   //   表ではなくカードで描かれる(ComboTable の isMobile 分岐)。上の test は幅 1280(表)だけを
   //   見ていたため、カードの操作欄にコピーが出ないことは確かめられていなかった。
-  test("幅 390 のカードでも［コピー］は出さず、［削除］は出す", async ({ page, request }) => {
+  test("幅 390 のカードでも［複製］は出さず、［削除］は出す", async ({ page, request }) => {
     const fourth = await createCombo(request, {
       characterId,
       isDraft: false,
       memo: `${STAMP}-d`,
-      steps: [{ stepOrder: 1, moveId: moves[1].id }],
+      // ★一意化は判定キー(VAL-C02)の中へ＝ステップの注記(recipe_hash の材料)。memo はキーに入らない(束 14)。
+      steps: [{ stepOrder: 1, moveId: moves[1].id, modifiers: { notes: `${STAMP}-d` } }],
       starterMoveId: moves[1].id,
       hitType: "normal",
       position: "corner_self",
@@ -417,12 +413,12 @@ test.describe("M28-02c ゲーム更新の影響コンボ", () => {
         has: page.locator(`a[href="/combos/${fourth}"]`),
       });
       await expect(card).toHaveCount(1);
-      // ★操作欄が描かれていること(コピーが「無い」ことの前提)。
+      // ★操作欄が描かれていること(複製が「無い」ことの前提)。
       await expect(
         card.getByRole("link", { name: "削除" }).or(card.getByRole("button", { name: "削除" })),
       ).toHaveCount(1);
-      await expect(card.getByRole("link", { name: "コピー" })).toHaveCount(0);
-      await expect(page.getByRole("link", { name: "コピー" })).toHaveCount(0);
+      await expect(card.getByRole("link", { name: "コピー", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "コピー", exact: true })).toHaveCount(0);
     } finally {
       await request.delete(`/api/combos/${fourth}`);
     }

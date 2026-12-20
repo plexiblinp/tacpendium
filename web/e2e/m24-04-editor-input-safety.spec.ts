@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 import { characterIdOf, gotoNewComboFor } from "./support/character";
+import { purgeCombos } from "./support/combo-api";
 import {
   NARROW_VIEWPORT,
   addMinimalRecipeStep,
@@ -26,6 +27,14 @@ import {
 //     (フッタは sm(640px)未満でだけ出る)。
 
 const STAMP = `m2404-${Date.now()}`;
+
+// ★画面から本登録するテストは、作った id を積んで afterEach で後片付けする(改善レーン 束 14)。
+//   STAMP は memo にしか入らず、重複の判定キー(VAL-C02)に入らない。⇒ 途中で落ちた回の残骸が
+//   retry ・後に走る spec の同じ登録を VAL-C02 で落とす。後片付けはテストの成否に依らず走る。
+const createdComboIds: number[] = [];
+test.afterEach(async ({ request }) => {
+  await purgeCombos(request, createdComboIds);
+});
 
 test.describe("M24-04 未保存のまま離れようとしたときの確認(CO-003)", () => {
   // ★ケース(1): 画面内のリンクを踏む。
@@ -105,7 +114,7 @@ test.describe("M24-04 未保存のまま離れようとしたときの確認(CO-
     await addNonMoveRecipeStep(page);
     await addRecipeStep(page, moveId);
 
-    await Promise.all([
+    const [saveRes] = await Promise.all([
       page.waitForResponse(
         (r) =>
           r.request().method() === "POST" &&
@@ -113,6 +122,7 @@ test.describe("M24-04 未保存のまま離れようとしたときの確認(CO-
       ),
       page.getByRole("button", { name: "保存" }).click(),
     ]);
+    if (saveRes.ok()) createdComboIds.push(((await saveRes.json()) as { id: number }).id);
 
     // 保存は成功し、警告つきの案内が出て画面に留まっている。
     await page.getByRole("button", { name: "このページに留まる" }).click();

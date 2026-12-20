@@ -25,6 +25,14 @@ export function useUpdateConfig() {
       if (variables.defaults?.characterId !== undefined) {
         clearSessionCharacterId();
       }
+
+      // M61-01(レビュー 中-2): 既定のプリセットを書き換えたら、利用者を消せるかの判定を取り直す。
+      // ★「既定のプリセットがその人のカスタムを指すなら消せない」(§4.3-3)。設定の画面の理由の文が
+      //   「設定で既定のプリセットを変えてから削除してください」と案内するので、同じ画面で変えたら
+      //   すぐに［削除］の可否が変わる必要がある。users() の無効化は前方一致で件数の口にも当たる。
+      if (variables.defaults?.presetId !== undefined) {
+        void qc.invalidateQueries({ queryKey: queryKeys.users() });
+      }
     },
   });
 }

@@ -23,6 +23,14 @@ type Repository interface {
 	Update(ctx context.Context, userID, tagID int64, input model.UpdateTagInput) (*model.Tag, error)
 	Delete(ctx context.Context, userID, tagID int64) error
 	CountUsage(ctx context.Context, tagID int64) (int, error)
+	// CountByUser はその利用者のタグの件数を返す(M61-01)。tx が非 nil ならトランザクション上で数える。
+	CountByUser(ctx context.Context, tx *sql.Tx, userID int64) (int, error)
+	// CountTaggedCombosByUser はその利用者のタグが 1 つ以上貼られたコンボの数を返す(M61-01。
+	// マイコンボの登録の件数)。ゴミ箱のコンボも数える(利用者を消すと、その登録も消えるため)。
+	CountTaggedCombosByUser(ctx context.Context, tx *sql.Tx, userID int64) (int, error)
+	// DeleteByUserTx はその利用者のタグを combo_tags → tags の順に明示的に消し、消したタグの件数を返す
+	// (M61-01。CASCADE は二重の保険)。コンボ本体には触れない。
+	DeleteByUserTx(ctx context.Context, tx *sql.Tx, userID int64) (int64, error)
 }
 
 type repository struct {
@@ -226,4 +234,51 @@ func (r *repository) CountUsage(ctx context.Context, tagID int64) (int, error) {
 		return 0, fmt.Errorf("tag count usage: %w", err)
 	}
 	return count, nil
+}
+
+func (r *repository) countByUser(ctx context.Context, tx *sql.Tx, q string, userID int64) (int, error) {
+	var n int
+	var err error
+	if tx != nil {
+		err = tx.QueryRowContext(ctx, q, userID).Scan(&n)
+	} else {
+		err = r.db.QueryRowContext(ctx, q, userID).Scan(&n)
+	}
+	return n, err
+}
+
+func (r *repository) CountByUser(ctx context.Context, tx *sql.Tx, userID int64) (int, error) {
+	n, err := r.countByUser(ctx, tx, `SELECT COUNT(*) FROM tags WHERE user_id = ?`, userID)
+	if err != nil {
+		return 0, fmt.Errorf("tag count by user: %w", err)
+	}
+	return n, nil
+}
+
+func (r *repository) CountTaggedCombosByUser(ctx context.Context, tx *sql.Tx, userID int64) (int, error) {
+	n, err := r.countByUser(ctx, tx, `
+		SELECT COUNT(DISTINCT ct.combo_id)
+		FROM combo_tags ct
+		JOIN tags t ON t.id = ct.tag_id
+		WHERE t.user_id = ?`, userID)
+	if err != nil {
+		return 0, fmt.Errorf("tag count tagged combos by user: %w", err)
+	}
+	return n, nil
+}
+
+func (r *repository) DeleteByUserTx(ctx context.Context, tx *sql.Tx, userID int64) (int64, error) {
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM combo_tags WHERE tag_id IN (SELECT id FROM tags WHERE user_id = ?)`, userID); err != nil {
+		return 0, fmt.Errorf("tag delete combo_tags by user: %w", err)
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM tags WHERE user_id = ?`, userID)
+	if err != nil {
+		return 0, fmt.Errorf("tag delete by user: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("tag delete by user rows affected: %w", err)
+	}
+	return n, nil
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { characterIdByCode, moveIdsOf } from "./support/recipe-view";
+import { characterIdOf } from "./support/character";
+import { moveIdsOf } from "./support/recipe-view";
 
 // M44-05(CHANGE-244): 外枠の幅と画面名。
 //
@@ -50,7 +51,7 @@ let trashedId = 0;
 let builtinPresetId = 0;
 
 test.beforeAll(async ({ request }) => {
-  const ryu = await characterIdByCode(request, "ryu");
+  const ryu = await characterIdOf(request, "ryu");
   const moves = await moveIdsOf(request, ryu);
   const create = async (memo: string, position: string) => {
     const res = await request.post("/api/combos", {

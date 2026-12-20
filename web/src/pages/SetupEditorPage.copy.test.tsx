@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router";
 import React from "react";
 
 import { SetupEditorPage } from "./SetupEditorPage";
@@ -90,11 +90,15 @@ vi.mock("react-i18next", () => ({
 
 function renderAt(path: string, routePattern: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  return render(pageAt(qc, path, routePattern));
+}
+
+function pageAt(qc: QueryClient, path: string, routePattern: string) {
+  return (
     React.createElement(
       QueryClientProvider, { client: qc },
       React.createElement(
-        MemoryRouter, { initialEntries: [path] },
+        MemoryRouter, { initialEntries: [path], useTransitions: false },
         React.createElement(NavigationGuardProvider, null,
           React.createElement(Routes, null,
             React.createElement(Route, {
@@ -104,7 +108,7 @@ function renderAt(path: string, routePattern: string) {
           ),
         ),
       ),
-    ),
+    )
   );
 }
 
@@ -192,5 +196,22 @@ describe("SetupEditorPage — コピー(SM-011)", () => {
     renderAt("/setups/3?copyFrom=4", "/setups/:setupId");
     expect(screen.getByText("setup.editor.editTitle")).toBeTruthy();
     expect(screen.getByTestId("name-value").textContent).toBe("コピー元セットプレイ");
+  });
+});
+
+// ★★M66-01(開発者の決定＝本サブで直す): コピー元も id ごとに 1 度だけ入れる。
+//   窓へ戻ったときの取り直しでコピー元が新しい参照で届いても、入力を入れ直さない。
+describe("M66-01 ★コピー元の取り直しで入力を入れ直さない", () => {
+  it("コピー元が新しい内容で届き直しても、最初に入れた値のまま", () => {
+    setupById = { 3: sourceSetup };
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const path = "/combos/5/setups/new?copyFrom=3";
+    const pattern = "/combos/:comboId/setups/new";
+    const view = render(pageAt(qc, path, pattern));
+    expect(screen.getByTestId("name-value").textContent).toBe("コピー元セットプレイ");
+    setupById = { 3: { ...sourceSetup, name: "取り直しで届いた名前", steps: [] } };
+    view.rerender(pageAt(qc, path, pattern));
+    expect(screen.getByTestId("name-value").textContent).toBe("コピー元セットプレイ");
+    expect(screen.getByTestId("steps-count").textContent).toBe("1");
   });
 });

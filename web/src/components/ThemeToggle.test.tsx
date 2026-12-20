@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import "@/lib/i18n";
@@ -65,7 +65,7 @@ describe("ThemeToggle", () => {
 
   it("共通ヘッダに 1 か所だけ置かれている(言語メニューの隣)", () => {
     render(
-      <MemoryRouter initialEntries={["/combos"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/combos"]}>
         <Header />
       </MemoryRouter>,
     );

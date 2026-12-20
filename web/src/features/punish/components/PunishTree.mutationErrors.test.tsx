@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -66,7 +66,7 @@ function renderTree() {
   });
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/punish/search"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/punish/search"]}>
         <PunishTree tree={tree} guardType="block" />
       </MemoryRouter>
     </QueryClientProvider>,

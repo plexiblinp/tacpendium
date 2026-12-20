@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 
-import { seedRyuCharacterId } from "./support/combo-api";
 import {
   fillRequiredComboFields,
   gotoNewComboRecipeFor,
@@ -117,7 +117,7 @@ test.describe("M23-05 削除済み行と再登録の衝突: 落とさずに知�
   test("削除 → 同じものを新規登録 → VAL-C14 → 削除したほうを復元 → VAL-R03", async ({
     page,
   }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     expect(characterId, "ゴミ箱画面の既定キャラは解決値(E2E 環境では 1)").toBe(TRASH_CHARACTER_ID);
 
     // ── 本登録のコンボ A を作り、ゴミ箱へ入れる ─────────────────────────

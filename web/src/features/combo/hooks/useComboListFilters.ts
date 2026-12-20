@@ -1,5 +1,5 @@
 import { useMemo, useCallback, useEffect, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import {
   SORT_FIELD_VALUES,
   DEFAULT_SORT_FIELD,

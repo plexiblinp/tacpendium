@@ -39,13 +39,19 @@
 type FilterBundle = object;
 
 export const queryKeys = {
-  /** コンボ一覧系。combos.all() は list / recent / trash の全部に前方一致で届く。 */
+  /** コンボ一覧系。combos.all() は list / recent / trash(登録されるのは trashPage)の全部に前方一致で届く。 */
   combos: {
     all: () => ["combos"] as const,
     /** ★例外: ComboListFilter は 14 フィールドの束であり、位置引数へ展開できない。 */
     list: <T extends FilterBundle>(filter: T) => ["combos", filter] as const,
     recent: () => ["combos", "recent"] as const,
     trash: (characterId: number) => ["combos", "trash", characterId] as const,
+    /**
+     * ゴミ箱のコンボの 1 ページ(M64-01)。★trash(characterId) の後ろへ limit ・offset を足した形であり、
+     *   trash(characterId) が前方一致で全ページに届く。
+     */
+    trashPage: (characterId: number, limit: number, offset: number) =>
+      ["combos", "trash", characterId, limit, offset] as const,
   },
 
   /** コンボ詳細系。combo.all() は detail / recipe / deleted の全部に届く。 */
@@ -191,6 +197,11 @@ export const queryKeys = {
   /** 手動バックアップとリストアの一覧(M42-03)。 */
   backups: () => ["backups"] as const,
   users: () => ["users"] as const,
+  /**
+   * 利用者を消したときに消える件数と、消せるか(M61-01)。★先頭を users にそろえる＝
+   * 利用者の一覧を無効化すると一緒に引き直す(消した ・作った ・選び直した後に古い判定を残さない)。
+   */
+  userDeletionPreview: (id: number) => ["users", id, "deletionPreview"] as const,
   /**
    * いま誰として操作するか(M48-05)。★サーバのセッション(Cookie)が決める。
    * 利用者が変わったら、利用者のスコープを持つ一覧(タグ・コンボ等)を引き直す。

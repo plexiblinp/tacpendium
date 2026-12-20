@@ -1,6 +1,7 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
+import { ryuCharacterId } from "./support/character";
 import { openSetplaySuggestion } from "./support/setplay-fold";
-import { createCombo, ryuCharacterId, starterMoveId } from "./support/setplay-api";
+import { createCombo, starterMoveId } from "./support/setplay-api";
 
 // M19-03: セットプレイ成立条件の記録(受け身種別 × 画面端 の 2×2)の E2E。
 //

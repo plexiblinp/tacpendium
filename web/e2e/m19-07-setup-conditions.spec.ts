@@ -1,5 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
-import { createCombo, ryuCharacterId, starterMoveId } from "./support/setplay-api";
+import { ryuCharacterId } from "./support/character";
+import { createCombo, starterMoveId } from "./support/setplay-api";
 
 // M19-07 追補: セットプレイ登録画面(/combos/:comboId/setups/new)での「確認できた条件」の入力。
 //

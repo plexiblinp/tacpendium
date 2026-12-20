@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { ComboEditor } from "@/features/combo/components/ComboEditor";
 import { ComboEditorLoader } from "@/features/combo/components/ComboEditorLoader";

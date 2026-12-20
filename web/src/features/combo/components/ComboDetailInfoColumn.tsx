@@ -10,7 +10,7 @@
 //   lg 以上は CSS で常に開き、開閉のボタンを出さない。★開いた状態は保存しない(新しいキーを作らない)。
 
 import { useId, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { InfoMark } from "@/components/InfoMark";

@@ -118,6 +118,10 @@ type Repository interface {
 
 	// DeletePresetTx はプリセット行を削除する。子行の削除は呼出側の責務である。
 	DeletePresetTx(ctx context.Context, tx *sql.Tx, id int64) error
+
+	// ListCustomPresetIDsByUser はその利用者のカスタムプリセットの ID を昇順で返す(M61-01。
+	// 利用者の削除で一緒に消すもの)。tx が非 nil ならトランザクション上で読む。組み込み(user_id NULL)は含まない。
+	ListCustomPresetIDsByUser(ctx context.Context, tx *sql.Tx, userID int64) ([]int64, error)
 }
 
 type repository struct {
@@ -408,4 +412,22 @@ func scanPreset(row scannerRow) (*model.Preset, error) {
 		return nil, fmt.Errorf("scan preset: %w", err)
 	}
 	return p, nil
+}
+
+func (r *repository) ListCustomPresetIDsByUser(ctx context.Context, tx *sql.Tx, userID int64) ([]int64, error) {
+	rows, err := query(ctx, r.db, tx,
+		`SELECT id FROM presets WHERE user_id = ? AND is_builtin = 0 ORDER BY id`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list custom presets by user: %w", err)
+	}
+	defer rows.Close()
+	ids := make([]int64, 0)
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("list custom presets by user scan: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }

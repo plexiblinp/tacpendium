@@ -120,6 +120,24 @@
       "failed": "無法重新命名。",
       "done": "名稱已變更。"
     },
+    "delete": {
+      "listHeading": "使用者列表",
+      "currentBadge": "目前的使用者",
+      "button": "刪除",
+      "checking": "正在確認能否刪除...",
+      "previewFailed": "無法確認能否刪除。",
+      "reasonSelf": "無法刪除目前的使用者。",
+      "reasonLastUser": "無法刪除最後一個人。",
+      "reasonDefaultPreset": "此人的預設組被設為預設的預設組。請先在設定中變更預設的預設組再刪除。",
+      "title": "刪除使用者",
+      "body": "將刪除<strong>「<name/>」</strong>。",
+      "counts": "其標籤 {{tags}}個、我的連段登錄 {{myCombos}}個、自訂預設組 {{presets}}個也將被刪除。連段與起手設定會保留。",
+      "playerCompare": "其他玩家比較記錄 {{sessions}}個也將被刪除。",
+      "irreversible": "刪除前會自動備份。無法復原。",
+      "deleting": "正在刪除...",
+      "done": "已刪除。",
+      "failed": "無法刪除。"
+    },
     "otherOwner": {
       "preset": "此預設由 {{name}} 建立。你可以檢視,但無法變更或刪除。請建立你自己的預設,以便自由變更。",
       "presetShort": "他人建立"
@@ -861,7 +879,9 @@
       "airborneNo": "空中不可用",
       "groundNormalOnly": "僅限地面通常技",
       "specialToggleAria": "特有招式 Rush 派生切換",
-      "specialHint": "開啟後使用特有招式的 Rush 派生"
+      "specialHint": "開啟後使用特有招式的 Rush 派生",
+      "specialMoveToggleAria": "必殺技 Rush 派生切換",
+      "specialMoveHint": "開啟後使用必殺技的 Rush 派生"
     },
     "system": {
       "heading": "通用招式",
@@ -1307,6 +1327,7 @@
     "meatyAdvantage": "防禦 {{block}} / 命中 {{hit}}",
     "meatyAdvantageBlock": "防禦 {{block}}",
     "meatyAdvantageHit": "命中 {{hit}}",
+    "meatyAdvantageJumpAttack": "有利（跳躍攻擊）",
     "includeZeroDamage": "包含 0 傷害的招式",
     "modeLabel": "模式",
     "modeMeaty": "壓起身",
@@ -1330,7 +1351,8 @@
       "special": "必殺技",
       "throw": "投技",
       "normal_rush": "普通技（Rush）",
-      "unique_rush": "特殊技（Rush）"
+      "unique_rush": "特殊技（Rush）",
+      "special_rush": "必殺技（Rush）"
     },
     "picker": {
       "category": "類別",
@@ -1377,7 +1399,7 @@
       "info": "顯示建議的限制",
       "frameOnly": "建議僅基於幀數計算得出，不判定間距、對手角色體型和命中時的狀況。請務必在遊戲中確認。",
       "notExhaustive": "沒有建議並不代表不存在可成立的起身壓制。",
-      "outOfScope": "目前不在建議範圍內：未設定倒地有利幀的連招 / 倒地有利幀為負的連招 / 未設定持續幀（active）的招式 / 即使單獨最快輸入也打不到地面對手的招式 / 在類型篩選中關閉的類型（必殺技（非飛行道具）、投技、普通技（Rush）、特殊技（Rush））/ 0 傷害的招式（預設）。目標連招中需要前一段命中或防禦的後續段，以及無法單獨使用的派生招式，不會單獨用作銜接。以父招式為起始計算的派生招式，會以前置父招式的形式給出建議（前置的父招式不計入幀數）。",
+      "outOfScope": "目前不在建議範圍內：未設定倒地有利幀的連招 / 倒地有利幀為負的連招 / 未設定持續幀（active）的招式 / 即使單獨最快輸入也打不到地面對手的招式（跳躍攻擊僅在「壓起身」中，按在前跳落地前的最後一幀命中來計算並給出建議；在「故意空檔」中即使指定招式也不會出現；垂直跳躍的招式不會出現） / 在類型篩選中關閉的類型（必殺技（非飛行道具）、投技、普通技（Rush）、特殊技（Rush）、必殺技（Rush））/ 0 傷害的招式（預設）。目標連招中需要前一段命中或防禦的後續段，以及無法單獨使用的派生招式，不會單獨用作銜接。以父招式為起始計算的派生招式，會以前置父招式的形式給出建議（前置的父招式不計入幀數）。",
       "frameCaveatsTitle": "幀數據相關注意事項（基於遊戲內幀數表能顯示的資訊）",
       "multiHit": "有多個判定的招式（例如隆的踵落）會把中間沒有判定的區間也計入持續幀，因此「持續第 N 幀」命中可能實際落在沒有判定的區間。",
       "lingeringProjectile": "會在畫面上停留一段時間的飛行道具（例如波動拳）把硬直當作持續幀處理，因此不表示飛行道具實際離開畫面的幀。",
@@ -1701,8 +1723,7 @@
       "cancel": "取消",
       "saving": "儲存中...",
       "save": "儲存",
-      "saveFailed": "無法儲存。",
-      "networkError": "發生網路錯誤。"
+      "saveFailed": "無法儲存。"
     },
     "candidate": {
       "fallbackName": "Setup #{{id}}",
@@ -1790,6 +1811,7 @@
       "VAL-C23": "配方步驟過多",
       "VAL-C24": "連結或檔案路徑超過了最大長度",
       "VAL-C25": "步驟備註超過了最大長度",
+      "VAL-C27": "不是數字",
       "VAL-S10": "setplay 配方步驟過多",
       "VAL-S11": "setplay 名稱、說明或步驟備註超過了最大長度"
     },
@@ -1834,6 +1856,9 @@
       "tag_name_empty": "必須填寫標籤名稱",
       "unresolved_step": "配方中包含未確定的步驟",
       "update_check_disabled": "更新檢查已關閉",
+      "user_delete_self": "無法刪除目前的使用者",
+      "user_delete_last_user": "無法刪除最後一個人",
+      "user_delete_default_preset": "此人的預設組是預設的預設組。請先在設定中變更預設的預設組",
       "user_name_duplicate": "已存在同名使用者",
       "user_name_empty": "請輸入使用者名稱",
       "user_name_invalid": "使用者名稱中包含不可使用的字元（控制字元）",
@@ -2673,5 +2698,24 @@
       "toLight": "切換到淺色主題",
       "toDark": "切換到深色主題"
     }
+  },
+  "recipeCopy": {
+    "label": "複製文字",
+    "labelDetail": "複製為文字",
+    "comboAria": "連段 #{{id}} 的配方",
+    "setupAria": "起身壓制設置「{{name}}」的配方",
+    "nameFormat": "{{label}}：{{target}}",
+    "title": "以文字將配方複製到剪貼簿(使用上次選擇的內容)",
+    "menuAria": "選擇要複製的內容",
+    "menuHeading": "要複製的內容(一律包含配方)",
+    "option": {
+      "situation": "角色·狀況",
+      "numbers": "數值(傷害·槽等)",
+      "memo": "備註"
+    },
+    "copyWithSelection": "依此內容複製",
+    "done": "已複製配方",
+    "failed": "無法寫入剪貼簿(瀏覽器不允許)",
+    "separator": " ／ "
   }
 }

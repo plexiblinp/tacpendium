@@ -1,11 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { seedRyuCharacterId } from "./support/combo-api";
 import {
   fillRequiredComboFields,
   gotoNewComboRecipeFor,
   openRecipeTab,
 } from "./support/editor-input";
+import { ryuCharacterId } from "./support/character";
 import { minimalDraftSteps } from "./support/draft-combo";
 
 // M23-09: 登録前の重複ダイアログ(保存する前に、ゴミ箱に同じものがあることを知らせて選ばせる)。
@@ -248,7 +248,7 @@ test.describe("M23-09 登録前の重複ダイアログ", () => {
   test("セットプレイ: 削除 → 同じレシピで登録しようとする → ダイアログ → 「復元する」で戻り、新しいセットプレイは作られない", async ({
     page,
   }) => {
-    const characterId = await seedRyuCharacterId(page);
+    const characterId = await ryuCharacterId(page);
     const moveID = await firstMoveID(page, characterId);
     const comboID = await createParentCombo(page, characterId);
     const trashedID = await createSetup(page, comboID, characterId, moveID, "e2e-m23-09-setup");

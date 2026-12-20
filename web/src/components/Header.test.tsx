@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import i18n from "@/lib/i18n";
@@ -11,7 +11,7 @@ import Header from "./Header";
 
 function renderHeader(pathname: string, sticky?: boolean) {
   return render(
-    <MemoryRouter initialEntries={[pathname]}>
+    <MemoryRouter useTransitions={false} initialEntries={[pathname]}>
       <Header sticky={sticky} />
     </MemoryRouter>,
   );
